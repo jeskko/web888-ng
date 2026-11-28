@@ -165,6 +165,8 @@ header .tools { margin-left: auto; }
 .status { display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 4px 16px 6px; font-size: 0.8571rem; color: var(--dim); border-top: 1px solid var(--line); }
 .status .right { margin-left: auto; }
 .status .right .link.on { color: var(--text); text-decoration: none; }
+.status .os-update { color: var(--accent); border: 1px solid var(--accent); border-radius: 8px; padding: 0 6px; text-decoration: none; }
+.status .os-update:hover { background: var(--accent-bg); }
 button.link { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; font: inherit; cursor: pointer; }
 /* fixed slots: values changing width don't move what follows */
 .status { font-variant-numeric: tabular-nums; }

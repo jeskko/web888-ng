@@ -82,6 +82,7 @@ import {
   guestLogin,
   afOn,
   setAf,
+  osUpdate,
 } from "../state.ts";
 
 /** The frequency entry is open (a click on the dial, or key g). */
@@ -1132,7 +1133,25 @@ export function StatusBar() {
             {" · "}
           </>
         )}
-        {server.value} ·{" "}
+        {server.value}
+        {osUpdate.value && (
+          <>
+            {" "}
+            <a
+              href="#/admin/update"
+              class="os-update"
+              title={
+                osUpdate.value.installed
+                  ? t("web888-ng {version} is installed: the unit starts it at its next restart (admin page, Update)", { version: osUpdate.value.version })
+                  : t("web888-ng {version} is out: the admin can install it on the admin page's Update tab", { version: osUpdate.value.version })
+              }
+            >
+              {/* i18n: short mark next to the version in the status bar: a newer OS release is out (or installed and waiting for a restart) */}
+              {osUpdate.value.installed ? tc("os update", "restart") : tc("os update", "update")}
+            </a>
+          </>
+        )}{" "}
+        ·{" "}
         <button
           type="button"
           class={infoOpen.value ? "link on" : "link"}

@@ -2399,6 +2399,31 @@ effect(() => {
   return () => window.clearInterval(id);
 });
 
+// ---- a newer OS release (server crates/web/src/update.rs, GET /api/update) ----
+
+/** The newer OS release the unit's update check found, for the status bar
+ * (`installed`: it waits for a reboot). Null: none, or updates are off. */
+export const osUpdate = signal<{ version: string; installed: boolean } | null>(null);
+
+async function loadOsUpdate(): Promise<void> {
+  try {
+    const r = await fetch(api("api/update"));
+    if (!r.ok) return;
+    const u = (await r.json()) as { newer: string | null; installed: boolean };
+    osUpdate.value = u.newer ? { version: u.newer, installed: !!u.installed } : null;
+  } catch {
+    // the next hour tries again
+  }
+}
+
+effect(() => {
+  // once connected (the listener password is known by then), then hourly
+  if (!radio.value) return;
+  void loadOsUpdate();
+  const id = window.setInterval(() => void loadOsUpdate(), 3_600_000);
+  return () => window.clearInterval(id);
+});
+
 // ---- the audio's codec (server crates/web/src/codec.rs) ----
 
 /** What the listener chose: "auto" (Opus, mu-law while a decoder reads

@@ -1328,6 +1328,47 @@
         }
       }
     },
+    "/api/update": {
+      "get": {
+        "summary": "Whether a newer OS release was found (the status bar's notice)",
+        "tags": [
+          "public"
+        ],
+        "x-stability": "experimental",
+        "responses": {
+          "200": {
+            "description": "the running OS version (null off the image), the newer release found last (null: none, or updates off), and whether it is installed and waits for a reboot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "current": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "newer": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "installed": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "the listener password is set and not given"
+          }
+        }
+      }
+    },
     "/api/auth": {
       "get": {
         "summary": "The caller's role and which passwords are set",

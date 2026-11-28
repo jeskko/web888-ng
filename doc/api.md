@@ -282,6 +282,7 @@ The machine-readable form is `GET /api/openapi.json` (§8.4).
 | `GET /api/propagation` | the VOACAP forecast and its inputs | experimental |
 | `GET /api/map/info`, `/api/map/dx` | the receiver's locator; live DX spots with places | experimental |
 | `GET /api/safe` | whether the receiver runs in safe mode | yes |
+| `GET /api/update` | `current` OS version, `newer` (the newer release found by the update check, or null), `installed` (it waits for a reboot) | experimental |
 | `GET /api/auth` | the caller's role and which passwords are set | yes |
 | `POST /api/login {password, admin}`, `POST /api/logout` | a login cookie (`web888d`, 12 h) | yes |
 

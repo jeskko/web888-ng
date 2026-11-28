@@ -67,7 +67,7 @@ msgstr "tai kirjoita salasana (yksi rivi, vähintään 8 merkkiä) SD-kortille t
 msgid "Admin password"
 msgstr "Ylläpidon salasana"
 
-#: src/admin/admin.tsx:94 src/ctl/controls.tsx:891 src/main.tsx:122
+#: src/admin/admin.tsx:94 src/ctl/controls.tsx:892 src/main.tsx:122
 msgid "Log in"
 msgstr "Kirjaudu"
 
@@ -778,7 +778,7 @@ msgstr "kuuntelu"
 msgid "also a receiver, as a listener"
 msgstr "myös vastaanotin, kuten kuuntelijalla"
 
-#: src/admin/admin.tsx:928 src/ctl/controls.tsx:1150
+#: src/admin/admin.tsx:928 src/ctl/controls.tsx:1169
 msgid "admin"
 msgstr "ylläpito"
 
@@ -1847,687 +1847,707 @@ msgstr "Sulje (Escape)"
 msgid "Kept in this browser."
 msgstr "Säilytetään tässä selaimessa."
 
-#: src/ctl/controls.tsx:100
+#: src/ctl/controls.tsx:101
 msgid "Frequency to tune, in kHz (7074) or MHz (7.074M); Enter tunes, Escape cancels"
 msgstr "Viritettävä taajuus kilohertseinä (7074) tai megahertseinä (7.074M); Enter virittää, Escape peruu"
 
-#: src/ctl/controls.tsx:101
+#: src/ctl/controls.tsx:102
 msgid "kHz, or 7.074M"
 msgstr "kHz tai 7.074M"
 
-#: src/ctl/controls.tsx:123
+#: src/ctl/controls.tsx:124
 msgid "Wheel over a digit to step it, click to type"
 msgstr "Muuta numeroa rullaamalla sen päällä, kirjoita napsauttamalla"
 
-#: src/ctl/controls.tsx:124
+#: src/ctl/controls.tsx:125
 msgid "Frequency {f} kHz. Press to type another (key g)"
 msgstr "Taajuus {f} kHz. Paina kirjoittaaksesi toisen (näppäin g)"
 
-#: src/ctl/controls.tsx:156
+#: src/ctl/controls.tsx:157
 msgid "Tuning step: buttons, arrow keys (shift: x10) and shift+wheel step to its grid; clicks on the waterfall snap to it"
 msgstr "Viritysaskel: painikkeet, nuolinäppäimet (Shift: ×10) ja Shift+rulla siirtävät taajuutta askeleen välein; vesiputouksen napsautus kohdistuu lähimpään askeleeseen"
 
-#: src/ctl/controls.tsx:157
+#: src/ctl/controls.tsx:158
 msgid "Tune down one step (key ←)"
 msgstr "Viritä askel alaspäin (näppäin ←)"
 
-#: src/ctl/controls.tsx:159
+#: src/ctl/controls.tsx:160
 msgid "Tuning step"
 msgstr "Viritysaskel"
 
-#: src/ctl/controls.tsx:160
+#: src/ctl/controls.tsx:161
 msgid "Tuning step: auto, {step} in this mode"
 msgstr "Viritysaskel: automaattinen, tässä lähetelajissa {step}"
 
 #. tuning step chosen by the mode (a narrow drop-down)
-#: src/ctl/controls.tsx:167
+#: src/ctl/controls.tsx:168
 msgctxt "tuning step"
 msgid "auto"
 msgstr "autom."
 
-#: src/ctl/controls.tsx:171
+#: src/ctl/controls.tsx:172
 msgid "Tune up one step (key →)"
 msgstr "Viritä askel ylöspäin (näppäin →)"
 
-#: src/ctl/controls.tsx:177
+#: src/ctl/controls.tsx:178
 msgid "AM, envelope detector"
 msgstr "AM, verhokäyräilmaisin"
 
-#: src/ctl/controls.tsx:178
+#: src/ctl/controls.tsx:179
 msgid "Synchronous AM: locked to the carrier, both sidebands (less distortion in fading)"
 msgstr "Synkroninen AM: lukittu kantoaaltoon, molemmat sivunauhat (vähemmän säröä häipymissä)"
 
-#: src/ctl/controls.tsx:179
+#: src/ctl/controls.tsx:180
 msgid "Synchronous AM, lower sideband only (away from interference above)"
 msgstr "Synkroninen AM, vain alasivunauha (välttää yläpuoliset häiriöt)"
 
-#: src/ctl/controls.tsx:180
+#: src/ctl/controls.tsx:181
 msgid "Synchronous AM, upper sideband only (away from interference below)"
 msgstr "Synkroninen AM, vain yläsivunauha (välttää alapuoliset häiriöt)"
 
-#: src/ctl/controls.tsx:181
+#: src/ctl/controls.tsx:182
 msgid "Synchronous AM stereo: lower sideband left, upper right"
 msgstr "Synkroninen AM stereona: alasivunauha vasemmalla, yläsivunauha oikealla"
 
-#: src/ctl/controls.tsx:190
+#: src/ctl/controls.tsx:191
 msgid "{mode} (key {key})"
 msgstr "{mode} (näppäin {key})"
 
-#: src/ctl/controls.tsx:197
+#: src/ctl/controls.tsx:198
 msgid "{what}. Click again (or key a) for AM, SAM, SAL, SAR, SAS in turn."
 msgstr "{what}. Napsauta uudelleen (tai näppäin a): vuorotellen AM, SAM, SAL, SAR, SAS."
 
-#: src/ctl/controls.tsx:204
+#: src/ctl/controls.tsx:205
 msgid "Narrow-band FM (VHF voice; key f)"
 msgstr "Kapeakaistainen FM (VHF-puhe; näppäin f)"
 
-#: src/ctl/controls.tsx:211
+#: src/ctl/controls.tsx:212
 msgid "I/Q: the channel itself, I left and Q right, around the dial (±5 kHz, ±10 kHz at 24 kS/s): for Rec (an I/Q WAV for SDR programs) or the audio spectrum. Sent as PCM. Key i"
 msgstr "I/Q: itse kanava, I vasemmalla ja Q oikealla, viritystaajuuden ympäriltä (±5 kHz, ±10 kHz näytetaajuudella 24 kS/s): Äänitä-painikkeelle (I/Q-WAV SDR-ohjelmille) tai äänispektrille. Lähetetään PCM-muodossa. Näppäin i"
 
-#: src/ctl/controls.tsx:268 src/sigdesc.ts:663
+#: src/ctl/controls.tsx:269 src/sigdesc.ts:663
 msgid "Width"
 msgstr "Leveys"
 
 #. PBT = passband tuning (as on Icom radios); 1 = the lower edge's knob
-#: src/ctl/controls.tsx:279
+#: src/ctl/controls.tsx:280
 msgid "PBT 1"
 msgstr "PBT 1"
 
 #. PBT = passband tuning (as on Icom radios); 1 = the lower edge's knob
-#: src/ctl/controls.tsx:279
+#: src/ctl/controls.tsx:280
 msgid "Twin passband tuning: moves the passband's lower edge (in frequency, as on the waterfall). Double-click: back to 0"
 msgstr "Kaksois-PBT: siirtää päästökaistan alareunaa (taajuudessa, kuten vesiputouksella). Kaksoisnapsautus: takaisin nollaan"
 
 #. PBT = passband tuning; 2 = the upper edge's knob
-#: src/ctl/controls.tsx:281
+#: src/ctl/controls.tsx:282
 msgid "PBT 2"
 msgstr "PBT 2"
 
 #. PBT = passband tuning; 2 = the upper edge's knob
-#: src/ctl/controls.tsx:281
+#: src/ctl/controls.tsx:282
 msgid "Twin passband tuning: moves the passband's upper edge (in frequency, as on the waterfall). Double-click: back to 0"
 msgstr "Kaksois-PBT: siirtää päästökaistan yläreunaa (taajuudessa, kuten vesiputouksella). Kaksoisnapsautus: takaisin nollaan"
 
 #. IF shift: both passband edges moved together
-#: src/ctl/controls.tsx:283
+#: src/ctl/controls.tsx:284
 msgctxt "passband tuning"
 msgid "Shift"
 msgstr "Siirto"
 
 #. IF shift: both passband edges moved together
-#: src/ctl/controls.tsx:283
+#: src/ctl/controls.tsx:284
 msgid "Moves both edges together (IF shift). Double-click: back to 0"
 msgstr "Siirtää molempia reunoja yhdessä (IF shift). Kaksoisnapsautus: takaisin nollaan"
 
-#: src/ctl/controls.tsx:286
+#: src/ctl/controls.tsx:287
 msgid "Twin passband tuning back to the preset"
 msgstr "Kaksois-PBT takaisin valitulle kaistanleveydelle"
 
 #. back to 0 (as Icom's "PBT clear"), not "empty"
-#: src/ctl/controls.tsx:288
+#: src/ctl/controls.tsx:289
 msgctxt "passband tuning"
 msgid "Clear"
 msgstr "Nollaa"
 
-#: src/ctl/controls.tsx:290
+#: src/ctl/controls.tsx:291
 msgid "{lo} to {hi} Hz around the dial"
 msgstr "{lo} – {hi} Hz viritystaajuuden ympärillä"
 
-#: src/ctl/controls.tsx:309
+#: src/ctl/controls.tsx:310
 msgid "Passband: {lo} to {hi} Hz around the dial, twin PBT {a} / {b} Hz"
 msgstr "Päästökaista: {lo} – {hi} Hz viritystaajuuden ympärillä, kaksois-PBT {a} / {b} Hz"
 
-#: src/ctl/controls.tsx:310
+#: src/ctl/controls.tsx:311
 msgid "Passband: {lo} to {hi} Hz around the dial"
 msgstr "Päästökaista: {lo} – {hi} Hz viritystaajuuden ympärillä"
 
-#: src/ctl/controls.tsx:329
+#: src/ctl/controls.tsx:330
 msgid "The audio stream: {what}, {rate}"
 msgstr "Äänivirta: {what}, {rate}"
 
-#: src/ctl/controls.tsx:333
+#: src/ctl/controls.tsx:334
 msgid "Format"
 msgstr "Muoto"
 
-#: src/ctl/controls.tsx:341
+#: src/ctl/controls.tsx:342
 msgid "Rate"
 msgstr "Näytetaajuus"
 
-#: src/ctl/controls.tsx:350
+#: src/ctl/controls.tsx:351
 msgid "Audio rate: 12 kS/s (passband to ±5 kHz) or 24 kS/s (to ±10 kHz: broadcast AM, NBFM, I/Q; twice the data)"
 msgstr "Äänen näytetaajuus: 12 kS/s (päästökaista ±5 kHz asti) tai 24 kS/s (±10 kHz asti: AM-yleisradiolähetykset, NBFM, I/Q; kaksinkertainen datamäärä)"
 
-#: src/ctl/controls.tsx:361
+#: src/ctl/controls.tsx:362
 msgid "Opus: 24-48 kbit/s, for slow or metered connections. While a decoder reads the audio, μ-law instead (Opus would cost it weak signals)"
 msgstr "Opus: 24–48 kbit/s, hitaille tai käytön mukaan laskutetuille yhteyksille. Kun dekooderi lukee ääntä, käytetään μ-law-koodausta (Opus veisi siltä heikot signaalit)"
 
-#: src/ctl/controls.tsx:363
+#: src/ctl/controls.tsx:364
 msgid "μ-law: 96 kbit/s, as good as PCM for listening and for the decoders"
 msgstr "μ-law: 96 kbit/s, kuunteluun ja dekoodereille yhtä hyvä kuin PCM"
 
-#: src/ctl/controls.tsx:364
+#: src/ctl/controls.tsx:365
 msgid "PCM: 192 kbit/s, 16 bits, exactly as the receiver made it"
 msgstr "PCM: 192 kbit/s, 16 bittiä, täsmälleen sellaisena kuin vastaanotin sen tuotti"
 
-#: src/ctl/controls.tsx:378
+#: src/ctl/controls.tsx:379
 msgid "Opus is paused: I/Q comes as PCM (Opus and μ-law would bend I and Q apart)"
 msgstr "Opus on tauolla: I/Q tulee PCM-muodossa (Opus ja μ-law vääristäisivät I:n ja Q:n keskinäistä suhdetta)"
 
-#: src/ctl/controls.tsx:379
+#: src/ctl/controls.tsx:380
 msgid "Opus is paused: a decoder reads the audio (μ-law until it closes)"
 msgstr "Opus on tauolla: dekooderi lukee ääntä (μ-law, kunnes dekooderi suljetaan)"
 
-#: src/ctl/controls.tsx:398
+#: src/ctl/controls.tsx:399
 msgid "How the audio comes"
 msgstr "Äänen siirtotapa"
 
-#: src/ctl/controls.tsx:413
+#: src/ctl/controls.tsx:414
 msgid "Automatic gain control (AM: follows the carrier)"
 msgstr "Automaattinen vahvistuksen säätö (AM: seuraa kantoaaltoa)"
 
-#: src/ctl/controls.tsx:417
+#: src/ctl/controls.tsx:418
 msgid "AGC recovery after the carrier fades: fast follows it at once (the noise rises in each fade), medium and slow hold the gain through quick fades; custom: your own hang and decay"
 msgstr "AGC:n palautuminen kantoaallon häivyttyä: nopea seuraa heti (kohina nousee jokaisessa häipymässä), keski ja hidas pitävät vahvistuksen nopeiden häipymien yli; oma: oma pitoaika ja palautumisnopeus"
 
-#: src/ctl/controls.tsx:417
+#: src/ctl/controls.tsx:418
 msgid "AGC recovery: fast, medium, slow, or custom (your own hang time and decay)"
 msgstr "AGC:n palautuminen: nopea, keski, hidas tai oma (oma pitoaika ja palautumisnopeus)"
 
-#: src/ctl/controls.tsx:427
+#: src/ctl/controls.tsx:428
 msgid "Hang: how long the gain is held after the signal drops"
 msgstr "Pitoaika: kuinka kauan vahvistus pidetään signaalin heikennyttyä"
 
 #. AGC hang = how long the gain is held after the signal drops
-#: src/ctl/controls.tsx:429
+#: src/ctl/controls.tsx:430
 msgctxt "AGC"
 msgid "hang"
 msgstr "pito"
 
-#: src/ctl/controls.tsx:441
+#: src/ctl/controls.tsx:442
 msgid "Decay: how fast the gain comes back after the hang (dB a second)"
 msgstr "Palautumisnopeus: kuinka nopeasti vahvistus palaa pitoajan jälkeen (dB sekunnissa)"
 
 #. AGC decay = how fast the gain comes back after the hang time
-#: src/ctl/controls.tsx:443
+#: src/ctl/controls.tsx:444
 msgctxt "AGC"
 msgid "decay"
 msgstr "palautuminen"
 
-#: src/ctl/controls.tsx:458
+#: src/ctl/controls.tsx:459
 msgid "Maximum AGC gain"
 msgstr "AGC:n suurin vahvistus"
 
-#: src/ctl/controls.tsx:458
+#: src/ctl/controls.tsx:459
 msgid "Fixed gain"
 msgstr "Kiinteä vahvistus"
 
 #. slider label: maximum gain of the AGC, or the fixed gain when AGC is off
-#: src/ctl/controls.tsx:460
+#: src/ctl/controls.tsx:461
 msgctxt "AGC"
 msgid "max"
 msgstr "maks."
 
 #. slider label: maximum gain of the AGC, or the fixed gain when AGC is off
-#: src/ctl/controls.tsx:460
+#: src/ctl/controls.tsx:461
 msgctxt "AGC"
 msgid "gain"
 msgstr "vahvistus"
 
-#: src/ctl/controls.tsx:475
+#: src/ctl/controls.tsx:476
 msgid "Pseudo-stereo (headphones): signals placed by pitch, lower to the left and higher to the right (in SSB around the passband's middle pitch); LSB is mirrored to match the waterfall"
 msgstr "Näennäisstereo (kuulokkeet): signaalit sijoitetaan sävelkorkeuden mukaan, matalat vasemmalle ja korkeat oikealle (SSB:ssä päästökaistan keskikohdan ympärille); LSB peilataan vastaamaan vesiputousta"
 
 #. button: pseudo-stereo, signals spread left and right by their pitch
-#: src/ctl/controls.tsx:478
+#: src/ctl/controls.tsx:479
 msgctxt "pseudo-stereo"
 msgid "Stereo"
 msgstr "Stereo"
 
-#: src/ctl/controls.tsx:481 src/ctl/mobile.tsx:210 src/ctl/mobile.tsx:211
+#: src/ctl/controls.tsx:482 src/ctl/mobile.tsx:210 src/ctl/mobile.tsx:211
 msgid "Mute"
 msgstr "Mykistä"
 
 #. Vol = Volume (short, on a button); Muted = the sound is muted
-#: src/ctl/controls.tsx:483
+#: src/ctl/controls.tsx:484
 msgid "Muted"
 msgstr "Mykkä"
 
 #. Vol = Volume (short, on a button); Muted = the sound is muted
-#: src/ctl/controls.tsx:483
+#: src/ctl/controls.tsx:484
 msgctxt "volume"
 msgid "Vol"
 msgstr "Ääni"
 
-#: src/ctl/controls.tsx:491 src/ctl/controls.tsx:494
+#: src/ctl/controls.tsx:492 src/ctl/controls.tsx:495
 msgid "Volume"
 msgstr "Äänenvoimakkuus"
 
 #. short mark on the NN and Gen buttons: experimental (still being trained and tested)
-#: src/ctl/controls.tsx:509
+#: src/ctl/controls.tsx:510
 msgid "exp."
 msgstr "kokeil."
 
 #. the start of the NN and Gen buttons' titles
-#: src/ctl/controls.tsx:514
+#: src/ctl/controls.tsx:515
 msgid "Experimental:"
 msgstr "Kokeellinen:"
 
-#: src/ctl/controls.tsx:533
+#: src/ctl/controls.tsx:534
 msgid "Neural noise reduction: for USB, LSB, CW and AM (not SAS) with 12 kHz audio"
 msgstr "Neuraalinen kohinanvaimennus: USB:lle, LSB:lle, CW:lle ja AM:lle (ei SAS) 12 kHz:n äänellä"
 
-#: src/ctl/controls.tsx:535
+#: src/ctl/controls.tsx:536
 msgid "Neural noise reduction for CW, in this browser: keeps the keyed tones, takes away the noise between and around them, never adds sound"
 msgstr "Neuraalinen kohinanvaimennus CW:lle tässä selaimessa: säilyttää sähkötysäänet, poistaa kohinan niiden välistä ja ympäriltä, ei koskaan lisää ääntä"
 
-#: src/ctl/controls.tsx:537
+#: src/ctl/controls.tsx:538
 msgid "Neural noise reduction for AM broadcasts (speech and music), in this browser: takes away hiss, crackle, buzz and splatter, never adds sound"
 msgstr "Neuraalinen kohinanvaimennus AM-yleisradiolähetyksille (puhe ja musiikki) tässä selaimessa: poistaa kohinan, rätinän, surinan ja naapuriasemien roiskeet, ei koskaan lisää ääntä"
 
-#: src/ctl/controls.tsx:538
+#: src/ctl/controls.tsx:539
 msgid "Neural noise reduction for SSB voice, in this browser: takes away what it hears as noise, never adds sound"
 msgstr "Neuraalinen kohinanvaimennus SSB-puheelle tässä selaimessa: poistaa sen, minkä se kuulee kohinana, ei koskaan lisää ääntä"
 
 #. NN = neural (network) noise reduction, a short button label
-#: src/ctl/controls.tsx:541 src/ctl/controls.tsx:704
+#: src/ctl/controls.tsx:542 src/ctl/controls.tsx:705
 msgctxt "filter"
 msgid "NN"
 msgstr "NN"
 
-#: src/ctl/controls.tsx:551
+#: src/ctl/controls.tsx:552
 msgid "Neural noise reduction strength"
 msgstr "Neuraalisen kohinanvaimennuksen voimakkuus"
 
-#: src/ctl/controls.tsx:554
+#: src/ctl/controls.tsx:555
 msgid "Neural noise reduction strength {n} %"
 msgstr "Neuraalisen kohinanvaimennuksen voimakkuus {n} %"
 
-#: src/ctl/controls.tsx:563
+#: src/ctl/controls.tsx:564
 msgid "Restore (may invent): a generative model rebuilds the voice after the noise reduction; clearer, but now and then it adds sounds or words that weren't said. The decoders never hear it"
 msgstr "Palauta (voi keksiä): generatiivinen malli rakentaa puheen uudelleen kohinanvaimennuksen jälkeen; selkeämpää, mutta toisinaan se lisää ääniä tai sanoja, joita ei sanottu. Dekooderit eivät koskaan kuule sitä"
 
 #. Gen = generative voice restorer, a short button label
-#: src/ctl/controls.tsx:566 src/ctl/controls.tsx:704
+#: src/ctl/controls.tsx:567 src/ctl/controls.tsx:705
 msgctxt "filter"
 msgid "Gen"
 msgstr "Gen"
 
-#: src/ctl/controls.tsx:573
+#: src/ctl/controls.tsx:574
 msgid "Neural noise reduction model"
 msgstr "Neuraalisen kohinanvaimennuksen malli"
 
-#: src/ctl/controls.tsx:574
+#: src/ctl/controls.tsx:575
 msgid "Neural noise reduction model (for comparing)"
 msgstr "Neuraalisen kohinanvaimennuksen malli (vertailuun)"
 
-#: src/ctl/controls.tsx:577
+#: src/ctl/controls.tsx:578
 msgid "built-in"
 msgstr "sisäänrakennettu"
 
-#: src/ctl/controls.tsx:603
+#: src/ctl/controls.tsx:604
 msgid "Noise blanker: removes short impulses (ignition, switching noise)"
 msgstr "Pulssihäiriöiden poisto: poistaa lyhyet pulssit (sytytys, kytkentähäiriöt)"
 
-#: src/ctl/controls.tsx:614
+#: src/ctl/controls.tsx:615
 msgid "Blanker sensitivity"
 msgstr "Pulssihäiriöiden poiston herkkyys"
 
-#: src/ctl/controls.tsx:615
+#: src/ctl/controls.tsx:616
 msgid "impulses over {n} x the average"
 msgstr "pulssit, jotka ylittävät keskitason {n}-kertaisesti"
 
-#: src/ctl/controls.tsx:617
+#: src/ctl/controls.tsx:618
 msgid "Blanker sensitivity: impulses over {n} x the average"
 msgstr "Pulssihäiriöiden poiston herkkyys: pulssit, jotka ylittävät keskitason {n}-kertaisesti"
 
-#: src/ctl/controls.tsx:623
+#: src/ctl/controls.tsx:624
 msgid "Noise reduction: lowers steady background noise"
 msgstr "Kohinanvaimennus: vaimentaa tasaista taustakohinaa"
 
-#: src/ctl/controls.tsx:634
+#: src/ctl/controls.tsx:635
 msgid "Noise reduction strength"
 msgstr "Kohinanvaimennuksen voimakkuus"
 
-#: src/ctl/controls.tsx:637
+#: src/ctl/controls.tsx:638
 msgid "Noise reduction strength {n} %"
 msgstr "Kohinanvaimennuksen voimakkuus {n} %"
 
-#: src/ctl/controls.tsx:644
+#: src/ctl/controls.tsx:645
 msgid "Automatic notch: removes steady carriers and whistles (heterodynes), leaves speech and CW"
 msgstr "Automaattinen notch-suodin (lovisuodin): poistaa jatkuvat kantoaallot ja vihellykset (heterodyynit), jättää puheen ja CW:n"
 
 #. Notch = automatic notch filter removing steady carriers and whistles
-#: src/ctl/controls.tsx:647 src/ctl/controls.tsx:705
+#: src/ctl/controls.tsx:648 src/ctl/controls.tsx:706
 msgctxt "filter"
 msgid "Notch"
 msgstr "Notch"
 
-#: src/ctl/controls.tsx:649
+#: src/ctl/controls.tsx:650
 msgid "carriers and whistles"
 msgstr "kantoaallot ja vihellykset"
 
-#: src/ctl/controls.tsx:662
+#: src/ctl/controls.tsx:663
 msgid "Squelch: mute while the signal is below the threshold (marked on the S-meter)"
 msgstr "Kohinasalpa: mykistää äänen, kun signaali on kynnyksen alapuolella (merkitty S-mittariin)"
 
-#: src/ctl/controls.tsx:673 src/ctl/controls.tsx:676 src/ctl/controls.tsx:1022
+#: src/ctl/controls.tsx:674 src/ctl/controls.tsx:677 src/ctl/controls.tsx:1023
 msgid "Squelch threshold"
 msgstr "Kohinasalvan kynnys"
 
 #. button opening the noise blanker, noise reduction, neural noise reduction and notch
-#: src/ctl/controls.tsx:714
+#: src/ctl/controls.tsx:715
 msgctxt "filter"
 msgid "Noise"
 msgstr "Kohina"
 
-#: src/ctl/controls.tsx:715
+#: src/ctl/controls.tsx:716
 msgid "Noise blanker, noise reduction, neural noise reduction, notch"
 msgstr "Häiriöpulssien poisto, kohinanvaimennus, neuroverkkokohinanvaimennus, lovisuodin"
 
-#: src/ctl/controls.tsx:739 src/ctl/controls.tsx:739
+#: src/ctl/controls.tsx:740 src/ctl/controls.tsx:740
 msgid "Zoom out (wheel)"
 msgstr "Loitonna (rulla)"
 
-#: src/ctl/controls.tsx:742
+#: src/ctl/controls.tsx:743
 msgid "Waterfall span"
 msgstr "Vesiputouksen näyttöleveys"
 
-#: src/ctl/controls.tsx:745 src/ctl/controls.tsx:745
+#: src/ctl/controls.tsx:746 src/ctl/controls.tsx:746
 msgid "Zoom in (wheel)"
 msgstr "Lähennä (rulla)"
 
-#: src/ctl/controls.tsx:748
+#: src/ctl/controls.tsx:749
 msgid "Centre the waterfall on the dial"
 msgstr "Keskitä vesiputous viritystaajuuteen"
 
 #. button: centre the waterfall on the dial frequency
-#: src/ctl/controls.tsx:750
+#: src/ctl/controls.tsx:751
 msgctxt "waterfall zoom"
 msgid "Centre"
 msgstr "Keskitä"
 
-#: src/ctl/controls.tsx:752
+#: src/ctl/controls.tsx:753
 msgid "Whole range"
 msgstr "Koko alue"
 
 #. button: zoom the waterfall out to the receiver's whole range
-#: src/ctl/controls.tsx:754
+#: src/ctl/controls.tsx:755
 msgctxt "waterfall zoom"
 msgid "Full"
 msgstr "Koko"
 
-#: src/ctl/controls.tsx:779
+#: src/ctl/controls.tsx:780
 msgid "Users and background decoders"
 msgstr "Käyttäjät ja taustadekooderit"
 
-#: src/ctl/controls.tsx:780
+#: src/ctl/controls.tsx:781
 msgid "Users {n}"
 msgstr "Käyttäjät {n}"
 
-#: src/ctl/controls.tsx:800
+#: src/ctl/controls.tsx:801
 msgid "user"
 msgstr "käyttäjä"
 
-#: src/ctl/controls.tsx:802 src/ctl/map.tsx:670
+#: src/ctl/controls.tsx:803 src/ctl/map.tsx:670
 msgid "mode"
 msgstr "lähetelaji"
 
-#: src/ctl/controls.tsx:807
+#: src/ctl/controls.tsx:808
 msgid "{name} (you)"
 msgstr "{name} (sinä)"
 
-#: src/ctl/controls.tsx:807 src/ctl/controls.tsx:823
+#: src/ctl/controls.tsx:808 src/ctl/controls.tsx:824
 msgid "user {id}"
 msgstr "käyttäjä {id}"
 
-#: src/ctl/controls.tsx:811 src/ctl/controls.tsx:824
+#: src/ctl/controls.tsx:812 src/ctl/controls.tsx:825
 msgid "private"
 msgstr "yksityinen"
 
-#: src/ctl/controls.tsx:821 src/ctl/controls.tsx:842
+#: src/ctl/controls.tsx:822 src/ctl/controls.tsx:843
 msgid "Click to tune there"
 msgstr "Viritä sinne napsauttamalla"
 
-#: src/ctl/controls.tsx:821
+#: src/ctl/controls.tsx:822
 msgid "Click to listen along"
 msgstr "Kuuntele mukana napsauttamalla"
 
-#: src/ctl/controls.tsx:821
+#: src/ctl/controls.tsx:822
 msgid "Their frequency is private"
 msgstr "Taajuus on yksityinen"
 
-#: src/ctl/controls.tsx:821
+#: src/ctl/controls.tsx:822
 msgid "Waiting for a receiver"
 msgstr "Odottaa vastaanotinta"
 
-#: src/ctl/controls.tsx:827 src/ctl/controls.tsx:845
+#: src/ctl/controls.tsx:828 src/ctl/controls.tsx:846
 msgid "waiting"
 msgstr "odottaa"
 
-#: src/ctl/controls.tsx:837
+#: src/ctl/controls.tsx:838
 msgid "background decoders"
 msgstr "taustadekooderit"
 
-#: src/ctl/controls.tsx:866
+#: src/ctl/controls.tsx:867
 msgid "Your receiver is ready."
 msgstr "Vastaanottimesi on valmis."
 
-#: src/ctl/controls.tsx:867
+#: src/ctl/controls.tsx:868
 msgid "Switch to it"
 msgstr "Vaihda siihen"
 
-#: src/ctl/controls.tsx:871
+#: src/ctl/controls.tsx:872
 msgid "Listening along with user {id} (waiting for a receiver of your own, #{pos} in the queue)."
 msgstr "Kuuntelet mukana: käyttäjä {id} (odotat omaa vastaanotinta, olet jonossa #{pos})."
 
-#: src/ctl/controls.tsx:872 src/ctl/timecode.tsx:73 src/ctl/timecode.tsx:73
+#: src/ctl/controls.tsx:873 src/ctl/timecode.tsx:73 src/ctl/timecode.tsx:73
 msgid "Stop"
 msgstr "Lopeta"
 
-#: src/ctl/controls.tsx:880
+#: src/ctl/controls.tsx:881
 msgid "Visitors without the password share one receiver, now in use: you are #{pos} in the queue, waterfall only until then."
 msgid_plural "Visitors without the password share {n} receivers, all in use: you are #{pos} in the queue, waterfall only until then."
 msgstr[0] "Vierailijat ilman salasanaa jakavat yhden vastaanottimen, joka on nyt käytössä: olet jonossa #{pos}, siihen asti vain vesiputous."
 msgstr[1] "Vierailijat ilman salasanaa jakavat {n} vastaanotinta, kaikki käytössä: olet jonossa #{pos}, siihen asti vain vesiputous."
 
-#: src/ctl/controls.tsx:886
+#: src/ctl/controls.tsx:887
 msgid "All receivers are in use: you are #{pos} in the queue, waterfall only until then."
 msgstr "Kaikki vastaanottimet ovat käytössä: olet jonossa #{pos}, siihen asti vain vesiputous."
 
-#: src/ctl/controls.tsx:887
+#: src/ctl/controls.tsx:888
 msgid "Click another user's marker (▼) on the scale to listen along."
 msgstr "Napsauta toisen käyttäjän merkkiä (▼) asteikolla kuunnellaksesi mukana."
 
-#: src/ctl/controls.tsx:910
+#: src/ctl/controls.tsx:911
 msgid "Choose the colour range by itself, from the noise floor and the strongest signals"
 msgstr "Valitse väriskaala itse kohinatason ja voimakkaimpien signaalien mukaan"
 
 #. button: choose the waterfall colour range automatically
-#: src/ctl/controls.tsx:912
+#: src/ctl/controls.tsx:913
 msgctxt "colour range"
 msgid "Auto"
 msgstr "Autom."
 
 #. waterfall colour range slider: floor = the level shown as the darkest colour
-#: src/ctl/controls.tsx:918
+#: src/ctl/controls.tsx:919
 msgctxt "colour range"
 msgid "floor"
 msgstr "alaraja"
 
 #. waterfall colour range slider: top = the level shown as the brightest colour
-#: src/ctl/controls.tsx:932
+#: src/ctl/controls.tsx:933
 msgctxt "colour range"
 msgid "top"
 msgstr "yläraja"
 
-#: src/ctl/controls.tsx:954 src/ctl/controls.tsx:965
+#: src/ctl/controls.tsx:955 src/ctl/controls.tsx:966
 msgid "Waterfall colour range (dBFS)"
 msgstr "Vesiputouksen värialue (dBFS)"
 
 #. WF = waterfall, a short button label (its colour range)
-#: src/ctl/controls.tsx:964
+#: src/ctl/controls.tsx:965
 msgctxt "waterfall"
 msgid "WF"
 msgstr "VP"
 
 #. WF = waterfall, a short button label (its colour range)
-#: src/ctl/controls.tsx:964
+#: src/ctl/controls.tsx:965
 msgctxt "colour range"
 msgid "auto"
 msgstr "autom."
 
-#: src/ctl/controls.tsx:978
+#: src/ctl/controls.tsx:979
 msgid "Peak hold: the highest level each frequency reached (pink), on the spectrum"
 msgstr "Huippuarvon pito: kunkin taajuuden suurin saavutettu taso (vaaleanpunainen) spektrissä"
 
 #. Peak = peak hold: the spectrum keeps the highest level each frequency reached
-#: src/ctl/controls.tsx:980
+#: src/ctl/controls.tsx:981
 msgctxt "spectrum"
 msgid "Peak"
 msgstr "Huippu"
 
-#: src/ctl/controls.tsx:983 src/ctl/controls.tsx:983
+#: src/ctl/controls.tsx:984 src/ctl/controls.tsx:984
 msgid "Clear the peaks"
 msgstr "Tyhjennä huiput"
 
-#: src/ctl/controls.tsx:987
+#: src/ctl/controls.tsx:988
 msgid "Save the spectrum and waterfall as a PNG image (with time marks and the frequency)"
 msgstr "Tallenna spektri ja vesiputous PNG-kuvana (aikamerkkien ja taajuuden kanssa)"
 
-#: src/ctl/controls.tsx:991 src/ctl/decoders.tsx:55
+#: src/ctl/controls.tsx:992 src/ctl/decoders.tsx:55
 msgid "Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"
 msgstr "Äänispektri: äänen spektri ja vesiputous paneelissa (IQ-tilassa viritystaajuuden molemmat puolet)"
 
-#: src/ctl/controls.tsx:1004
+#: src/ctl/controls.tsx:1005
 msgid "RF attenuator in: every signal is {db} dB weaker (set by the receiver's owner, against overloads)"
 msgstr "RF-vaimennin päällä: jokainen signaali on {db} dB heikompi (vastaanottimen omistajan asettama ylikuormituksia vastaan)"
 
-#: src/ctl/controls.tsx:1019 src/ctl/mobile.tsx:97
+#: src/ctl/controls.tsx:1020 src/ctl/mobile.tsx:97
 msgid "Channel power before AGC (dBFS)"
 msgstr "Kanavan teho ennen AGC:tä (dBFS)"
 
-#: src/ctl/controls.tsx:1025
+#: src/ctl/controls.tsx:1026
 msgid "ADC overload"
 msgstr "ADC-ylikuormitus"
 
 #. OVL = overload: the ADC input is too strong
-#: src/ctl/controls.tsx:1027 src/ctl/mobile.tsx:93
+#: src/ctl/controls.tsx:1028 src/ctl/mobile.tsx:93
 msgid "OVL"
 msgstr "OVL"
 
-#: src/ctl/controls.tsx:1029
+#: src/ctl/controls.tsx:1030
 msgid "overloaded"
 msgstr "ylikuormittunut"
 
-#: src/ctl/controls.tsx:1029
+#: src/ctl/controls.tsx:1030
 msgid "no overload"
 msgstr "ei ylikuormitusta"
 
-#: src/ctl/controls.tsx:1039
+#: src/ctl/controls.tsx:1040
 msgid "connecting"
 msgstr "yhdistetään"
 
-#: src/ctl/controls.tsx:1040
+#: src/ctl/controls.tsx:1041
 msgid "open"
 msgstr "auki"
 
-#: src/ctl/controls.tsx:1041
+#: src/ctl/controls.tsx:1042
 msgid "closed"
 msgstr "suljettu"
 
-#: src/ctl/controls.tsx:1042
+#: src/ctl/controls.tsx:1043
 msgid "busy"
 msgstr "varattu"
 
-#: src/ctl/controls.tsx:1043
+#: src/ctl/controls.tsx:1044
 msgid "ended"
 msgstr "päättynyt"
 
 #. rtt = round-trip time to the receiver, in milliseconds
-#: src/ctl/controls.tsx:1069
+#: src/ctl/controls.tsx:1070
 msgid "rtt {v} ms"
 msgstr "rtt {v} ms"
 
-#: src/ctl/controls.tsx:1073
+#: src/ctl/controls.tsx:1074
 msgid "How the audio comes, and its data rate"
 msgstr "Äänen siirtotapa ja sen datanopeus"
 
-#: src/ctl/controls.tsx:1074
+#: src/ctl/controls.tsx:1075
 msgid "{codec} {v} kbit/s"
 msgstr "{codec} {v} kbit/s"
 
-#: src/ctl/controls.tsx:1078
+#: src/ctl/controls.tsx:1079
 msgid "The waterfall's data rate"
 msgstr "Vesiputouksen datanopeus"
 
 #. wf = waterfall
-#: src/ctl/controls.tsx:1080
+#: src/ctl/controls.tsx:1081
 msgid "wf {v} kbit/s"
 msgstr "vp {v} kbit/s"
 
-#: src/ctl/controls.tsx:1084
+#: src/ctl/controls.tsx:1085
 msgid "Audio buffer, underruns, playback trim"
 msgstr "Äänipuskuri, alivuodot, toistonopeuden hienosäätö"
 
 #. buf = audio buffer; underruns = the buffer ran empty and the sound broke up; ppm = parts per million (playback speed trim)
-#: src/ctl/controls.tsx:1086
+#: src/ctl/controls.tsx:1087
 msgid "buf {fill} ms · {under} underruns · {trim} ppm"
 msgstr "puskuri {fill} ms · alivuodot {under} · {trim} ppm"
 
-#: src/ctl/controls.tsx:1094
+#: src/ctl/controls.tsx:1095
 msgid "Over plain HTTP the browser allows audio only on the page's own thread, with more buffering. The same page over HTTPS (the unit's own certificate: the browser asks once) plays with less delay."
 msgstr "Pelkän HTTP:n kautta selain sallii äänen vain sivun omassa säikeessä, ja puskurointia on enemmän. Sama sivu HTTPS:n kautta (laitteen oma varmenne: selain kysyy kerran) soi pienemmällä viiveellä."
 
-#: src/ctl/controls.tsx:1095
+#: src/ctl/controls.tsx:1096
 msgid "http audio (+delay):"
 msgstr "http-ääni (+viive):"
 
-#: src/ctl/controls.tsx:1100
+#: src/ctl/controls.tsx:1101
 msgid "Frames dropped (audio / waterfall), audio gaps"
 msgstr "Pudotetut kehykset (ääni / vesiputous), katkot äänessä"
 
-#: src/ctl/controls.tsx:1101
+#: src/ctl/controls.tsx:1102
 msgid "drops {audio}/{wf} · gaps {gaps}"
 msgstr "pudotetut {audio}/{wf} · katkot {gaps}"
 
-#: src/ctl/controls.tsx:1108
+#: src/ctl/controls.tsx:1109
 msgid "hardware falling behind"
 msgstr "laitteisto jää jälkeen"
 
-#: src/ctl/controls.tsx:1111
+#: src/ctl/controls.tsx:1112
 msgid "clock {v} ppm"
 msgstr "kello {v} ppm"
 
-#: src/ctl/controls.tsx:1115
+#: src/ctl/controls.tsx:1116
 msgid "The receiver's CPU load (all cores) and temperature"
 msgstr "Vastaanottimen suoritinkuorma (kaikki ytimet) ja lämpötila"
 
-#: src/ctl/controls.tsx:1116
+#: src/ctl/controls.tsx:1117
 msgid "cpu {v} %"
 msgstr "cpu {v} %"
 
-#: src/ctl/controls.tsx:1128
+#: src/ctl/controls.tsx:1129
 msgid "You listen as a visitor: {n} of the receivers are open without the password. Log in for any."
 msgstr "Kuuntelet vierailijana: {n} vastaanottimista on avoinna ilman salasanaa. Kirjaudu sisään käyttääksesi mitä tahansa."
 
-#: src/ctl/controls.tsx:1130
+#: src/ctl/controls.tsx:1131
 msgid "visitor: log in"
 msgstr "vierailija: kirjaudu"
 
-#: src/ctl/controls.tsx:1142
+#: src/ctl/controls.tsx:1145
+msgid "web888-ng {version} is installed: the unit starts it at its next restart (admin page, Update)"
+msgstr "web888-ng {version} on asennettu: laite käynnistää sen seuraavassa uudelleenkäynnistyksessä (ylläpitosivu, Päivitys)"
+
+#: src/ctl/controls.tsx:1146
+msgid "web888-ng {version} is out: the admin can install it on the admin page's Update tab"
+msgstr "web888-ng {version} on julkaistu: ylläpitäjä voi asentaa sen ylläpitosivun Päivitys-välilehdeltä"
+
+#. short mark next to the version in the status bar: a newer OS release is out (or installed and waiting for a restart)
+#: src/ctl/controls.tsx:1150
+msgctxt "os update"
+msgid "restart"
+msgstr "käynnistä uudelleen"
+
+#. short mark next to the version in the status bar: a newer OS release is out (or installed and waiting for a restart)
+#: src/ctl/controls.tsx:1150
+msgctxt "os update"
+msgid "update"
+msgstr "päivitys"
+
+#: src/ctl/controls.tsx:1161
 msgid "About this receiver: where it is, its antenna, its limits, privacy, licences"
 msgstr "Tietoja vastaanottimesta: sijainti, antenni, rajoitukset, yksityisyys, lisenssit"
 
-#: src/ctl/controls.tsx:1144
+#: src/ctl/controls.tsx:1163
 msgid "info"
 msgstr "tiedot"
 
-#: src/ctl/controls.tsx:1147
+#: src/ctl/controls.tsx:1166
 msgid "Keys and mouse (key ?)"
 msgstr "Näppäimet ja hiiri (näppäin ?)"
 
-#: src/ctl/controls.tsx:1148
+#: src/ctl/controls.tsx:1167
 msgid "keys"
 msgstr "näppäimet"
 
@@ -5186,7 +5206,7 @@ msgstr "salasana vaaditaan"
 msgid "login failed ({status})"
 msgstr "kirjautuminen epäonnistui ({status})"
 
-#: src/state.ts:744 src/state.ts:2754
+#: src/state.ts:744 src/state.ts:2779
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
@@ -5202,19 +5222,19 @@ msgstr "{name} ({s} s{lost})"
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:2754
+#: src/state.ts:2779
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:2764
+#: src/state.ts:2789
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:2765
+#: src/state.ts:2790
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:2766
+#: src/state.ts:2791
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

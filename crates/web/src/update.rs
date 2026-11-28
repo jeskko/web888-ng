@@ -8,7 +8,9 @@
 //! * `POST /api/admin/update/install` `{"version": "0.9.0"}`: stream that
 //!   release's bundle into the other slot (`rauc install URL`; the
 //!   receiver keeps running);
-//! * `POST /api/admin/update/reboot`: start the new system.
+//! * `POST /api/admin/update/reboot`: start the new system;
+//! * `GET /api/update` (listeners too): only whether a newer release was
+//!   found, for the page's status bar (what was found last; no `rauc`).
 //!
 //! The releases are a GitHub repository's (its API's list, the highest
 //! version with a `.raucb` bundle: os releases are marked pre-releases).
@@ -50,6 +52,7 @@ pub fn routes() -> Router<Arc<Shared>> {
         .route("/api/admin/update/check", post(check_now))
         .route("/api/admin/update/install", post(install))
         .route("/api/admin/update/reboot", post(reboot))
+        .route("/api/update", get(notice))
 }
 
 /// Where the system's parts are (tests point them elsewhere).
@@ -430,6 +433,25 @@ impl Updater {
         })
     }
 
+    /// For the status bar: the newer release found last, if any, and
+    /// whether it is installed and waits for a reboot. Nothing while
+    /// updates are off or without RAUC.
+    pub fn notice(&self, c: &web888_config::Update) -> Value {
+        let current = self.sys.os_version();
+        let st = self.lock();
+        let latest = match (&st.latest, &current) {
+            (Some(r), Some(cur))
+                if c.enabled && self.sys.missing().is_none() && newer(&r.version, cur) =>
+            {
+                Some(r.version.clone())
+            }
+            _ => None,
+        };
+        let i = &st.install;
+        let installed = i.phase == Phase::Done && latest.as_deref() == Some(i.version.as_str());
+        json!({ "current": current, "newer": latest, "installed": installed })
+    }
+
     /// Start installing `version` (the release found last): `rauc install`
     /// on a thread of its own, its progress into the state.
     pub fn install(&'static self, version: &str) -> Result<(), String> {
@@ -615,6 +637,14 @@ fn error(code: StatusCode, msg: impl Into<String>) -> Response {
 async fn status(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Response {
     let c = sh.live.borrow().update.clone();
     Json(global().view(&c).await).into_response()
+}
+
+async fn notice(State(sh): State<Arc<Shared>>, headers: axum::http::HeaderMap) -> Response {
+    if !crate::admin::may_read(&sh, &headers) {
+        return error(StatusCode::UNAUTHORIZED, "login required");
+    }
+    let c = sh.live.borrow().update.clone();
+    Json(global().notice(&c)).into_response()
 }
 
 async fn check_now(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Response {
@@ -807,6 +837,16 @@ esac
         assert_eq!(v["newer"], true);
         assert_eq!(v["booted"], "A");
         assert_eq!(v["slots"][0]["bootname"], "A");
+        // the status bar's notice: the newer one, not yet installed
+        assert_eq!(
+            u.notice(&c),
+            json!({"current": "0.8.0", "newer": "0.9.0", "installed": false})
+        );
+        let off = web888_config::Update {
+            enabled: false,
+            ..c.clone()
+        };
+        assert_eq!(u.notice(&off)["newer"], Value::Null);
         assert!(u.install("0.8.5").is_err());
         u.install("0.9.0").unwrap();
         // during it: the slots as read before (RAUC is busy)
@@ -817,6 +857,7 @@ esac
         let i = wait_done(u).await;
         assert_eq!(i.phase, Phase::Done, "{:?}", i);
         assert_eq!(i.percent, 100);
+        assert_eq!(u.notice(&c)["installed"], true);
         assert!(
             i.log
                 .iter()
