@@ -10,10 +10,33 @@
 const POLY1: u32 = 0xf2d0_5351;
 const POLY2: u32 = 0xe461_3c47;
 
+/// Parity of a byte (bit k of the table entry k / 32 word).
+const PARITY: [u32; 8] = {
+    let mut t = [0u32; 8];
+    let mut k = 0;
+    while k < 256 {
+        if (k as u32).count_ones() & 1 == 1 {
+            t[k / 32] |= 1 << (k % 32);
+        }
+        k += 1;
+    }
+    t
+};
+
+/// The parity of `x`. The unit's armv7 has no population count without
+/// NEON, so `count_ones` is a long bit trick there; this folds to a byte.
+#[inline]
+fn parity(x: u32) -> u32 {
+    let x = x ^ (x >> 16);
+    let x = (x ^ (x >> 8)) & 0xff;
+    (PARITY[(x >> 5) as usize] >> (x & 31)) & 1
+}
+
 /// The symbol pair of an encoder state: POLY1's parity in bit 1,
 /// POLY2's in bit 0.
+#[inline]
 fn encode_state(state: u32) -> usize {
-    (((state & POLY1).count_ones() & 1) << 1 | ((state & POLY2).count_ones() & 1)) as usize
+    (parity(state & POLY1) << 1 | parity(state & POLY2)) as usize
 }
 
 /// Encode `data` (high bit first) into 2 symbols per bit.
@@ -31,13 +54,17 @@ pub fn encode(data: &[u8]) -> Vec<u8> {
     out
 }
 
+/// A node of the code tree. The path metric fits 32 bits: a bit's metric
+/// is at most a few hundred either way, and the threshold falls by
+/// `delta` at most once a cycle (60 x 243 000 at wsprd's settings; the
+/// limit is checked in `fano`).
 #[derive(Clone, Copy, Default)]
 struct Node {
     encstate: u32,
-    gamma: i64,
+    gamma: i32,
     metrics: [i32; 4],
     tm: [i32; 2],
-    i: usize,
+    i: u32,
 }
 
 /// What a Fano run found.
@@ -87,13 +114,23 @@ pub fn fano(
     }
     nodes[0].i = 0;
     let maxcycles = maxcycles as u64 * nbits as u64;
-    let mut t: i64 = 0;
+    // the threshold's lowest (delta per cycle) and the metric's range
+    // (nbits pairs of the table's extremes) stay well inside i32
+    let worst = mettab
+        .iter()
+        .flatten()
+        .map(|m| m.unsigned_abs() as u64)
+        .max()
+        .unwrap_or(0);
+    assert!(delta as u64 * maxcycles + 2 * worst * nbits as u64 + delta as u64 <= i32::MAX as u64);
+    let delta = delta as i32;
+    let mut t: i32 = 0;
     nodes[0].gamma = 0;
     let mut i: u64 = 1;
     let mut done = false;
     while i <= maxcycles {
         // Look forward
-        let ngamma = nodes[np].gamma + nodes[np].tm[nodes[np].i] as i64;
+        let ngamma = nodes[np].gamma + nodes[np].tm[nodes[np].i as usize];
         if ngamma >= t {
             if nodes[np].gamma < t + delta {
                 // First visit: tighten the threshold
@@ -148,7 +185,7 @@ pub fn fano(
         }
         i += 1;
     }
-    let metric = nodes[np.min(nbits)].gamma;
+    let metric = nodes[np.min(nbits)].gamma as i64;
     let data = (0..nbits / 8)
         .map(|b| nodes[7 + 8 * b].encstate as u8)
         .collect();
@@ -167,6 +204,17 @@ mod tests {
     fn mettab() -> [[i32; 256]; 2] {
         let m = |k: usize| (10.0 * (crate::tables::METRIC[k] as f64 - 0.45)).round() as i32;
         [std::array::from_fn(m), std::array::from_fn(|i| m(255 - i))]
+    }
+
+    #[test]
+    fn parity_is_count_ones() {
+        let mut x = 0x1234_5678u32;
+        for _ in 0..100_000 {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            assert_eq!(parity(x), x.count_ones() & 1);
+        }
     }
 
     #[test]

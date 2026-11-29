@@ -2150,8 +2150,8 @@ name = "web888-wspr"
 version = "0.18.1"
 dependencies = [
  "num-complex",
- "rustfft",
  "web888-clock",
+ "web888-fft",
  "web888-ftx",
 ]
 

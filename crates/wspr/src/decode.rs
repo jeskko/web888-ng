@@ -7,11 +7,19 @@
 //! One change: a decoded signal is rebuilt for subtraction from its
 //! decoded bits, where wsprd re-packs the printed message (which for a
 //! hashed call it doesn't know, `<...>`, gives other bits).
+//!
+//! The arithmetic is arranged for the unit's Cortex-A9 and gives wsprd's
+//! results to float rounding (the scoring sets decode the same, field
+//! for field): the downsampling FFT takes the real audio as half as many
+//! complex points; tone correlations are Horner sums instead of sin/cos
+//! tables rebuilt for every call, and the sequence detector shares them
+//! between its block sizes; the subtraction's 360-tap half-sine low-pass
+//! is a sliding sum. Fano (`fano.rs`) is wsprd's and takes most of the
+//! time, on candidates that don't decode.
 
 use crate::fano;
 use crate::msg::{self, HashTable, Message, PR3};
 use num_complex::Complex32 as C32;
-use rustfft::FftPlanner;
 
 pub const RATE: f32 = 12_000.0;
 /// Samples of a slot the decoder uses (114 s).
@@ -84,28 +92,16 @@ pub struct Decoder {
     pub cut_short: u64,
 }
 
-/// cos and sin per sample of each of the four tones.
-type Tables = [(Vec<f32>, Vec<f32>); 4];
+/// Per symbol, the correlation with each of the four tones: sum over
+/// the symbol's 256 samples of z e^(-i w j), as (re, im).
+type Sums = Vec<[(f32, f32); 4]>;
 
-/// cos and sin of 2 pi t f dt for the four tones around `fp`, over
-/// `n` samples, by the same recurrence as wsprd (in f32).
-fn tone_tables(fp: f32, n: usize) -> Tables {
+/// The angle per sample of each tone around `fp` (as wsprd, in f32).
+fn tone_steps(fp: f32) -> [f32; 4] {
     let twopidt = 2.0 * std::f32::consts::PI * DT;
     let df15 = (DF as f64 * 1.5) as f32;
     let df05 = (DF as f64 * 0.5) as f32;
-    let offs = [-df15, -df05, df05, df15];
-    std::array::from_fn(|t| {
-        let dphi = twopidt * (fp + offs[t]);
-        let (cd, sd) = ((dphi as f64).cos() as f32, (dphi as f64).sin() as f32);
-        let mut c = vec![0f32; n];
-        let mut s = vec![0f32; n];
-        c[0] = 1.0;
-        for j in 1..n {
-            c[j] = c[j - 1] * cd - s[j - 1] * sd;
-            s[j] = c[j - 1] * sd + s[j - 1] * cd;
-        }
-        (c, s)
-    })
+    [-df15, -df05, df05, df15].map(|o| twopidt * (fp + o))
 }
 
 /// The frequency of symbol `i` with a linear drift (0 at the centre).
@@ -113,38 +109,62 @@ fn drifted(f0: f32, drift: f32, i: usize) -> f32 {
     (f0 as f64 + (drift as f64 / 2.0) * (i as f64 - 81.0) / 81.0) as f32
 }
 
-/// Each symbol's correlation with the four tones: (i, q) per tone.
-fn tone_sums(
-    id: &[f32],
-    qd: &[f32],
-    np: usize,
-    f0: f32,
-    lag: i32,
-    drift: f32,
-    n: usize,
-) -> Vec<[(f32, f32); 4]> {
+/// Each symbol's correlation with the four tones, by Horner's rule from
+/// the symbol's last sample back (wsprd builds sin/cos tables by a
+/// recurrence for every call; the sums are the same to float rounding).
+fn tone_sums(id: &[f32], qd: &[f32], np: usize, f0: f32, lag: i32, drift: f32) -> Sums {
     let mut out = Vec::with_capacity(162);
-    let mut last: Option<(f32, Tables)> = None;
+    let mut w = [(0f32, 0f32); 4];
+    let mut last = f32::NAN;
     for i in 0..162 {
         let fp = drifted(f0, drift, i);
-        if last.as_ref().is_none_or(|(f, _)| *f != fp) {
-            last = Some((fp, tone_tables(fp, n)));
+        if fp != last {
+            last = fp;
+            w = tone_steps(fp).map(|d| ((d as f64).cos() as f32, -(d as f64).sin() as f32));
         }
-        let tabs = &last.as_ref().unwrap().1;
-        let mut r = [(0f32, 0f32); 4];
-        for j in 0..256 {
-            let k = lag + (i * 256 + j) as i32;
-            if k > 0 && (k as usize) < np {
-                let (x, y) = (id[k as usize], qd[k as usize]);
-                for (t, (c, s)) in tabs.iter().enumerate() {
-                    r[t].0 = r[t].0 + x * c[j] + y * s[j];
-                    r[t].1 = r[t].1 - x * s[j] + y * c[j];
+        let k0 = lag + (i * 256) as i32;
+        let mut acc = [(0f32, 0f32); 4];
+        if k0 > 0 && k0 as usize + 256 <= np {
+            let k0 = k0 as usize;
+            let (xs, ys) = (&id[k0..k0 + 256], &qd[k0..k0 + 256]);
+            for j in (0..256).rev() {
+                let (x, y) = (xs[j], ys[j]);
+                for t in 0..4 {
+                    let (ar, ai) = acc[t];
+                    let (wr, wi) = w[t];
+                    acc[t] = (ar * wr - ai * wi + x, ar * wi + ai * wr + y);
+                }
+            }
+        } else {
+            for j in (0..256i32).rev() {
+                let k = k0 + j;
+                let (x, y) = if k > 0 && (k as usize) < np {
+                    (id[k as usize], qd[k as usize])
+                } else {
+                    (0.0, 0.0)
+                };
+                for t in 0..4 {
+                    let (ar, ai) = acc[t];
+                    let (wr, wi) = w[t];
+                    acc[t] = (ar * wr - ai * wi + x, ar * wi + ai * wr + y);
                 }
             }
         }
-        out.push(r);
+        out.push(acc);
     }
     out
+}
+
+/// Each tone's phase step over a symbol, per symbol: e^(i 256 w).
+fn symbol_steps(f0: f32, drift: f32) -> Vec<[(f32, f32); 4]> {
+    (0..162)
+        .map(|i| {
+            tone_steps(drifted(f0, drift, i)).map(|d| {
+                let a = 256.0 * d as f64;
+                (a.cos() as f32, a.sin() as f32)
+            })
+        })
+        .collect()
 }
 
 /// wsprd's `sync_and_demodulate`, modes 0 (best lag over
@@ -167,7 +187,7 @@ fn sync_search(
         let f0 = f1 + ifreq as f32 * fstep;
         let mut lag = lags.0;
         while lag <= lags.1 {
-            let sums = tone_sums(id, qd, np, f0, lag, drift, 256);
+            let sums = tone_sums(id, qd, np, f0, lag, drift);
             let mut ss = 0f32;
             let mut totp = 0f32;
             for (i, r) in sums.iter().enumerate() {
@@ -205,43 +225,15 @@ fn normalise(fsymb: &[f32; 162], symfac: f32) -> [u8; 162] {
 }
 
 /// wsprd's `noncoherent_sequence_detection`: soft symbols from blocks
-/// of `nblock` symbols (1, 2 or 3) taken coherently.
-#[allow(clippy::too_many_arguments)]
+/// of `nblock` symbols (1, 2 or 3) taken coherently, from the symbols'
+/// tone sums and each tone's phase step over a symbol.
 fn sequence_detect(
-    id: &[f32],
-    qd: &[f32],
-    np: usize,
-    f0: f32,
-    lag: i32,
-    drift: f32,
+    sums: &[[(f32, f32); 4]],
+    adv: &[[(f32, f32); 4]],
     symfac: f32,
     nblock: usize,
     bitbybit: bool,
 ) -> [u8; 162] {
-    // per symbol: the tone sums, and each tone's phase step over a symbol
-    let mut sums = vec![[(0f32, 0f32); 4]; 162];
-    let mut adv = vec![[(0f32, 0f32); 4]; 162];
-    let mut last: Option<(f32, Tables)> = None;
-    for i in 0..162 {
-        let fp = drifted(f0, drift, i);
-        if last.as_ref().is_none_or(|(f, _)| *f != fp) {
-            last = Some((fp, tone_tables(fp, 257)));
-        }
-        let tabs = &last.as_ref().unwrap().1;
-        for t in 0..4 {
-            adv[i][t] = (tabs[t].0[256], tabs[t].1[256]);
-        }
-        for j in 0..256 {
-            let k = lag + (i * 256 + j) as i32;
-            if k > 0 && (k as usize) < np {
-                let (x, y) = (id[k as usize], qd[k as usize]);
-                for (t, (c, s)) in tabs.iter().enumerate() {
-                    sums[i][t].0 = sums[i][t].0 + x * c[j] + y * s[j];
-                    sums[i][t].1 = sums[i][t].1 - x * s[j] + y * c[j];
-                }
-            }
-        }
-    }
     let nseq = 1usize << nblock;
     let mut fsymb = [0f32; 162];
     let mut p = vec![0f32; nseq];
@@ -312,8 +304,9 @@ fn subtract(
                 + (cs as f64 - 1.5) * DF as f64)) as f32;
         for j in 0..NSPS {
             let ii = NSPS * i + j;
-            refi[ii] = (phi as f64).cos() as f32;
-            refq[ii] = (phi as f64).sin() as f32;
+            // f32 sin/cos of the f32 phase (wsprd: double; f64 trig is
+            // slow on the A9, and the result is the same to an ulp)
+            (refq[ii], refi[ii]) = phi.sin_cos();
             phi += dphi;
         }
     }
@@ -340,18 +333,32 @@ fn subtract(
             cq[i + NFILT] = qd[k] * refi[i] - id[k] * refq[i];
         }
     }
+    // the low-pass, cf[i] = sum over j < NFILT of w[j] c[i - NFILT/2 + j]
+    // (wsprd sums the 360 taps at each sample): w[j] is sin(th j) / norm,
+    // the imaginary part of e^(i th j), so the sum slides along in O(1):
+    // T(i + 1) = e^(-i th) (T(i) - c[i - 180] + e^(i th NFILT) c[i + 180]),
+    // in f64 (the rotation's rounding stays far below f32's over 45000
+    // steps).
+    let th = pi as f64 / (NFILT - 1) as f64;
+    let back = (th.cos(), -th.sin());
+    let far = ((th * NFILT as f64).cos(), (th * NFILT as f64).sin());
+    let lowpass = |c: &[f32], out: &mut [f32]| {
+        let (mut tr, mut ti) = (0f64, 0f64);
+        for (j, &v) in c[..NFILT].iter().enumerate() {
+            tr += (th * j as f64).cos() * v as f64;
+            ti += (th * j as f64).sin() * v as f64;
+        }
+        for i in NFILT / 2..NC2 - NFILT / 2 {
+            out[i] = (ti / norm as f64) as f32;
+            let (old, new) = (c[i - NFILT / 2] as f64, c[i + NFILT / 2] as f64);
+            let (ar, ai) = (tr - old + far.0 * new, ti + far.1 * new);
+            (tr, ti) = (ar * back.0 - ai * back.1, ar * back.1 + ai * back.0);
+        }
+    };
     let mut cfi = vec![0f32; NC2];
     let mut cfq = vec![0f32; NC2];
-    for i in NFILT / 2..NC2 - NFILT / 2 {
-        let (mut a, mut b) = (0f32, 0f32);
-        let base = i - NFILT / 2;
-        for j in 0..NFILT {
-            a += w[j] * ci[base + j];
-            b += w[j] * cq[base + j];
-        }
-        cfi[i] = a;
-        cfq[i] = b;
-    }
+    lowpass(&ci, &mut cfi);
+    lowpass(&cq, &mut cfq);
     for i in 0..nsig {
         let norm = if i < NFILT / 2 {
             partial[NFILT / 2 + i]
@@ -385,24 +392,33 @@ impl Decoder {
     }
 
     /// The slot as complex samples at 375 S/s around 1500 Hz (wsprd's
-    /// `readwavfile`), zero-padded to 65536.
+    /// `readwavfile`), zero-padded to 65536. wsprd takes an NFFT1-point
+    /// complex FFT of the audio; the audio is real, so here its sample
+    /// pairs go into one of half the size and the bins used are unpacked
+    /// from that (the same spectrum to float rounding, half the work).
     fn downsample(audio: &[f32]) -> (Vec<f32>, Vec<f32>) {
-        let mut buf = vec![C32::default(); NFFT1];
-        for (b, &x) in buf.iter_mut().zip(audio.iter().take(NPOINTS_IN)) {
-            b.re = x;
+        const M: usize = NFFT1 / 2;
+        let mut z = vec![C32::default(); M];
+        let audio = &audio[..audio.len().min(NPOINTS_IN)];
+        for (zn, p) in z.iter_mut().zip(audio.chunks(2)) {
+            *zn = C32::new(p[0], p.get(1).copied().unwrap_or(0.0));
         }
-        let mut p = FftPlanner::new();
-        p.plan_fft_forward(NFFT1).process(&mut buf);
+        web888_fft::plan(M, false).process(&mut z);
         let df = 12_000.0 / NFFT1 as f64;
         let i0 = (CENTRE as f64 / df + 0.5) as usize;
         let nh2 = NFFT2 / 2;
         let mut c: Vec<C32> = (0..NFFT2)
             .map(|i| {
                 let j = if i > nh2 { i0 + i - NFFT2 } else { i0 + i };
-                buf[j]
+                // X[j] = E[j] + e^(-2 pi i j / NFFT1) O[j], with E and O
+                // the spectra of the even and odd samples
+                let (a, b) = (z[j], z[(M - j) % M].conj());
+                let (e, o) = ((a + b) * 0.5, (a - b) * C32::new(0.0, -0.5));
+                let ph = -2.0 * std::f64::consts::PI * j as f64 / NFFT1 as f64;
+                e + o * C32::new(ph.cos() as f32, ph.sin() as f32)
             })
             .collect();
-        p.plan_fft_inverse(NFFT2).process(&mut c);
+        web888_fft::plan(NFFT2, true).process(&mut c);
         let mut id = vec![0f32; MAXPTS];
         let mut qd = vec![0f32; MAXPTS];
         for (k, v) in c.iter().enumerate() {
@@ -439,8 +455,7 @@ impl Decoder {
         let win: Vec<f32> = (0..512)
             .map(|i| (0.006147931f64 * i as f64).sin() as f32)
             .collect();
-        let mut fft512 = FftPlanner::new();
-        let fft512 = fft512.plan_fft_forward(512);
+        let fft512 = web888_fft::plan(512, false);
 
         let mut out: Vec<Decode> = vec![];
         let mut uniques: Vec<(String, f32)> = vec![];
@@ -517,14 +532,22 @@ impl Decoder {
                 let mut smax = -1e30f32;
                 let if0 = (c.freq / df + 256.0) as i32;
                 for ifr in if0 - 2..=if0 + 2 {
+                    // each drift's bin per symbol (the same for every k0)
+                    let bins: Vec<[i32; 162]> = (-maxdrift..=maxdrift)
+                        .map(|idrift| {
+                            std::array::from_fn(|k| {
+                                (ifr as f64
+                                    + (k as f64 - 81.0) / 81.0 * idrift as f64 / (2.0 * df as f64))
+                                    as i32
+                            })
+                        })
+                        .collect();
                     for k0 in -10..22 {
-                        for idrift in -maxdrift..=maxdrift {
+                        for (idrift, bins) in (-maxdrift..=maxdrift).zip(&bins) {
                             let mut ss = 0f32;
                             let mut pow = 0f32;
                             for (k, &pr) in PR3.iter().enumerate() {
-                                let ifd = (ifr as f64
-                                    + (k as f64 - 81.0) / 81.0 * idrift as f64 / (2.0 * df as f64))
-                                    as i32;
+                                let ifd = bins[k];
                                 let kindex = k0 + 2 * k as i32;
                                 if kindex >= 0 && (kindex as usize) < nffts {
                                     let at =
@@ -627,6 +650,9 @@ impl Decoder {
                     return out;
                 }
                 let (f1, shift1, drift1) = (c.freq, c.shift, c.drift);
+                // the tone sums at each lag tried, shared by the block sizes
+                let adv = symbol_steps(f1, drift1);
+                let mut sums_at: Vec<Option<Sums>> = vec![None; 128 / iifac as usize + 1];
                 let mut found: Option<(fano::Fano, [u8; 162])> = None;
                 let mut ib = 1;
                 while ib <= nblocksize && found.is_none() {
@@ -638,17 +664,10 @@ impl Decoder {
                             ii = -ii;
                         }
                         ii *= iifac;
-                        let mut symbols = sequence_detect(
-                            &id,
-                            &qd,
-                            np,
-                            f1,
-                            shift1 + ii,
-                            drift1,
-                            symfac,
-                            blocksize,
-                            bitmetric,
-                        );
+                        let sums = sums_at[idt as usize].get_or_insert_with(|| {
+                            tone_sums(&id, &qd, np, f1, shift1 + ii, drift1)
+                        });
+                        let mut symbols = sequence_detect(sums, &adv, symfac, blocksize, bitmetric);
                         let sq: f32 = symbols
                             .iter()
                             .map(|&s| {

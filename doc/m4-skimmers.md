@@ -61,8 +61,9 @@ processes stay the plan for HFDL and DRM (milestone D).
 ### 2.2 `crates/wspr`: WSPR-2
 
 * A port of WSJT-X's `lib/wsprd` (C, GPL-3.0-or-later; Franke/Taylor,
-  Karn's Fano decoder, Jenkins' nhash). rustfft replaces FFTW.
-* Checked against the local `wsprd` on the same WAVs.
+  Karn's Fano decoder, Jenkins' nhash). `web888-fft` replaces FFTW.
+* Checked against the local `wsprd` on the same WAVs (two sets, §7
+  2026-11-29).
 * FST4W-120 (and longer periods) are to come from `ftx`, on the same
   2-minute schedule (not done yet, §8).
 
@@ -554,13 +555,44 @@ that can't go are dropped. It applies live.
 * Tried and dropped the same night: the coarse search in passes 2-3
   only around the last pass's new decodes (loses 9-54 decodes per set:
   later passes find signals elsewhere too, and the normalisation moves).
+* WSPR on the A9 (2026-11-29). A second WSPR set,
+  `/data/iq/corpus/wspr-2026-11-15` (16 slots on 80, 40, 20 and 15 m
+  from the 2026-11-15 recordings; wsprd 0-71 decodes per band;
+  `score.py` scores both sets against wsprd): 198 wsprd decodes, the
+  port finds 196 with 2 extra. Per stage on the unit (nice 19, a busy
+  40 m slot, 46 s): Fano 54 %, sequence detection 20 %, sync
+  refinement 13 %, subtraction 5 %, downsampling FFT 5 % (a quiet band:
+  2.1 of 2.5 s). Changes, all with the same output field for field on
+  both sets (both FFT paths):
+  * the 1.47M-point downsampling FFT as a 737k-point FFT of sample
+    pairs (the audio is real), on `web888-fft` (NEON);
+  * tone correlations as Horner sums per symbol (wsprd rebuilds sin/cos
+    tables by recurrence for every lag), shared between the sequence
+    detector's block sizes;
+  * the coarse search's drifted bins once per frequency, not per lag;
+  * the subtraction's 360-tap half-sine low-pass as a sliding sum (f64;
+    an FFT convolution was no faster on the A9), f32 sin/cos;
+  * Fano: 32-bit path metrics, parity by byte table (no popcount on
+    armv7 without NEON): 4 %.
+
+  The unit: busy 40 m and 20 m slots 46 -> 30 s (-35 %), a quiet 15 m
+  slot 2.4 -> 1.4 s (-43 %). Fano is now about 75 % of a busy slot:
+  99.9 % of its cycles go to candidates that never decode (11 082 of
+  11 297 calls run the whole budget), and pass 3 (block sizes 2-4) is
+  78 % of them. Left alone: neither the depth reached nor the threshold
+  tells a failing search from a slow success early on (successes still
+  running at 100k cycles look like failures); a smaller budget loses
+  decodes at once (cycles per bit 3000: 196, 2000: 191, 1000: 188;
+  wsprd's 10000: all 198 for 2.6x the time); a per-candidate budget
+  loses the 15 decodes that took over a million cycles of retries.
 
 ## 8. Open
 
 * FST4W (step 8) is left for later.
 * Decoder scheduling: WSPR could run on a thread of its own, or FT8/FT4
   slots could pre-empt it, so a WSPR decode doesn't cost FT8 slots
-  (step 9 bench).
+  (step 9 bench). A busy WSPR slot still holds a decoder for about 30 s
+  of A9 CPU (2026-11-29), almost all Fano on candidates that fail.
 * All FT8 and FT4 bands at once fit on the A9 since 74b9c18 (above),
   without listeners. What is left is mostly the search (38 % of a busy
   FT8 slot, 76 % of a quiet one, three searches a slot): fewer steps in
