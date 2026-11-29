@@ -16,6 +16,8 @@ starts while a job holds the GPU may fail its first launch (the job
 needs a few seconds to let go): start it again, or touch the file
 first.
 
+GPU_YIELD=0 turns this off (to test whether a game starts beside a job).
+
 setup() before CUDA starts: one hardware connection (fewer channels) and
 at most GPU_MEM_FRACTION (0.4) of the memory.
 """
@@ -48,6 +50,8 @@ def _steam_game() -> bool:
 
 def yield_wanted(every: float = 10.0) -> bool:
     """True if something else wants the GPU (checked at most every `every` s)."""
+    if os.environ.get("GPU_YIELD") == "0":
+        return False
     now = time.monotonic()
     if now - _last[0] >= every:
         _last[0], _last[1] = now, os.path.exists(FLAG) or _steam_game() or _gamemode()
