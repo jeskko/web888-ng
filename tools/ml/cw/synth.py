@@ -8,7 +8,7 @@ ionochannel (Watterson, ITU-R F.1487): slow QSB or auroral flutter of
 signal nearby, or a pile-up: 1-3 callers 12-120 Hz away at similar or
 higher level, keyed over the wanted one; impulse noise, white noise at an
 SNR in 2500 Hz). The label is only the signal at the centre. Each
-example is a WINDOW-second channel at 500 S/s; characters cut by the
+example is a WINDOW-second (or n-sample) channel at 500 S/s; characters cut by the
 window's edges are keyed up, so the label is exactly what is audible.
 
 Independent of the Rust synthesiser (crates/cw/src/synth.rs) on purpose:
@@ -139,7 +139,9 @@ def keying(t: str, r: random.Random, wpm: float, jitter: float, dash: float, fw:
 
 
 def example(r: random.Random, n: int):
-    """One window: (key-down array at FS, label indices, params)."""
+    """One window of n samples (n / FS seconds): (key-down array at FS,
+    label indices, params)."""
+    window = n / FS
     wpm = float(np.exp(r.uniform(np.log(10), np.log(45))))
     jitter = r.choice([0.0, 0.0, r.uniform(0, 0.08), r.uniform(0.05, 0.18)])
     dash = r.uniform(2.6, 3.8) if r.random() < 0.5 else 3.0
@@ -147,13 +149,13 @@ def example(r: random.Random, n: int):
     line = text(r)
     while True:
         marks, chars, total = keying(line, r, wpm, jitter, dash, fw)
-        if total >= WINDOW + 1 or r.random() < 0.2:
+        if total >= window + 1 or r.random() < 0.2:
             break
         # the next phrase after a pause (most of the time) or straight on
         line = line + (" | " if r.random() < 0.7 else " ") + text(r)
     # the window: often starting before the text or ending after it (silence)
-    w0 = r.uniform(-3.0, max(-2.9, total - WINDOW + 3.0))
-    w1 = w0 + WINDOW
+    w0 = r.uniform(-3.0, max(-2.9, total - window + 3.0))
+    w1 = w0 + window
     # characters wholly inside; marks of cut characters are dropped
     ok = [a >= w0 and b <= w1 for a, b, _ in chars]
     inside = [c for c, o in zip(chars, ok) if o]
@@ -239,7 +241,7 @@ def batch(B: int, r: random.Random, device, n: int = int(WINDOW * FS), snr=(-12.
     # carrier: residual offset after centring (pile-ups: the skimmer
     # centres on the signal's own carrier, ±4 Hz), slow drift
     res = torch.where(P, 4.0, 10.0)
-    f0 = U(B, 1, a=-1.0, b=1.0) * res + U(B, 1, a=-1.0, b=1.0) * t[None, :] / WINDOW
+    f0 = U(B, 1, a=-1.0, b=1.0) * res + U(B, 1, a=-1.0, b=1.0) * t[None, :] / (n / FS)
     ph = two_pi * torch.cumsum(f0 / FS, dim=1) + U(B, 1, b=two_pi)
     sig = K * torch.exp(1j * ph)
     # fading: slow QSB (0.04-0.85 Hz spread) on ~40 %; auroral flutter on

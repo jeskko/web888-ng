@@ -36,3 +36,25 @@ cargo run --release -p web888-cw --example flutter         # fading and auroral 
 The training synthesiser is independent of the Rust one
 (`crates/cw/src/synth.rs`) that the comparison uses, so the network is
 not scored on the generator it learnt from.
+
+## Workstation decoder (teacher)
+
+A bigger network (`teacher.py`: 3 M parameters, a bidirectional GRU, 9
+STFT bins, 24 s windows) for decoding recordings offline on a GPU, with
+a confidence for each word (its least certain character). It labels
+real recordings; it never runs on the receiver.
+
+| file | what |
+|---|---|
+| `teacher.py` | `train`, `eval`, `calib` (share of words right at each confidence), `run` (decode recordings) |
+| `channels.py` | cuts every signal the browser's skimmer found (`replay` with `EVENTS=1`) out of a bin capture in one pass (block FFT channelizer, 500 S/s, carrier re-found and moved to 0 Hz) |
+
+```sh
+python3 teacher.py train --steps 30000 --out /tmp/teacher   # ~6 h on an RTX 5070 (CPU-bound synthesis)
+python3 teacher.py calib /tmp/teacher/best.pt
+python3 teacher.py run /tmp/teacher/best.pt --events EVENTS_DIR --out OUT CAPTURE.sigmf-meta ...
+```
+
+`run` writes one JSON line per word: signal id, RF kHz, UTC time, the
+word, its confidence and the per-character confidences. An hour-long
+60 kS/s capture (300-500 signals) takes ~3.5 min on the GPU.
