@@ -90,7 +90,16 @@ the unit at 48 kS/s. `rc-service sdrd start` brings the stock server back.
 `web888d serve` reads `/etc/web888d/web888d.toml` (`--config`; a missing
 file means all defaults). Every option has a key there, options on the
 command line override the file, and `serve --print-config` prints the
-result, which also serves as a template:
+result, which also serves as a template.
+
+What the file has that web888d can't use is left out with a warning, in
+the startup log (`config: ...`) and on the admin page's config form: a
+setting it doesn't know (a typo, an older or newer version's), a value
+of the wrong type (its default holds instead), a `[[skimmer]]` or other
+list entry that can't be read (the entry is skipped). Saving from the
+admin page writes the file without them. Only a file that isn't TOML,
+or a value in `[auth]` that can't be read, stops it.
+
 
 ```toml
 [radio]
@@ -351,6 +360,8 @@ skimmer's range as a bar under the scale) and at `/api/spots`:
 mode = "ft8"           # ft8 | ft4 | wspr
 dial = 7074000.0       # USB dial, Hz
 hours = "18-06"        # UTC; empty: always
+metric = 10            # optional: shed sooner than the default 0 when the
+                       # CPU runs short (ties: the fewest recent decodes)
 
 [station]
 callsign = "N0CALL"

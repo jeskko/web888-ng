@@ -1322,16 +1322,17 @@ function BackupCard() {
     if (!confirm(t("Restore the settings from {file}? The configuration, the passwords and the own labels are replaced by the file's.", { file: f.name }))) return;
     setBusy(true);
     try {
-      const r = await call<Changes & { labels: number | null; from: { server: string; created: number } }>(
+      const r = await call<Changes & { labels: number | null; from: { server: string; created: number }; warnings?: string[] }>(
         "POST",
         "api/admin/restore",
         JSON.parse(text),
       );
       const when = new Date(r.from.created * 1000).toISOString().slice(0, 16).replace("T", " ");
-      // i18n: the three parts are joined with "; " into one report
+      // i18n: the parts are joined with "; " into one report
       const parts = [t("Restored the settings saved by web888d {server} on {when} UTC", { server: r.from.server, when })];
       if (r.labels !== null) parts.push(tn("{n} own label", "{n} own labels", r.labels));
       if (r.restart.length) parts.push(t("restart web888d for: {what}", { what: r.restart.join(", ") }));
+      if (r.warnings?.length) parts.push(t("left out (this server can't use them): {what}", { what: r.warnings.join("; ") }));
       setMsg({ ok: true, text: parts.join("; ") + "." });
     } catch (e) {
       setMsg({ ok: false, text: t("Not restored: {error}", { error: (e as Error).message }) });

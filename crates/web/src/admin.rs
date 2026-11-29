@@ -366,16 +366,20 @@ fn public(c: &Config) -> Value {
 }
 
 pub(crate) fn file_config(sh: &Shared) -> Result<Config, Fail> {
+    file_config_checked(sh).map(|(c, _)| c)
+}
+
+/// The config file, and what in it can't be used (left out).
+fn file_config_checked(sh: &Shared) -> Result<(Config, Vec<String>), Fail> {
     match &sh.admin.hooks.config_path {
-        Some(p) => {
-            Config::load(p).map_err(|e| Fail::new(StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))
-        }
-        None => Ok(Config::default()),
+        Some(p) => Config::load_checked(p)
+            .map_err(|e| Fail::new(StatusCode::INTERNAL_SERVER_ERROR, e.to_string())),
+        None => Ok((Config::default(), Vec::new())),
     }
 }
 
 async fn config_get(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Response {
-    let file = match file_config(&sh) {
+    let (file, warnings) = match file_config_checked(&sh) {
         Ok(c) => c,
         Err(r) => return r.into_response(),
     };
@@ -384,6 +388,7 @@ async fn config_get(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Response {
         "path": sh.admin.hooks.config_path,
         "writable": sh.admin.hooks.config_path.is_some(),
         "file": public(&file),
+        "warnings": warnings,
         "running": public(&running),
         "auth": {
             "admin_password": running.auth.admin_hash.is_some(),

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decoder load shedding: when the decoders keep running out of time
-//! (slots cut short or dropped: the CPU went to the listeners), the band
-//! with the fewest recent decodes stops being decoded, one at a time;
-//! after a calm spell the last one shed comes back.
+//! (slots cut short or dropped: the CPU went to the listeners), a band
+//! stops being decoded, one at a time: the one with the highest
+//! `metric` (config, default 0), of those the one with the fewest recent
+//! decodes. After a calm spell the last one shed comes back.
 //!
 //! Work that ranks above the skimmers (the LF time-code monitor, which
 //! feeds the system clock) calls [`press`] when it loses data: a band is
@@ -87,6 +88,15 @@ impl Default for Shedder {
     }
 }
 
+/// Which of two bands to shed first (`Less`: `a`): the higher metric,
+/// then the fewer recent decodes.
+fn shed_order(a: &Band, b: &Band) -> std::cmp::Ordering {
+    b.cfg
+        .metric
+        .cmp(&a.cfg.metric)
+        .then(a.status.recent().total_cmp(&b.status.recent()))
+}
+
 impl Shedder {
     /// A slot was decoded (`cut`: short of time) or dropped (`cut`).
     pub fn observe(&mut self, cut: bool, now: Instant) -> Option<Change> {
@@ -150,7 +160,7 @@ impl Shedder {
         if active.len() >= min_left {
             let b = active
                 .into_iter()
-                .min_by(|a, b| a.status.recent().total_cmp(&b.status.recent()))
+                .min_by(|a, b| shed_order(a, b))
                 .expect("one or more")
                 .clone();
             if since(self.last_resume) < RELAPSE {
@@ -190,8 +200,15 @@ mod tests {
     use web888_config::Skimmer;
 
     fn band(label: &str, recent: f64) -> Arc<Band> {
+        band_m(label, recent, 0)
+    }
+
+    fn band_m(label: &str, recent: f64, metric: i32) -> Arc<Band> {
         let b = Arc::new(Band {
-            cfg: Skimmer::default(),
+            cfg: Skimmer {
+                metric,
+                ..Skimmer::default()
+            },
             label: label.into(),
             status: BandStatus::default(),
             offset_hz: 0.0,
@@ -288,6 +305,49 @@ mod tests {
                 (279, Change::Resumed("10m".into())),
             ]
         );
+    }
+
+    /// The highest metric goes first whatever its decodes; equal metrics
+    /// by decodes; back in the reverse order.
+    #[test]
+    fn the_metric_orders_the_shedding() {
+        let busy_spare = band_m("30m", 50.0, 10);
+        let quiet = band_m("10m", 0.0, 0);
+        let busy = band_m("40m", 30.0, 0);
+        let kept = band_m("20m", 1.0, -5);
+        let mut s = Shedder {
+            bands: vec![
+                busy.clone(),
+                quiet.clone(),
+                busy_spare.clone(),
+                kept.clone(),
+            ],
+            ..Shedder::default()
+        };
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut changes = Vec::new();
+        for k in 0..800 {
+            if let Some(c) = s.observe(k < 120, at(k)) {
+                changes.push(c);
+            }
+        }
+        let (shed, back) = (
+            |b: &str| Change::Shed(b.into()),
+            |b: &str| Change::Resumed(b.into()),
+        );
+        assert_eq!(
+            changes,
+            vec![
+                shed("30m"),
+                shed("10m"),
+                shed("40m"),
+                back("40m"),
+                back("10m"),
+                back("30m")
+            ]
+        );
+        assert!(!kept.status.shed.load(Ordering::Relaxed));
     }
 
     #[test]

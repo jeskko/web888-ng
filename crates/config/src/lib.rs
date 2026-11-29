@@ -10,6 +10,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+
+mod lenient;
 use std::io::Write;
 use std::net::IpAddr;
 use std::path::{Path, PathBuf};
@@ -904,6 +906,12 @@ pub struct Skimmer {
     /// UTC hours to run, e.g. "18-06" or "0-24"; empty = always.
     pub hours: String,
     pub enabled: bool,
+    /// Load-shedding order, like a route metric: when the decoders run
+    /// short of CPU, a skimmer with a higher metric is shed before one
+    /// with a lower; among equal metrics, the one with the fewest recent
+    /// decodes goes first. Negative values keep a skimmer longer than the
+    /// default 0. Shed skimmers come back in the reverse order.
+    pub metric: i32,
 }
 
 impl Default for Skimmer {
@@ -913,6 +921,7 @@ impl Default for Skimmer {
             dial: 0.0,
             hours: String::new(),
             enabled: true,
+            metric: 0,
         }
     }
 }
@@ -1083,15 +1092,24 @@ impl Config {
         schemars::schema_for!(Config)
     }
 
-    /// Read `path`; a missing file gives the defaults.
+    /// Read `path`; a missing file gives the defaults. What it can't use
+    /// is left out ([`Config::parse_lenient`]); [`Config::load_checked`]
+    /// says what.
     pub fn load(path: &Path) -> Result<Self, Error> {
+        Self::load_checked(path).map(|(c, _)| c)
+    }
+
+    /// Read `path` as [`Config::load`], with a warning for each thing
+    /// left out of it.
+    pub fn load_checked(path: &Path) -> Result<(Self, Vec<String>), Error> {
         match std::fs::read_to_string(path) {
-            Ok(s) => Self::parse(&s).map_err(|e| Error::Parse(path.into(), e)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(Self::default()),
+            Ok(s) => Self::parse_lenient(&s).map_err(|e| Error::Parse(path.into(), e)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok((Self::default(), Vec::new())),
             Err(e) => Err(Error::Io(path.into(), e)),
         }
     }
 
+    /// Read a config strictly: anything it can't use is an error.
     pub fn parse(s: &str) -> Result<Self, toml::de::Error> {
         toml::from_str(s)
     }

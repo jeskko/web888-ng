@@ -103,7 +103,16 @@ async fn backup(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Response {
 }
 
 /// A backup's contents, checked.
-pub fn check(b: &Backup) -> Result<(Config, Option<Vec<web888_markers::Marker>>), String> {
+#[derive(Debug)]
+pub struct Checked {
+    pub config: Config,
+    pub labels: Option<Vec<web888_markers::Marker>>,
+    /// What its configuration has that this server can't use (left out).
+    pub warnings: Vec<String>,
+}
+
+/// A backup's contents, checked.
+pub fn check(b: &Backup) -> Result<Checked, String> {
     if b.format != FORMAT {
         return Err(format!(
             "not a web888d settings backup (format {:?})",
@@ -116,12 +125,17 @@ pub fn check(b: &Backup) -> Result<(Config, Option<Vec<web888_markers::Marker>>)
             b.version, b.server
         ));
     }
-    let c = Config::parse(&b.config).map_err(|e| format!("its configuration: {e}"))?;
+    let (c, warnings) =
+        Config::parse_lenient(&b.config).map_err(|e| format!("its configuration: {e}"))?;
     let labels = match &b.labels {
         Some(t) => Some(own::parse(t).map_err(|e| format!("its labels: {e}"))?),
         None => None,
     };
-    Ok((c, labels))
+    Ok(Checked {
+        config: c,
+        labels,
+        warnings,
+    })
 }
 
 async fn restore(
@@ -152,7 +166,11 @@ async fn restore(
             .into_response();
         }
     };
-    let (c, labels) = match check(&b) {
+    let Checked {
+        config: c,
+        labels,
+        warnings,
+    } = match check(&b) {
         Ok(x) => x,
         Err(e) => return Fail::new(StatusCode::BAD_REQUEST, e).into_response(),
     };
@@ -181,6 +199,7 @@ async fn restore(
     let mut out = changes;
     out["labels"] = serde_json::json!(labels.map(|l| l.len()));
     out["from"] = serde_json::json!({ "server": b.server, "created": b.created });
+    out["warnings"] = serde_json::json!(warnings);
     Json(out).into_response()
 }
 
@@ -220,8 +239,16 @@ mod tests {
             ..sample()
         };
         assert!(check(&b).unwrap_err().contains("reads up to"));
+        // a setting this server doesn't know: restored without it
         let b = Backup {
             config: "[radio]\nno_such_key = 1\n".into(),
+            ..sample()
+        };
+        let w = check(&b).unwrap().warnings;
+        assert_eq!(w, ["unknown setting `radio.no_such_key`: ignored"]);
+        // not TOML at all
+        let b = Backup {
+            config: "[radio\n".into(),
             ..sample()
         };
         assert!(check(&b).unwrap_err().contains("configuration"));

@@ -752,6 +752,12 @@
         "enabled": {
           "type": "boolean",
           "default": true
+        },
+        "metric": {
+          "description": "Load-shedding order, like a route metric: when the decoders run\nshort of CPU, a skimmer with a higher metric is shed before one\nwith a lower; among equal metrics, the one with the fewest recent\ndecodes goes first. Negative values keep a skimmer longer than the\ndefault 0. Shed skimmers come back in the reverse order.",
+          "type": "integer",
+          "format": "int32",
+          "default": 0
         }
       },
       "additionalProperties": false

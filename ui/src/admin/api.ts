@@ -179,6 +179,8 @@ export interface ConfigView {
   path: string | null;
   writable: boolean;
   file: { [k: string]: Json };
+  /** What the file has that the server can't use (left out), in English. */
+  warnings?: string[];
   running: { [k: string]: Json };
   auth: { admin_password: boolean; listener_password: boolean };
 }

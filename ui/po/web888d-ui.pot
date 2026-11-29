@@ -49,7 +49,7 @@ msgstr ""
 msgid "Restart web888d? Everyone is disconnected for a few seconds."
 msgstr ""
 
-#: src/admin/admin.tsx:62 src/admin/admin.tsx:83 src/admin/admin.tsx:1611
+#: src/admin/admin.tsx:62 src/admin/admin.tsx:83 src/admin/admin.tsx:1612
 msgid "web888d admin"
 msgstr ""
 
@@ -74,7 +74,7 @@ msgstr ""
 msgid "Back to the receiver"
 msgstr ""
 
-#: src/admin/admin.tsx:134 src/admin/admin.tsx:639 src/admin/admin.tsx:1116 src/admin/admin.tsx:1602 src/admin/clock.tsx:468 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:134 src/admin/admin.tsx:639 src/admin/admin.tsx:1116 src/admin/admin.tsx:1603 src/admin/clock.tsx:468 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr ""
 
@@ -1126,7 +1126,7 @@ msgstr ""
 msgid "Restore the settings from {file}? The configuration, the passwords and the own labels are replaced by the file's."
 msgstr ""
 
-#. the three parts are joined with "; " into one report
+#. the parts are joined with "; " into one report
 #: src/admin/admin.tsx:1332
 #, placeholders
 msgid "Restored the settings saved by web888d {server} on {when} UTC"
@@ -1144,33 +1144,38 @@ msgstr[1] ""
 msgid "restart web888d for: {what}"
 msgstr ""
 
-#: src/admin/admin.tsx:1337
+#: src/admin/admin.tsx:1335
+#, placeholders
+msgid "left out (this server can't use them): {what}"
+msgstr ""
+
+#: src/admin/admin.tsx:1338
 #, placeholders
 msgid "Not restored: {error}"
 msgstr ""
 
-#: src/admin/admin.tsx:1345
+#: src/admin/admin.tsx:1346
 msgid "Backup"
 msgstr ""
 
-#: src/admin/admin.tsx:1348
+#: src/admin/admin.tsx:1349
 msgid "Download the settings"
 msgstr ""
 
-#: src/admin/admin.tsx:1352
+#: src/admin/admin.tsx:1353
 msgid "Restoring…"
 msgstr ""
 
-#: src/admin/admin.tsx:1352
+#: src/admin/admin.tsx:1353
 msgid "Restore from a file"
 msgstr ""
 
-#: src/admin/admin.tsx:1367
+#: src/admin/admin.tsx:1368
 msgid "One file with this page's configuration, the passwords (as hashes: keep the file private) and the own labels. The card's own settings (network, tunnels, SSH key) are in web888.txt on the card, not here."
 msgstr ""
 
 #. boot loader = the first software the unit runs at power-up (SPL + U-Boot on the SD card)
-#: src/admin/admin.tsx:1403
+#: src/admin/admin.tsx:1404
 msgid ""
 "Write the boot loader to the card now?\n"
 "\n"
@@ -1179,122 +1184,122 @@ msgid ""
 "The receiver keeps running; the new boot loader starts at the next reboot."
 msgstr ""
 
-#: src/admin/admin.tsx:1413
+#: src/admin/admin.tsx:1414
 msgid "done"
 msgstr ""
 
-#: src/admin/admin.tsx:1424
+#: src/admin/admin.tsx:1425
 msgid "Boot loader"
 msgstr ""
 
-#: src/admin/admin.tsx:1426
+#: src/admin/admin.tsx:1427
 #, placeholders
 msgid "Not updated from here: {reason}."
 msgstr ""
 
-#: src/admin/admin.tsx:1430
+#: src/admin/admin.tsx:1431
 msgid "On the card"
 msgstr ""
 
-#: src/admin/admin.tsx:1434
+#: src/admin/admin.tsx:1435
 #, placeholders
 msgid "this system's (web888-ng {version})"
 msgstr ""
 
-#: src/admin/admin.tsx:1434
+#: src/admin/admin.tsx:1435
 msgid "this system's"
 msgstr ""
 
-#: src/admin/admin.tsx:1437
+#: src/admin/admin.tsx:1438
 msgid "another one"
 msgstr ""
 
 #. SPL = the first-stage boot loader (secondary program loader); the values are short hashes of the two files
-#: src/admin/admin.tsx:1441 src/admin/admin.tsx:1450
+#: src/admin/admin.tsx:1442 src/admin/admin.tsx:1451
 #, placeholders
 msgid "SPL {spl}, U-Boot {uboot}"
 msgstr ""
 
-#: src/admin/admin.tsx:1446
+#: src/admin/admin.tsx:1447
 msgid "This system's"
 msgstr ""
 
-#: src/admin/admin.tsx:1457
+#: src/admin/admin.tsx:1458
 msgid "Kept"
 msgstr ""
 
-#: src/admin/admin.tsx:1458
+#: src/admin/admin.tsx:1459
 msgid "boot.bin.old, u-boot.img.old (the one before)"
 msgstr ""
 
-#: src/admin/admin.tsx:1464
+#: src/admin/admin.tsx:1465
 #, placeholders
 msgid "Not now: {reason}."
 msgstr ""
 
-#: src/admin/admin.tsx:1467
+#: src/admin/admin.tsx:1468
 msgid "Writing…"
 msgstr ""
 
-#: src/admin/admin.tsx:1467
+#: src/admin/admin.tsx:1468
 msgid "Write it to the card…"
 msgstr ""
 
-#: src/admin/admin.tsx:1471
+#: src/admin/admin.tsx:1472
 msgid "Not needed for the system to run: a newer boot loader comes with some releases (their notes say why). Be prepared to re-image the card if something unexpected happens."
 msgstr ""
 
 #. log sources; "System (this boot)" = the system log since the unit last booted; Kernel = the operating system kernel's log
-#: src/admin/admin.tsx:1487
+#: src/admin/admin.tsx:1488
 msgid "System (this boot)"
 msgstr ""
 
-#: src/admin/admin.tsx:1488
+#: src/admin/admin.tsx:1489
 msgid "Kernel"
 msgstr ""
 
-#: src/admin/admin.tsx:1551
+#: src/admin/admin.tsx:1552
 msgid "not on this system"
 msgstr ""
 
-#: src/admin/admin.tsx:1558
+#: src/admin/admin.tsx:1559
 msgid "How many lines"
 msgstr ""
 
-#: src/admin/admin.tsx:1560
+#: src/admin/admin.tsx:1561
 #, placeholders
 msgid "{n} lines"
 msgstr ""
 
-#: src/admin/admin.tsx:1563
+#: src/admin/admin.tsx:1564
 msgid "Filter the lines"
 msgstr ""
 
-#: src/admin/admin.tsx:1563
+#: src/admin/admin.tsx:1564
 msgid "Filter"
 msgstr ""
 
-#: src/admin/admin.tsx:1565
+#: src/admin/admin.tsx:1566
 msgid "Follow"
 msgstr ""
 
-#: src/admin/admin.tsx:1568
+#: src/admin/admin.tsx:1569
 msgid "Download"
 msgstr ""
 
-#: src/admin/admin.tsx:1574
+#: src/admin/admin.tsx:1575
 msgid "No line matches the filter."
 msgstr ""
 
-#: src/admin/admin.tsx:1574
+#: src/admin/admin.tsx:1575
 msgid "No lines yet."
 msgstr ""
 
-#: src/admin/admin.tsx:1620
+#: src/admin/admin.tsx:1621
 msgid "Receiver"
 msgstr ""
 
-#: src/admin/admin.tsx:1621
+#: src/admin/admin.tsx:1622
 msgid "Log out"
 msgstr ""
 
@@ -1691,36 +1696,40 @@ msgstr ""
 msgid "Values marked “running” differ in the running server: given on its command line (which overrides the file), or saved and waiting for a restart."
 msgstr ""
 
-#: src/admin/configform.tsx:242 src/ctl/img.tsx:146
+#: src/admin/configform.tsx:242
+msgid "The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:"
+msgstr ""
+
+#: src/admin/configform.tsx:252 src/ctl/img.tsx:146
 msgid "Save"
 msgstr ""
 
-#: src/admin/configform.tsx:245
+#: src/admin/configform.tsx:255
 msgid "Revert"
 msgstr ""
 
-#: src/admin/configform.tsx:247
+#: src/admin/configform.tsx:257
 msgid "Fix the marked fields first."
 msgstr ""
 
-#: src/admin/configform.tsx:252
+#: src/admin/configform.tsx:262
 msgid "Saved."
 msgstr ""
 
-#: src/admin/configform.tsx:254
+#: src/admin/configform.tsx:264
 msgid "Restart now"
 msgstr ""
 
-#: src/admin/configform.tsx:283
+#: src/admin/configform.tsx:293
 #, placeholders
 msgid "Needs a restart: {what}."
 msgstr ""
 
-#: src/admin/configform.tsx:285
+#: src/admin/configform.tsx:295
 msgid "Applies at once."
 msgstr ""
 
-#: src/admin/configform.tsx:285
+#: src/admin/configform.tsx:295
 msgid "No change for the running server."
 msgstr ""
 

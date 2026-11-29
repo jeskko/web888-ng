@@ -401,6 +401,7 @@ async fn admin_api() {
     // config: no hashes out, none in; validation; saving applies it
     let g = me("GET", "/api/admin/config", None).await.json();
     assert!(g["file"].get("auth").is_none() && g["running"].get("auth").is_none());
+    assert_eq!(g["warnings"], json!([]));
     assert_eq!(g["auth"]["admin_password"], true);
     let mut file = g["file"].clone();
     file["limits"]["per_ip"] = json!(9);
@@ -438,6 +439,13 @@ async fn admin_api() {
     assert_eq!(saved.limits.per_ip, 9);
     assert!(saved.auth.admin_hash.is_some(), "the hash stays");
     assert_eq!(me("GET", "/api/auth", None).await.json()["role"], "admin");
+    // what the file has that the server can't use: listed, left out, and
+    // gone once the page saves
+    let text = std::fs::read_to_string(&path).unwrap();
+    std::fs::write(&path, format!("{text}\n[spots.spothole]\nurl = \"x\"\n")).unwrap();
+    let g = me("GET", "/api/admin/config", None).await.json();
+    assert_eq!(g["warnings"], json!(["unknown setting `spots`: ignored"]));
+    assert_eq!(g["file"]["limits"]["per_ip"], 9);
     // on, but nobody is allowed yet; then loopback is
     assert_eq!(http(addr, "GET", "/metrics", None, None).await.status, 403);
     file["web"]["metrics_allow"] = json!(["10.0.0.0/8"]);
@@ -448,6 +456,8 @@ async fn admin_api() {
         200
     );
     assert_eq!(http(addr, "GET", "/metrics", None, None).await.status, 403);
+    let g = me("GET", "/api/admin/config", None).await.json();
+    assert_eq!(g["warnings"], json!([]));
     file["web"]["metrics_allow"] = json!(["10.0.0.0/8", "127.0.0.1"]);
     assert_eq!(
         me("PUT", "/api/admin/config", Some(file.clone()))
@@ -955,7 +965,7 @@ async fn settings_backup_and_restore() {
 
     // a broken one changes nothing
     let mut bad = saved.clone();
-    bad["config"] = json!("[radio]\nno_such_key = 1\n");
+    bad["config"] = json!("[radio\nno_such_key = 1\n");
     let r = http(addr, "POST", "/api/admin/restore", Some(&admin), Some(bad)).await;
     assert_eq!(r.status, 400, "{}", r.body);
     assert_eq!(Config::load(&path).unwrap().kiwi.smeter_offset_db, -20.0);

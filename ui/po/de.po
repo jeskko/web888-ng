@@ -51,7 +51,7 @@ msgstr "Protokolle"
 msgid "Restart web888d? Everyone is disconnected for a few seconds."
 msgstr "web888d neu starten? Alle Verbindungen werden für einige Sekunden getrennt."
 
-#: src/admin/admin.tsx:62 src/admin/admin.tsx:83 src/admin/admin.tsx:1611
+#: src/admin/admin.tsx:62 src/admin/admin.tsx:83 src/admin/admin.tsx:1612
 msgid "web888d admin"
 msgstr "web888d-Verwaltung"
 
@@ -75,7 +75,7 @@ msgstr "Anmelden"
 msgid "Back to the receiver"
 msgstr "Zurück zum Empfänger"
 
-#: src/admin/admin.tsx:134 src/admin/admin.tsx:639 src/admin/admin.tsx:1116 src/admin/admin.tsx:1602 src/admin/clock.tsx:468 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:134 src/admin/admin.tsx:639 src/admin/admin.tsx:1116 src/admin/admin.tsx:1603 src/admin/clock.tsx:468 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr "Wird geladen …"
 
@@ -1068,7 +1068,7 @@ msgstr "{file}: keine Sicherung der Einstellungen (JSON)"
 msgid "Restore the settings from {file}? The configuration, the passwords and the own labels are replaced by the file's."
 msgstr "Die Einstellungen aus {file} wiederherstellen? Die Konfiguration, die Passwörter und die eigenen Beschriftungen werden durch die der Datei ersetzt."
 
-#. the three parts are joined with "; " into one report
+#. the parts are joined with "; " into one report
 #: src/admin/admin.tsx:1332
 msgid "Restored the settings saved by web888d {server} on {when} UTC"
 msgstr "Einstellungen wiederhergestellt, gespeichert von web888d {server} am {when} UTC"
@@ -1083,32 +1083,36 @@ msgstr[1] "{n} eigene Beschriftungen"
 msgid "restart web888d for: {what}"
 msgstr "web888d neu starten für: {what}"
 
-#: src/admin/admin.tsx:1337
+#: src/admin/admin.tsx:1335
+msgid "left out (this server can't use them): {what}"
+msgstr "ausgelassen (dieser Server kann sie nicht verwenden): {what}"
+
+#: src/admin/admin.tsx:1338
 msgid "Not restored: {error}"
 msgstr "Nicht wiederhergestellt: {error}"
 
-#: src/admin/admin.tsx:1345
+#: src/admin/admin.tsx:1346
 msgid "Backup"
 msgstr "Sicherung"
 
-#: src/admin/admin.tsx:1348
+#: src/admin/admin.tsx:1349
 msgid "Download the settings"
 msgstr "Einstellungen herunterladen"
 
-#: src/admin/admin.tsx:1352
+#: src/admin/admin.tsx:1353
 msgid "Restoring…"
 msgstr "Wird wiederhergestellt …"
 
-#: src/admin/admin.tsx:1352
+#: src/admin/admin.tsx:1353
 msgid "Restore from a file"
 msgstr "Aus Datei wiederherstellen"
 
-#: src/admin/admin.tsx:1367
+#: src/admin/admin.tsx:1368
 msgid "One file with this page's configuration, the passwords (as hashes: keep the file private) and the own labels. The card's own settings (network, tunnels, SSH key) are in web888.txt on the card, not here."
 msgstr "Eine Datei mit der Konfiguration dieser Seite, den Passwörtern (als Hashes: halten Sie die Datei vertraulich) und den eigenen Beschriftungen. Die Einstellungen der Karte selbst (Netzwerk, Tunnel, SSH-Schlüssel) stehen in web888.txt auf der Karte, nicht hier."
 
 #. boot loader = the first software the unit runs at power-up (SPL + U-Boot on the SD card)
-#: src/admin/admin.tsx:1403
+#: src/admin/admin.tsx:1404
 msgid ""
 "Write the boot loader to the card now?\n"
 "\n"
@@ -1122,117 +1126,117 @@ msgstr ""
 "\n"
 "Der Empfänger läuft weiter; der neue Bootloader startet beim nächsten Neustart."
 
-#: src/admin/admin.tsx:1413
+#: src/admin/admin.tsx:1414
 msgid "done"
 msgstr "erledigt"
 
-#: src/admin/admin.tsx:1424
+#: src/admin/admin.tsx:1425
 msgid "Boot loader"
 msgstr "Bootloader"
 
-#: src/admin/admin.tsx:1426
+#: src/admin/admin.tsx:1427
 msgid "Not updated from here: {reason}."
 msgstr "Nicht von hier aus aktualisierbar: {reason}."
 
-#: src/admin/admin.tsx:1430
+#: src/admin/admin.tsx:1431
 msgid "On the card"
 msgstr "Auf der Karte"
 
-#: src/admin/admin.tsx:1434
+#: src/admin/admin.tsx:1435
 msgid "this system's (web888-ng {version})"
 msgstr "der dieses Systems (web888-ng {version})"
 
-#: src/admin/admin.tsx:1434
+#: src/admin/admin.tsx:1435
 msgid "this system's"
 msgstr "der dieses Systems"
 
-#: src/admin/admin.tsx:1437
+#: src/admin/admin.tsx:1438
 msgid "another one"
 msgstr "ein anderer"
 
 #. SPL = the first-stage boot loader (secondary program loader); the values are short hashes of the two files
-#: src/admin/admin.tsx:1441 src/admin/admin.tsx:1450
+#: src/admin/admin.tsx:1442 src/admin/admin.tsx:1451
 msgid "SPL {spl}, U-Boot {uboot}"
 msgstr "SPL {spl}, U-Boot {uboot}"
 
-#: src/admin/admin.tsx:1446
+#: src/admin/admin.tsx:1447
 msgid "This system's"
 msgstr "Der dieses Systems"
 
-#: src/admin/admin.tsx:1457
+#: src/admin/admin.tsx:1458
 msgid "Kept"
 msgstr "Aufbewahrt"
 
-#: src/admin/admin.tsx:1458
+#: src/admin/admin.tsx:1459
 msgid "boot.bin.old, u-boot.img.old (the one before)"
 msgstr "boot.bin.old, u-boot.img.old (der vorherige)"
 
-#: src/admin/admin.tsx:1464
+#: src/admin/admin.tsx:1465
 msgid "Not now: {reason}."
 msgstr "Jetzt nicht: {reason}."
 
-#: src/admin/admin.tsx:1467
+#: src/admin/admin.tsx:1468
 msgid "Writing…"
 msgstr "Wird geschrieben …"
 
-#: src/admin/admin.tsx:1467
+#: src/admin/admin.tsx:1468
 msgid "Write it to the card…"
 msgstr "Auf die Karte schreiben …"
 
-#: src/admin/admin.tsx:1471
+#: src/admin/admin.tsx:1472
 msgid "Not needed for the system to run: a newer boot loader comes with some releases (their notes say why). Be prepared to re-image the card if something unexpected happens."
 msgstr "Für den Betrieb des Systems nicht nötig: Manche Versionen bringen einen neueren Bootloader mit (ihre Hinweise sagen, warum). Seien Sie darauf vorbereitet, die Karte neu zu bespielen, falls etwas Unerwartetes passiert."
 
 #. log sources; "System (this boot)" = the system log since the unit last booted; Kernel = the operating system kernel's log
-#: src/admin/admin.tsx:1487
+#: src/admin/admin.tsx:1488
 msgid "System (this boot)"
 msgstr "System (dieser Start)"
 
-#: src/admin/admin.tsx:1488
+#: src/admin/admin.tsx:1489
 msgid "Kernel"
 msgstr "Kernel"
 
-#: src/admin/admin.tsx:1551
+#: src/admin/admin.tsx:1552
 msgid "not on this system"
 msgstr "nicht auf diesem System"
 
-#: src/admin/admin.tsx:1558
+#: src/admin/admin.tsx:1559
 msgid "How many lines"
 msgstr "Anzahl der Zeilen"
 
-#: src/admin/admin.tsx:1560
+#: src/admin/admin.tsx:1561
 msgid "{n} lines"
 msgstr "{n} Zeilen"
 
-#: src/admin/admin.tsx:1563
+#: src/admin/admin.tsx:1564
 msgid "Filter the lines"
 msgstr "Zeilen filtern"
 
-#: src/admin/admin.tsx:1563
+#: src/admin/admin.tsx:1564
 msgid "Filter"
 msgstr "Filter"
 
-#: src/admin/admin.tsx:1565
+#: src/admin/admin.tsx:1566
 msgid "Follow"
 msgstr "Mitlaufen"
 
-#: src/admin/admin.tsx:1568
+#: src/admin/admin.tsx:1569
 msgid "Download"
 msgstr "Herunterladen"
 
-#: src/admin/admin.tsx:1574
+#: src/admin/admin.tsx:1575
 msgid "No line matches the filter."
 msgstr "Keine Zeile passt zum Filter."
 
-#: src/admin/admin.tsx:1574
+#: src/admin/admin.tsx:1575
 msgid "No lines yet."
 msgstr "Noch keine Zeilen."
 
-#: src/admin/admin.tsx:1620
+#: src/admin/admin.tsx:1621
 msgid "Receiver"
 msgstr "Empfänger"
 
-#: src/admin/admin.tsx:1621
+#: src/admin/admin.tsx:1622
 msgid "Log out"
 msgstr "Abmelden"
 
@@ -1610,35 +1614,39 @@ msgstr "Dieser Server hat keine Konfigurationsdatei zum Schreiben; das Formular 
 msgid "Values marked “running” differ in the running server: given on its command line (which overrides the file), or saved and waiting for a restart."
 msgstr "Mit „running“ markierte Werte weichen im laufenden Server ab: auf seiner Befehlszeile angegeben (die die Datei übersteuert) oder gespeichert und auf einen Neustart wartend."
 
-#: src/admin/configform.tsx:242 src/ctl/img.tsx:146
+#: src/admin/configform.tsx:242
+msgid "The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:"
+msgstr "Die Konfigurationsdatei enthält Einstellungen, die dieser Server nicht verwenden kann. Sie werden ausgelassen und ihre Standardwerte gelten; Speichern hier schreibt die Datei ohne sie:"
+
+#: src/admin/configform.tsx:252 src/ctl/img.tsx:146
 msgid "Save"
 msgstr "Speichern"
 
-#: src/admin/configform.tsx:245
+#: src/admin/configform.tsx:255
 msgid "Revert"
 msgstr "Verwerfen"
 
-#: src/admin/configform.tsx:247
+#: src/admin/configform.tsx:257
 msgid "Fix the marked fields first."
 msgstr "Korrigieren Sie zuerst die markierten Felder."
 
-#: src/admin/configform.tsx:252
+#: src/admin/configform.tsx:262
 msgid "Saved."
 msgstr "Gespeichert."
 
-#: src/admin/configform.tsx:254
+#: src/admin/configform.tsx:264
 msgid "Restart now"
 msgstr "Jetzt neu starten"
 
-#: src/admin/configform.tsx:283
+#: src/admin/configform.tsx:293
 msgid "Needs a restart: {what}."
 msgstr "Erfordert einen Neustart: {what}."
 
-#: src/admin/configform.tsx:285
+#: src/admin/configform.tsx:295
 msgid "Applies at once."
 msgstr "Gilt sofort."
 
-#: src/admin/configform.tsx:285
+#: src/admin/configform.tsx:295
 msgid "No change for the running server."
 msgstr "Keine Änderung für den laufenden Server."
 

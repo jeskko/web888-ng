@@ -1653,7 +1653,7 @@
             "description": "no admin login or token"
           }
         },
-        "description": "Shaped as GET /api/admin/schema says."
+        "description": "Shaped as GET /api/admin/schema says: `file` (the config file), `running` (the running server), `warnings` (what the file has that this server can't use, left out: English text)."
       },
       "put": {
         "summary": "Save and apply the configuration",

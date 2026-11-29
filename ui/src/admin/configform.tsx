@@ -237,6 +237,16 @@ export function ConfigPage({ onRestart }: { onRestart(): void }) {
         {cfg?.writable ? "" : t("This server has no config file to write; the form is read-only.") + " "}
         {t("Values marked “running” differ in the running server: given on its command line (which overrides the file), or saved and waiting for a restart.")}
       </p>
+      {cfg?.warnings?.length ? (
+        <div class="warn" role="alert">
+          {t("The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:")}
+          <ul>
+            {cfg.warnings.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div class="savebar">
         <button class="on" disabled={!dirty || hasErrors || !cfg?.writable} onClick={save}>
           {t("Save")}

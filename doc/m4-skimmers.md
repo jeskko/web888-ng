@@ -170,7 +170,8 @@ The rest stays in /data.
 ## 4. Skimmer runtime (`crates/skim`)
 
 * Config `[[skimmer]]` entries: `mode` (ft8, ft4, wspr, fst4w), `dial`
-  (Hz), optional `hours` (UTC ranges, e.g. `"18-06"`), `enabled`. Band
+  (Hz), optional `hours` (UTC ranges, e.g. `"18-06"`), `enabled`,
+  optional `metric` (the shedding order, below). Band
   presets name the usual dials (`ft8 = ["40m", "30m", "20m"]`).
 * A band = one Skimmer lease + one `SkimJob` on the DSP pool. The job
   mixes the channel down to USB audio at 12 kS/s and fills slot buffers.
@@ -205,6 +206,13 @@ doubles that hold (up to 30 minutes). Events `shed BAND`/`resume BAND`;
 metrics `skim_shed`, `skim_slots_shed_total`, `skim_slots_cut_total`. On the unit (a5f872d, 16 clients on
 240 kHz views, 3 minutes) it shed 21, 24.9, 28, 18.1 and 14 MHz in that
 order, the bands with next to no decodes at night.
+
+**Shedding order by metric (2026-11-29).** A `[[skimmer]]` may set
+`metric` (an integer, default 0), like a route metric: the band shed
+next is the one with the highest metric, and among equal metrics the
+one with the fewest recent decodes (as before). Negative values keep a
+band longer than the default. Bands come back in the reverse order (the
+last shed first). Changing a metric restarts that skimmer (a new band).
 
 **Above the skimmers: the time-code monitor (2026-11-20).** The LF
 time-code monitor (`[timecode]`) feeds the system clock, so it ranks

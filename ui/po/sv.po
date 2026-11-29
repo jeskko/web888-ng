@@ -51,7 +51,7 @@ msgstr "Loggar"
 msgid "Restart web888d? Everyone is disconnected for a few seconds."
 msgstr "Starta om web888d? Alla kopplas från i några sekunder."
 
-#: src/admin/admin.tsx:62 src/admin/admin.tsx:83 src/admin/admin.tsx:1611
+#: src/admin/admin.tsx:62 src/admin/admin.tsx:83 src/admin/admin.tsx:1612
 msgid "web888d admin"
 msgstr "web888d-administration"
 
@@ -75,7 +75,7 @@ msgstr "Logga in"
 msgid "Back to the receiver"
 msgstr "Tillbaka till mottagaren"
 
-#: src/admin/admin.tsx:134 src/admin/admin.tsx:639 src/admin/admin.tsx:1116 src/admin/admin.tsx:1602 src/admin/clock.tsx:468 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:134 src/admin/admin.tsx:639 src/admin/admin.tsx:1116 src/admin/admin.tsx:1603 src/admin/clock.tsx:468 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr "Laddar…"
 
@@ -1068,7 +1068,7 @@ msgstr "{file}: inte en säkerhetskopia av inställningar (JSON)"
 msgid "Restore the settings from {file}? The configuration, the passwords and the own labels are replaced by the file's."
 msgstr "Återställa inställningarna från {file}? Konfigurationen, lösenorden och de egna etiketterna ersätts med filens."
 
-#. the three parts are joined with "; " into one report
+#. the parts are joined with "; " into one report
 #: src/admin/admin.tsx:1332
 msgid "Restored the settings saved by web888d {server} on {when} UTC"
 msgstr "Återställde inställningarna sparade av web888d {server} den {when} UTC"
@@ -1083,32 +1083,36 @@ msgstr[1] "{n} egna etiketter"
 msgid "restart web888d for: {what}"
 msgstr "starta om web888d för: {what}"
 
-#: src/admin/admin.tsx:1337
+#: src/admin/admin.tsx:1335
+msgid "left out (this server can't use them): {what}"
+msgstr "utelämnade (den här servern kan inte använda dem): {what}"
+
+#: src/admin/admin.tsx:1338
 msgid "Not restored: {error}"
 msgstr "Inte återställt: {error}"
 
-#: src/admin/admin.tsx:1345
+#: src/admin/admin.tsx:1346
 msgid "Backup"
 msgstr "Säkerhetskopia"
 
-#: src/admin/admin.tsx:1348
+#: src/admin/admin.tsx:1349
 msgid "Download the settings"
 msgstr "Ladda ner inställningarna"
 
-#: src/admin/admin.tsx:1352
+#: src/admin/admin.tsx:1353
 msgid "Restoring…"
 msgstr "Återställer…"
 
-#: src/admin/admin.tsx:1352
+#: src/admin/admin.tsx:1353
 msgid "Restore from a file"
 msgstr "Återställ från en fil"
 
-#: src/admin/admin.tsx:1367
+#: src/admin/admin.tsx:1368
 msgid "One file with this page's configuration, the passwords (as hashes: keep the file private) and the own labels. The card's own settings (network, tunnels, SSH key) are in web888.txt on the card, not here."
 msgstr "En fil med den här sidans konfiguration, lösenorden (som hashar: håll filen privat) och de egna etiketterna. Kortets egna inställningar (nätverk, tunnlar, SSH-nyckel) finns i web888.txt på kortet, inte här."
 
 #. boot loader = the first software the unit runs at power-up (SPL + U-Boot on the SD card)
-#: src/admin/admin.tsx:1403
+#: src/admin/admin.tsx:1404
 msgid ""
 "Write the boot loader to the card now?\n"
 "\n"
@@ -1122,117 +1126,117 @@ msgstr ""
 "\n"
 "Mottagaren fortsätter att köra; den nya startladdaren startar vid nästa omstart."
 
-#: src/admin/admin.tsx:1413
+#: src/admin/admin.tsx:1414
 msgid "done"
 msgstr "klart"
 
-#: src/admin/admin.tsx:1424
+#: src/admin/admin.tsx:1425
 msgid "Boot loader"
 msgstr "Startladdare"
 
-#: src/admin/admin.tsx:1426
+#: src/admin/admin.tsx:1427
 msgid "Not updated from here: {reason}."
 msgstr "Uppdateras inte härifrån: {reason}."
 
-#: src/admin/admin.tsx:1430
+#: src/admin/admin.tsx:1431
 msgid "On the card"
 msgstr "På kortet"
 
-#: src/admin/admin.tsx:1434
+#: src/admin/admin.tsx:1435
 msgid "this system's (web888-ng {version})"
 msgstr "det här systemets (web888-ng {version})"
 
-#: src/admin/admin.tsx:1434
+#: src/admin/admin.tsx:1435
 msgid "this system's"
 msgstr "det här systemets"
 
-#: src/admin/admin.tsx:1437
+#: src/admin/admin.tsx:1438
 msgid "another one"
 msgstr "en annan"
 
 #. SPL = the first-stage boot loader (secondary program loader); the values are short hashes of the two files
-#: src/admin/admin.tsx:1441 src/admin/admin.tsx:1450
+#: src/admin/admin.tsx:1442 src/admin/admin.tsx:1451
 msgid "SPL {spl}, U-Boot {uboot}"
 msgstr "SPL {spl}, U-Boot {uboot}"
 
-#: src/admin/admin.tsx:1446
+#: src/admin/admin.tsx:1447
 msgid "This system's"
 msgstr "Det här systemets"
 
-#: src/admin/admin.tsx:1457
+#: src/admin/admin.tsx:1458
 msgid "Kept"
 msgstr "Sparad"
 
-#: src/admin/admin.tsx:1458
+#: src/admin/admin.tsx:1459
 msgid "boot.bin.old, u-boot.img.old (the one before)"
 msgstr "boot.bin.old, u-boot.img.old (den föregående)"
 
-#: src/admin/admin.tsx:1464
+#: src/admin/admin.tsx:1465
 msgid "Not now: {reason}."
 msgstr "Inte nu: {reason}."
 
-#: src/admin/admin.tsx:1467
+#: src/admin/admin.tsx:1468
 msgid "Writing…"
 msgstr "Skriver…"
 
-#: src/admin/admin.tsx:1467
+#: src/admin/admin.tsx:1468
 msgid "Write it to the card…"
 msgstr "Skriv den till kortet…"
 
-#: src/admin/admin.tsx:1471
+#: src/admin/admin.tsx:1472
 msgid "Not needed for the system to run: a newer boot loader comes with some releases (their notes say why). Be prepared to re-image the card if something unexpected happens."
 msgstr "Behövs inte för att systemet ska fungera: en nyare startladdare följer med vissa utgåvor (deras versionsinformation säger varför). Var beredd att skriva om kortet med en ny avbild om något oväntat händer."
 
 #. log sources; "System (this boot)" = the system log since the unit last booted; Kernel = the operating system kernel's log
-#: src/admin/admin.tsx:1487
+#: src/admin/admin.tsx:1488
 msgid "System (this boot)"
 msgstr "System (denna start)"
 
-#: src/admin/admin.tsx:1488
+#: src/admin/admin.tsx:1489
 msgid "Kernel"
 msgstr "Kärna"
 
-#: src/admin/admin.tsx:1551
+#: src/admin/admin.tsx:1552
 msgid "not on this system"
 msgstr "finns inte på det här systemet"
 
-#: src/admin/admin.tsx:1558
+#: src/admin/admin.tsx:1559
 msgid "How many lines"
 msgstr "Antal rader"
 
-#: src/admin/admin.tsx:1560
+#: src/admin/admin.tsx:1561
 msgid "{n} lines"
 msgstr "{n} rader"
 
-#: src/admin/admin.tsx:1563
+#: src/admin/admin.tsx:1564
 msgid "Filter the lines"
 msgstr "Filtrera raderna"
 
-#: src/admin/admin.tsx:1563
+#: src/admin/admin.tsx:1564
 msgid "Filter"
 msgstr "Filter"
 
-#: src/admin/admin.tsx:1565
+#: src/admin/admin.tsx:1566
 msgid "Follow"
 msgstr "Följ"
 
-#: src/admin/admin.tsx:1568
+#: src/admin/admin.tsx:1569
 msgid "Download"
 msgstr "Ladda ner"
 
-#: src/admin/admin.tsx:1574
+#: src/admin/admin.tsx:1575
 msgid "No line matches the filter."
 msgstr "Ingen rad matchar filtret."
 
-#: src/admin/admin.tsx:1574
+#: src/admin/admin.tsx:1575
 msgid "No lines yet."
 msgstr "Inga rader ännu."
 
-#: src/admin/admin.tsx:1620
+#: src/admin/admin.tsx:1621
 msgid "Receiver"
 msgstr "Mottagare"
 
-#: src/admin/admin.tsx:1621
+#: src/admin/admin.tsx:1622
 msgid "Log out"
 msgstr "Logga ut"
 
@@ -1610,35 +1614,39 @@ msgstr "Den här servern har ingen konfigurationsfil att skriva; formuläret är
 msgid "Values marked “running” differ in the running server: given on its command line (which overrides the file), or saved and waiting for a restart."
 msgstr "Värden markerade med ”running” skiljer sig i den körande servern: angivna på dess kommandorad (som går före filen), eller sparade och väntar på en omstart."
 
-#: src/admin/configform.tsx:242 src/ctl/img.tsx:146
+#: src/admin/configform.tsx:242
+msgid "The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:"
+msgstr "Konfigurationsfilen har inställningar som den här servern inte kan använda. De utelämnas och deras standardvärden gäller; att spara här skriver filen utan dem:"
+
+#: src/admin/configform.tsx:252 src/ctl/img.tsx:146
 msgid "Save"
 msgstr "Spara"
 
-#: src/admin/configform.tsx:245
+#: src/admin/configform.tsx:255
 msgid "Revert"
 msgstr "Ångra"
 
-#: src/admin/configform.tsx:247
+#: src/admin/configform.tsx:257
 msgid "Fix the marked fields first."
 msgstr "Rätta de markerade fälten först."
 
-#: src/admin/configform.tsx:252
+#: src/admin/configform.tsx:262
 msgid "Saved."
 msgstr "Sparat."
 
-#: src/admin/configform.tsx:254
+#: src/admin/configform.tsx:264
 msgid "Restart now"
 msgstr "Starta om nu"
 
-#: src/admin/configform.tsx:283
+#: src/admin/configform.tsx:293
 msgid "Needs a restart: {what}."
 msgstr "Kräver omstart: {what}."
 
-#: src/admin/configform.tsx:285
+#: src/admin/configform.tsx:295
 msgid "Applies at once."
 msgstr "Gäller direkt."
 
-#: src/admin/configform.tsx:285
+#: src/admin/configform.tsx:295
 msgid "No change for the running server."
 msgstr "Ingen ändring för den körande servern."
 

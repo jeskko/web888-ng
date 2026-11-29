@@ -267,9 +267,13 @@ impl ServeArgs {
         }
     }
 
-    /// The configuration file with the command line applied.
+    /// The configuration file with the command line applied. What the
+    /// file has that can't be used is logged and left out.
     fn effective(&self) -> AnyResult<Config> {
-        let mut c = Config::load(&self.config)?;
+        let (mut c, warnings) = Config::load_checked(&self.config)?;
+        for w in warnings {
+            eprintln!("config: {}: {w}", self.config.display());
+        }
         self.apply(&mut c);
         Ok(c)
     }
