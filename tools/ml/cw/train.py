@@ -1,7 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Train the neural CW decoder (CTC) on synthetic data made on the fly.
+"""Train the neural CW decoder (CTC) on synthetic data made on the fly,
+optionally with real windows labelled by the workstation decoder
+(reallabel.py) mixed in.
 
     python3 train.py --steps 30000 --out run1
+    python3 train.py --init-bin ../../../crates/cw/model/cwnet.bin --real train.npz \
+        --real-val val.npz --real-share 0.5 --steps 10000 --lr 5e-4 --out ft1
 
 Checkpoints (best validation character error rate) go to OUT/best.pt; the
 log to OUT/log.txt. export.py writes the weights crates/cw embeds.
@@ -9,12 +13,16 @@ log to OUT/log.txt. export.py writes the weights crates/cw embeds.
 import argparse
 import os
 import random
+import re
+import struct
 import time
+
+import numpy as np
 
 import torch
 import torch.nn.functional as F
 
-from common import CLASSES, CwNet, features, greedy, out_len
+from common import CLASSES, INDEX, CwNet, features, greedy, out_len
 from synth import batch
 
 
@@ -46,6 +54,49 @@ def val_set(device, n=256):
     return out
 
 
+TOKEN = re.compile(r"<[A-Z]{2}>|.")
+
+
+def encode(text: str) -> list[int]:
+    return [INDEX[t] for t in TOKEN.findall(text)]
+
+
+def load_real(path):
+    """reallabel.py's windows: (complex64 array, [class lists])."""
+    d = np.load(path)
+    return d["x"], [encode(str(t)) for t in d["labels"]]
+
+
+def load_bin(model, path):
+    """The weights crates/cw embeds (export.py's cwnet.bin: batch norm
+    folded into the convolutions) into a model without batch norm."""
+    model.n1 = model.n2 = model.n3 = torch.nn.Identity()
+    b = open(path, "rb").read()
+    assert b[:8] == b"W8CWNET1"
+    (n,), o, sd = struct.unpack_from("<I", b, 8), 12, {}
+    for _ in range(n):
+        (ln,) = struct.unpack_from("<H", b, o)
+        name = b[o + 2:o + 2 + ln].decode()
+        o += 2 + ln
+        (nd,) = struct.unpack_from("<B", b, o)
+        dims = struct.unpack_from(f"<{nd}I", b, o + 1)
+        o += 1 + 4 * nd
+        k = int(np.prod(dims))
+        sd[name] = torch.tensor(np.frombuffer(b, "<f2", k, o).astype(np.float32).reshape(dims))
+        o += 2 * k
+    model.load_state_dict(sd)
+
+
+def real_batch(X, labs, k, r: random.Random, device):
+    """k real windows, each at a random carrier offset (±15 Hz)."""
+    idx = [r.randrange(len(labs)) for _ in range(k)]
+    x = torch.tensor(X[idx], device=device)
+    f0 = torch.tensor([r.uniform(-15.0, 15.0) for _ in idx], device=device)
+    t = torch.arange(x.shape[1], device=device) / 500.0
+    x = x * torch.exp(2j * torch.pi * f0[:, None] * t[None, :]).to(x.dtype)
+    return x, [labs[i] for i in idx]
+
+
 @torch.no_grad()
 def evaluate(model, vs):
     model.eval()
@@ -70,17 +121,31 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--pileup", type=float, default=0.3, help="share of pile-up examples")
     ap.add_argument("--flutter", type=float, default=0.15, help="share of auroral flutter examples")
-    ap.add_argument("--eval", action="store_true", help="evaluate --resume and exit")
+    ap.add_argument("--eval", action="store_true", help="evaluate --resume (or --init-bin) and exit")
+    ap.add_argument("--init-bin", default="", help="start from export.py's cwnet.bin (no batch norm)")
+    ap.add_argument("--real", default="", help="reallabel.py windows to train on")
+    ap.add_argument("--real-share", type=float, default=0.5, help="share of each batch from --real")
+    ap.add_argument("--real-val", default="", help="reallabel.py windows to validate on (held-out recordings)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(a.seed)
     model = CwNet().to(dev)
+    if a.init_bin:
+        load_bin(model, a.init_bin)
+        model.to(dev)
     if a.resume:
-        model.load_state_dict(torch.load(a.resume, map_location=dev))
+        sd = torch.load(a.resume, map_location=dev)
+        if "n1.weight" not in sd:                # a fine-tune of cwnet.bin: no batch norm
+            model.n1 = model.n2 = model.n3 = torch.nn.Identity()
+        model.load_state_dict(sd)
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=1e-4)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=a.lr, total_steps=a.steps, pct_start=0.05)
     vs = val_set(dev)
+    if a.real_val:
+        Xv, Lv = load_real(a.real_val)
+        vs.append(("real", features(torch.tensor(Xv[:2048], device=dev)), Lv[:2048]))
+    Xr, Lr = load_real(a.real) if a.real else (None, None)
     if a.eval:
         res = evaluate(model, vs)
         print(" ".join(f"[{k}] {100 * v:.1f}%" for k, v in res.items()))
@@ -91,8 +156,12 @@ def main():
     t0 = time.time()
     for step in range(1, a.steps + 1):
         # curriculum: clean signals first, the full SNR range by 30 %
-        k = min(1.0, step / (0.3 * a.steps))
-        x, lab = batch(a.batch, r, dev, snr=(10.0 - 22.0 * k, 20.0), pileup=a.pileup, flutter=a.flutter)
+        k = 1.0 if (a.init_bin or a.resume) else min(1.0, step / (0.3 * a.steps))
+        nr = int(round(a.real_share * a.batch)) if Xr is not None else 0
+        x, lab = batch(a.batch - nr, r, dev, snr=(10.0 - 22.0 * k, 20.0), pileup=a.pileup, flutter=a.flutter)
+        if nr:
+            xr, lr = real_batch(Xr, Lr, nr, r, dev)
+            x, lab = torch.cat([x, xr]), lab + lr
         f = features(x)
         lp = model(f)                                        # (B, T, C)
         T = lp.shape[1]
