@@ -164,11 +164,14 @@ def main():
     r = random.Random(a.seed + step0)
     log = open(os.path.join(a.out, "log.txt"), "a")
     t0 = time.time()
+    stop = []                                 # SIGTERM: save and stop at the next step
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: stop.append(1))
     for step in range(step0 + 1, a.steps + 1):
-        if step % 50 == 0 and gpuyield.yield_wanted():
+        if stop or (step % 50 == 0 and gpuyield.yield_wanted()):
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
                         "step": step - 1, "best": best}, state_path)
-            print(f"GPU wanted elsewhere: saved at step {step - 1}", flush=True)
+            print(f"{'stopped' if stop else 'GPU wanted elsewhere'}: saved at step {step - 1}", flush=True)
             raise SystemExit(gpuyield.YIELD_EXIT)
         # curriculum: clean signals first, the full SNR range by 30 %
         k = 1.0 if (a.init_bin or a.resume) else min(1.0, step / (0.3 * a.steps))
