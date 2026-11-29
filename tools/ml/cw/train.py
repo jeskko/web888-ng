@@ -22,6 +22,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+import gpuyield
 from common import CLASSES, INDEX, CwNet, features, greedy, out_len
 from synth import batch
 
@@ -128,6 +129,7 @@ def main():
     ap.add_argument("--real-val", default="", help="reallabel.py windows to validate on (held-out recordings)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
+    gpuyield.setup()
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(a.seed)
     model = CwNet().to(dev)
@@ -150,11 +152,24 @@ def main():
         res = evaluate(model, vs)
         print(" ".join(f"[{k}] {100 * v:.1f}%" for k, v in res.items()))
         return
-    r = random.Random(a.seed)
-    best = 1e9
+    # a run that gave the GPU back (gpuyield) carries on from its state
+    state_path, step0, best = os.path.join(a.out, "state.pt"), 0, 1e9
+    if os.path.exists(state_path):
+        st = torch.load(state_path, map_location=dev)
+        model.load_state_dict(st["model"])
+        opt.load_state_dict(st["opt"])
+        sched.load_state_dict(st["sched"])
+        step0, best = st["step"], st["best"]
+        print(f"carrying on from step {step0}", flush=True)
+    r = random.Random(a.seed + step0)
     log = open(os.path.join(a.out, "log.txt"), "a")
     t0 = time.time()
-    for step in range(1, a.steps + 1):
+    for step in range(step0 + 1, a.steps + 1):
+        if step % 50 == 0 and gpuyield.yield_wanted():
+            torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                        "step": step - 1, "best": best}, state_path)
+            print(f"GPU wanted elsewhere: saved at step {step - 1}", flush=True)
+            raise SystemExit(gpuyield.YIELD_EXIT)
         # curriculum: clean signals first, the full SNR range by 30 %
         k = 1.0 if (a.init_bin or a.resume) else min(1.0, step / (0.3 * a.steps))
         nr = int(round(a.real_share * a.batch)) if Xr is not None else 0

@@ -19,7 +19,9 @@ only if that reading is the label exactly, every character at CONF or
 more (a word cut at an edge or a bad fill reads differently). Nothing is
 guessed: what the teacher wasn't sure of never becomes a label.
 
-OUT.npz: x (N, WINDOW*FS) complex64, labels (the text of each), and the
+Each recording's windows go to OUT.parts/<recording>.npz first (a run
+that gave the GPU back, gpuyield.py, skips the recordings done); OUT.npz
+joins them: x (N, WINDOW*FS) complex64, labels (the text of each), and the
 recording, signal and start (UTC s) of each window.
 """
 import argparse
@@ -29,6 +31,8 @@ import time
 
 import numpy as np
 import torch
+
+import gpuyield
 
 from channels import FS_OUT, POST, PRE, channels, recentre, recording, signals
 from common import CLASSES, FS
@@ -133,19 +137,31 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("recordings", nargs="+")
     a = ap.parse_args()
+    gpuyield.setup()
     dev = a.device
     model = load(a.ckpt, dev)
+    parts = a.out + ".parts"
+    os.makedirs(parts, exist_ok=True)
     r = np.random.default_rng(a.seed)
     n = int(WINDOW * FS)
-    X, LAB, REC, SIG, T = [], [], [], [], []
     for meta in a.recordings:
         name = os.path.basename(meta)[: -len(".sigmf-meta")]
+        part = os.path.join(parts, name + ".npz")
+        if os.path.exists(part):
+            continue
+        if gpuyield.yield_wanted(0):
+            print("GPU wanted elsewhere: stopping before", name, flush=True)
+            raise SystemExit(gpuyield.YIELD_EXIT)
+        X, LAB, REC, SIG, T = [], [], [], [], []
         t_start = time.time()
         x, fs, centre, t0 = recording(meta)
         sigs = signals(os.path.join(a.events, name + ".txt"))
         chans = channels(x, fs, {k: (rf - centre, ta - PRE, tb + POST) for k, (rf, ta, tb) in sigs.items()})
         cand = []
         for sid in sigs:
+            if gpuyield.yield_wanted():
+                print("GPU wanted elsewhere: stopping in", name, flush=True)
+                raise SystemExit(gpuyield.YIELD_EXIT)
             y, ta = chans[sid]
             y, _ = recentre(y)
             if len(y) < n:
@@ -174,10 +190,12 @@ def main():
             REC.append(name)
             SIG.append(sid)
             T.append(ts)
+        np.savez(part, x=np.stack(X) if X else np.zeros((0, n), np.complex64), labels=np.array(LAB, dtype=str),
+                 rec=np.array(REC, dtype=str), sig=np.array(SIG, dtype=str), t=np.array(T, dtype=float))
         print(f"{name}: {len(sigs)} signals, {len(cand)} windows, {len(kept)} kept, {time.time() - t_start:.0f} s", flush=True)
-    np.savez(a.out, x=np.stack(X) if X else np.zeros((0, n), np.complex64), labels=np.array(LAB),
-             rec=np.array(REC), sig=np.array(SIG), t=np.array(T))
-    print(f"{a.out}: {len(X)} windows")
+    ds = [np.load(os.path.join(parts, os.path.basename(m)[: -len(".sigmf-meta")] + ".npz")) for m in a.recordings]
+    np.savez(a.out, **{k: np.concatenate([d[k] for d in ds]) for k in ("x", "labels", "rec", "sig", "t")})
+    print(f"{a.out}: {sum(len(d['labels']) for d in ds)} windows")
 
 
 if __name__ == "__main__":
