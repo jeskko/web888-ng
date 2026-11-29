@@ -7,8 +7,8 @@
 #   gpufree.sh PROGRAM [ARGS]
 #   Steam, the game's launch options:  /path/to/gpufree.sh %command%
 #
-# On this workstation's driver a game can't start beside a CUDA process
-# at all (its channel allocation fails), so the job has to go first.
+# Games and the jobs can share the GPU; this is for when the GPU should be
+# the program's alone.
 flag=${GPU_YIELD_FILE:-/tmp/gpu-yield}
 touch "$flag"
 i=0

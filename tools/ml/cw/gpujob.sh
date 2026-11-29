@@ -6,13 +6,15 @@
 #   ./gpujob.sh python3 train.py ...
 #
 # At idle CPU and I/O priority. While /tmp/gpu-yield (GPU_YIELD_FILE)
-# exists, a Steam game runs or GameMode is active it waits; the job exits with 75 when it
+# exists it waits (with GPU_YIELD_GAMES=1 also while a Steam game runs or
+# GameMode is active); the job exits with 75 when it
 # yields mid-way, and starts again here, carrying on from its saved state.
 # GPU_YIELD=0: never yield (to test a game beside the job).
 flag=${GPU_YIELD_FILE:-/tmp/gpu-yield}
 busy() {
 	[ "${GPU_YIELD:-1}" = 0 ] && return 1
 	[ -e "$flag" ] && return 0
+	[ "${GPU_YIELD_GAMES:-0}" = 1 ] || return 1
 	pgrep -f "^[^ ]*reaper SteamLaunch AppId=" >/dev/null 2>&1 && return 0
 	command -v gamemoded >/dev/null 2>&1 && gamemoded -s 2>/dev/null | grep -q "is active"
 }
