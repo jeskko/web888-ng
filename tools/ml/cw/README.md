@@ -47,6 +47,7 @@ real recordings; it never runs on the receiver.
 | file | what |
 |---|---|
 | `teacher.py` | `train`, `eval`, `calib` (share of words right at each confidence), `run` (decode recordings) |
+| `hmmlabel.py` | the same `run` with the classical HMM decoder (`crates/cw/src/hmm.rs`, the `hmmrun` example) on the same channels, the same output |
 | `channels.py` | cuts every signal the browser's skimmer found (`replay` with `EVENTS=1`) out of a bin capture in one pass (block FFT channelizer, 500 S/s, carrier re-found and moved to 0 Hz) |
 
 ```sh

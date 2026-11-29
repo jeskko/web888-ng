@@ -11,6 +11,7 @@
 pub mod channel;
 pub mod decode;
 pub mod dsp;
+pub mod hmm;
 pub mod morse;
 pub mod net;
 pub mod skim;
