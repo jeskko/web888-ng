@@ -1290,6 +1290,16 @@ const FLUTTER_HZ: f64 = 12.0;
 const CHUNK: usize = 10;
 /// Cut-off (Hz) of the prefilter for raw-sample rescoring.
 const PRE_FC: f64 = 60.0;
+/// The speed search's second look: a candidate at least FAR_SPEED times
+/// faster than the best one wins if it rates better with the prior
+/// weighted by FAR_PRIOR. A third of the true speed reads few characters,
+/// whose prior costs less than the true reading's many, and at low SNR
+/// that outweighed the data (examples/hmmbench.rs, -12..-6 dB: speed
+/// right 87 -> 96 %, CER 45.8 -> 43.6 %; other sets unchanged). Nearer
+/// candidates keep the full prior, which keeps pile-ups from too fast
+/// readings (a lighter prior everywhere cost the strong and pile-up sets).
+const FAR_SPEED: f64 = 2.0;
+const FAR_PRIOR: f64 = 0.75;
 
 /// Prefix sums of the over, low-passed to ±`PRE_FC` (neighbours further
 /// out stopped), for coherent sums over any interval.
@@ -1894,13 +1904,20 @@ fn decode_over(tr: &Trie, x: &[Complex32], o: &HmmOpts, t0: f64) -> Option<(Vec<
     let model = if w80 >= FLUTTER_HZ { 2 } else { 0 };
     let pre = Prefix::new(&od.y, PRE_FC, model);
     let raw_g = gamma as f64;
-    let rate = |fr: &Frames, lv: &Levels, lab: &Labelled| -> f64 {
+    let rate_parts = |fr: &Frames, lv: &Levels, lab: &Labelled| -> (f64, f64) {
         // a share of dots far from the code's own (~0.5) is a wrong speed
         let nd = lab.durs.iter().filter(|d| d.0 == DOT).count() as f64;
         let nm = nd + lab.durs.iter().filter(|d| d.0 == DASH).count() as f64;
         let fd = if nm > 0.0 { nd / nm } else { 0.5 };
         let odd = DOT_PEN * nm * ((fd - 0.75).max(0.0) + (0.25 - fd).max(0.0));
-        raw_g * pre.score(lab, fr, lv) + (lab.score - lab.evidence) as f64 - odd
+        (
+            raw_g * pre.score(lab, fr, lv) - odd,
+            (lab.score - lab.evidence) as f64,
+        )
+    };
+    let rate = |fr: &Frames, lv: &Levels, lab: &Labelled| -> f64 {
+        let (d, p) = rate_parts(fr, lv, lab);
+        d + p
     };
     // a hypothesis on frames matched to it, levels from percentiles or
     // from marks found before, decoded over its first `lim` s
@@ -1934,16 +1951,27 @@ fn decode_over(tr: &Trie, x: &[Complex32], o: &HmmOpts, t0: f64) -> Option<(Vec<
         Some(w) => vec![w],
         None => (0..ncand).map(|j| o.min_wpm * ratio.powi(j)).collect(),
     };
-    let mut best: Option<(f64, f64, Frames, Levels, Labelled)> = None;
+    let mut all: Vec<(f64, f64, f64, Frames, Labelled)> = Vec::new();
     for wpm in cands {
         let us = 1.2 / wpm * ENV_FS;
-        let (fr, lv, lab) = hyp(us, &Timing::default(), None, cand_s);
-        let sc = rate(&ref_fr, &ref_lv, &lab);
-        if best.as_ref().is_none_or(|b| sc > b.0) {
-            best = Some((sc, us, fr, lv, lab));
-        }
+        let (fr, _, lab) = hyp(us, &Timing::default(), None, cand_s);
+        let (d, p) = rate_parts(&ref_fr, &ref_lv, &lab);
+        all.push((d, p, us, fr, lab));
     }
-    let (_, mut us, mut fr, _, mut lab) = best?;
+    let mut w =
+        (0..all.len()).max_by(|&a, &b| (all[a].0 + all[a].1).total_cmp(&(all[b].0 + all[b].1)))?;
+    // much faster candidates (by FAR_SPEED or more) are compared with less
+    // weight on the prior: few characters cost less prior than many,
+    // which at low SNR favours a third of the true speed
+    let lean = |i: usize| all[i].0 + FAR_PRIOR * all[i].1;
+    if let Some(f) = (0..all.len())
+        .filter(|&i| all[i].2 * FAR_SPEED <= all[w].2 * 1.0001)
+        .max_by(|&a, &b| lean(a).total_cmp(&lean(b)))
+        && lean(f) > lean(w)
+    {
+        w = f;
+    }
+    let (_, _, mut us, mut fr, mut lab) = all.swap_remove(w);
     // 2. re-estimation (over the first re_s s): levels from the labels,
     // a new unit and timing kept if they rate better
     let mut tm = Timing::default();
