@@ -226,7 +226,10 @@ async fn run(mut ws: WebSocket, sh: Arc<Shared>, peer: SocketAddr, ts: u64, camp
     .with_framing(Framing::Kiwi(Box::new(SndEnc::new(
         entry.seq.clone(),
         live.kiwi.smeter_offset_db,
-    ))));
+    ))))
+    // the IQ packets' GPS time (TDoA)
+    .with_clock(sh.status.clone())
+    .with_timestamps();
     sh.pool.add(Box::new(job));
     let share = live.limits.share_default;
     let mut name = String::new();

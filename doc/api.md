@@ -756,7 +756,9 @@ from a line through them: `source` `gps`, `uncertainty` 5 µs for RX
 bins), `adc_ppm` the ADC clock against UTC. An anchor the synchronised
 system clock puts at another second (by 0.2 s) is refused; anchors
 stopping (no fix, PPS off) hand the timebase back to the system clock.
-`pps` in the Clock tab gains `stamps` and `stamps_skipped`.
+`pps` in the Clock tab gains `stamps` and `stamps_skipped`. The Kiwi
+protocol's IQ packets carry the same times in their GPS header, for
+TDoA with kiwirecorder and hcab14/TDoA (`doc/m5-kiwi.md` §3).
 
 ## 9. Reference client and adapters
 

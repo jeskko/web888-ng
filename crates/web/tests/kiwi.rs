@@ -20,6 +20,13 @@ use web888_web::session::Shared;
 const TONE: f64 = 7_075_500.0;
 
 async fn start(config: web888_config::Config) -> (std::net::SocketAddr, Arc<AtomicBool>) {
+    let (addr, stop, _) = start_with_status(config).await;
+    (addr, stop)
+}
+
+async fn start_with_status(
+    config: web888_config::Config,
+) -> (std::net::SocketAddr, Arc<AtomicBool>, Arc<HwStatus>) {
     let scene = Scene::new().tone(TONE, -40.0).adc_noise();
     let mut radio = SimRadio::new(SimConfig::hf(scene, Pacing::RealTime));
     let caps = radio.caps();
@@ -51,7 +58,7 @@ async fn start(config: web888_config::Config) -> (std::net::SocketAddr, Arc<Atom
             tx.clone(),
             pool.clone(),
         ),
-        status,
+        status: status.clone(),
         radio: RadioInfo {
             backend: "sim".into(),
             variant: "hf".into(),
@@ -80,7 +87,7 @@ async fn start(config: web888_config::Config) -> (std::net::SocketAddr, Arc<Atom
     let addr = listener.local_addr().unwrap();
     let app = web888_web::router(shared, "/nonexistent".into());
     tokio::spawn(web888_web::serve(listener, app, None));
-    (addr, stop)
+    (addr, stop, status)
 }
 
 type Ws =
@@ -353,6 +360,92 @@ async fn kiwirecorder_gets_audio_pcm_adpcm_and_iq() {
         lines += 1;
     }
     drop(wf);
+    drop(ws);
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// GPS time of week (s) of Unix time `utc`.
+fn gps_tow(utc: f64) -> f64 {
+    (utc - 315_964_800.0 + 18.0).rem_euclid(7.0 * 86_400.0)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn iq_packets_carry_the_gps_time() {
+    let (addr, stop, status) = start_with_status(web888_config::Config::default()).await;
+    let mut ws = open(addr, "/1234/SND").await;
+    snd_start(&mut ws, &["SET compression=0"]).await;
+    set(
+        &mut ws,
+        "SET mod=iq low_cut=-5000 high_cut=5000 freq=7074.000",
+    )
+    .await;
+    // no GPS yet: "no GPS time"
+    let p = loop {
+        let p = next_snd(&mut ws).await;
+        if p.flags & 0x08 != 0 {
+            break p;
+        }
+    };
+    assert_eq!(p.data[0], 255);
+
+    // GPS anchors as the hw loop would make them, 100.25 s off the host
+    // clock (so the header must follow the anchors, not the clock)
+    const SHIFT: f64 = 100.25;
+    let tb_status = status.clone();
+    let anchoring = Arc::new(AtomicBool::new(true));
+    let run = anchoring.clone();
+    let anchors = std::thread::spawn(move || {
+        let rate = rx_rate(122_880_000.0, r2_for_rate(122_880_000.0, 48_000.0));
+        let mut first = None;
+        let mut k = 0.0;
+        while run.load(std::sync::atomic::Ordering::Relaxed) {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs_f64();
+            let mut tb = tb_status.timebase.lock().unwrap();
+            if first.is_none() {
+                first = tb.utc(0.0).map(|u| u + SHIFT);
+            }
+            if let Some(u0) = first {
+                tb.anchor(k * rate, u0 + k, now, 5e-6);
+                k += 1.0;
+            }
+            drop(tb);
+            std::thread::sleep(Duration::from_millis(200));
+        }
+    });
+    let mut times = vec![];
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    while times.len() < 20 && std::time::Instant::now() < deadline {
+        let p = next_snd(&mut ws).await;
+        if p.flags & 0x08 == 0 || p.data[0] == 255 {
+            continue;
+        }
+        assert!(p.data[0] <= 1, "fresh: {}", p.data[0]);
+        let sec = u32::from_le_bytes(p.data[2..6].try_into().unwrap());
+        let ns = u32::from_le_bytes(p.data[6..10].try_into().unwrap());
+        assert!(ns < 1_000_000_000);
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs_f64();
+        times.push((sec as f64 + ns as f64 * 1e-9, now));
+    }
+    anchoring.store(false, std::sync::atomic::Ordering::Relaxed);
+    anchors.join().unwrap();
+    assert_eq!(times.len(), 20, "IQ packets with a GPS time");
+    // each packet's first sample: GPS time of the shifted clock, a little
+    // before it arrived (the chain's delay, the packet's length)
+    for &(tow, now) in &times {
+        let lag = gps_tow(now + SHIFT) - tow;
+        assert!((0.0..1.0).contains(&lag), "{lag} s");
+    }
+    // 512 samples at 12 kHz apart
+    for w in times.windows(2) {
+        let d = w[1].0 - w[0].0;
+        assert!((d - 512.0 / 12_000.0).abs() < 2e-6, "{d}");
+    }
     drop(ws);
     stop.store(true, std::sync::atomic::Ordering::Relaxed);
 }

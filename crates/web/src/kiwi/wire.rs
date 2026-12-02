@@ -28,6 +28,46 @@ pub const SND_HEADER: usize = 10;
 /// Stereo (IQ) packets add the GPS time: last solution, a pad byte, GPS
 /// seconds and nanoseconds (LE u32).
 pub const SND_GPS_HEADER: usize = 10;
+/// GPS time - UTC (s): the leap seconds since 1980 (18 since 2017; the
+/// IERS announces any change six months ahead).
+pub const GPS_UTC_LEAP_S: i64 = 18;
+/// The GPS epoch (1980-01-06 00:00 UTC) as Unix time, and a GPS week (s).
+const GPS_EPOCH_UNIX: i64 = 315_964_800;
+const GPS_WEEK_S: i64 = 7 * 86_400;
+
+/// A packet's GPS time, as a KiwiSDR sends it with IQ: `utc` (Unix s)
+/// of the packet's first sample at the antenna, and how long ago (s) the
+/// GPS last gave a solution.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GpsTime {
+    pub utc: f64,
+    pub age: f64,
+}
+
+/// The IQ header's GPS fields: last solution (s since it, 0..252; 255:
+/// no GPS time), a pad byte, GPS seconds of the week and nanoseconds (LE
+/// u32). TDoA tools (hcab14/TDoA) take a fall of the first as a fresh
+/// solution: the age is rounded, so it falls back to 0 at each.
+pub fn gps_header(gps: Option<GpsTime>) -> [u8; SND_GPS_HEADER] {
+    let mut h = [0u8; SND_GPS_HEADER];
+    let Some(g) = gps.filter(|g| g.utc.is_finite() && g.utc > GPS_EPOCH_UNIX as f64) else {
+        h[0] = 255;
+        return h;
+    };
+    let s = g.utc.floor();
+    let mut ns = ((g.utc - s) * 1e9).round() as u32;
+    let mut sec = s as i64;
+    if ns >= 1_000_000_000 {
+        ns -= 1_000_000_000;
+        sec += 1;
+    }
+    let tow = (sec - GPS_EPOCH_UNIX + GPS_UTC_LEAP_S).rem_euclid(GPS_WEEK_S) as u32;
+    h[0] = g.age.max(0.0).round().min(252.0) as u8;
+    h[2..6].copy_from_slice(&tow.to_le_bytes());
+    h[6..10].copy_from_slice(&ns.to_le_bytes());
+    h
+}
+
 /// The S-meter's bias: the value is (dBm + 127) * 10, as KiwiSDR and
 /// kiwiclient have it (the Web-888 fork moved it to 140).
 pub const SMETER_BIAS: f32 = 127.0;
@@ -295,7 +335,8 @@ impl SndEnc {
         snd_samples(channels, self.compression)
     }
 
-    /// One packet of `pcm` (`channels` interleaved, full scale 1.0).
+    /// One packet of `pcm` (`channels` interleaved, full scale 1.0); IQ
+    /// carries `gps` (none: no GPS time).
     pub fn encode(
         &mut self,
         overload: bool,
@@ -303,6 +344,7 @@ impl SndEnc {
         rssi_dbfs: f32,
         pcm: &[f32],
         channels: usize,
+        gps: Option<GpsTime>,
     ) -> Vec<u8> {
         if channels != self.channels {
             // the client starts its decoder over on a mono/stereo change
@@ -336,8 +378,7 @@ impl SndEnc {
         b.extend_from_slice(&seq.to_le_bytes());
         b.extend_from_slice(&smeter.to_be_bytes());
         if stereo {
-            // no GPS time (web888d has no timestamps for it yet)
-            b.extend_from_slice(&[0; SND_GPS_HEADER]);
+            b.extend_from_slice(&gps_header(gps));
         }
         if comp {
             let x: Vec<i16> = pcm.iter().map(|&v| pcm16(v)).collect();
@@ -449,6 +490,22 @@ mod tests {
     use super::*;
 
     #[test]
+    fn iq_packets_carry_gps_time_of_week() {
+        // 2026-12-03 00:00:00.25 UTC: a Thursday; GPS time is 18 s ahead
+        let utc = 1_796_256_000.25;
+        let h = gps_header(Some(GpsTime { utc, age: 0.4 }));
+        let tow = u32::from_le_bytes(h[2..6].try_into().unwrap());
+        let ns = u32::from_le_bytes(h[6..10].try_into().unwrap());
+        assert_eq!(h[0], 0);
+        assert_eq!(tow, 4 * 86_400 + 18, "Thursday 00:00:18 GPS");
+        assert_eq!(ns, 250_000_000);
+        // the age rounds (a fall to 0 at each solution), up to 252
+        assert_eq!(gps_header(Some(GpsTime { utc, age: 0.6 }))[0], 1);
+        assert_eq!(gps_header(Some(GpsTime { utc, age: 1e4 }))[0], 252);
+        assert_eq!(gps_header(None), [255, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    }
+
+    #[test]
     fn commands_parse() {
         use Cmd::*;
         assert_eq!(
@@ -554,7 +611,7 @@ mod tests {
             flags: SND_FLAG_NEW_FREQ,
             ..Default::default()
         });
-        let p = e.encode(true, false, -73.0, &[0.5, -1.0], 1);
+        let p = e.encode(true, false, -73.0, &[0.5, -1.0], 1, None);
         assert_eq!(&p[..3], b"SND");
         assert_eq!(p[3], SND_FLAG_NEW_FREQ | SND_FLAG_ADC_OVFL);
         assert_eq!(u32::from_le_bytes(p[4..8].try_into().unwrap()), 1);
@@ -565,7 +622,7 @@ mod tests {
         assert_eq!(i16::from_be_bytes([p[12], p[13]]), -32767);
         assert_eq!(seq.load(Ordering::Relaxed), 1);
         // the flag went with one packet
-        let p = e.encode(false, false, -73.0, &[0.0; 2], 1);
+        let p = e.encode(false, false, -73.0, &[0.0; 2], 1, None);
         assert_eq!(p[3], 0);
 
         // stereo: the GPS header, never compressed
@@ -573,13 +630,14 @@ mod tests {
             compression: Some(true),
             ..Default::default()
         });
-        let p = e.encode(false, false, -73.0, &[0.25, -0.25], 2);
+        let p = e.encode(false, false, -73.0, &[0.25, -0.25], 2, None);
         assert_eq!(p[3], SND_FLAG_STEREO);
         assert_eq!(p.len(), SND_HEADER + SND_GPS_HEADER + 4);
         assert_eq!(i16::from_be_bytes([p[20], p[21]]), 8192);
+        assert_eq!(p[SND_HEADER], 255, "no GPS time");
 
         // compressed mono: 4 bits a sample
-        let p = e.encode(false, true, -200.0, &[0.0; 2048], 1);
+        let p = e.encode(false, true, -200.0, &[0.0; 2048], 1, None);
         assert_eq!(p[3], SND_FLAG_COMPRESSED | SND_FLAG_SQUELCH_UI);
         assert_eq!(p.len(), SND_HEADER + 1024);
         assert_eq!(u16::from_be_bytes([p[8], p[9]]), 0, "clamped at -127 dBm");

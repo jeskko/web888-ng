@@ -259,6 +259,13 @@ impl Timebase {
         self.gps.map(|g| g.a + g.b * (f - g.f_ref))
     }
 
+    /// While the time comes from GPS: seconds since the newest anchor
+    /// (by the last block's host time).
+    pub fn gps_age(&self) -> Option<f64> {
+        self.gps_now()
+            .map(|_| (self.now - self.anchored_at).max(0.0))
+    }
+
     /// The anchors' line, while they keep coming.
     fn gps_now(&self) -> Option<Fit> {
         self.gps

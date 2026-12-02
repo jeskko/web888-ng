@@ -88,8 +88,31 @@ advertising clause, which is not GPL-compatible.
    upstream rule). The job is the web sessions' `AudioJob` with
    `Framing::Kiwi`. A packet is 512 PCM16 samples (big-endian, or
    little-endian after `SET little-endian`), 2048 ADPCM samples in 1024
-   bytes, or 512 I/Q pairs after a 10-byte GPS header (zeros: no
-   timestamps yet).
+   bytes, or 512 I/Q pairs after a 10-byte GPS header (below).
+
+**The IQ packets' GPS time** (2026-12-03), as KiwiSDR sends it for TDoA
+(kiwirecorder `--kiwi-wav` writes it into each block's `kiwi` chunk,
+hcab14/TDoA reads it): `last_gps_solution` (u8), a pad byte, `gpssec`
+(LE u32: seconds of the GPS week, GPS time = UTC + 18 s) and `gpsnsec`
+(LE u32). While the RX timebase's source is `gps` (the FPGA's PPS
+stamp, `doc/api.md` §8.6) web888d writes the packet's first sample's
+time at the antenna (the timebase, less the audio chain's delay) and,
+as `last_gps_solution`, the seconds since the newest anchor, rounded:
+0 for the first half second after each edge, 1 for the second, so its
+fall marks each fresh solution as the TDoA code expects. Without GPS:
+255 and zeros (KiwiSDR's "no GPS clock"; the TDoA code skips such
+blocks). Tested end to end (`tests/kiwi.rs`): the headers follow
+anchors set 100.25 s off the host clock, and step by 512/12000 s
+within 2 µs.
+
+Not checked yet against a real KiwiSDR: what its header means exactly.
+By the code (`rx/rx_sound.cpp`), it writes the time computed for the
+previous buffer (a one-buffer lag, 42.7 ms at 12 kHz) and subtracts a
+processing delay partly calibrated with a PPS input; if Kiwis are off
+by a constant, mixed TDoA with web888d units would be off by it too.
+To measure: record a sharp signal (a time-code station's second
+marker) through kiwirecorder from a GPS KiwiSDR near the unit and from
+the unit at once, and compare the headers' times of the marker.
 
 **Modes.**
 
@@ -207,7 +230,9 @@ receiver); it counts people now.
 * Camping (`?camp`): answered with `camp_disconnect`.
 * The `EXT` stream (extensions), Kiwi's admin and DX-label commands, and
   the browser UI.
-* GPS timestamps in IQ packets (wait for M6's timestamps), TDoA.
+* TDoA itself (hcab14/TDoA works on the recordings; the Kiwi
+  network's TDoA service picks KiwiSDRs from its own list), and the
+  check of the IQ GPS header against a real KiwiSDR (§3).
 * NBFM, de-emphasis, the Kiwi squelch, and the noise reduction algorithms
   by number.
 * A measured dBm calibration (`smeter_offset_db`; -12 dB provisional on

@@ -233,20 +233,22 @@ struct Times {
     inputs: u64,
     /// Output samples (per channel) since then.
     outputs: i64,
-    /// Runs of input: (first input index, its UTC, samples per second).
-    runs: VecDeque<(u64, f64, f64)>,
+    /// Runs of input: (first input index, its UTC, samples per second,
+    /// the GPS anchors' age when the time came from them).
+    runs: VecDeque<(u64, f64, f64, Option<f64>)>,
 }
 
 impl Times {
-    fn add(&mut self, n: usize, utc: Option<f64>, rate: f64) {
+    fn add(&mut self, n: usize, utc: Option<f64>, rate: f64, gps_age: Option<f64>) {
         if let Some(t) = utc {
-            self.runs.push_back((self.inputs, t, rate));
+            self.runs.push_back((self.inputs, t, rate, gps_age));
         }
         self.inputs += n as u64;
     }
 
-    /// UTC of output sample `j` (per channel) at the antenna.
-    fn utc(&self, j: i64, chain: &AudioChain) -> Option<f64> {
+    /// UTC of output sample `j` (per channel) at the antenna, and the GPS
+    /// anchors' age if it came from them.
+    fn utc(&self, j: i64, chain: &AudioChain) -> Option<(f64, Option<f64>)> {
         let x = j as f64 * chain.input_rate() / chain.spec().rate;
         let run = self
             .runs
@@ -254,7 +256,7 @@ impl Times {
             .rev()
             .find(|r| r.0 as f64 <= x)
             .or(self.runs.front())?;
-        Some(run.1 + (x - run.0 as f64) / run.2 - chain.delay_s())
+        Some((run.1 + (x - run.0 as f64) / run.2 - chain.delay_s(), run.3))
     }
 
     /// Forget runs before output sample `j`.
@@ -304,6 +306,12 @@ impl AudioJob {
     /// Where the RX frames' times are kept (for timestamps).
     pub fn with_clock(mut self, status: Arc<web888_hw::HwStatus>) -> Self {
         self.clock = Some(status);
+        self
+    }
+
+    /// Time every frame from the start (Kiwi: the IQ packets' GPS time).
+    pub fn with_timestamps(mut self) -> Self {
+        self.times = Some(Times::default());
         self
     }
 
@@ -487,6 +495,7 @@ impl Job for AudioJob {
                     tb.utc(b.first_frame as f64),
                     tb.utc(b.end_frame() as f64),
                     tb.rate(),
+                    tb.gps_age(),
                 ))
             }
             _ => None,
@@ -497,20 +506,21 @@ impl Job for AudioJob {
                 if s.read(&mut self.wide) {
                     self.flags |= FLAG_GAP;
                 }
-                if let (Some(t), Some((_, end, _))) = (&mut self.times, tb) {
+                if let (Some(t), Some((_, end, _, age))) = (&mut self.times, tb) {
                     // the bins' newest samples: about when the block came
                     let n = self.wide.len();
                     t.add(
                         n,
                         end.map(|e| e - n as f64 / wideaudio::RATE),
                         wideaudio::RATE,
+                        age,
                     );
                 }
                 self.chain.process_c32(self.wide.drain(..), &mut self.pcm);
             }
             None => {
-                if let (Some(t), Some((first, _, rate))) = (&mut self.times, tb) {
-                    t.add(b.frames(), first, rate.unwrap_or(self.rx_rate));
+                if let (Some(t), Some((first, _, rate, age))) = (&mut self.times, tb) {
+                    t.add(b.frames(), first, rate.unwrap_or(self.rx_rate), age);
                 }
                 self.chain.process(b.channel(ch), &mut self.pcm)
             }
@@ -555,9 +565,14 @@ impl Job for AudioJob {
                     self.rssi,
                     pcm,
                     chans,
+                    // IQ: the first sample's GPS time, while the time
+                    // comes from GPS
+                    utc.and_then(|(utc, age)| {
+                        age.map(|age| crate::kiwi::wire::GpsTime { utc, age })
+                    }),
                 ),
             };
-            let f = match (utc, &self.framing) {
+            let f = match (utc.map(|u| u.0), &self.framing) {
                 (Some(t), Framing::Web(_)) => proto::timed(f, t),
                 _ => f,
             };
