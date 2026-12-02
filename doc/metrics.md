@@ -74,6 +74,11 @@ Prometheus); `$__rate_interval` then follows it.
 | `wsprnet_enabled`, `_pending`, `_error`, `_last_sent_seconds` | gauge | | WSPRnet uploading; the last upload failed |
 | `wsprnet_spots_total`, `_failed_total`, `_skipped_total` | counter | | spots sent, given up on, not sent (not live) |
 | `gpsd_connected`, `gpsd_fix_mode`, `gpsd_last_fix_seconds` | gauge | | gpsd (when set) |
+| `gps_open`, `gps_fix_mode`, `gps_satellites_used`, `gps_satellites_tracked`, `gps_antenna_ok` | gauge | | the board's GPS receiver (`[gps]`): its port open, the fix (0 none reported, 1 none, 2 2D, 3 3D), satellites used and tracked (with a C/N0), the antenna as it reports it (absent until it does); no position |
+| `gps_sentences_total`, `gps_bad_lines_total` | counter | | NMEA sentences read, and lines that weren't (the wrong speed, noise) |
+| `gps_pps_edges_total`, `gps_pps_steady_seconds`, `gps_pps_offset_seconds` | counter, gauge, gauge | | the kernel's PPS edges read, the seconds in a row they paired with the receiver's reports (samples go to chrony from 3), the system clock's error at the last (UTC minus system) |
+| `gps_chrony_samples_total`, `gps_chrony_send_errors_total` | counter | | PPS samples sent to chrony, and those its socket didn't take |
+| `pps_periods_total`, `pps_rejected_total`, `pps_last_period_clocks` | counter, counter, gauge | | the FPGA's PPS periods (ADC clocks between edges), those the ADC clock loop rejected, the last one (absent before the first) |
 | `dxspots_enabled`, `dxspots_connected`, `dxspots_held` | gauge | | live DX spots: following, the stream open, spots held |
 | `dxspots_received_total`, `dxspots_errors_total` | counter | | spots taken in; failed connections |
 | `log_sink_configured`, `log_sink_connected` | gauge | `sink` (mqtt, syslog) | a server is set; connected |

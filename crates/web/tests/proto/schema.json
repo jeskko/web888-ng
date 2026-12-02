@@ -279,6 +279,19 @@
         "max_sigma_ms": 0.5,
         "pool_minutes": 10
       }
+    },
+    "gps": {
+      "description": "The GPS receiver on the board: its reports, PPS to chrony, the\nlocator from its fix (apply at once).",
+      "$ref": "#/$defs/Gps",
+      "default": {
+        "device": "/dev/ttyPS1",
+        "baud": 9600,
+        "pps": "/dev/pps0",
+        "chrony_socket": "/run/chrony.gps.sock",
+        "pps_delay_ms": 0.0,
+        "label_shift_s": 0,
+        "locator": false
+      }
     }
   },
   "additionalProperties": false,
@@ -714,7 +727,7 @@
           "default": ""
         },
         "locator": {
-          "description": "Maidenhead locator, 4 or 6 characters (needed for uploads; with\ngpsd, used until there is a fix).",
+          "description": "Maidenhead locator, 4 or 6 characters (needed for uploads; with\ngpsd or `[gps] locator`, used until there is a fix).",
           "type": "string",
           "default": ""
         },
@@ -1331,6 +1344,52 @@
           "format": "uint32",
           "minimum": 0,
           "default": 10
+        }
+      },
+      "additionalProperties": false
+    },
+    "Gps": {
+      "description": "The board's GPS receiver (`doc/api.md` §8.6): web888d reads its NMEA\nfrom the serial port and the PPS edges the kernel stamps\n(`/dev/pps0`, pps-gpio), names each edge's second from the report\nafter it, and gives chrony the system clock's error at each edge\n(`refclock SOCK` in chrony.conf; the OS image has it). Without an\nantenna, or before the first fix, nothing goes to chrony. The ADC\nclock's correction from the same PPS (the FPGA's counter) runs\nregardless.",
+      "type": "object",
+      "properties": {
+        "device": {
+          "description": "The receiver's serial port (empty: no GPS). The Web-888's is\n`/dev/ttyPS1`.",
+          "type": "string",
+          "default": "/dev/ttyPS1"
+        },
+        "baud": {
+          "description": "Its speed (8N1).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0,
+          "default": 9600
+        },
+        "pps": {
+          "description": "The kernel's PPS device (empty: no PPS to chrony).",
+          "type": "string",
+          "default": "/dev/pps0"
+        },
+        "chrony_socket": {
+          "description": "chrony's socket for the PPS samples (empty: none sent; chrony.conf\n`refclock SOCK /run/chrony.gps.sock refid GPS`).",
+          "type": "string",
+          "default": "/run/chrony.gps.sock"
+        },
+        "pps_delay_ms": {
+          "description": "How late the pulse reaches the kernel (ms: the receiver's own\ndelay, the antenna cable's, the interrupt's), added to every\noffset sent.",
+          "type": "number",
+          "format": "double",
+          "default": 0.0
+        },
+        "label_shift_s": {
+          "description": "Seconds added to the second each report names, for a receiver\nthat names the next pulse rather than the last (+1 or -1; 0 for\nalmost all).",
+          "type": "integer",
+          "format": "int32",
+          "default": 0
+        },
+        "locator": {
+          "description": "Report spots under the locator of the fix (6 characters) rather\nthan `[station] locator` (that one until there is a fix). With\n`[station] gpsd` set, gpsd's fix is used instead.",
+          "type": "boolean",
+          "default": false
         }
       },
       "additionalProperties": false

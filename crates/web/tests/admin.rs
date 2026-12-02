@@ -393,7 +393,8 @@ async fn admin_api() {
             "info",
             "propagation",
             "timecode",
-            "timesync"
+            "timesync",
+            "gps"
         ]
     );
     assert!(sc["$defs"].get("Auth").is_none());

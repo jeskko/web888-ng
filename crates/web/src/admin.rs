@@ -963,9 +963,11 @@ async fn skimmers(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Json<Value> {
                 "last_error": g.last_error,
             })
         });
-    let locator = gps
+    let locator = sk
+        .gpsd
         .as_ref()
-        .and_then(|g| g["locator"].as_str().map(str::to_string))
+        .filter(|_| cfg.locator_from_fix())
+        .and_then(|g| g.lock().unwrap().locator.clone())
         .unwrap_or_else(|| cfg.station.locator.clone());
     Json(json!({
         "available": true,

@@ -3,7 +3,8 @@
 //! comes from, in one answer. chrony's view (`chronyc -c`: its tracking
 //! and sources, the receiver's own `LF` among them), the kernel's clock
 //! discipline, the receiver's timebase, what [`crate::timesync`] sends
-//! to chrony and the time-code stations ([`crate::tcmon`]).
+//! to chrony, the time-code stations ([`crate::tcmon`]), the board's GPS
+//! (`web888_gps`) and the FPGA's PPS counter.
 
 use crate::admin::AdminOnly;
 use crate::session::Shared;
@@ -47,8 +48,27 @@ pub async fn clock(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Json<Value> {
             .collect();
         json!({ "stations": rows })
     });
+    // the FPGA's PPS counter and the ADC clock loop
+    let st = &sh.status;
+    use std::sync::atomic::Ordering::Relaxed;
+    let periods = st.pps_periods.load(Relaxed);
+    let pps = json!({
+        "periods": periods,
+        "rejected": st.pps_rejected.load(Relaxed),
+        "last_period": (periods > 0).then(|| st.pps_last_period.load(Relaxed)),
+        "adc_ppm": st.clock_ppb.load(Relaxed) as f64 / 1e3,
+    });
+    let gps = sh.skim.as_ref().and_then(|k| k.gps.as_ref()).map(|g| {
+        let c = sh.live.borrow();
+        let mut v = serde_json::to_value(&*g.lock().unwrap()).unwrap_or(Value::Null);
+        v["enabled"] = json!(!c.gps.device.is_empty());
+        v["locator_used"] = json!(c.locator_from_gps());
+        v
+    });
     Json(json!({
         "now": crate::sysstat::clock_s(libc::CLOCK_REALTIME),
+        "gps": gps,
+        "pps": pps,
         "chrony": chrony,
         "kernel": kernel,
         "timebase": timebase,

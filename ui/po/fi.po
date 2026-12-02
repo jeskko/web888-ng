@@ -75,7 +75,7 @@ msgstr "Kirjaudu"
 msgid "Back to the receiver"
 msgstr "Takaisin vastaanottimeen"
 
-#: src/admin/admin.tsx:134 src/admin/admin.tsx:639 src/admin/admin.tsx:1116 src/admin/admin.tsx:1603 src/admin/clock.tsx:468 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:134 src/admin/admin.tsx:639 src/admin/admin.tsx:1116 src/admin/admin.tsx:1603 src/admin/clock.tsx:623 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr "Ladataan…"
 
@@ -179,7 +179,7 @@ msgstr "pudotetut rx/vp"
 msgid "Waterfall views"
 msgstr "Vesiputousnäkymät"
 
-#: src/admin/admin.tsx:238 src/admin/admin.tsx:459 src/admin/admin.tsx:1011 src/admin/clock.tsx:267
+#: src/admin/admin.tsx:238 src/admin/admin.tsx:459 src/admin/admin.tsx:1011 src/admin/clock.tsx:321
 msgid "none"
 msgstr "ei yhtään"
 
@@ -359,7 +359,7 @@ msgstr "Ei määritetty ([[skimmer]] asetuksissa)."
 msgid "band"
 msgstr "kaista"
 
-#: src/admin/admin.tsx:477 src/admin/clock.tsx:205
+#: src/admin/admin.tsx:477 src/admin/clock.tsx:259
 msgid "state"
 msgstr "tila"
 
@@ -417,7 +417,7 @@ msgid "(not connected)"
 msgstr "(ei yhteyttä)"
 
 #. GPS position fix: 3D, 2D or none
-#: src/admin/admin.tsx:527
+#: src/admin/admin.tsx:527 src/admin/clock.tsx:464
 msgid "Fix"
 msgstr "Paikannus"
 
@@ -581,11 +581,11 @@ msgstr "{class} (tunniste {name})"
 msgid "{rx}, listening to #{n}"
 msgstr "{rx}, kuuntelee mukana: #{n}"
 
-#: src/admin/admin.tsx:680 src/admin/clock.tsx:140
+#: src/admin/admin.tsx:680 src/admin/clock.tsx:190
 msgid "yes"
 msgstr "kyllä"
 
-#: src/admin/admin.tsx:680 src/admin/clock.tsx:140
+#: src/admin/admin.tsx:680 src/admin/clock.tsx:190
 msgid "no"
 msgstr "ei"
 
@@ -1232,7 +1232,8 @@ msgstr "Mikään rivi ei vastaa suodatinta."
 msgid "No lines yet."
 msgstr "Ei vielä rivejä."
 
-#: src/admin/admin.tsx:1621
+#. the serial port the GPS receiver talks on
+#: src/admin/admin.tsx:1621 src/admin/clock.tsx:454
 msgid "Receiver"
 msgstr "Vastaanotin"
 
@@ -1241,356 +1242,469 @@ msgid "Log out"
 msgstr "Kirjaudu ulos"
 
 #. chrony's states of a time source; selected = the one the clock follows; combined = averaged in with it; falseticker = disagrees with the others
-#: src/admin/clock.tsx:107
+#: src/admin/clock.tsx:157
 msgid "selected"
 msgstr "valittu"
 
-#: src/admin/clock.tsx:109
+#: src/admin/clock.tsx:159
 msgid "combined"
 msgstr "yhdistetty"
 
-#: src/admin/clock.tsx:111
+#: src/admin/clock.tsx:161
 msgid "not combined"
 msgstr "ei yhdistetty"
 
-#: src/admin/clock.tsx:113
+#: src/admin/clock.tsx:163
 msgid "unusable"
 msgstr "käyttökelvoton"
 
-#: src/admin/clock.tsx:115
+#: src/admin/clock.tsx:165
 msgid "a falseticker"
 msgstr "virheellinen (falseticker)"
 
-#: src/admin/clock.tsx:117
+#: src/admin/clock.tsx:167
 msgid "too variable"
 msgstr "liian vaihteleva"
 
-#: src/admin/clock.tsx:136
+#: src/admin/clock.tsx:186
 msgid "System clock"
 msgstr "Järjestelmän kello"
 
-#: src/admin/clock.tsx:137
+#: src/admin/clock.tsx:187
 msgid "chrony doesn't answer (chronyc): the kernel's view only."
 msgstr "chrony ei vastaa (chronyc): vain ytimen tiedot."
 
-#: src/admin/clock.tsx:139
+#: src/admin/clock.tsx:189
 msgid "Synchronised"
 msgstr "Synkronoitu"
 
 #. the reference = the time source the clock follows now; LF = this receiver's own time-code stations
-#: src/admin/clock.tsx:144
+#: src/admin/clock.tsx:194
 msgid "Reference"
 msgstr "Referenssi"
 
-#: src/admin/clock.tsx:146
+#: src/admin/clock.tsx:197
 msgid "LF: this receiver's time-code stations"
 msgstr "LF: tämän vastaanottimen aikasignaaliasemat"
 
-#: src/admin/clock.tsx:147
+#: src/admin/clock.tsx:199
+msgid "GPS: this receiver's GPS and its PPS"
+msgstr "GPS: tämän vastaanottimen GPS ja sen PPS"
+
+#: src/admin/clock.tsx:201
 msgid "stratum {n}"
 msgstr "stratum {n}"
 
 #. how far the system clock is from the reference now, and which way
-#: src/admin/clock.tsx:150
+#: src/admin/clock.tsx:204
 msgid "Offset"
 msgstr "Poikkeama"
 
-#: src/admin/clock.tsx:155
+#: src/admin/clock.tsx:209
 msgid "{s} slow"
 msgstr "{s} jäljessä"
 
-#: src/admin/clock.tsx:156
+#: src/admin/clock.tsx:210
 msgid "{s} fast"
 msgstr "{s} edellä"
 
-#: src/admin/clock.tsx:157
+#: src/admin/clock.tsx:211
 msgid "(RMS {s})"
 msgstr "(RMS {s})"
 
 #. the crystal's rate error that chrony corrects; skew = its uncertainty
-#: src/admin/clock.tsx:160 src/admin/clock.tsx:183 src/ctl/mobile.tsx:262
+#: src/admin/clock.tsx:214 src/admin/clock.tsx:237 src/ctl/mobile.tsx:262
 msgid "Frequency"
 msgstr "Taajuus"
 
-#: src/admin/clock.tsx:165
+#: src/admin/clock.tsx:219
 msgid "{ppm} ppm slow"
 msgstr "{ppm} ppm hidas"
 
-#: src/admin/clock.tsx:166
+#: src/admin/clock.tsx:220
 msgid "{ppm} ppm fast"
 msgstr "{ppm} ppm nopea"
 
 #. the largest error the clock may have against true time: half the path's delay plus the dispersion
-#: src/admin/clock.tsx:170
+#: src/admin/clock.tsx:224
 msgid "Error bound"
 msgstr "Virheen yläraja"
 
-#: src/admin/clock.tsx:172
+#: src/admin/clock.tsx:226
 msgid "Updated every"
 msgstr "Päivitetään joka"
 
 #. leap second status: Normal, Insert second, Delete second, Not synchronised
-#: src/admin/clock.tsx:175
+#: src/admin/clock.tsx:229
 msgid "Leap status"
 msgstr "Karkaussekunti"
 
-#: src/admin/clock.tsx:181
+#: src/admin/clock.tsx:235
 msgid "Estimated error"
 msgstr "Arvioitu virhe"
 
-#: src/admin/clock.tsx:184
+#: src/admin/clock.tsx:238
 msgid "{ppm} ppm correction"
 msgstr "{ppm} ppm korjaus"
 
 #. chrony = the program that keeps the system clock; its sources = NTP servers and reference clocks
-#: src/admin/clock.tsx:197
+#: src/admin/clock.tsx:251
 msgid "chrony's sources"
 msgstr "chronyn lähteet"
 
-#: src/admin/clock.tsx:199
+#: src/admin/clock.tsx:253
 msgid "None."
 msgstr "Ei yhtään."
 
-#: src/admin/clock.tsx:204 src/admin/clock.tsx:275
+#: src/admin/clock.tsx:258 src/admin/clock.tsx:329
 msgid "source"
 msgstr "lähde"
 
 #. reach = which of the last 8 polls got an answer
-#: src/admin/clock.tsx:207
+#: src/admin/clock.tsx:261
 msgid "The last 8 polls, oldest first: ■ answered, □ not"
 msgstr "Viimeiset 8 kyselyä, vanhin ensin: ■ vastattu, □ ei"
 
 #. reach = which of the last 8 polls got an answer
-#: src/admin/clock.tsx:207
+#: src/admin/clock.tsx:261
 msgid "reach"
 msgstr "tavoitettavuus"
 
-#: src/admin/clock.tsx:208
+#: src/admin/clock.tsx:262
 msgid "last"
 msgstr "viimeksi"
 
 #. the system clock against the source at its last sample (+: the clock is ahead), ± its error bound
-#: src/admin/clock.tsx:210
+#: src/admin/clock.tsx:264
 msgid "The system clock against the source at its last sample (+: the clock is ahead), ± its error bound"
 msgstr "Järjestelmän kello lähdettä vasten sen viimeisimmässä näytteessä (+: kello on edellä), ± virheen yläraja"
 
-#: src/admin/clock.tsx:211 src/admin/clock.tsx:276
+#: src/admin/clock.tsx:265 src/admin/clock.tsx:330
 msgid "offset"
 msgstr "poikkeama"
 
-#: src/admin/clock.tsx:219
+#: src/admin/clock.tsx:273
 msgid "LF (time-code stations)"
 msgstr "LF (aikasignaaliasemat)"
 
+#: src/admin/clock.tsx:273
+msgid "GPS (PPS)"
+msgstr "GPS (PPS)"
+
 #. what this receiver sends to chrony each minute: its time sources combined
-#: src/admin/clock.tsx:244
+#. the system clock's error at the last PPS edge, as sent to chrony (true time minus the clock's)
+#: src/admin/clock.tsx:298 src/admin/clock.tsx:508
 msgid "To chrony"
 msgstr "chronylle"
 
 #. the combined sample: the system clock's offset (true time minus the clock's) ± its standard error
-#: src/admin/clock.tsx:247
+#: src/admin/clock.tsx:301
 msgid "Last sample"
 msgstr "Viimeisin näyte"
 
-#: src/admin/clock.tsx:250
+#: src/admin/clock.tsx:304
 msgid "from {n} source"
 msgid_plural "from {n} sources"
 msgstr[0] "{n} lähteestä"
 msgstr[1] "{n} lähteestä"
 
-#: src/admin/clock.tsx:252
+#: src/admin/clock.tsx:306
 msgid "Samples"
 msgstr "Näytteet"
 
-#: src/admin/clock.tsx:254
+#: src/admin/clock.tsx:308
 msgid "{sent} sent, {failed} failed (no chrony), {none} minutes with none usable"
 msgstr "{sent} lähetetty, {failed} epäonnistui (ei chronya), {none} minuuttia ilman käyttökelpoista"
 
 #. minutes whose sources were too unsure alone are averaged together before a sample goes to chrony
-#: src/admin/clock.tsx:261
+#: src/admin/clock.tsx:315
 msgid "Pooling"
 msgstr "Yhdistely"
 
-#: src/admin/clock.tsx:264
+#: src/admin/clock.tsx:318
 msgid "{n} unsure minute waiting"
 msgid_plural "{n} unsure minutes waiting"
 msgstr[0] "{n} epävarma minuutti odottaa"
 msgstr[1] "{n} epävarmaa minuuttia odottaa"
 
-#: src/admin/clock.tsx:266
+#: src/admin/clock.tsx:320
 msgid "last sample from {n} minute"
 msgid_plural "last sample from {n} minutes"
 msgstr[0] "viimeisin näyte {n} minuutista"
 msgstr[1] "viimeisin näyte {n} minuutista"
 
-#: src/admin/clock.tsx:268
+#: src/admin/clock.tsx:322
 msgid "{n} pool dropped as too unsure"
 msgid_plural "{n} pools dropped as too unsure"
 msgstr[0] "{n} joukko hylätty liian epävarmana"
 msgstr[1] "{n} joukkoa hylätty liian epävarmoina"
 
 #. minutes the source was in the combined sample / left out of it
-#: src/admin/clock.tsx:278
+#: src/admin/clock.tsx:332
 msgid "used"
 msgstr "käytetty"
 
-#: src/admin/clock.tsx:279
+#: src/admin/clock.tsx:333
 msgid "left out"
 msgstr "jätetty pois"
 
 #. LF time-code stations (DCF77, MSF, RBU, DCF39 ...) decoded on the receiver
-#: src/admin/clock.tsx:308 src/admin/clock.tsx:320
+#: src/admin/clock.tsx:362 src/admin/clock.tsx:374
 msgid "Time-code stations"
 msgstr "Aikasignaaliasemat"
 
-#: src/admin/clock.tsx:309
+#: src/admin/clock.tsx:363
 msgid "Not watched: needs [timecode] enabled in the config and the channelizer's bins."
 msgstr "Ei seurata: vaatii asetuksiin [timecode] enabled ja kanavoijan kanavat."
 
-#: src/admin/clock.tsx:321
+#: src/admin/clock.tsx:375
 msgid "Minute {when} UTC ({ago} ago)."
 msgstr "Minuutti {when} UTC ({ago} sitten)."
 
-#: src/admin/clock.tsx:325
+#: src/admin/clock.tsx:379
 msgid "station"
 msgstr "asema"
 
 #. SNR = signal-to-noise ratio of the carrier in 1 Hz
-#: src/admin/clock.tsx:327 src/sigdesc.ts:664
+#: src/admin/clock.tsx:381 src/sigdesc.ts:664
 msgid "SNR"
 msgstr "SNR"
 
 #. minutes confirmed / decoded but not confirmed / not decoded since the start
-#: src/admin/clock.tsx:329
+#: src/admin/clock.tsx:383
 msgid "Minutes confirmed / decoded but unconfirmed / not decoded"
 msgstr "Minuutit vahvistettu / luettu mutta vahvistamatta / lukematta"
 
-#: src/admin/clock.tsx:330
+#: src/admin/clock.tsx:384
 msgid "minutes"
 msgstr "minuutit"
 
 #. late = how late the station's time arrives by the system clock (ms); for EFR, after its 10 s mark
-#: src/admin/clock.tsx:333
+#: src/admin/clock.tsx:387
 msgid "late"
 msgstr "myöhässä"
 
 #. the system clock's error by this station (true minus system time), ± its scatter
-#: src/admin/clock.tsx:335
+#: src/admin/clock.tsx:389
 msgid "The system clock's error by this station (true minus system time, ms), ± the scatter of its last minutes"
 msgstr "Järjestelmän kellon virhe tämän aseman mukaan (oikea miinus järjestelmän aika, ms), ± sen viimeisten minuuttien hajonta"
 
-#: src/admin/clock.tsx:336
+#: src/admin/clock.tsx:390
 msgid "clock offset"
 msgstr "kellon poikkeama"
 
-#: src/admin/clock.tsx:345
+#: src/admin/clock.tsx:399
 msgid "(shed)"
 msgstr "(pudotettu)"
 
 #. the noise floor of each frequency bin the stations are watched in
-#: src/admin/clock.tsx:362
+#: src/admin/clock.tsx:416
 msgid "Noise floor"
 msgstr "Kohinataso"
 
 #. the ADC's sample clock error, measured on the stations' carriers (atomic clocks)
-#: src/admin/clock.tsx:365
+#: src/admin/clock.tsx:419
 msgid "ADC clock"
 msgstr "ADC:n kello"
 
-#: src/admin/clock.tsx:366
+#: src/admin/clock.tsx:420
 msgid "{ppm} ppm (carriers)"
 msgstr "{ppm} ppm (kantoaallot)"
 
 #. the CPU's crystal as it runs (without NTP's correction) against the ADC clock
-#: src/admin/clock.tsx:368
+#: src/admin/clock.tsx:422
 msgid "CPU crystal"
 msgstr "Suorittimen kide"
 
-#: src/admin/clock.tsx:370
+#: src/admin/clock.tsx:424
 msgid "{ppm} ppm against the ADC clock"
 msgstr "{ppm} ppm ADC:n kelloa vasten"
 
-#: src/admin/clock.tsx:373
+#: src/admin/clock.tsx:427
 msgid "Monitor CPU"
 msgstr "Seurannan suoritinkäyttö"
 
-#: src/admin/clock.tsx:374
+#: src/admin/clock.tsx:428
 msgid "{pct} % of a core"
 msgstr "{pct} % ytimestä"
 
+#. the GPS fix: none, 2D (no height), 3D
+#: src/admin/clock.tsx:445
+msgctxt "GPS fix"
+msgid "none"
+msgstr "ei paikannusta"
+
+#. the GPS fix: none, 2D (no height), 3D
+#: src/admin/clock.tsx:445
+msgid "3D"
+msgstr "3D"
+
+#. the GPS fix: none, 2D (no height), 3D
+#: src/admin/clock.tsx:445
+msgid "2D"
+msgstr "2D"
+
+#. the GPS receiver on the board, and its pulse per second (PPS)
+#: src/admin/clock.tsx:449
+msgid "GPS"
+msgstr "GPS"
+
+#: src/admin/clock.tsx:450
+msgid "Off ([gps] device is empty)."
+msgstr "Pois päältä ([gps] device on tyhjä)."
+
+#: src/admin/clock.tsx:456 src/admin/clock.tsx:502
+msgid "not open"
+msgstr "ei auki"
+
+#: src/admin/clock.tsx:457
+msgid "{n} sentences, last {ago} ago"
+msgstr "{n} lausetta, viimeisin {ago} sitten"
+
+#. the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT
+#: src/admin/clock.tsx:460 src/ctl/info.tsx:74
+msgid "Antenna"
+msgstr "Antenni"
+
+#: src/admin/clock.tsx:462
+msgid "open (not connected)"
+msgstr "irti (ei kytketty)"
+
+#: src/admin/clock.tsx:462
+msgid "short circuit"
+msgstr "oikosulussa"
+
+#: src/admin/clock.tsx:462
+msgid "OK"
+msgstr "OK"
+
+#: src/admin/clock.tsx:470
+msgid "{n} satellite used"
+msgid_plural "{n} satellites used"
+msgstr[0] "{n} satelliitti käytössä"
+msgstr[1] "{n} satelliittia käytössä"
+
+#. where the GPS says the receiver is
+#: src/admin/clock.tsx:478
+msgid "Position"
+msgstr "Sijainti"
+
+#: src/admin/clock.tsx:482
+msgid "(the station's locator)"
+msgstr "(aseman lokaattori)"
+
+#. satellites in view whose signal the receiver tracks, per system (GPS, GLONASS, BeiDou, Galileo)
+#: src/admin/clock.tsx:487
+msgid "Satellites"
+msgstr "Satelliitit"
+
+#: src/admin/clock.tsx:490
+msgid "none tracked"
+msgstr "ei yhtään seurannassa"
+
+#. the PPS edges the kernel timestamps, paired with the GPS receiver's reports
+#: src/admin/clock.tsx:498
+msgid "PPS edges"
+msgstr "PPS-reunat"
+
+#: src/admin/clock.tsx:501
+msgid "{n} seen, {steady} s steady"
+msgstr "{n} nähty, {steady} s vakaasti"
+
+#: src/admin/clock.tsx:504
+msgid "{u} reports without an edge, {b} out of step"
+msgstr "{u} raporttia ilman reunaa, {b} epätahdissa"
+
+#: src/admin/clock.tsx:511
+msgid "{sent} sent, {failed} failed"
+msgstr "{sent} lähetetty, {failed} epäonnistui"
+
+#. the FPGA's count of ADC clock cycles between PPS edges: the ADC clock's error
+#: src/admin/clock.tsx:520
+msgid "ADC clock (PPS)"
+msgstr "ADC-kello (PPS)"
+
+#: src/admin/clock.tsx:523
+msgid "no pulses"
+msgstr "ei pulsseja"
+
+#: src/admin/clock.tsx:526
+msgid "{n} periods, {r} rejected, last {c}"
+msgstr "{n} jaksoa, {r} hylätty, viimeisin {c}"
+
 #. the receiver's timebase: how sample times map to UTC
-#: src/admin/clock.tsx:386
+#: src/admin/clock.tsx:541
 msgid "Receiver timebase"
 msgstr "Vastaanottimen aikakanta"
 
-#: src/admin/clock.tsx:388
+#: src/admin/clock.tsx:543
 msgid "Source"
 msgstr "Lähde"
 
-#: src/admin/clock.tsx:390
+#: src/admin/clock.tsx:545
 msgid "Uncertainty"
 msgstr "Epävarmuus"
 
 #. the sample stream's rate against the system clock
-#: src/admin/clock.tsx:393
+#: src/admin/clock.tsx:548
 msgid "Stream rate"
 msgstr "Näytevirran nopeus"
 
-#: src/admin/clock.tsx:413
+#: src/admin/clock.tsx:568
 msgid "Serve this receiver's clock to the local network over NTP (UDP port 123)?"
 msgstr "Jaetaanko tämän vastaanottimen kello lähiverkkoon NTP:llä (UDP-portti 123)?"
 
-#: src/admin/clock.tsx:415
+#: src/admin/clock.tsx:570
 msgid "Any device on a private or link-local network address (10.x, 172.16-31.x, 192.168.x, 169.254.x, IPv6 fc00::/7, fe80::/10) can then ask it the time — on a shared network (hotel, campsite, event) that is everyone on it."
 msgstr "Mikä tahansa laite yksityisessä tai link-local-osoitteessa (10.x, 172.16-31.x, 192.168.x, 169.254.x, IPv6 fc00::/7, fe80::/10) voi silloin kysyä siltä aikaa — jaetussa verkossa (hotelli, leirintäalue, tapahtuma) se tarkoittaa kaikkia verkon käyttäjiä."
 
-#: src/admin/clock.tsx:416
+#: src/admin/clock.tsx:571
 msgid "Clients set their clocks by it. Without the Internet the time comes from the time-code stations alone: milliseconds at best, and only while they are received. When chrony has no usable source it says so (unsynchronised) and clients should ignore it."
 msgstr "Asiakkaat asettavat kellonsa sen mukaan. Ilman Internetiä aika tulee pelkistä aikasignaaliasemista: parhaimmillaan millisekuntien tarkkuudella ja vain niin kauan kuin ne kuuluvat. Kun chronylla ei ole käyttökelpoista lähdettä, se kertoo sen (synkronoimaton), ja asiakkaiden pitäisi jättää se huomiotta."
 
-#: src/admin/clock.tsx:417
+#: src/admin/clock.tsx:572
 msgid "Never forward port 123 to the receiver from the Internet: it would be open to abuse, and addresses from outside aren't served anyway."
 msgstr "Älä koskaan ohjaa porttia 123 Internetistä vastaanottimeen: se altistaisi väärinkäytölle, eikä ulkopuolisille osoitteille muutenkaan vastata."
 
-#: src/admin/clock.tsx:418
+#: src/admin/clock.tsx:573
 msgid "It costs little CPU, but a flood of requests would load the receiver."
 msgstr "Se vie vähän suoritinaikaa, mutta pyyntöjen tulva kuormittaisi vastaanotinta."
 
 #. NTP = the network time protocol; serving it = other computers on the network set their clocks by this receiver
-#: src/admin/clock.tsx:437
+#: src/admin/clock.tsx:592
 msgid "NTP for the local network"
 msgstr "NTP lähiverkolle"
 
-#: src/admin/clock.tsx:438
+#: src/admin/clock.tsx:593
 msgid "Other computers on the local network can set their clocks by this receiver (UDP port 123)"
 msgstr "Muut lähiverkon tietokoneet voivat asettaa kellonsa tämän vastaanottimen mukaan (UDP-portti 123)"
 
-#: src/admin/clock.tsx:440
+#: src/admin/clock.tsx:595
 msgid "serve the clock to the local network"
 msgstr "jaa kello lähiverkkoon"
 
-#: src/admin/clock.tsx:443
+#: src/admin/clock.tsx:598
 msgid "chrony didn't take it: {e}"
 msgstr "chrony ei hyväksynyt sitä: {e}"
 
-#: src/admin/clock.tsx:446
+#: src/admin/clock.tsx:601
 msgid "Open to every device on private and link-local addresses. Don't forward port 123 from the Internet."
 msgstr "Avoinna kaikille laitteille yksityisissä ja link-local-osoitteissa. Älä ohjaa porttia 123 Internetistä."
 
-#: src/admin/clock.tsx:448
+#: src/admin/clock.tsx:603
 msgid "Networks"
 msgstr "Verkot"
 
 #. NTP requests chrony has answered (or dropped) since it started
-#: src/admin/clock.tsx:451
+#: src/admin/clock.tsx:606
 msgid "Requests"
 msgstr "Pyynnöt"
 
-#: src/admin/clock.tsx:454
+#: src/admin/clock.tsx:609
 msgid "({n} dropped)"
 msgstr "({n} hylätty)"
 
-#: src/admin/clock.tsx:459
+#: src/admin/clock.tsx:614
 msgid "Off: chrony answers no one. Handy where the Internet is poor (a DXpedition): the shack's computers can then take their time from the receiver."
 msgstr "Pois: chrony ei vastaa kenellekään. Kätevä, missä Internet on heikko (DX-retkikunta): aseman tietokoneet voivat silloin ottaa aikansa vastaanottimelta."
 
@@ -3184,10 +3298,6 @@ msgstr "web888d-vastaanotin"
 #: src/ctl/info.tsx:68 src/ctl/spots.tsx:96 src/markers.ts:65
 msgid "Station"
 msgstr "Asema"
-
-#: src/ctl/info.tsx:74
-msgid "Antenna"
-msgstr "Antenni"
 
 #: src/ctl/info.tsx:80
 msgid "Contact"

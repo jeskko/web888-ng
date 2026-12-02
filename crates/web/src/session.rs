@@ -131,6 +131,8 @@ pub struct Skim {
     pub pskreporter: Option<Arc<Mutex<web888_skim::pskreporter::Status>>>,
     pub wsprnet: Option<Arc<Mutex<web888_skim::wsprnet::Status>>>,
     pub gpsd: Option<Arc<Mutex<web888_skim::gpsd::Status>>>,
+    /// The board's GPS receiver (`[gps]`).
+    pub gps: Option<Arc<Mutex<web888_gps::Status>>>,
     /// The radio receives live signals (spots can be uploaded).
     pub live: bool,
 }

@@ -77,7 +77,8 @@ fn timing(mode: SkimMode) -> Timing {
     }
 }
 
-pub(crate) fn unix_now() -> f64 {
+/// The system time (Unix s).
+pub fn unix_now() -> f64 {
     SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .map(|d| d.as_secs_f64())

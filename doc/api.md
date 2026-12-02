@@ -392,7 +392,7 @@ message; the page's time-code, FT8/FT4/WSPR and JS8 decoders use them
 unit (`[timecode]`), whose stations feed the system clock through
 chrony (`[timesync]`). Not yet: the timebase taking a time-code station
 or GPS as its own reference (`source` stays `ntp` while chrony follows
-the stations), GPS, the waterfall's times from the timebase.
+the stations or GPS, §8.6), the waterfall's times from the timebase.
 
 Programs and the page's own decoders want to know when a sample was
 received at the antenna, not when it reached them: a time-code decoder
@@ -693,6 +693,51 @@ station and the receiver clock's error, a check on the clock; it also
 shows the receiver's clock (source, uncertainty, ADC ppm). How far the
 listener's own computer is off isn't shown: the network delay can't be
 told apart from that offset without more (a measured round trip).
+
+### 8.6 The board's GPS (**built, not tested with a fix**)
+
+The Web-888 has a GNSS receiver on the PS UART 1 (`/dev/ttyPS1`, 9600
+8N1; a multi-GNSS module talking NMEA 4.1: GN for the solution, GP, GL
+and BD for the satellites, its antenna in TXT as `ANTENNA OPEN`, `OK` or
+`SHORT`) and its PPS on EMIO GPIO 54, which the kernel stamps
+(pps-gpio, `/dev/pps0`) and the FPGA counts in ADC clocks (the PPS
+FIFO, §8.5's `clock_ppm`). web888d (`[gps]`, crate `web888-gps`):
+
+* reads the NMEA and groups each second's burst of sentences (a pause
+  or a new time label starts the next): the fix (mode, quality,
+  satellites used, HDOP, position, altitude), the satellites in view
+  with their C/N0 and whether the fix uses them, the antenna, the
+  receiver's other texts;
+* waits on `/dev/pps0` for each edge's system time, and names each edge
+  by the report that begins within 0.95 s after it (`label_shift_s` for
+  a receiver that names the next pulse instead). Once three seconds in
+  a row pair with offsets agreeing within 10 ms, each edge's
+  `UTC - system time` (+ `pps_delay_ms`) goes to chrony's SOCK socket
+  (`refclock SOCK /run/chrony.gps.sock refid GPS`, in the OS image's
+  chrony.conf), stamped at the edge: what gpsd would send, without
+  gpsd. Labels before 2025 aren't believed (a receiver's clock before
+  its first fix, or past a GPS week rollover);
+* with `[gps] locator` (and no `[station] gpsd`), takes the station's
+  locator from the fix (held for 5 reports before it changes, as with
+  gpsd).
+
+The Clock tab's answer (`GET /api/admin/clock`) gains `gps` (the above,
+the position included: admin only) and `pps` (the FPGA's periods, the
+last, those the ADC clock loop rejected, its `adc_ppm`); the metrics
+gain `gps_*` (no position) and `pps_*` (`doc/metrics.md`).
+
+Tested without a fix: the receiver on the remote unit (no antenna)
+reports `ANTENNA OPEN` and a couple of GLONASS satellites, no time
+(`crates/gps/tests/data/web888-noantenna.nmea`); a pty test runs the
+serial path, the pairing and chrony's socket with synthetic bursts and
+injected edges. Still to check with an antenna (the second unit,
+`hw/docs/hardware-test-plan.md` §GPS): that the receiver names the
+pulse before its report, the edge's delay (`pps_delay_ms`), chrony
+selecting `GPS`, and the ADC clock loop on real pulses.
+
+Not yet: the timebase taking GPS as its reference (`source` `gps`),
+and µs sample timestamps, which need the FPGA to latch the sample
+counter at the edge (today it gives only the period between edges).
 
 ## 9. Reference client and adapters
 

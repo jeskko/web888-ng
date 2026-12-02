@@ -112,6 +112,58 @@ pub struct Config {
     /// time-code stations) through chrony (changes need a restart, but
     /// for `serve_lan`).
     pub timesync: Timesync,
+    /// The GPS receiver on the board: its reports, PPS to chrony, the
+    /// locator from its fix (apply at once).
+    pub gps: Gps,
+}
+
+/// The board's GPS receiver (`doc/api.md` §8.6): web888d reads its NMEA
+/// from the serial port and the PPS edges the kernel stamps
+/// (`/dev/pps0`, pps-gpio), names each edge's second from the report
+/// after it, and gives chrony the system clock's error at each edge
+/// (`refclock SOCK` in chrony.conf; the OS image has it). Without an
+/// antenna, or before the first fix, nothing goes to chrony. The ADC
+/// clock's correction from the same PPS (the FPGA's counter) runs
+/// regardless.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Gps {
+    /// The receiver's serial port (empty: no GPS). The Web-888's is
+    /// `/dev/ttyPS1`.
+    pub device: String,
+    /// Its speed (8N1).
+    pub baud: u32,
+    /// The kernel's PPS device (empty: no PPS to chrony).
+    pub pps: String,
+    /// chrony's socket for the PPS samples (empty: none sent; chrony.conf
+    /// `refclock SOCK /run/chrony.gps.sock refid GPS`).
+    pub chrony_socket: String,
+    /// How late the pulse reaches the kernel (ms: the receiver's own
+    /// delay, the antenna cable's, the interrupt's), added to every
+    /// offset sent.
+    pub pps_delay_ms: f64,
+    /// Seconds added to the second each report names, for a receiver
+    /// that names the next pulse rather than the last (+1 or -1; 0 for
+    /// almost all).
+    pub label_shift_s: i32,
+    /// Report spots under the locator of the fix (6 characters) rather
+    /// than `[station] locator` (that one until there is a fix). With
+    /// `[station] gpsd` set, gpsd's fix is used instead.
+    pub locator: bool,
+}
+
+impl Default for Gps {
+    fn default() -> Self {
+        Gps {
+            device: "/dev/ttyPS1".into(),
+            baud: 9600,
+            pps: "/dev/pps0".into(),
+            chrony_socket: "/run/chrony.gps.sock".into(),
+            pps_delay_ms: 0.0,
+            label_shift_s: 0,
+            locator: false,
+        }
+    }
 }
 
 /// The receiver's time sources (today the `[timecode]` stations) as a
@@ -758,7 +810,7 @@ pub struct Station {
     /// Callsign spots are reported under (needed for uploads).
     pub callsign: String,
     /// Maidenhead locator, 4 or 6 characters (needed for uploads; with
-    /// gpsd, used until there is a fix).
+    /// gpsd or `[gps] locator`, used until there is a fix).
     pub locator: String,
     /// Antenna, as shown on PSKReporter.
     pub antenna: String,
@@ -1087,6 +1139,18 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 
 impl Config {
+    /// The board's GPS gives the station's locator (`[gps] locator`, and
+    /// no gpsd configured).
+    pub fn locator_from_gps(&self) -> bool {
+        self.station.gpsd.is_empty() && self.gps.locator && !self.gps.device.is_empty()
+    }
+
+    /// The locator comes from a fix (gpsd's or the board's GPS) once
+    /// there is one.
+    pub fn locator_from_fix(&self) -> bool {
+        !self.station.gpsd.is_empty() || self.locator_from_gps()
+    }
+
     /// JSON Schema of the file (the admin page builds its form from it).
     pub fn schema() -> schemars::Schema {
         schemars::schema_for!(Config)
@@ -1209,6 +1273,7 @@ impl Config {
             || a.trusted_proxies != b.trusted_proxies
             || self.limits != new.limits
             || self.timesync.serve_lan != new.timesync.serve_lan
+            || self.gps != new.gps
             || self.auth != new.auth;
         c
     }

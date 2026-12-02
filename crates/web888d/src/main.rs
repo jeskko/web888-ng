@@ -543,14 +543,14 @@ fn first_password(
     Ok(())
 }
 
-/// The station as reported: the configured one, with gpsd's locator
-/// once there is one.
+/// The station as reported: the configured one, with the fix's locator
+/// (gpsd's or the board's GPS's) once there is one.
 fn station(
-    s: &web888_config::Station,
+    c: &Config,
     gps: &std::sync::Mutex<web888_skim::gpsd::Status>,
 ) -> web888_config::Station {
-    let mut s = s.clone();
-    if !s.gpsd.is_empty()
+    let mut s = c.station.clone();
+    if c.locator_from_fix()
         && let Some(l) = gps.lock().unwrap().locator.clone()
     {
         s.locator = l;
@@ -610,13 +610,40 @@ fn start_skimmers(
         let live = live.clone();
         web888_skim::gpsd::spawn(move || live.borrow().station.gpsd.clone())?
     };
+    // the board's GPS (`[gps]`): its fix gives the locator when
+    // `[gps] locator` is on and no gpsd is configured
+    let board_gps = {
+        let (cfg_live, fix_live, gps) = (live.clone(), live.clone(), gps.clone());
+        web888_gps::spawn(
+            move || cfg_live.borrow().gps.clone(),
+            Box::new(move |mode, loc| {
+                if !fix_live.borrow().locator_from_gps() {
+                    return;
+                }
+                let mut s = gps.lock().unwrap();
+                s.mode = mode;
+                if let Some(l) = loc {
+                    s.last_fix = Some(web888_skim::unix_now());
+                    if s.locator.as_ref() != Some(&l) {
+                        s.locator = Some(l.clone());
+                        drop(s);
+                        web888_skim::events::emit(
+                            web888_skim::events::Level::Notice,
+                            "gps",
+                            format!("locator {l}"),
+                        );
+                    }
+                }
+            }),
+        )?
+    };
     let psk = {
         let (live, gps) = (live.clone(), gps.clone());
         web888_skim::pskreporter::spawn(
             sk.bus.clone(),
             move || {
                 let c = live.borrow().clone();
-                (station(&c.station, &gps), c.report.clone())
+                (station(&c, &gps), c.report.clone())
             },
             env!("CARGO_PKG_VERSION"),
         )?
@@ -627,7 +654,7 @@ fn start_skimmers(
             sk.bus.clone(),
             move || {
                 let c = live.borrow().clone();
-                (station(&c.station, &gps), c.report.clone())
+                (station(&c, &gps), c.report.clone())
             },
             env!("CARGO_PKG_VERSION"),
         )?
@@ -650,6 +677,7 @@ fn start_skimmers(
         pskreporter: Some(psk),
         wsprnet: Some(wsprnet),
         gpsd: Some(gps),
+        gps: Some(board_gps),
         live: radio_live,
     })
 }

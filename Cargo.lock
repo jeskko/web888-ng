@@ -1904,6 +1904,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "web888-gps"
+version = "0.19.0"
+dependencies = [
+ "libc",
+ "serde",
+ "serde_json",
+ "web888-config",
+]
+
+[[package]]
 name = "web888-hfdl"
 version = "0.19.0"
 dependencies = [
@@ -2090,6 +2100,7 @@ dependencies = [
  "web888-core",
  "web888-dsp",
  "web888-ftx",
+ "web888-gps",
  "web888-radio",
  "web888-wspr",
 ]
@@ -2135,6 +2146,7 @@ dependencies = [
  "web888-core",
  "web888-dsp",
  "web888-fft",
+ "web888-gps",
  "web888-hw",
  "web888-iq",
  "web888-markers",
@@ -2176,6 +2188,7 @@ dependencies = [
  "web888-config",
  "web888-core",
  "web888-dsp",
+ "web888-gps",
  "web888-hpsdr",
  "web888-hw",
  "web888-iq",

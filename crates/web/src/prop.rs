@@ -176,9 +176,10 @@ async fn fetch_due(c: &Propagation, dir: &Path) {
     }
 }
 
-/// The receiver's locator: gpsd's when there is one, else `[station]`'s.
+/// The receiver's locator: the fix's (gpsd's or the board's GPS's) when
+/// there is one, else `[station]`'s.
 fn locator(c: &Config, gps: Option<&Mutex<web888_skim::gpsd::Status>>) -> String {
-    if !c.station.gpsd.is_empty()
+    if c.locator_from_fix()
         && let Some(l) = gps.and_then(|g| g.lock().ok()?.locator.clone())
     {
         return l;

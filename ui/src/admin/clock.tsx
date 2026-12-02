@@ -5,7 +5,7 @@
 // chrony, and the time-code stations it hears.
 
 import { useState } from "preact/hooks";
-import { t, tn } from "../i18n.ts";
+import { t, tc, tn } from "../i18n.ts";
 import { call, get } from "./api.ts";
 import { ago, usePoll } from "./util.ts";
 
@@ -63,6 +63,54 @@ interface SyncSource {
   used: number;
   rejected: number;
 }
+interface GpsSat {
+  system: string;
+  prn: number;
+  elevation: number | null;
+  azimuth: number | null;
+  snr: number | null;
+  used: boolean;
+}
+interface Gps {
+  enabled: boolean;
+  locator_used: boolean;
+  device: string;
+  open: boolean;
+  last_error: string | null;
+  sentences: number;
+  bad: number;
+  last_sentence: number | null;
+  antenna: string | null;
+  texts: string[];
+  fix: {
+    valid: boolean;
+    mode: number;
+    quality: number;
+    used: number;
+    hdop: number | null;
+    lat: number | null;
+    lon: number | null;
+    alt_m: number | null;
+    locator: string | null;
+    last: number | null;
+    utc: number | null;
+    report_offset_s: number | null;
+  };
+  satellites: GpsSat[];
+  pps: {
+    device: string;
+    open: boolean;
+    last_error: string | null;
+    edges: number;
+    last_edge: number | null;
+    offset_s: number | null;
+    steady: number;
+    unpaired: number;
+    breaks: number;
+    sent: number;
+    send_errors: number;
+  };
+}
 interface Clock {
   now: number;
   chrony: { available: boolean; tracking?: Tracking | null; sources?: ChronySource[] };
@@ -81,6 +129,8 @@ interface Clock {
     last_pool?: number;
   } | null;
   timecode: { stations: TcStation[] } | null;
+  gps?: Gps | null;
+  pps?: { periods: number; rejected: number; last_period: number | null; adc_ppm: number };
   ntp_server?: {
     enabled: boolean;
     status: { enabled: boolean; applied: boolean; error: string | null; at: number; networks: string[] } | null;
@@ -143,7 +193,11 @@ function SystemCard({ c }: { c: Clock }) {
             {/* i18n: the reference = the time source the clock follows now; LF = this receiver's own time-code stations */}
             <dt>{t("Reference")}</dt>
             <dd>
-              {tr.ref_name === "LF" || tr.ref_id === "4C460000" ? t("LF: this receiver's time-code stations") : tr.ref_name}
+              {tr.ref_name === "LF" || tr.ref_id === "4C460000"
+                ? t("LF: this receiver's time-code stations")
+                : tr.ref_name === "GPS" || tr.ref_id === "47505300"
+                  ? t("GPS: this receiver's GPS and its PPS")
+                  : tr.ref_name}
               {tr.stratum !== undefined && <span class="dim"> {t("stratum {n}", { n: tr.stratum })}</span>}
             </dd>
             {/* i18n: how far the system clock is from the reference now, and which way */}
@@ -216,7 +270,7 @@ function SourcesCard({ c }: { c: Clock }) {
             {src.map((s, k) => (
               <tr key={k} class={s.state === "*" || s.state === "+" ? "" : "dim"}>
                 <td>
-                  {s.mode === "#" ? (s.name === "LF" ? t("LF (time-code stations)") : s.name) : s.name}
+                  {s.mode === "#" ? (s.name === "LF" ? t("LF (time-code stations)") : s.name === "GPS" ? t("GPS (PPS)") : s.name) : s.name}
                   {s.stratum !== undefined && s.mode !== "#" && <span class="dim"> ({s.stratum})</span>}
                 </td>
                 <td class={s.state === "x" || s.state === "~" ? "warn" : ""}>{stateText(s.state)}</td>
@@ -377,6 +431,107 @@ function StationsCard({ c }: { c: Clock }) {
   );
 }
 
+/** The board's GPS receiver (`[gps]`) and the PPS: the kernel's edges
+ * to chrony, the FPGA's periods to the ADC clock. */
+function GpsCard({ c }: { c: Clock }) {
+  const g = c.gps;
+  const p = c.pps;
+  if (!g && !p) return null;
+  const f = g?.fix;
+  const tracked = (g?.satellites ?? []).filter((s) => s.snr !== null);
+  const bySystem = new Map<string, GpsSat[]>();
+  for (const s of tracked) bySystem.set(s.system, [...(bySystem.get(s.system) ?? []), s]);
+  // i18n: the GPS fix: none, 2D (no height), 3D
+  const fixText = !f?.valid ? tc("GPS fix", "none") : f.mode >= 3 ? t("3D") : t("2D");
+  return (
+    <section class="card">
+      {/* i18n: the GPS receiver on the board, and its pulse per second (PPS) */}
+      <h3>{t("GPS")}</h3>
+      {g && !g.enabled && <p class="dim">{t("Off ([gps] device is empty).")}</p>}
+      {g && g.enabled && (
+        <dl>
+          {/* i18n: the serial port the GPS receiver talks on */}
+          <dt>{t("Receiver")}</dt>
+          <dd class={g.open && !g.last_error ? "" : "warn"}>
+            {g.device} {g.open ? (g.last_error ? `(${g.last_error})` : "") : `(${g.last_error ?? t("not open")})`}
+            {g.last_sentence !== null && <span class="dim"> {t("{n} sentences, last {ago} ago", { n: g.sentences, ago: ago(g.last_sentence) })}</span>}
+          </dd>
+          {/* i18n: the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT */}
+          <dt>{t("Antenna")}</dt>
+          <dd class={g.antenna && g.antenna !== "OK" ? "warn" : ""}>
+            {g.antenna === null ? "–" : g.antenna === "OPEN" ? t("open (not connected)") : g.antenna === "SHORT" ? t("short circuit") : g.antenna === "OK" ? t("OK") : g.antenna}
+          </dd>
+          <dt>{t("Fix")}</dt>
+          <dd class={f?.valid ? "" : "warn"}>
+            {fixText}
+            {f?.valid && (
+              <span class="dim">
+                {" "}
+                {tn("{n} satellite used", "{n} satellites used", f.used)}
+                {f.hdop !== null && `, HDOP ${f.hdop.toFixed(1)}`}
+              </span>
+            )}
+          </dd>
+          {f?.valid && f.lat !== null && f.lon !== null && (
+            <>
+              {/* i18n: where the GPS says the receiver is */}
+              <dt>{t("Position")}</dt>
+              <dd>
+                {f.lat.toFixed(5)}, {f.lon.toFixed(5)}
+                {f.alt_m !== null && ` ${f.alt_m.toFixed(0)} m`} {f.locator && <span class="dim">{f.locator}</span>}
+                {g.locator_used && <span class="dim"> {t("(the station's locator)")}</span>}
+              </dd>
+            </>
+          )}
+          {/* i18n: satellites in view whose signal the receiver tracks, per system (GPS, GLONASS, BeiDou, Galileo) */}
+          <dt>{t("Satellites")}</dt>
+          <dd>
+            {tracked.length === 0
+              ? t("none tracked")
+              : [...bySystem.entries()]
+                  .map(([sys, v]) => `${sys} ${v.length} (${Math.max(...v.map((s) => s.snr ?? 0))} dB-Hz)`)
+                  .join(", ")}
+          </dd>
+          {g.pps.device && (
+            <>
+              {/* i18n: the PPS edges the kernel timestamps, paired with the GPS receiver's reports */}
+              <dt>{t("PPS edges")}</dt>
+              <dd class={g.pps.open ? "" : "warn"}>
+                {g.pps.open
+                  ? t("{n} seen, {steady} s steady", { n: g.pps.edges, steady: g.pps.steady })
+                  : `${g.pps.device} (${g.pps.last_error ?? t("not open")})`}
+                {(g.pps.unpaired > 0 || g.pps.breaks > 0) && (
+                  <span class="dim"> {t("{u} reports without an edge, {b} out of step", { u: g.pps.unpaired, b: g.pps.breaks })}</span>
+                )}
+              </dd>
+              {/* i18n: the system clock's error at the last PPS edge, as sent to chrony (true time minus the clock's) */}
+              <dt>{t("To chrony")}</dt>
+              <dd class={g.pps.send_errors > 0 && g.pps.sent === 0 ? "warn" : ""}>
+                {g.pps.offset_s === null ? "–" : secs(g.pps.offset_s, true)}{" "}
+                <span class="dim">{t("{sent} sent, {failed} failed", { sent: g.pps.sent, failed: g.pps.send_errors })}</span>
+              </dd>
+            </>
+          )}
+        </dl>
+      )}
+      {p && (
+        <dl>
+          {/* i18n: the FPGA's count of ADC clock cycles between PPS edges: the ADC clock's error */}
+          <dt>{t("ADC clock (PPS)")}</dt>
+          <dd>
+            {p.periods === 0
+              ? t("no pulses")
+              : `${p.adc_ppm >= 0 ? "+" : ""}${p.adc_ppm.toFixed(3)} ppm`}
+            {p.periods > 0 && (
+              <span class="dim"> {t("{n} periods, {r} rejected, last {c}", { n: p.periods, r: p.rejected, c: p.last_period ?? "–" })}</span>
+            )}
+          </dd>
+        </dl>
+      )}
+    </section>
+  );
+}
+
 function TimebaseCard({ c }: { c: Clock }) {
   const tb = c.timebase;
   if (!tb) return null;
@@ -472,6 +627,7 @@ export function ClockPage() {
       <SourcesCard c={c} />
       <SyncCard c={c} />
       <StationsCard c={c} />
+      <GpsCard c={c} />
       <TimebaseCard c={c} />
       <ServeCard c={c} reload={() => void load()} />
     </div>

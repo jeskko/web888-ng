@@ -206,6 +206,12 @@ pub struct HwStatus {
     pub adc_peak: std::sync::atomic::AtomicU32,
     /// PPS-corrected ADC clock error, ppb (0 without PPS).
     pub clock_ppb: std::sync::atomic::AtomicI64,
+    /// PPS periods from the FPGA's counter (ADC clocks between edges),
+    /// the last one, and those the clock loop rejected (far from nominal
+    /// or from its estimate: missed or extra edges, no fix).
+    pub pps_periods: AtomicU64,
+    pub pps_last_period: std::sync::atomic::AtomicU32,
+    pub pps_rejected: AtomicU64,
     /// The last rate window delivered the expected RX frames.
     pub rx_rate_ok: AtomicBool,
     pub rx_frames: AtomicU64,
@@ -571,7 +577,12 @@ impl HwLoop {
                 std::thread::sleep(pause);
             }
 
-            if let Some(p) = self.radio.pps()?
+            let pps = self.radio.pps()?;
+            if let Some(p) = pps {
+                self.status.pps_periods.fetch_add(1, Ordering::Relaxed);
+                self.status.pps_last_period.store(p, Ordering::Relaxed);
+            }
+            if let Some(p) = pps
                 && let Some(hz) = clock.on_pps(p)
             {
                 self.radio.set_adc_hz(hz);
@@ -598,6 +609,11 @@ impl HwLoop {
                     hz,
                     (hz / caps.adc_hz - 1.0) * 1e6
                 );
+            }
+            if pps.is_some() {
+                self.status
+                    .pps_rejected
+                    .store(clock.rejected(), Ordering::Relaxed);
             }
 
             if self.verbose && last_report.elapsed() >= Duration::from_secs(10) {

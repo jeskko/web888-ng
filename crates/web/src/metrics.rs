@@ -481,6 +481,26 @@ fn hardware(o: &mut Out, sh: &Shared) {
         "The hardware keeps up with the RX rate.",
         flag(s.rx_rate_ok.load(Ordering::Relaxed)),
     );
+    o.one(
+        "pps_periods_total",
+        "counter",
+        "PPS periods from the FPGA's counter (ADC clocks between edges).",
+        n(&s.pps_periods),
+    );
+    o.one(
+        "pps_rejected_total",
+        "counter",
+        "PPS periods the ADC clock loop rejected (missed or extra edges, no fix).",
+        n(&s.pps_rejected),
+    );
+    if s.pps_periods.load(Ordering::Relaxed) > 0 {
+        o.one(
+            "pps_last_period_clocks",
+            "gauge",
+            "The last PPS period, ADC clocks.",
+            s.pps_last_period.load(Ordering::Relaxed) as f64,
+        );
+    }
 }
 
 fn pool(o: &mut Out, sh: &Shared) {
@@ -781,6 +801,10 @@ fn uploaders(o: &mut Out, sh: &Shared) {
             );
         }
     }
+    if let Some(g) = skim.and_then(|k| k.gps.as_ref()) {
+        let g = g.lock().unwrap().clone();
+        gps_metrics(o, &g);
+    }
     let dx = crate::dxspots::global();
     o.one(
         "dxspots_enabled",
@@ -988,6 +1012,87 @@ fn statvfs(path: &str) -> Option<(f64, f64)> {
     }
     let f = st.f_frsize as f64;
     Some((st.f_blocks as f64 * f, st.f_bavail as f64 * f))
+}
+
+/// The board's GPS (`[gps]`); no position.
+fn gps_metrics(o: &mut Out, g: &web888_gps::Status) {
+    let flag = |b: bool| if b { 1.0 } else { 0.0 };
+    o.one(
+        "gps_open",
+        "gauge",
+        "The GPS receiver's serial port is open.",
+        flag(g.open),
+    );
+    o.one(
+        "gps_sentences_total",
+        "counter",
+        "NMEA sentences read from the GPS receiver.",
+        g.sentences as f64,
+    );
+    o.one(
+        "gps_bad_lines_total",
+        "counter",
+        "Lines from the GPS receiver that weren't NMEA (wrong checksum, the wrong speed).",
+        g.bad as f64,
+    );
+    o.one(
+        "gps_fix_mode",
+        "gauge",
+        "The GPS receiver's fix: 1 none, 2 2D, 3 3D (0: none reported).",
+        if g.fix.valid { g.fix.mode as f64 } else { 0.0 },
+    );
+    o.one(
+        "gps_satellites_used",
+        "gauge",
+        "Satellites the fix uses.",
+        g.fix.used as f64,
+    );
+    o.one(
+        "gps_satellites_tracked",
+        "gauge",
+        "Satellites in view with a signal (a C/N0).",
+        g.satellites.iter().filter(|s| s.sat.snr.is_some()).count() as f64,
+    );
+    if let Some(a) = &g.antenna {
+        o.one(
+            "gps_antenna_ok",
+            "gauge",
+            "The GPS receiver reports its antenna OK (0: open or short).",
+            flag(a == "OK"),
+        );
+    }
+    o.one(
+        "gps_pps_edges_total",
+        "counter",
+        "PPS edges the kernel stamped (pps-gpio) that web888d read.",
+        g.pps.edges as f64,
+    );
+    o.one(
+        "gps_pps_steady_seconds",
+        "gauge",
+        "Seconds in a row the PPS edges paired with the receiver's reports.",
+        g.pps.steady as f64,
+    );
+    if let Some(x) = g.pps.offset_s {
+        o.one(
+            "gps_pps_offset_seconds",
+            "gauge",
+            "The system clock's error at the last PPS edge (UTC minus system).",
+            x,
+        );
+    }
+    o.one(
+        "gps_chrony_samples_total",
+        "counter",
+        "PPS samples sent to chrony.",
+        g.pps.sent as f64,
+    );
+    o.one(
+        "gps_chrony_send_errors_total",
+        "counter",
+        "PPS samples chrony's socket didn't take (chronyd not running, no refclock SOCK).",
+        g.pps.send_errors as f64,
+    );
 }
 
 #[cfg(test)]

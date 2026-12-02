@@ -253,17 +253,21 @@ async fn own_put(_: AdminOnly, State(sh): State<Arc<Shared>>, body: Bytes) -> Re
     Json(serde_json::json!({ "count": list.len() })).into_response()
 }
 
-/// The receiver's locator (gpsd's while it has one, else the
+/// The receiver's locator (the fix's while it has one, else the
 /// configured) and callsign: where the map draws it.
 async fn map_info(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response {
     if !allowed(&sh, &headers) {
         return (StatusCode::UNAUTHORIZED, "login required").into_response();
     }
-    let st = sh.live.borrow().station.clone();
+    let (st, from_fix) = {
+        let c = sh.live.borrow();
+        (c.station.clone(), c.locator_from_fix())
+    };
     let gps = sh
         .skim
         .as_ref()
         .and_then(|k| k.gpsd.as_ref())
+        .filter(|_| from_fix)
         .and_then(|g| g.lock().unwrap().locator.clone());
     let locator = gps.clone().unwrap_or(st.locator);
     Json(serde_json::json!({

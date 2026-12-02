@@ -21,6 +21,7 @@ clap.workspace = true
 num-complex.workspace = true
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "net", "sync"] }
 web888-config.workspace = true
+web888-gps.workspace = true
 libc.workspace = true
 
 [features]

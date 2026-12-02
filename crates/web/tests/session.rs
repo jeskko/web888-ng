@@ -522,6 +522,7 @@ async fn spots_come_recent_first_then_new() {
         pskreporter: None,
         wsprnet: None,
         gpsd: None,
+        gps: None,
         live: false,
     };
     let (addr, stop, _) = start_skim(config, Some(skim)).await;

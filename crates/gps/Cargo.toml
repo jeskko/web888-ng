@@ -1,0 +1,15 @@
+[package]
+name = "web888-gps"
+description = "The receiver's GPS: NMEA from its serial port, PPS edges from the kernel, time samples to chrony"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+web888-config.workspace = true
+libc.workspace = true
+serde = { version = "1.0.229", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = "1.0.154"
