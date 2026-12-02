@@ -22,6 +22,11 @@ pub trait Device: Send {
     fn stats(&mut self) -> io::Result<Option<Stats>> {
         Ok(None)
     }
+    /// The last PPS edge's stamp; `None` without one (stock driver or
+    /// bitstream, or a read torn by an edge).
+    fn pps_stamp(&mut self) -> io::Result<Option<PpsStamp>> {
+        Ok(None)
+    }
 
     /// The channelizer bitstream (open driver; unsupported elsewhere).
     fn pfb_info(&mut self) -> io::Result<PfbInfo> {
@@ -220,6 +225,23 @@ impl Device for ZynqsdrDev {
         let mut v = PfbZoomInfo::default();
         self.ioctl_ptr(PFB_ZOOM_INFO, &mut v)?;
         Ok(v)
+    }
+
+    fn pps_stamp(&mut self) -> io::Result<Option<PpsStamp>> {
+        let mut s = PpsStamp::default();
+        match self.ioctl_ptr(PPS_STAMP, &mut s) {
+            Ok(()) => Ok(Some(s)),
+            // an older driver, the stock bitstream, a torn read
+            Err(e)
+                if matches!(
+                    e.raw_os_error(),
+                    Some(libc::ENOTTY | libc::EINVAL | libc::ENODEV | libc::EAGAIN)
+                ) =>
+            {
+                Ok(None)
+            }
+            Err(e) => Err(e),
+        }
     }
 
     fn stats(&mut self) -> io::Result<Option<Stats>> {

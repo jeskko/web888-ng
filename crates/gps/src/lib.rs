@@ -137,6 +137,37 @@ pub struct PpsState {
     /// `refclock SOCK` for the socket).
     pub sent: u64,
     pub send_errors: u64,
+    /// The last steady pair: the edge's system time and the UTC second
+    /// the receiver named for it (`label_shift_s` applied).
+    #[serde(skip)]
+    pub last_pair: Option<(f64, i64)>,
+}
+
+/// How long after an edge another path (the FPGA's stamp) may see it and
+/// still be told its second: under a second, with room for doubt.
+pub const EDGE_SEEN_MAX_S: f64 = 0.8;
+/// A pair this old (s) no longer names edges.
+const PAIR_MAX_AGE_S: f64 = 5.0;
+
+impl PpsState {
+    /// The UTC second of the PPS edge another path saw (the FPGA latched
+    /// a stamp at it) at system time `seen`, at most [`EDGE_SEEN_MAX_S`]
+    /// after the edge: counted on from the last steady pair. None
+    /// without a steady pair in the last seconds, or when `seen` could
+    /// belong to either of two edges.
+    pub fn edge_utc(&self, seen: f64) -> Option<i64> {
+        if self.steady < pair::STEADY {
+            return None;
+        }
+        let (edge, utc) = self.last_pair?;
+        // a little early allowed: the two paths' times of one edge differ
+        let x = seen - edge + 0.05;
+        if !(0.0..PAIR_MAX_AGE_S).contains(&x) {
+            return None;
+        }
+        let k = x.floor();
+        (x - k < EDGE_SEEN_MAX_S + 0.05).then_some(utc + k as i64)
+    }
 }
 
 /// What the receiver said last.
@@ -454,7 +485,11 @@ fn epoch_done(
     p.unpaired = unpaired;
     p.breaks = breaks;
     p.steady = run;
-    let Some(pair) = pair else { return };
+    let Some(pair) = pair else {
+        p.last_pair = None;
+        return;
+    };
+    p.last_pair = Some((pair.edge, pair.utc));
     let offset = pair.offset + cfg.pps_delay_ms / 1e3;
     p.offset_s = Some(offset);
     if cfg.chrony_socket.is_empty() {
@@ -554,6 +589,25 @@ mod tests {
         assert_eq!(locator(90.0, 180.0).as_deref(), Some("RR99xx"));
         assert_eq!(locator(-90.0, -180.0).as_deref(), Some("AA00aa"));
         assert_eq!(locator(91.0, 0.0), None);
+    }
+
+    #[test]
+    fn an_edge_seen_elsewhere_gets_its_second() {
+        let mut p = PpsState {
+            steady: pair::STEADY,
+            last_pair: Some((1000.2, 1_796_210_000)),
+            ..Default::default()
+        };
+        // the stamp of that edge, or of the next one before its report
+        assert_eq!(p.edge_utc(1000.25), Some(1_796_210_000));
+        assert_eq!(p.edge_utc(1001.26), Some(1_796_210_001));
+        assert_eq!(p.edge_utc(1001.19), Some(1_796_210_001), "a little early");
+        // too late after an edge to say which
+        assert_eq!(p.edge_utc(1001.1), None);
+        // an old pair, or no steady one
+        assert_eq!(p.edge_utc(1010.25), None);
+        p.steady = 1;
+        assert_eq!(p.edge_utc(1000.25), None);
     }
 
     #[test]

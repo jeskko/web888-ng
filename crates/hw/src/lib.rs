@@ -212,6 +212,12 @@ pub struct HwStatus {
     pub pps_periods: AtomicU64,
     pub pps_last_period: std::sync::atomic::AtomicU32,
     pub pps_rejected: AtomicU64,
+    /// PPS stamps (the streams' positions latched at an edge) that timed
+    /// the frames, and those skipped: no second named for the edge (no
+    /// steady GPS), out of step with the frames read, or refused by the
+    /// timebase (the synchronised host clock put it at another second).
+    pub pps_stamps: AtomicU64,
+    pub pps_stamps_skipped: AtomicU64,
     /// The last rate window delivered the expected RX frames.
     pub rx_rate_ok: AtomicBool,
     pub rx_frames: AtomicU64,
@@ -232,12 +238,50 @@ impl HwStatus {
     }
 }
 
+/// The UTC second (Unix s) of the PPS edge whose stamp was seen at host
+/// time `seen` (s), if the GPS can say (`web888_gps::PpsState::edge_utc`).
+pub type EdgeUtc = Box<dyn Fn(f64) -> Option<i64> + Send>;
+
 pub struct HwLoop {
     pub radio: Box<dyn Radio>,
     pub ctl: Receiver<HwCmd>,
     pub stop: Arc<AtomicBool>,
     pub status: Arc<HwStatus>,
     pub verbose: bool,
+    /// GPS: names the second of each PPS stamp, which then times the
+    /// frames (none: the stamps aren't read).
+    pub edge_utc: Option<EdgeUtc>,
+}
+
+/// How often the PPS stamp is looked at: well within the time after an
+/// edge in which its second can still be told.
+const STAMP_POLL: Duration = Duration::from_millis(50);
+/// A stamp seen later than this after its edge (s) isn't used: the GPS
+/// can't tell its second then (`web888_gps::EDGE_SEEN_MAX_S`).
+const STAMP_SEEN_MAX: f64 = 0.8;
+
+/// Unix time now (s).
+fn unix_now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
+/// The RX frame (fractional) a stamp's edge was at, from its 32-bit
+/// counter and phase, the frames read so far (`read`), and the ADC clocks
+/// a frame takes: `phase` clocks after frame `counter - 1` left the
+/// chain. None if the frames read aren't within [`STAMP_SEEN_MAX`] after
+/// it (another numbering, or seen too late to tell its second).
+fn rx_position(counter: u32, phase: u32, read: u64, clocks: f64, rate: f64) -> Option<f64> {
+    let d = counter.wrapping_sub(read as u32) as i32 as i64;
+    let at = read as i64 + d;
+    // frames read since the edge (fewer than were made: some still in
+    // the ring)
+    let since = read as f64 - at as f64;
+    if since > STAMP_SEEN_MAX * rate || since < -0.25 * rate {
+        return None;
+    }
+    Some((at - 1) as f64 + phase as f64 / clocks)
 }
 
 /// A WF slot's capture.
@@ -419,6 +463,43 @@ impl HwLoop {
         Ok(())
     }
 
+    /// A new PPS stamp, seen with `read` RX frames read: its second from
+    /// the GPS, then the RX frames' timebase and the radio's other
+    /// streams anchored at it.
+    fn on_stamp(&mut self, s: &web888_radio::PpsStamp, read: u64) {
+        let seen = unix_now();
+        let skipped = || {
+            self.status
+                .pps_stamps_skipped
+                .fetch_add(1, Ordering::Relaxed);
+        };
+        let Some(sec) = self.edge_utc.as_ref().and_then(|f| f(seen)) else {
+            skipped();
+            return;
+        };
+        let utc = sec as f64;
+        let fs = self.radio.adc_hz();
+        if let Some((counter, phase)) = s.rx {
+            let r2 = self.radio.rx_r2();
+            let clocks = web888_radio::RX_R1 as f64 * r2 as f64;
+            let rate = fs / clocks;
+            let ok = rx_position(counter, phase, read, clocks, rate).is_some_and(|x| {
+                self.status.timebase.lock().unwrap().anchor(
+                    x,
+                    utc - web888_radio::rx_delay_clocks(r2) / fs,
+                    seen,
+                    web888_radio::STAMP_ALLOWANCE_S,
+                )
+            });
+            if ok {
+                self.status.pps_stamps.fetch_add(1, Ordering::Relaxed);
+            } else {
+                skipped();
+            }
+        }
+        self.radio.pps_anchor(s, utc);
+    }
+
     pub fn run(mut self) -> Result<()> {
         let caps = self.radio.caps();
         let n = caps.rx_channels;
@@ -439,6 +520,8 @@ impl HwLoop {
         self.radio.front_end(fe)?;
         let mut rate = RateMonitor::new(Duration::from_secs(10));
         let mut last_stats = self.radio.hw_stats()?;
+        let mut stamp_poll = Instant::now();
+        let mut stamp_seq = 0u32;
         self.status.rx_rate_ok.store(true, Ordering::Relaxed);
 
         while !self.stop.load(Ordering::Relaxed) {
@@ -616,6 +699,16 @@ impl HwLoop {
                     .store(clock.rejected(), Ordering::Relaxed);
             }
 
+            if self.edge_utc.is_some() && stamp_poll.elapsed() >= STAMP_POLL {
+                stamp_poll = Instant::now();
+                if let Some(s) = self.radio.pps_stamp()?
+                    && s.seq != stamp_seq
+                {
+                    stamp_seq = s.seq;
+                    self.on_stamp(&s, frames);
+                }
+            }
+
             if self.verbose && last_report.elapsed() >= Duration::from_secs(10) {
                 last_report = Instant::now();
                 eprintln!("hw: {frames} frames");
@@ -648,6 +741,7 @@ mod tests {
             stop: stop.clone(),
             status: Arc::default(),
             verbose: false,
+            edge_utc: None,
         };
         let t = std::thread::spawn(move || hw.run());
         (tx, stop, t)
@@ -755,6 +849,7 @@ mod tests {
             stop: stop.clone(),
             status: status.clone(),
             verbose: false,
+            edge_utc: None,
         };
         let t = std::thread::spawn(move || hw.run());
         let (s, blocks, _) = Subscriber::new(256);
@@ -774,6 +869,121 @@ mod tests {
         t.join().unwrap().unwrap();
         assert_eq!(jumps, [100], "one gap of the lost frames");
         assert_eq!(status.rx_lost_frames.load(Ordering::Relaxed), 100);
+    }
+
+    /// A radio with a PPS edge each second of its frames, half a frame
+    /// in: the stamp the FPGA would latch, and the edge's number for the
+    /// GPS to name.
+    struct Stamped {
+        sim: SimRadio,
+        read: u64,
+        edge: Arc<AtomicU64>,
+    }
+
+    impl Stamped {
+        fn rate(&self) -> u64 {
+            web888_radio::chan::rx_rate(self.sim.adc_hz(), self.sim.rx_r2()) as u64
+        }
+    }
+
+    impl Radio for Stamped {
+        fn caps(&self) -> Caps {
+            self.sim.caps()
+        }
+        fn adc_hz(&self) -> f64 {
+            self.sim.adc_hz()
+        }
+        fn set_adc_hz(&mut self, hz: f64) {
+            self.sim.set_adc_hz(hz)
+        }
+        fn set_rx_rate(&mut self, r2: u16) -> Result<()> {
+            self.sim.set_rx_rate(r2)
+        }
+        fn rx_r2(&self) -> u16 {
+            self.sim.rx_r2()
+        }
+        fn tune_rx(&mut self, ch: usize, f_hz: f64) -> Result<()> {
+            self.sim.tune_rx(ch, f_hz)
+        }
+        fn read_rx(&mut self, buf: &mut [Iq32]) -> Result<usize> {
+            let n = self.sim.read_rx(buf)?;
+            self.read += n as u64;
+            Ok(n)
+        }
+        fn start_wf(&mut self, slot: usize, f_hz: f64, decim: u16, mode: WfMode) -> Result<()> {
+            self.sim.start_wf(slot, f_hz, decim, mode)
+        }
+        fn read_wf(&mut self, slot: usize, buf: &mut [Iq16]) -> Result<usize> {
+            self.sim.read_wf(slot, buf)
+        }
+        fn front_end(&mut self, fe: FrontEnd) -> Result<()> {
+            self.sim.front_end(fe)
+        }
+        fn pps(&mut self) -> Result<Option<u32>> {
+            self.sim.pps()
+        }
+        fn sample_counter(&mut self) -> Option<u64> {
+            self.sim.sample_counter()
+        }
+        fn pps_stamp(&mut self) -> Result<Option<web888_radio::PpsStamp>> {
+            // edge k at frame k · rate + 1/2: half a frame after frame
+            // k · rate left the chain
+            let rate = self.rate();
+            let k = self.read.saturating_sub(1) / rate;
+            if k == 0 {
+                return Ok(None);
+            }
+            self.edge.store(k, Ordering::Relaxed);
+            let clocks = 256 * self.sim.rx_r2() as u32;
+            Ok(Some(web888_radio::PpsStamp {
+                seq: k as u32,
+                rx: Some(((k * rate + 1) as u32, clocks / 2)),
+                ..Default::default()
+            }))
+        }
+        fn identity(&self) -> Identity {
+            self.sim.identity()
+        }
+    }
+
+    #[test]
+    fn pps_stamps_time_the_frames() {
+        const T0: i64 = 2_000_000_000;
+        let (_tx, rx) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let status = Arc::new(HwStatus::default());
+        let edge = Arc::new(AtomicU64::new(0));
+        let radio = Stamped {
+            sim: SimRadio::new(SimConfig::hf(Scene::new(), Pacing::RealTime)),
+            read: 0,
+            edge: edge.clone(),
+        };
+        let (rate, fs, r2) = (radio.rate() as f64, radio.adc_hz(), radio.rx_r2());
+        let hw = HwLoop {
+            radio: Box::new(radio),
+            ctl: rx,
+            stop: stop.clone(),
+            status: status.clone(),
+            verbose: false,
+            edge_utc: Some(Box::new(move |_| {
+                Some(T0 + edge.load(Ordering::Relaxed) as i64)
+            })),
+        };
+        let t = std::thread::spawn(move || hw.run());
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while status.pps_stamps.load(Ordering::Relaxed) < 2 && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        stop.store(true, Ordering::Relaxed);
+        t.join().unwrap().unwrap();
+        assert!(status.pps_stamps.load(Ordering::Relaxed) >= 2);
+        assert_eq!(status.pps_stamps_skipped.load(Ordering::Relaxed), 0);
+        let tb = status.timebase.lock().unwrap();
+        assert_eq!(tb.info().source, web888_radio::timebase::Source::Gps);
+        // edge 1 at frame rate + 1/2, the CIC chain's delay before it
+        let want = (T0 + 1) as f64 - web888_radio::rx_delay_clocks(r2) / fs;
+        let got = tb.utc(rate + 0.5).unwrap();
+        assert!((got - want).abs() < 1e-6, "{} us", (got - want) * 1e6);
     }
 
     #[test]

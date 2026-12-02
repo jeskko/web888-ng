@@ -98,6 +98,7 @@ async fn thirteen_sessions_on_the_pool() {
         stop: stop.clone(),
         status: Arc::new(HwStatus::default()),
         verbose: false,
+        edge_utc: None,
     };
     let hw = std::thread::spawn(move || hw.run());
     let channels = Channels::new(caps.rx_channels, Policy::default(), tx.clone());

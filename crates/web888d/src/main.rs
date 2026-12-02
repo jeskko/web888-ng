@@ -1038,6 +1038,7 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
     }
 
     let mut threads = Vec::new();
+    let mut edge_utc: Option<web888_hw::EdgeUtc> = None;
     let pool = Arc::new(web888_core::pool::DspPool::per_cpu(&ctl_tx)?);
     eprintln!("dsp: {} pool workers", pool.workers());
     let skim = start_skimmers(
@@ -1188,6 +1189,10 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
                 web888_web::timesync::spawn(c.timesync.clone())?;
             }
         }
+        // the board's GPS names each PPS stamp's second: the frames' times
+        if let Some(g) = shared.skim.as_ref().and_then(|s| s.gps.clone()) {
+            edge_utc = Some(Box::new(move |seen| g.lock().unwrap().pps.edge_utc(seen)));
+        }
         // HF propagation forecasts (`[propagation]`)
         let gps = shared.skim.as_ref().and_then(|s| s.gpsd.clone());
         rt.spawn(web888_web::prop::run(shared.live.clone(), gps));
@@ -1216,6 +1221,7 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
         stop: stop.clone(),
         status,
         verbose: a.verbose,
+        edge_utc,
     };
     let res = hw.run();
     stop.store(true, std::sync::atomic::Ordering::Relaxed);

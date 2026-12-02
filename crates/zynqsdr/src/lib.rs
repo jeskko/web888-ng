@@ -605,6 +605,23 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
         None
     }
 
+    fn pps_stamp(&mut self) -> Result<Option<web888_radio::PpsStamp>> {
+        if !self.has_stats {
+            return Ok(None);
+        }
+        Ok(self
+            .dev
+            .pps_stamp()
+            .map_err(io)?
+            .filter(|s| s.seq != 0)
+            .map(|s| web888_radio::PpsStamp {
+                seq: s.seq,
+                sample: s.sample,
+                rx: (self.rx_ch > 0).then_some((s.frames[0], s.phase[0])),
+                bins: self.pfb.is_some().then_some((s.frames[1], s.phase[1])),
+            }))
+    }
+
     fn identity(&self) -> Identity {
         Identity {
             backend: "zynqsdr",

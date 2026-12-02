@@ -79,6 +79,7 @@ Prometheus); `$__rate_interval` then follows it.
 | `gps_pps_edges_total`, `gps_pps_steady_seconds`, `gps_pps_offset_seconds` | counter, gauge, gauge | | the kernel's PPS edges read, the seconds in a row they paired with the receiver's reports (samples go to chrony from 3), the system clock's error at the last (UTC minus system) |
 | `gps_chrony_samples_total`, `gps_chrony_send_errors_total` | counter | | PPS samples sent to chrony, and those its socket didn't take |
 | `pps_periods_total`, `pps_rejected_total`, `pps_last_period_clocks` | counter, counter, gauge | | the FPGA's PPS periods (ADC clocks between edges), those the ADC clock loop rejected, the last one (absent before the first) |
+| `pps_stamps_total`, `pps_stamps_skipped_total` | counter | | PPS stamps (the FPGA's latch of the streams' positions at an edge) that timed the RX frames, and those not used (no second named: no steady GPS; out of step with the frames read; refused by the timebase) |
 | `dxspots_enabled`, `dxspots_connected`, `dxspots_held` | gauge | | live DX spots: following, the stream open, spots held |
 | `dxspots_received_total`, `dxspots_errors_total` | counter | | spots taken in; failed connections |
 | `log_sink_configured`, `log_sink_connected` | gauge | `sink` (mqtt, syslog) | a server is set; connected |

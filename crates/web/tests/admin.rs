@@ -38,6 +38,7 @@ async fn start(config: Config, path: PathBuf) -> (std::net::SocketAddr, Arc<Atom
         stop: stop.clone(),
         status: status.clone(),
         verbose: false,
+        edge_utc: None,
     };
     std::thread::spawn(move || hw.run());
     let channels = web888_core::leases::Channels::new(

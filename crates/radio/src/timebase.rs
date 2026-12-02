@@ -10,15 +10,21 @@
 //! clock's error, measured against whatever disciplines the host clock).
 //!
 //! What the host clock is worth comes from outside ([`Timebase::set_system`]:
-//! the kernel's synchronisation state), as later a time-code station or
-//! GPS will. Left without a reference the clock carries on (`holdover`)
-//! and the uncertainty grows.
+//! the kernel's synchronisation state). Left without a reference the clock
+//! carries on (`holdover`) and the uncertainty grows.
+//!
+//! With GPS the FPGA latches each stream's position at every PPS edge
+//! ([`Timebase::anchor`]): frames then get their time from a line through
+//! those (frame, UTC) points instead, to the stream's delay (`gps`), while
+//! they keep coming.
 
 use std::collections::VecDeque;
 
 /// Where the time comes from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Source {
+    /// GPS PPS edges, the stream's position latched at each.
+    Gps,
     /// The host clock, synchronised (NTP, or chrony with any source).
     Ntp,
     /// It was, and isn't now: carried on by the local oscillators.
@@ -30,6 +36,7 @@ pub enum Source {
 impl Source {
     pub fn name(self) -> &'static str {
         match self {
+            Source::Gps => "gps",
             Source::Ntp => "ntp",
             Source::Holdover => "holdover",
             Source::None => "none",
@@ -71,6 +78,15 @@ const UNREPORTED: f64 = 5e-3;
 /// against the last reference, s/s; ~ the host clock's unsteered
 /// stability).
 const HOLDOVER_RATE: f64 = 1e-6;
+/// GPS anchors kept: ten minutes' (one a second).
+const KEEP_ANCHORS: usize = 600;
+/// Without an anchor for this long (host s), back to the host clock.
+const GPS_STALE_S: f64 = 10.0;
+/// An anchor this far from the synchronised host clock's time names the
+/// wrong second: refused.
+const ANCHOR_AGREE_S: f64 = 0.2;
+/// An anchor this far off the anchors' line starts a new one.
+const ANCHOR_JUMP_S: f64 = 1e-3;
 
 #[derive(Clone, Copy, Debug)]
 struct Fit {
@@ -101,6 +117,16 @@ pub struct Timebase {
     last_sync: f64,
     /// Host time of the last block.
     now: f64,
+    /// GPS: (frame, offset) at PPS edges (offset = UTC - frame / nominal),
+    /// the newest last, and the line through them.
+    anchors: VecDeque<(f64, f64)>,
+    gps: Option<Fit>,
+    /// Host time of the newest anchor.
+    anchored_at: f64,
+    /// What the stream's delay may still be off by (s).
+    anchor_allowance: f64,
+    /// Anchors refused: they disagreed with the synchronised host clock.
+    pub refused: u64,
 }
 
 impl Timebase {
@@ -154,6 +180,89 @@ impl Timebase {
         self.pts.clear();
         self.fit = None;
         self.least = None;
+        self.anchors.clear();
+        self.gps = None;
+    }
+
+    /// A GPS PPS edge: frame `frame` (fractional, the stream's delay taken
+    /// off) was at UTC `utc`, seen at host time `now`; `allowance` (s) is
+    /// what that delay may still be off by. Refused (false) before any
+    /// block, and when the host clock, synchronised, puts the frame at
+    /// another second (a mislabelled edge).
+    pub fn anchor(&mut self, frame: f64, utc: f64, now: f64, allowance: f64) -> bool {
+        if self.nominal == 0.0 {
+            return false;
+        }
+        if self.synced
+            && self
+                .offset_at(frame)
+                .is_some_and(|o| (o + frame / self.nominal - utc).abs() > ANCHOR_AGREE_S)
+        {
+            self.refused += 1;
+            return false;
+        }
+        let o = utc - frame / self.nominal;
+        // the stream restarted (frames from 0 again), or the line broke
+        // (an edge missed and the next mislabelled, a stream glitch)
+        if self.anchors.back().is_some_and(|&(f, _)| frame <= f)
+            || self
+                .gps_offset_at(frame)
+                .is_some_and(|p| (o - p).abs() > ANCHOR_JUMP_S)
+        {
+            self.anchors.clear();
+        }
+        self.anchors.push_back((frame, o));
+        while self.anchors.len() > KEEP_ANCHORS {
+            self.anchors.pop_front();
+        }
+        self.anchored_at = now;
+        self.anchor_allowance = allowance;
+        self.refit_gps();
+        true
+    }
+
+    /// The line through the anchors; through one, the host clock's slope.
+    fn refit_gps(&mut self) {
+        let Some(&(f_ref, o_ref)) = self.anchors.back() else {
+            self.gps = None;
+            return;
+        };
+        let p: Vec<(f64, f64)> = self
+            .anchors
+            .iter()
+            .map(|&(f, o)| (f - f_ref, o - o_ref))
+            .collect();
+        let (a, b) = match line(&p) {
+            Some((a, b)) if p.len() >= 2 => (a + o_ref, b),
+            _ => (o_ref, self.fit.map_or(0.0, |f| f.b)),
+        };
+        let sigma = if p.len() > 2 {
+            let ss: f64 = p
+                .iter()
+                .map(|&(x, y)| y + o_ref - (a + b * x))
+                .map(|r| r * r)
+                .sum();
+            (ss / (p.len() - 2) as f64).sqrt()
+        } else {
+            0.0
+        };
+        self.gps = Some(Fit {
+            f_ref,
+            a,
+            b,
+            sigma,
+            span: -p[0].0,
+        });
+    }
+
+    fn gps_offset_at(&self, f: f64) -> Option<f64> {
+        self.gps.map(|g| g.a + g.b * (f - g.f_ref))
+    }
+
+    /// The anchors' line, while they keep coming.
+    fn gps_now(&self) -> Option<Fit> {
+        self.gps
+            .filter(|_| (self.now - self.anchored_at).abs() <= GPS_STALE_S)
     }
 
     /// Least squares through the buckets' minima; then again without the
@@ -210,6 +319,9 @@ impl Timebase {
     pub fn utc(&self, frame: f64) -> Option<f64> {
         if self.nominal == 0.0 {
             return None;
+        }
+        if let Some(g) = self.gps_now() {
+            return Some(g.a + g.b * (frame - g.f_ref) + frame / self.nominal);
         }
         self.offset_at(frame).map(|o| o + frame / self.nominal)
     }
@@ -280,6 +392,16 @@ impl Timebase {
     }
 
     pub fn info(&self) -> TimeInfo {
+        if let Some(g) = self.gps_now() {
+            let a = self.anchor_allowance;
+            return TimeInfo {
+                source: Source::Gps,
+                uncertainty: (a * a + g.sigma * g.sigma).sqrt(),
+                // against UTC itself: the ADC clock's error
+                adc_ppm: (g.span >= 60.0 * self.nominal)
+                    .then(|| (1.0 / (1.0 + g.b * self.nominal) - 1.0) * 1e6),
+            };
+        }
         let fit_sigma = self.fit.map_or(LATENCY_ALLOWANCE, |f| f.sigma);
         let (source, clock) = if self.synced {
             (Source::Ntp, self.esterror)
@@ -403,6 +525,70 @@ mod tests {
         // another nominal rate: a new stream
         tb.observe(256, 1.9e9, 24_000.0);
         assert_eq!(tb.pts.len(), 0);
+    }
+
+    /// A stream 0.31 ppm fast read through a host clock 3 ms off, a GPS
+    /// edge anchored each second: `secs` of it (no anchors after
+    /// `gps_until`); returns the last frame.
+    fn feed_gps(tb: &mut Timebase, secs: f64, gps_until: f64) -> u64 {
+        let (nominal, t0) = (48_000.0, 1.8e9);
+        let real = nominal * (1.0 + 0.31e-6);
+        let (mut end, mut edge) = (0u64, 1.0);
+        while (end as f64) < secs * real {
+            end += 256;
+            let t = end as f64 / real;
+            tb.observe(end, t0 + t + 0.003 + 0.0005, nominal);
+            if t >= edge {
+                if edge <= gps_until {
+                    assert!(tb.anchor(edge * real, t0 + edge, t0 + t + 0.003, 10e-6));
+                }
+                edge += 1.0;
+            }
+        }
+        end
+    }
+
+    #[test]
+    fn gps_edges_time_the_frames_to_the_microsecond() {
+        let mut tb = Timebase::default();
+        tb.set_system(true, 0.002, 1.8e9);
+        let end = feed_gps(&mut tb, 120.0, f64::INFINITY);
+        let real = 48_000.0 * (1.0 + 0.31e-6);
+        let i = tb.info();
+        assert_eq!(i.source, Source::Gps);
+        assert!(i.uncertainty < 11e-6, "{}", i.uncertainty);
+        assert!((i.adc_ppm.unwrap() - 0.31).abs() < 0.01, "{:?}", i.adc_ppm);
+        for f in [1e6, 5e6, end as f64] {
+            let err = tb.utc(f).unwrap() - (1.8e9 + f / real);
+            assert!(err.abs() < 1e-6, "frame {f}: {} us", err * 1e6);
+        }
+        // a second named wrong: the synchronised host clock refuses it
+        let f = end as f64;
+        assert!(!tb.anchor(f, 1.8e9 + f / real + 1.0, 1.8e9 + 120.0, 10e-6));
+        assert_eq!(tb.refused, 1);
+        assert_eq!(tb.info().source, Source::Gps);
+    }
+
+    #[test]
+    fn without_edges_the_host_clock_takes_over() {
+        let mut tb = Timebase::default();
+        tb.set_system(true, 0.002, 1.8e9);
+        feed_gps(&mut tb, 60.0, 30.0);
+        let i = tb.info();
+        assert_eq!(i.source, Source::Ntp);
+        // the host clock's 3 ms error is back
+        let real = 48_000.0 * (1.0 + 0.31e-6);
+        let err = tb.utc(1e6).unwrap() - (1.8e9 + 1e6 / real);
+        assert!((err - 0.0035).abs() < 0.2e-3, "{} ms", err * 1e3);
+        // the stream restarts: the old anchors go with the old frames
+        for k in 1..=400u64 {
+            tb.observe(
+                256 * k,
+                1.8e9 + 3600.0 + k as f64 * 256.0 / 48_000.0,
+                48_000.0,
+            );
+        }
+        assert!(tb.anchors.is_empty());
     }
 
     /// A clock steered by a simple PI loop (a chrony stand-in) from the

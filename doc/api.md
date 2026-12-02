@@ -390,9 +390,11 @@ Built: the timebase with the host clock as its reference (`ntp`,
 message; the page's time-code, FT8/FT4/WSPR and JS8 decoders use them
 (and RBU decodes); wide IQ frames' times; the time-code monitor on the
 unit (`[timecode]`), whose stations feed the system clock through
-chrony (`[timesync]`). Not yet: the timebase taking a time-code station
-or GPS as its own reference (`source` stays `ntp` while chrony follows
-the stations or GPS, §8.6), the waterfall's times from the timebase.
+chrony (`[timesync]`); the board's GPS through the FPGA's PPS stamp
+(`source` `gps`, §8.6; simulated, not yet on a unit with an antenna).
+Not yet: the timebase taking a time-code station as its own reference
+(`source` stays `ntp` while chrony follows the stations), the
+waterfall's times from the timebase.
 
 Programs and the page's own decoders want to know when a sample was
 received at the antenna, not when it reached them: a time-code decoder
@@ -735,9 +737,26 @@ injected edges. Still to check with an antenna (the second unit,
 pulse before its report, the edge's delay (`pps_delay_ms`), chrony
 selecting `GPS`, and the ADC clock loop on real pulses.
 
-Not yet: the timebase taking GPS as its reference (`source` `gps`),
-and µs sample timestamps, which need the FPGA to latch the sample
-counter at the edge (today it gives only the period between edges).
+**Sample times from the PPS stamp** (built, simulated; needs hw
+`68f351a`+ bitstreams and driver): at each edge the FPGA latches the
+sample counter and each stream's position (its frame counter and the
+ADC clocks since it moved; hw `fpga/doc/register-map.md`, "PPS
+stamp"), which the driver hands out whole (`ZSDR_PPS_STAMP`). The hw
+loop looks at it every 50 ms; a new one is named by the last steady
+pair above (the edge it was seen within 0.8 s of, counted on from
+that pair), checked against the RX frames read (the edge within 0.8 s
+before them), and anchors the timebase: the frame at the edge, less
+the CIC chain's group delay (`3·255/2 + 5·(R2−1)/2·256` ADC clocks,
+206 µs for the bins tuner's 12 kS/s), was at that UTC second. The
+channelizer's bins get theirs the same way (header numbers; the
+polyphase filter's delay, 22527.5 clocks, and the FFT's, estimated as
+one frame). While anchors keep coming (10 s), frames take their time
+from a line through them: `source` `gps`, `uncertainty` 5 µs for RX
+(the edge's and the chain's registers, until measured; 22 µs for the
+bins), `adc_ppm` the ADC clock against UTC. An anchor the synchronised
+system clock puts at another second (by 0.2 s) is refused; anchors
+stopping (no fix, PPS off) hand the timebase back to the system clock.
+`pps` in the Clock tab gains `stamps` and `stamps_skipped`.
 
 ## 9. Reference client and adapters
 

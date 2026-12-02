@@ -127,6 +127,24 @@ pub struct HwStats {
     pub rx_overrun_bytes: u64,
 }
 
+/// Where the streams were at a GPS PPS edge (open driver and bitstream:
+/// the FPGA latches them; hw `fpga/doc/register-map.md`, "PPS stamp").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PpsStamp {
+    /// Edges since PPS start (a new stamp when it moves).
+    pub seq: u32,
+    /// The ADC sample counter at the edge.
+    pub sample: u64,
+    /// The RX frames read (when the FPGA makes them): `(frames, phase)`,
+    /// the edge `phase` ADC clocks after frame `frames - 1` (counted
+    /// from 0 at RX start, low 32 bits) left the chain.
+    pub rx: Option<(u32, u32)>,
+    /// The channelizer's bins: `(next, phase)`, the edge `phase` ADC
+    /// clocks after the header of frame `next - 1` (header numbers, low
+    /// 32 bits) left the channelizer.
+    pub bins: Option<(u32, u32)>,
+}
+
 #[derive(Debug)]
 pub enum Error {
     InvalidChannel(usize),
@@ -211,6 +229,13 @@ pub trait Radio: Send {
     }
     /// Open FPGA only: ADC samples since reset.
     fn sample_counter(&mut self) -> Option<u64>;
+    /// The last PPS edge's stamp (open driver and bitstream), if any.
+    fn pps_stamp(&mut self) -> Result<Option<PpsStamp>> {
+        Ok(None)
+    }
+    /// The edge of `stamp` was at UTC `utc` (s): streams other than RX
+    /// that keep their own timebase (the channelizer's bins) anchor it.
+    fn pps_anchor(&mut self, _stamp: &PpsStamp, _utc: f64) {}
 
     fn identity(&self) -> Identity;
 }

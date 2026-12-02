@@ -46,6 +46,7 @@ async fn start(channels: usize, users: usize) -> (String, Arc<AtomicBool>) {
         stop: stop.clone(),
         status: status.clone(),
         verbose: false,
+        edge_utc: None,
     };
     std::thread::spawn(move || hw.run());
     let mut config = web888_config::Config::default();

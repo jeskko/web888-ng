@@ -45,6 +45,27 @@ pub fn rx_rate(fs: f64, r2: u16) -> f64 {
     fs / (RX_R1 as f64 * r2 as f64)
 }
 
+/// ADC clocks from a sample at the ADC to the RX frame it is centred in
+/// leaving the chain: the two CIC stages' group delays, N (R - 1) / 2 of
+/// each stage's input samples (the registers' few clocks not counted).
+pub fn rx_delay_clocks(r2: u16) -> f64 {
+    RX_CIC1_N as f64 * (RX_R1 - 1) as f64 / 2.0
+        + RX_CIC2_N as f64 * (r2.max(1) as f64 - 1.0) / 2.0 * RX_R1 as f64
+}
+
+/// ADC clocks a channelizer bin frame is late by when its header leaves:
+/// the polyphase FIR's group delay ((11 · 4096 - 1) / 2) and, estimated,
+/// the FFT's latency (under two frames, hw `pfb_chain.v`; taken as one).
+pub const PFB_DELAY_CLOCKS: f64 = 22_527.5 + 2048.0;
+/// The estimate's uncertainty (ADC clocks), until it is measured.
+pub const PFB_DELAY_ALLOWANCE_CLOCKS: f64 = 2048.0;
+/// What a stamped edge's time may be off by beyond the stream's delay
+/// (s): the receiver's pulse, the pin's synchronisation, the chain's
+/// registers, the ADC's latency. Until measured.
+pub const STAMP_ALLOWANCE_S: f64 = 5e-6;
+/// ADC clocks a channelizer bin frame takes.
+pub const PFB_FRAME_CLOCKS: f64 = 2048.0;
+
 /// Stage-2 decimation the stock server would use for an audio rate.
 pub fn r2_for_rate(fs: f64, rate: f64) -> u16 {
     ((fs / rate) as u32 / RX_R1) as u16

@@ -35,6 +35,11 @@ pub const PFB_STATUS: u32 = 0x801C_5A25; // -> PfbStatus
 /// before it knows neither (ENOTTY).
 pub const PFB_ZOOM: u32 = 0xC048_5A26; // PfbZoom
 pub const PFB_ZOOM_INFO: u32 = 0x8014_5A27; // -> PfbZoomInfo
+/// The streams' positions at the last GPS PPS edge (open driver and
+/// bitstream; ENODEV with the stock bitstream, ENOTTY with an older
+/// driver, EAGAIN if an edge kept moving the words while they were read).
+pub const PPS_STAMP: u32 = 0x8020_5A28; // -> PpsStamp
+
 /// Jobs a `PFB_ZOOM` call carries at most.
 pub const PFB_ZOOM_MAX: usize = 16;
 
@@ -182,6 +187,22 @@ pub struct PfbZoomInfo {
     pub flags: u32,
 }
 
+/// `PPS_STAMP` result (hw `fpga/doc/register-map.md`, "PPS stamp").
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct PpsStamp {
+    pub size: u32,
+    /// Edges since PPS start; 0: none yet (or a bitstream before the stamp).
+    pub seq: u32,
+    /// The ADC sample counter at the edge.
+    pub sample: u64,
+    /// Stream 0 (RX, the channelizer's tuner): frames written since RX
+    /// start; stream 1 (the channelizer's bins): the next header number.
+    pub frames: [u32; 2],
+    /// ADC clocks since each counter last moved.
+    pub phase: [u32; 2],
+}
+
 /// The size field of an ioctl number (bits 29:16).
 pub const fn ioc_size(cmd: u32) -> usize {
     ((cmd >> 16) & 0x3fff) as usize
@@ -223,6 +244,10 @@ mod tests {
         assert_eq!(std::mem::offset_of!(PfbZoom, jobs), 8);
         assert_eq!(size_of::<PfbZoomInfo>(), 20);
         assert_eq!(size_of::<PfbZoomInfo>(), ioc_size(PFB_ZOOM_INFO));
+        assert_eq!(size_of::<PpsStamp>(), 32);
+        assert_eq!(size_of::<PpsStamp>(), ioc_size(PPS_STAMP));
+        assert_eq!(std::mem::offset_of!(PpsStamp, sample), 8);
+        assert_eq!(std::mem::offset_of!(PpsStamp, phase), 24);
         // _IOR/_IOW/_IOWR('Z', nr, size): direction, size, type, number
         for (cmd, dir, nr) in [
             (PFB_INFO, 2, 0x21),
@@ -232,6 +257,7 @@ mod tests {
             (PFB_STATUS, 2, 0x25),
             (PFB_ZOOM, 3, 0x26),
             (PFB_ZOOM_INFO, 2, 0x27),
+            (PPS_STAMP, 2, 0x28),
         ] {
             assert_eq!((cmd >> 30, (cmd >> 8) & 0xff, cmd & 0xff), (dir, 0x5a, nr));
         }

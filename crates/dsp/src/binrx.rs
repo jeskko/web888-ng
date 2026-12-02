@@ -555,6 +555,8 @@ pub struct BinRx<R> {
     /// Views may use the source's zoom engine (if it has one).
     zoom: bool,
     zoom_out: Vec<ZoomResult>,
+    /// The number after the last bin frame sent to the tap.
+    bins_end: Option<u64>,
 }
 
 /// `as` saturates; round half away from zero without libm's roundf (a
@@ -599,6 +601,7 @@ impl<R: Radio + BinRadio> BinRx<R> {
             power: Vec::new(),
             zoom: true,
             zoom_out: Vec::new(),
+            bins_end: None,
         };
         r.ch = (0..channels).map(|_| Chan::new(1)).collect();
         r.set_rx_rate(10)?;
@@ -630,6 +633,7 @@ impl<R: Radio + BinRadio> BinRx<R> {
             power: Vec::new(),
             zoom: true,
             zoom_out: Vec::new(),
+            bins_end: None,
         })
     }
 
@@ -814,6 +818,7 @@ impl<R: Radio + BinRadio> BinRx<R> {
                 .map_or(0.0, |d| d.as_secs_f64());
             // before the frames go out: their readers find their time
             t.timebase().observe(end, now, self.bins.frame_rate);
+            self.bins_end = Some(end);
         }
         // the bursts end after their last frames went out
         let frames = Arc::new(std::mem::take(&mut self.frames));
@@ -983,9 +988,52 @@ impl<R: Radio + BinRadio> Radio for BinRx<R> {
         self.inner.sample_counter()
     }
 
+    fn pps_stamp(&mut self) -> Result<Option<PpsStamp>> {
+        let s = self.inner.pps_stamp()?;
+        // RX made here from the bins: the inner radio's RX words aren't
+        // about these frames
+        Ok(if self.tap_only {
+            s
+        } else {
+            s.map(|s| PpsStamp { rx: None, ..s })
+        })
+    }
+
+    fn pps_anchor(&mut self, stamp: &PpsStamp, utc: f64) {
+        self.inner.pps_anchor(stamp, utc);
+        let (Some((next, phase)), Some(end), Some(t)) = (stamp.bins, self.bins_end, &self.tap)
+        else {
+            return;
+        };
+        if let Some(frame) = bins_position(next, phase, end, self.bins.frame_rate) {
+            let fs = self.inner.adc_hz();
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0.0, |d| d.as_secs_f64());
+            t.timebase().anchor(
+                frame,
+                utc - PFB_DELAY_CLOCKS / fs,
+                now,
+                PFB_DELAY_ALLOWANCE_CLOCKS / fs + STAMP_ALLOWANCE_S,
+            );
+        }
+    }
+
     fn identity(&self) -> Identity {
         self.inner.identity()
     }
+}
+
+/// The bin frame (fractional) a stamp's edge was at: `phase` ADC clocks
+/// into frame `next - 1`, its number widened from 32 bits to the frames
+/// around `end` (the number after the last read). None if it is more than
+/// two seconds of frames away (not these frames' numbering).
+fn bins_position(next: u32, phase: u32, end: u64, frame_rate: f64) -> Option<f64> {
+    let d = next.wrapping_sub(1).wrapping_sub(end as u32) as i32 as i64;
+    if d.unsigned_abs() as f64 > 2.0 * frame_rate {
+        return None;
+    }
+    Some((end as i64 + d) as f64 + phase as f64 / PFB_FRAME_CLOCKS)
 }
 
 impl<R: Radio + BinRadio> BinRx<R> {
@@ -1001,5 +1049,29 @@ impl<R: Radio + BinRadio> BinRx<R> {
         c.tuned = Some((b, off));
         let s = num_complex::Complex::<f64>::from_polar(1.0, w);
         c.step = C32::new(s.re as f32, s.im as f32);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::bins_position;
+
+    #[test]
+    fn a_stamps_bins_counter_finds_its_frame() {
+        let rate = 60_000.0;
+        // the edge 1024 clocks into frame 999, the frames read up to 1010
+        assert_eq!(bins_position(1000, 1024, 1010, rate), Some(999.5));
+        // the 32-bit counter wrapped; the frames are numbered on
+        let end = (5u64 << 32) + 10;
+        assert_eq!(
+            bins_position(3, 0, end, rate),
+            Some(((5u64 << 32) + 2) as f64)
+        );
+        assert_eq!(
+            bins_position(u32::MAX, 0, end, rate),
+            Some(((5u64 << 32) - 2) as f64)
+        );
+        // another numbering (a restarted parser): not these frames
+        assert_eq!(bins_position(1_000_000, 0, 10, rate), None);
     }
 }

@@ -493,6 +493,18 @@ fn hardware(o: &mut Out, sh: &Shared) {
         "PPS periods the ADC clock loop rejected (missed or extra edges, no fix).",
         n(&s.pps_rejected),
     );
+    o.one(
+        "pps_stamps_total",
+        "counter",
+        "PPS stamps (the streams' positions at an edge) that timed the RX frames.",
+        n(&s.pps_stamps),
+    );
+    o.one(
+        "pps_stamps_skipped_total",
+        "counter",
+        "PPS stamps not used: no second named (no steady GPS), out of step with the frames, or refused by the timebase.",
+        n(&s.pps_stamps_skipped),
+    );
     if s.pps_periods.load(Ordering::Relaxed) > 0 {
         o.one(
             "pps_last_period_clocks",

@@ -1624,7 +1624,8 @@ msgid "2D"
 msgstr ""
 
 #. the GPS receiver on the board, and its pulse per second (PPS)
-#: src/admin/clock.tsx:449
+#. the receiver's clock: where its time comes from (GPS: the board's satellite receiver; NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
+#: src/admin/clock.tsx:449 src/ctl/timecode.tsx:23
 msgid "GPS"
 msgstr ""
 
@@ -2552,7 +2553,7 @@ msgstr ""
 msgid "Listening along with user {id} (waiting for a receiver of your own, #{pos} in the queue)."
 msgstr ""
 
-#: src/ctl/controls.tsx:873 src/ctl/timecode.tsx:73 src/ctl/timecode.tsx:73
+#: src/ctl/controls.tsx:873 src/ctl/timecode.tsx:74 src/ctl/timecode.tsx:74
 msgid "Stop"
 msgstr ""
 
@@ -2822,7 +2823,7 @@ msgstr ""
 msgid "Clear the text"
 msgstr ""
 
-#: src/ctl/cw.tsx:52 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:90 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:64 src/ctl/timecode.tsx:71
+#: src/ctl/cw.tsx:52 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:90 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:64 src/ctl/timecode.tsx:72
 msgid "Clear"
 msgstr ""
 
@@ -2889,7 +2890,7 @@ msgstr ""
 msgid "HF weather charts and SSTV pictures (USB)"
 msgstr ""
 
-#: src/ctl/decoders.tsx:29 src/ctl/timecode.tsx:44
+#: src/ctl/decoders.tsx:29 src/ctl/timecode.tsx:45
 msgid "Time"
 msgstr ""
 
@@ -3065,7 +3066,7 @@ msgstr ""
 msgid "Tune to a part of the beacon band, 283.5-325 kHz (USB)"
 msgstr ""
 
-#: src/ctl/dgps.tsx:147 src/ctl/timecode.tsx:60
+#: src/ctl/dgps.tsx:147 src/ctl/timecode.tsx:61
 msgid "Tune…"
 msgstr ""
 
@@ -4463,99 +4464,99 @@ msgstr ""
 msgid "Filter by call or text"
 msgstr ""
 
-#. the receiver's clock: where its time comes from (NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
+#. the receiver's clock: where its time comes from (GPS: the board's satellite receiver; NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
 #: src/ctl/timecode.tsx:23
 msgid "NTP"
 msgstr ""
 
-#. the receiver's clock: where its time comes from (NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
+#. the receiver's clock: where its time comes from (GPS: the board's satellite receiver; NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
 #: src/ctl/timecode.tsx:23
 msgid "holdover"
 msgstr ""
 
-#. the receiver's clock: where its time comes from (NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
+#. the receiver's clock: where its time comes from (GPS: the board's satellite receiver; NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
 #: src/ctl/timecode.tsx:23
 msgid "not set"
 msgstr ""
 
 #. ADC = the receiver's sampling clock; ppm = parts per million, its frequency error
-#: src/ctl/timecode.tsx:27
+#: src/ctl/timecode.tsx:28
 #, placeholders
 msgid "ADC {ppm} ppm"
 msgstr ""
 
-#: src/ctl/timecode.tsx:29
+#: src/ctl/timecode.tsx:30
 msgid "Where the receiver's clock gets its time, how far it may be off, and its sampling clock's error against it"
 msgstr ""
 
-#: src/ctl/timecode.tsx:30
+#: src/ctl/timecode.tsx:31
 #, placeholders
 msgid "Receiver clock: {what}"
 msgstr ""
 
-#: src/ctl/timecode.tsx:45
+#: src/ctl/timecode.tsx:46
 msgid "The station to read (Auto: whichever the tuning hears)"
 msgstr ""
 
-#: src/ctl/timecode.tsx:46
+#: src/ctl/timecode.tsx:47
 msgid "Auto"
 msgstr ""
 
-#: src/ctl/timecode.tsx:57
+#: src/ctl/timecode.tsx:58
 msgid "Tune to a station (USB with its carrier at 1 kHz; AM on WWV)"
 msgstr ""
 
-#: src/ctl/timecode.tsx:70
+#: src/ctl/timecode.tsx:71
 msgid "Clear the minutes"
 msgstr ""
 
 #. time code = the station's slowly keyed time signal; carrier = its unmodulated radio signal; keying = the depth of its on/off or high/low modulation
-#: src/ctl/timecode.tsx:86
+#: src/ctl/timecode.tsx:87
 #, placeholders
 msgid "{name} on {carrier}: its 100 Hz time code"
 msgstr ""
 
-#: src/ctl/timecode.tsx:87
+#: src/ctl/timecode.tsx:88
 #, placeholders
 msgid "{name} on {carrier}: the carrier at {hz} Hz"
 msgstr ""
 
-#: src/ctl/timecode.tsx:88
+#: src/ctl/timecode.tsx:89
 #, placeholders
 msgid "keying {db} dB (weak: a narrow passband and slow AGC help)"
 msgstr ""
 
-#: src/ctl/timecode.tsx:88
+#: src/ctl/timecode.tsx:89
 #, placeholders
 msgid "keying {db} dB"
 msgstr ""
 
 #. marker = the position-marker second of the time code; hole = WWV's silent second (no tick); MSF bits A and B = the two data bits sent each second
-#: src/ctl/timecode.tsx:93
+#: src/ctl/timecode.tsx:94
 msgid "This minute's seconds as read (dim: unsure; M a marker, H WWV's hole, ? unread; MSF and RBU: 0-3 = their two bits, the first + 2 × the second)"
 msgstr ""
 
-#: src/ctl/timecode.tsx:107
+#: src/ctl/timecode.tsx:108
 msgid "No minute read yet: the second's timing takes ~10 s, a whole minute (from its marker) up to two more."
 msgstr ""
 
-#: src/ctl/timecode.tsx:115
+#: src/ctl/timecode.tsx:116
 msgid "Its checks passed, and its time agrees with an earlier minute's"
 msgstr ""
 
-#: src/ctl/timecode.tsx:115
+#: src/ctl/timecode.tsx:116
 msgid "Its checks passed (not yet agreed by another minute)"
 msgstr ""
 
-#: src/ctl/timecode.tsx:115
+#: src/ctl/timecode.tsx:116
 msgid "A check failed: a bit read wrong"
 msgstr ""
 
-#: src/ctl/timecode.tsx:122
+#: src/ctl/timecode.tsx:123
 msgid "When this minute began at the antenna by the receiver's clock, less the time it says: the way from the station and the receiver clock's error"
 msgstr ""
 
-#: src/ctl/timecode.tsx:123
+#: src/ctl/timecode.tsx:124
 msgid "When this minute began by the server's clock, less the time it says: the way from the station, the receiver and the server's clock error"
 msgstr ""
 

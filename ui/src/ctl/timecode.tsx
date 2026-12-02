@@ -19,10 +19,11 @@ function carrierText(hz: number): string {
 function ClockLine() {
   const tb = timebase.value;
   if (!tb) return null;
-  // i18n: the receiver's clock: where its time comes from (NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
-  const src = { ntp: t("NTP"), holdover: t("holdover"), none: t("not set") }[tb.source] ?? tb.source;
+  // i18n: the receiver's clock: where its time comes from (GPS: the board's satellite receiver; NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
+  const src = { gps: t("GPS"), ntp: t("NTP"), holdover: t("holdover"), none: t("not set") }[tb.source] ?? tb.source;
   const parts = [src];
-  if (tb.uncertainty !== undefined) parts.push(`±${tb.uncertainty < 0.01 ? (tb.uncertainty * 1000).toFixed(1) : Math.round(tb.uncertainty * 1000)} ms`);
+  const u = tb.uncertainty;
+  if (u !== undefined) parts.push(u < 1e-4 ? `±${Math.max(1, Math.round(u * 1e6))} µs` : `±${u < 0.01 ? (u * 1000).toFixed(1) : Math.round(u * 1000)} ms`);
   // i18n: ADC = the receiver's sampling clock; ppm = parts per million, its frequency error
   if (tb.adc_ppm !== undefined) parts.push(t("ADC {ppm} ppm", { ppm: `${tb.adc_ppm >= 0 ? "+" : ""}${tb.adc_ppm.toFixed(2)}` }));
   return (
