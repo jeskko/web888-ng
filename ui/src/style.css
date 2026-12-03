@@ -242,6 +242,8 @@ input.bad { border-color: var(--bad); }
 pre, code { font-family: ui-monospace, Menlo, Consolas, monospace; }
 pre { background: var(--panel); padding: 6px 12px; border-radius: 4px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
+/* packed (admin/util.ts packCards): 4 px rows, each card spanning its height plus the gap */
+.admin .cards { grid-auto-rows: 4px; row-gap: 0; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 0; overflow-x: auto; }
 .card h3 { margin: 0 0 8px; font-size: 1.0714rem; }
 .card pre.notes { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow: auto; font-size: 0.8571rem; }
@@ -256,6 +258,16 @@ pre { background: var(--panel); padding: 6px 12px; border-radius: 4px; }
 /* a wide table: two columns where there are two (not on a phone: an implicit column would overflow) */
 @media (min-width: 760px) { .card.span2 { grid-column: span 2; } }
 .card.tokens select { max-width: 100%; }
+/* the Clock tab's satellites: a sky plot beside the table */
+.sats { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; }
+.skyplot { width: 260px; height: 260px; display: block; }
+.skyplot .lbl.el { text-anchor: start; font-size: 9px; }
+.skyplot .ring { fill: none; stroke: var(--line); }
+.skyplot .lbl { fill: var(--dim); font-size: 11px; text-anchor: middle; }
+.skyplot .prn { fill: var(--text); font-size: 10px; }
+.sats .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; color: var(--dim); font-size: 0.8571rem; }
+.sats .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; }
+.sats .snrbar { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; }
 .token-made { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
 .token-made p { flex-basis: 100%; margin: 0; }
 .token-made input { flex: 1; min-width: 0; font-family: monospace; }

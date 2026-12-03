@@ -10,7 +10,7 @@ import { N_, t, tc, tn, tx } from "../i18n.ts";
 import { call, get, href, loggedOut, putText, type ApiToken, type Auth, type Changes, type LeaseRow, type Session, type Skimmers, type Stats, type UpdateView } from "./api.ts";
 import { ClockPage } from "./clock.tsx";
 import { ConfigPage } from "./configform.tsx";
-import { ago, usePoll } from "./util.ts";
+import { ago, packCards, usePoll } from "./util.ts";
 
 type Tab = "status" | "clock" | "sessions" | "config" | "labels" | "info" | "passwords" | "update" | "logs";
 // i18n: names of the admin page's tabs
@@ -1599,6 +1599,9 @@ export function AdminApp() {
   useEffect(() => {
     if (loggedOut.value) refresh();
   }, [loggedOut.value]);
+  // the tabs' cards packed without holes
+  const pageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => (pageRef.current ? packCards(pageRef.current) : undefined), [auth?.role]);
   if (err) return <p class="warn admin-login">{err}</p>;
   if (!auth) return <p class="dim admin-login">{t("Loading…")}</p>;
   if (auth.role !== "admin") return <Login auth={auth} onDone={refresh} />;
@@ -1621,7 +1624,7 @@ export function AdminApp() {
         <a href="#">{t("Receiver")}</a>
         <button onClick={() => void logout()}>{t("Log out")}</button>
       </header>
-      <div class="page">
+      <div class="page" ref={pageRef}>
         {tab.value === "status" && <StatusPage />}
         {tab.value === "clock" && <ClockPage />}
         {tab.value === "sessions" && <SessionsPage />}

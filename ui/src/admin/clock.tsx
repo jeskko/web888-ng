@@ -82,6 +82,8 @@ interface Gps {
   last_sentence: number | null;
   antenna: string | null;
   texts: string[];
+  baud?: number | null;
+  baud_set?: boolean;
   fix: {
     valid: boolean;
     mode: number;
@@ -109,6 +111,7 @@ interface Gps {
     breaks: number;
     sent: number;
     send_errors: number;
+    chrony_noselect?: boolean;
   };
 }
 interface Clock {
@@ -439,8 +442,6 @@ function GpsCard({ c }: { c: Clock }) {
   if (!g && !p) return null;
   const f = g?.fix;
   const tracked = (g?.satellites ?? []).filter((s) => s.snr !== null);
-  const bySystem = new Map<string, GpsSat[]>();
-  for (const s of tracked) bySystem.set(s.system, [...(bySystem.get(s.system) ?? []), s]);
   // i18n: the GPS fix: none, 2D (no height), 3D
   const fixText = !f?.valid ? tc("GPS fix", "none") : f.mode >= 3 ? t("3D") : t("2D");
   return (
@@ -455,7 +456,19 @@ function GpsCard({ c }: { c: Clock }) {
           <dd class={g.open && !g.last_error ? "" : "warn"}>
             {g.device} {g.open ? (g.last_error ? `(${g.last_error})` : "") : `(${g.last_error ?? t("not open")})`}
             {g.last_sentence !== null && <span class="dim"> {t("{n} sentences, last {ago} ago", { n: g.sentences, ago: ago(g.last_sentence) })}</span>}
+            {g.bad > 0 && <span class="dim">{", "}{tn("{n} unreadable", "{n} unreadable", g.bad)}</span>}
           </dd>
+          {g.baud != null && (
+            <>
+              {/* i18n: the serial line's speed to the GPS receiver */}
+              <dt>{t("Speed")}</dt>
+              <dd>
+                {g.baud} baud
+                {/* i18n: web888d told the receiver to use this speed when it started (it was at its default, 9600) */}
+                {g.baud_set && <span class="dim"> {t("(set from 9600 at start)")}</span>}
+              </dd>
+            </>
+          )}
           {/* i18n: the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT */}
           <dt>{t("Antenna")}</dt>
           <dd class={g.antenna && g.antenna !== "OK" ? "warn" : ""}>
@@ -469,9 +482,19 @@ function GpsCard({ c }: { c: Clock }) {
                 {" "}
                 {tn("{n} satellite used", "{n} satellites used", f.used)}
                 {f.hdop !== null && `, HDOP ${f.hdop.toFixed(1)}`}
+                {f.last !== null && `, ${t("{ago} ago", { ago: ago(f.last) })}`}
               </span>
             )}
           </dd>
+          {f?.valid && f.report_offset_s !== null && (
+            <>
+              {/* i18n: how long after the pulse (PPS) the receiver's report of that second began */}
+              <dt>{t("Report")}</dt>
+              <dd>
+                {t("{ms} ms after the pulse", { ms: Math.round(-f.report_offset_s * 1000) })}
+              </dd>
+            </>
+          )}
           {f?.valid && f.lat !== null && f.lon !== null && (
             <>
               {/* i18n: where the GPS says the receiver is */}
@@ -488,10 +511,21 @@ function GpsCard({ c }: { c: Clock }) {
           <dd>
             {tracked.length === 0
               ? t("none tracked")
-              : [...bySystem.entries()]
-                  .map(([sys, v]) => `${sys} ${v.length} (${Math.max(...v.map((s) => s.snr ?? 0))} dB-Hz)`)
-                  .join(", ")}
+              : satSystems(g.satellites).map(([sys, v], i) => (
+                  <span key={sys}>
+                    {i > 0 && <br />}
+                    {/* i18n: per satellite system (GPS, GLONASS...): satellites the fix uses, those heard (a signal), those in view (above the horizon) */}
+                    {sys} {t("{used} used, {heard} heard, {view} in view", { used: v.filter((s) => s.used).length, heard: v.filter((s) => s.snr !== null).length, view: v.length })}
+                  </span>
+                ))}
           </dd>
+          {g.texts.length > 0 && (
+            <>
+              {/* i18n: the GPS receiver's own text messages (firmware, model) */}
+              <dt>{t("Says")}</dt>
+              <dd>{g.texts.join(" · ")}</dd>
+            </>
+          )}
           {g.pps.device && (
             <>
               {/* i18n: the PPS edges the kernel timestamps, paired with the GPS receiver's reports */}
@@ -509,6 +543,10 @@ function GpsCard({ c }: { c: Clock }) {
               <dd class={g.pps.send_errors > 0 && g.pps.sent === 0 ? "warn" : ""}>
                 {g.pps.offset_s === null ? "–" : secs(g.pps.offset_s, true)}{" "}
                 <span class="dim">{t("{sent} sent, {failed} failed", { sent: g.pps.sent, failed: g.pps.send_errors })}</span>
+                {g.pps.chrony_noselect && (
+                  // i18n: the GPS went silent, so web888d told chrony not to choose it until it is steady again
+                  <div class="warn">{t("Out of chrony's choice until steady again")}</div>
+                )}
               </dd>
             </>
           )}
@@ -528,6 +566,127 @@ function GpsCard({ c }: { c: Clock }) {
           </dd>
         </dl>
       )}
+    </section>
+  );
+}
+
+/** The satellites in view by system, the systems in a fixed order. */
+function satSystems(sats: GpsSat[]): [string, GpsSat[]][] {
+  const m = new Map<string, GpsSat[]>();
+  for (const s of sats) m.set(s.system, [...(m.get(s.system) ?? []), s]);
+  const order = (s: string) => {
+    const i = ["GPS", "GLONASS", "Galileo", "BeiDou", "QZSS"].indexOf(s);
+    return i < 0 ? 99 : i;
+  };
+  return [...m.entries()].sort((a, b) => order(a[0]) - order(b[0]) || a[0].localeCompare(b[0]));
+}
+
+const SAT_COLOR: Record<string, string> = {
+  GPS: "#5aa0ff",
+  GLONASS: "#ef6f6c",
+  Galileo: "#7bc96f",
+  BeiDou: "#f2c14e",
+  QZSS: "#c38bf0",
+};
+const satColor = (sys: string) => SAT_COLOR[sys] ?? "#9aa5b8";
+
+/** Where the satellites are: north up, the horizon the outer ring, 30°
+ * and 60° elevation inside; filled when the fix uses one, a ring when
+ * only heard, faint when in view but not heard. */
+function SkyPlot({ sats }: { sats: GpsSat[] }) {
+  const R = 100;
+  const C = R + 14;
+  const at = (s: GpsSat) => {
+    const r = (R * (90 - (s.elevation ?? 0))) / 90;
+    const a = ((s.azimuth ?? 0) * Math.PI) / 180;
+    return [C + r * Math.sin(a), C - r * Math.cos(a)];
+  };
+  const placed = sats.filter((s) => s.elevation !== null && s.azimuth !== null);
+  return (
+    // i18n: a sky plot: where the GPS satellites are in the sky
+    <svg class="skyplot" viewBox={`0 0 ${2 * C} ${2 * C}`} role="img" aria-label={t("Satellites in the sky")}>
+      {[90, 60, 30].map((e) => (
+        <circle key={e} cx={C} cy={C} r={(R * (90 - e)) / 90 || 1} class="ring" />
+      ))}
+      <line x1={C} y1={C - R} x2={C} y2={C + R} class="ring" />
+      <line x1={C - R} y1={C} x2={C + R} y2={C} class="ring" />
+      {/* i18n: compass point north, on the sky plot */}
+      <text x={C} y={10} class="lbl">{tc("compass", "N")}</text>
+      {[30, 60].map((e) => (
+        <text key={e} x={C + 3} y={C - (R * (90 - e)) / 90 + 11} class="lbl el">{`${e}°`}</text>
+      ))}
+      {placed.map((s) => {
+        const [x, y] = at(s);
+        const col = satColor(s.system);
+        const heard = s.snr !== null;
+        return (
+          <g key={`${s.system}${s.prn}`} opacity={heard ? 1 : 0.35}>
+            <title>{`${s.system} ${s.prn}: ${s.elevation}°, ${s.azimuth}°${heard ? `, ${s.snr} dB-Hz` : ""}`}</title>
+            <circle cx={x} cy={y} r={5} fill={s.used ? col : "none"} stroke={col} stroke-width={1.5} />
+            <text x={x + 7} y={y + 4} class="prn">{s.prn}</text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** The satellites in view: a sky plot and a table. */
+function SatellitesCard({ c }: { c: Clock }) {
+  const g = c.gps;
+  if (!g || !g.enabled || g.satellites.length === 0) return null;
+  const rows = satSystems(g.satellites).flatMap(([, v]) =>
+    [...v].sort((a, b) => Number(b.used) - Number(a.used) || (b.snr ?? -1) - (a.snr ?? -1) || a.prn - b.prn),
+  );
+  return (
+    <section class="card span2">
+      <h3>{t("Satellites")}</h3>
+      <div class="sats">
+        <div>
+          <SkyPlot sats={g.satellites} />
+          <p class="legend">
+            {satSystems(g.satellites).map(([sys]) => (
+              <span key={sys}>
+                <span class="dot" style={{ background: satColor(sys) }} /> {sys}
+              </span>
+            ))}
+          </p>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>{t("System")}</th>
+              {/* i18n: a satellite's number in its system (PRN) */}
+              <th class="r">PRN</th>
+              {/* i18n: degrees above the horizon */}
+              <th class="r">{t("Elevation")}</th>
+              {/* i18n: compass direction, degrees from north */}
+              <th class="r">{t("Azimuth")}</th>
+              <th class="r">dB-Hz</th>
+              <th />
+              {/* i18n: the satellite is used in the position fix */}
+              <th>{t("In fix")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((s) => (
+              <tr key={`${s.system}${s.prn}`} class={s.snr === null ? "dim" : ""}>
+                <td>
+                  <span class="dot" style={{ background: satColor(s.system) }} /> {s.system}
+                </td>
+                <td class="r">{s.prn}</td>
+                <td class="r">{s.elevation === null ? "–" : `${s.elevation}°`}</td>
+                <td class="r">{s.azimuth === null ? "–" : `${s.azimuth}°`}</td>
+                <td class="r">{s.snr ?? "–"}</td>
+                <td>
+                  <span class="snrbar" style={{ width: `${Math.min(50, s.snr ?? 0) * 1.2}px`, background: satColor(s.system) }} />
+                </td>
+                <td>{s.used ? "✓" : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -628,6 +787,7 @@ export function ClockPage() {
       <SyncCard c={c} />
       <StationsCard c={c} />
       <GpsCard c={c} />
+      <SatellitesCard c={c} />
       <TimebaseCard c={c} />
       <ServeCard c={c} reload={() => void load()} />
     </div>
