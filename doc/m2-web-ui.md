@@ -490,7 +490,8 @@ with VOACAP forecasts from a few regions to this receiver
   UTC hour, the reliability in each cell (0-100) and the MUF; a region's
   name opens *the day*: bands by the 24 UTC hours, with the MUF row. The
   mode buttons switch SSB/CW/FT8. A band's name tunes to it. The
-  receiver's location is `[station] locator` (gpsd's when set).
+  receiver's location is `[station] locator` (the board GPS fix's with
+  `[gps] locator`).
 * `GET /api/propagation` (a login where `/ws` needs one): `enabled`,
   `problem` (why there is no forecast), `fetch_errors`, `kp`, and
   `forecast` (`ssn`, `ssn_source` {kind: config, noaa, builtin}, `modes`,

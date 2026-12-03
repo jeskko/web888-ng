@@ -75,7 +75,7 @@ flowchart TD
 
         subgraph tokio["tokio runtime"]
             net["HTTP/WS (UI, API)<br/>HPSDR P1 (UDP)<br/>IQ/rtl_tcp (TCP), Kiwi (opt)"]
-            ops["clock discipline, gpsd client<br/>config/admin, metrics"]
+            ops["clock discipline, board GPS<br/>config/admin, metrics"]
         end
 
         sinks["uploaders and log sinks<br/>PSKReporter, WSPRnet, syslog, MQTT"]
@@ -261,8 +261,9 @@ Opus) negotiated per client. The UI is a new design, not a reskin of an existing
   sample counter. PPS edges give counter→UTC mapping, so IQ streams can carry
   GPS time (TDoA-capable). With the stock FPGA, timestamps are estimated from
   arrival time.
-* gpsd client: the station locator from the fix (M4, `[station] gpsd`).
-  Time from gpsd is not used yet.
+* The board's GPS receiver (`[gps]`, `doc/api.md` §8.6): the station
+  locator from its fix and the PPS to chrony and the sample times. The
+  gpsd client of M4 (`[station] gpsd`) was removed in 2026-12.
 
 ## 9. Decoders
 

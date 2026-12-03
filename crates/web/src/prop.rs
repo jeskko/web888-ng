@@ -176,10 +176,10 @@ async fn fetch_due(c: &Propagation, dir: &Path) {
     }
 }
 
-/// The receiver's locator: the fix's (gpsd's or the board's GPS's) when
-/// there is one, else `[station]`'s.
-fn locator(c: &Config, gps: Option<&Mutex<web888_skim::gpsd::Status>>) -> String {
-    if c.locator_from_fix()
+/// The receiver's locator: the board GPS fix's when there is one
+/// (`[gps] locator`), else `[station]`'s.
+fn locator(c: &Config, gps: Option<&Mutex<web888_skim::fixloc::FixLocator>>) -> String {
+    if c.locator_from_gps()
         && let Some(l) = gps.and_then(|g| g.lock().ok()?.locator.clone())
     {
         return l;
@@ -273,7 +273,7 @@ fn compute(k: &Key, source: prop::SsnSource) -> Value {
 /// Keeps the forecast; on the web runtime.
 pub async fn run(
     mut live: watch::Receiver<Arc<Config>>,
-    gps: Option<Arc<Mutex<web888_skim::gpsd::Status>>>,
+    gps: Option<Arc<Mutex<web888_skim::fixloc::FixLocator>>>,
 ) {
     loop {
         let c = live.borrow().clone();

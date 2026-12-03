@@ -739,9 +739,10 @@ FIFO, §8.5's `clock_ppm`). web888d (`[gps]`, crate `web888-gps`):
   `selectopts GPS -noselect` and `reselect`. The first steady stretch
   after a start lets it back too (web888d may have stopped while it was
   out). `pps.chrony_noselect` says it is out; both changes are logged;
-* with `[gps] locator` (and no `[station] gpsd`), takes the station's
-  locator from the fix (held for 5 reports before it changes, as with
-  gpsd).
+* with `[gps] locator`, takes the station's locator from the fix (held
+  for 5 reports before it changes, so a position on a subsquare's edge
+  doesn't flap). This replaces the gpsd client (`[station] gpsd`,
+  removed: an old config's key is ignored with a warning).
 
 The Clock tab's answer (`GET /api/admin/clock`) gains `gps` (the above,
 the position included: admin only) and `pps` (the FPGA's periods, the

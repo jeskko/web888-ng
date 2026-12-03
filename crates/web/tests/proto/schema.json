@@ -84,8 +84,7 @@
       "default": {
         "callsign": "",
         "locator": "",
-        "antenna": "",
-        "gpsd": ""
+        "antenna": ""
       }
     },
     "skimmer": {
@@ -728,17 +727,12 @@
           "default": ""
         },
         "locator": {
-          "description": "Maidenhead locator, 4 or 6 characters (needed for uploads; with\ngpsd or `[gps] locator`, used until there is a fix).",
+          "description": "Maidenhead locator, 4 or 6 characters (needed for uploads; with\n`[gps] locator`, used until there is a fix).",
           "type": "string",
           "default": ""
         },
         "antenna": {
           "description": "Antenna, as shown on PSKReporter.",
-          "type": "string",
-          "default": ""
-        },
-        "gpsd": {
-          "description": "gpsd to take the locator from, `host` or `host:port` (port 2947),\ne.g. `127.0.0.1`; empty: off.",
           "type": "string",
           "default": ""
         }
@@ -890,7 +884,7 @@
           "const": "spot"
         },
         {
-          "description": "Bands starting and stopping, their problems, and the station's\nlocator from gpsd.",
+          "description": "Bands starting and stopping, their problems, and the station's\nlocator from the GPS.",
           "type": "string",
           "const": "band"
         },
@@ -1393,7 +1387,7 @@
           "default": 0
         },
         "locator": {
-          "description": "Report spots under the locator of the fix (6 characters) rather\nthan `[station] locator` (that one until there is a fix). With\n`[station] gpsd` set, gpsd's fix is used instead.",
+          "description": "Report spots under the locator of the fix (6 characters) rather\nthan `[station] locator` (that one until there is a fix).",
           "type": "boolean",
           "default": false
         }

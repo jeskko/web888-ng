@@ -543,14 +543,14 @@ fn first_password(
     Ok(())
 }
 
-/// The station as reported: the configured one, with the fix's locator
-/// (gpsd's or the board's GPS's) once there is one.
+/// The station as reported: the configured one, with the board GPS
+/// fix's locator once there is one (`[gps] locator`).
 fn station(
     c: &Config,
-    gps: &std::sync::Mutex<web888_skim::gpsd::Status>,
+    gps: &std::sync::Mutex<web888_skim::fixloc::FixLocator>,
 ) -> web888_config::Station {
     let mut s = c.station.clone();
-    if c.locator_from_fix()
+    if c.locator_from_gps()
         && let Some(l) = gps.lock().unwrap().locator.clone()
     {
         s.locator = l;
@@ -606,12 +606,11 @@ fn start_skimmers(
                 s.apply(&c.skimmer, hour());
             }
         })?;
-    let gps = {
-        let live = live.clone();
-        web888_skim::gpsd::spawn(move || live.borrow().station.gpsd.clone())?
-    };
+    let gps = Arc::new(std::sync::Mutex::new(
+        web888_skim::fixloc::FixLocator::default(),
+    ));
     // the board's GPS (`[gps]`): its fix gives the locator when
-    // `[gps] locator` is on and no gpsd is configured
+    // `[gps] locator` is on
     let board_gps = {
         let (cfg_live, fix_live, gps) = (live.clone(), live.clone(), gps.clone());
         web888_gps::spawn(
@@ -676,7 +675,7 @@ fn start_skimmers(
         skimmers: Some(sk),
         pskreporter: Some(psk),
         wsprnet: Some(wsprnet),
-        gpsd: Some(gps),
+        fix_locator: Some(gps),
         gps: Some(board_gps),
         live: radio_live,
     })
@@ -1194,7 +1193,7 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
             edge_utc = Some(Box::new(move |seen| g.lock().unwrap().pps.edge_utc(seen)));
         }
         // HF propagation forecasts (`[propagation]`)
-        let gps = shared.skim.as_ref().and_then(|s| s.gpsd.clone());
+        let gps = shared.skim.as_ref().and_then(|s| s.fix_locator.clone());
         rt.spawn(web888_web::prop::run(shared.live.clone(), gps));
         // chrony told when the board's GPS stops and comes back
         if let Some(g) = shared.skim.as_ref().and_then(|s| s.gps.clone()) {

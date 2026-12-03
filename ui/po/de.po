@@ -23,7 +23,7 @@ msgstr "Takt"
 msgid "Sessions"
 msgstr "Sitzungen"
 
-#: src/admin/admin.tsx:21 src/admin/admin.tsx:844 src/ctl/config.tsx:144 src/ctl/config.tsx:149 src/ctl/mobile.tsx:325
+#: src/admin/admin.tsx:21 src/admin/admin.tsx:818 src/ctl/config.tsx:144 src/ctl/config.tsx:149 src/ctl/mobile.tsx:325
 msgid "Configuration"
 msgstr "Konfiguration"
 
@@ -51,7 +51,7 @@ msgstr "Protokolle"
 msgid "Restart web888d? Everyone is disconnected for a few seconds."
 msgstr "web888d neu starten? Alle Verbindungen werden für einige Sekunden getrennt."
 
-#: src/admin/admin.tsx:62 src/admin/admin.tsx:83 src/admin/admin.tsx:1615
+#: src/admin/admin.tsx:62 src/admin/admin.tsx:83 src/admin/admin.tsx:1589
 msgid "web888d admin"
 msgstr "web888d-Verwaltung"
 
@@ -63,7 +63,7 @@ msgstr "Es ist kein Admin-Passwort gesetzt. Führen Sie auf der Konsole des Ger�
 msgid "or put the password (one line, at least 8 characters) in {file} on the SD card and restart."
 msgstr "oder legen Sie das Passwort (eine Zeile, mindestens 8 Zeichen) in {file} auf der SD-Karte ab und starten Sie neu."
 
-#: src/admin/admin.tsx:86 src/admin/admin.tsx:87 src/admin/admin.tsx:876
+#: src/admin/admin.tsx:86 src/admin/admin.tsx:87 src/admin/admin.tsx:850
 msgid "Admin password"
 msgstr "Admin-Passwort"
 
@@ -75,7 +75,7 @@ msgstr "Anmelden"
 msgid "Back to the receiver"
 msgstr "Zurück zum Empfänger"
 
-#: src/admin/admin.tsx:134 src/admin/admin.tsx:639 src/admin/admin.tsx:1116 src/admin/admin.tsx:1606 src/admin/clock.tsx:782 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:134 src/admin/admin.tsx:613 src/admin/admin.tsx:1090 src/admin/admin.tsx:1580 src/admin/clock.tsx:782 src/admin/configform.tsx:231 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr "Wird geladen …"
 
@@ -179,7 +179,7 @@ msgstr "Verluste RX/WF"
 msgid "Waterfall views"
 msgstr "Wasserfall-Ansichten"
 
-#: src/admin/admin.tsx:238 src/admin/admin.tsx:459 src/admin/admin.tsx:1011 src/admin/clock.tsx:324
+#: src/admin/admin.tsx:238 src/admin/admin.tsx:985 src/admin/clock.tsx:324
 msgid "none"
 msgstr "keine"
 
@@ -346,773 +346,739 @@ msgid "Cause"
 msgstr "Ursache"
 
 #. skimmer = a background decoder that listens to a band (FT8, WSPR...) and reports the spots it hears
-#: src/admin/admin.tsx:468 src/ctl/spots.tsx:17 src/map.ts:19
+#: src/admin/admin.tsx:464 src/ctl/spots.tsx:17 src/map.ts:19
 msgid "Skimmers"
 msgstr "Skimmer"
 
-#: src/admin/admin.tsx:470
+#: src/admin/admin.tsx:466
 msgid "None configured ([[skimmer]] in the config)."
 msgstr "Keine konfiguriert ([[skimmer]] in der Konfiguration)."
 
 #. slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported
-#: src/admin/admin.tsx:476 src/ctl/map.tsx:669
+#: src/admin/admin.tsx:472 src/ctl/map.tsx:669
 msgid "band"
 msgstr "Band"
 
-#: src/admin/admin.tsx:477 src/admin/clock.tsx:262
+#: src/admin/admin.tsx:473 src/admin/clock.tsx:262
 msgid "state"
 msgstr "Zustand"
 
-#: src/admin/admin.tsx:478
+#: src/admin/admin.tsx:474
 msgid "spots/slot"
 msgstr "Spots/Zeitschlitz"
 
-#: src/admin/admin.tsx:479
+#: src/admin/admin.tsx:475
 msgid "CPU/slot"
 msgstr "CPU/Zeitschlitz"
 
-#: src/admin/admin.tsx:480
+#: src/admin/admin.tsx:476
 msgctxt "skimmer"
 msgid "last"
 msgstr "zuletzt"
 
 #. states of a skimmer; idle = outside its configured hours; waiting = no receiver channel free yet
-#: src/admin/admin.tsx:487
+#: src/admin/admin.tsx:483
 msgctxt "skimmer state"
 msgid "off"
 msgstr "aus"
 
-#: src/admin/admin.tsx:489
+#: src/admin/admin.tsx:485
 msgid "idle (hours {hours})"
 msgstr "ruht (Zeiten {hours})"
 
-#: src/admin/admin.tsx:491
+#: src/admin/admin.tsx:487
 msgctxt "skimmer state"
 msgid "running"
 msgstr "läuft"
 
-#: src/admin/admin.tsx:492
+#: src/admin/admin.tsx:488
 msgctxt "skimmer state"
 msgid "waiting"
 msgstr "wartet"
 
-#: src/admin/admin.tsx:502 src/admin/admin.tsx:1193
+#: src/admin/admin.tsx:498 src/admin/admin.tsx:1167
 msgid "{when} ago"
 msgstr "vor {when}"
 
-#: src/admin/admin.tsx:511
+#: src/admin/admin.tsx:507
 msgid "Behind: {dropped} slots dropped, {cut} cut short by the deadline."
 msgstr "Im Rückstand: {dropped} Zeitschlitze verworfen, {cut} wegen der Frist vorzeitig beendet."
 
-#: src/admin/admin.tsx:521
-msgid "Server"
-msgstr "Server"
-
-#: src/admin/admin.tsx:524
-msgid "(not connected: {error})"
-msgstr "(nicht verbunden: {error})"
-
-#: src/admin/admin.tsx:524
-msgid "(not connected)"
-msgstr "(nicht verbunden)"
-
-#. GPS position fix: 3D, 2D or none
-#: src/admin/admin.tsx:527 src/admin/clock.tsx:477
-msgid "Fix"
-msgstr "Fix"
-
-#: src/admin/admin.tsx:530
-msgid "{fix}, last {when} ago"
-msgstr "{fix}, zuletzt vor {when}"
-
-#. locator = Maidenhead grid locator, e.g. FN42aa
-#: src/admin/admin.tsx:534
-msgid "Locator"
-msgstr "Locator"
-
-#: src/admin/admin.tsx:535
-msgid "none yet (using {locator})"
-msgstr "noch keiner (verwendet {locator})"
-
-#: src/admin/admin.tsx:535
-msgid "no locator"
-msgstr "kein Locator"
-
-#: src/admin/admin.tsx:543
+#: src/admin/admin.tsx:517
 msgid "Not uploading: [station] needs a callsign and a locator."
 msgstr "Kein Hochladen: [station] braucht ein Rufzeichen und einen Locator."
 
-#: src/admin/admin.tsx:544
+#: src/admin/admin.tsx:518
 msgid "Not uploading."
 msgstr "Kein Hochladen."
 
 #. "As": the callsign and locator the reports are sent under
-#: src/admin/admin.tsx:549
+#: src/admin/admin.tsx:523
 msgctxt "reporting identity"
 msgid "As"
 msgstr "Als"
 
-#: src/admin/admin.tsx:553 src/admin/admin.tsx:584
+#: src/admin/admin.tsx:527 src/admin/admin.tsx:558
 msgid "Sent"
 msgstr "Gesendet"
 
 #. a datagram = one UDP packet sent to PSKReporter, carrying several reports
-#: src/admin/admin.tsx:557
+#: src/admin/admin.tsx:531
 msgid "{reports} reports in {datagrams} datagrams, last {when} ago"
 msgstr "{reports} Meldungen in {datagrams} Datagrammen, zuletzt vor {when}"
 
-#: src/admin/admin.tsx:558
+#: src/admin/admin.tsx:532
 msgid "{reports} reports in {datagrams} datagrams"
 msgstr "{reports} Meldungen in {datagrams} Datagrammen"
 
-#: src/admin/admin.tsx:560 src/admin/admin.tsx:590
+#: src/admin/admin.tsx:534 src/admin/admin.tsx:564
 msgctxt "upload queue"
 msgid "Waiting"
 msgstr "Wartend"
 
-#: src/admin/admin.tsx:562
+#: src/admin/admin.tsx:536
 msgid "Not sent"
 msgstr "Nicht gesendet"
 
 #. reasons for not sending a spot: already reported in the last hour; decoded with low confidence and not heard again; the radio is not live (a recording)
-#: src/admin/admin.tsx:565
+#: src/admin/admin.tsx:539
 msgid "{recent} reported within the hour, {unconfirmed} uncertain and not heard again, {notlive} not live"
 msgstr "{recent} bereits innerhalb der letzten Stunde gemeldet, {unconfirmed} unsicher und nicht erneut gehört, {notlive} nicht live"
 
-#: src/admin/admin.tsx:573
+#: src/admin/admin.tsx:547
 msgid "Error"
 msgstr "Fehler"
 
-#: src/admin/admin.tsx:581
+#: src/admin/admin.tsx:555
 msgid "Not uploading ([report] wsprnet)."
 msgstr "Kein Hochladen ([report] wsprnet)."
 
-#: src/admin/admin.tsx:587
+#: src/admin/admin.tsx:561
 msgid "{n} spot, last {when} ago"
 msgid_plural "{n} spots, last {when} ago"
 msgstr[0] "{n} Spot, zuletzt vor {when}"
 msgstr[1] "{n} Spots, zuletzt vor {when}"
 
-#: src/admin/admin.tsx:588
+#: src/admin/admin.tsx:562
 msgid "{n} spot"
 msgid_plural "{n} spots"
 msgstr[0] "{n} Spot"
 msgstr[1] "{n} Spots"
 
-#: src/admin/admin.tsx:594
+#: src/admin/admin.tsx:568
 msgid "Reply"
 msgstr "Antwort"
 
-#: src/admin/admin.tsx:600
+#: src/admin/admin.tsx:574
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: src/admin/admin.tsx:609
+#: src/admin/admin.tsx:583
 msgid "This radio isn't live (a recording or a simulation): no spots are uploaded."
 msgstr "Dieser Empfänger ist nicht live (eine Aufnahme oder Simulation): Es werden keine Spots hochgeladen."
 
-#: src/admin/admin.tsx:616
+#: src/admin/admin.tsx:590
 msgid "channel {n}"
 msgstr "Kanal {n}"
 
-#: src/admin/admin.tsx:616
+#: src/admin/admin.tsx:590
 msgid "#{n} in queue"
 msgstr "Platz {n} in der Warteschlange"
 
-#: src/admin/admin.tsx:628
+#: src/admin/admin.tsx:602
 msgid "Disconnect session {id} ({ip})?"
 msgstr "Sitzung {id} ({ip}) trennen?"
 
-#: src/admin/admin.tsx:634
+#: src/admin/admin.tsx:608
 msgid "Ban {ip}? Its sessions end now and new ones are refused (Configuration: limits.blocked lifts it)."
 msgstr "{ip} sperren? Die Sitzungen dieser Adresse enden sofort, neue werden abgewiesen (Konfiguration: limits.blocked hebt die Sperre auf)."
 
-#: src/admin/admin.tsx:644
+#: src/admin/admin.tsx:618
 msgid "No web sessions."
 msgstr "Keine Web-Sitzungen."
 
-#: src/admin/admin.tsx:650
+#: src/admin/admin.tsx:624
 msgid "address"
 msgstr "Adresse"
 
 #. class = the kind of session (listener, admin, ...)
-#: src/admin/admin.tsx:652
+#: src/admin/admin.tsx:626
 msgctxt "session"
 msgid "class"
 msgstr "Art"
 
 #. "for" = how long the session has lasted
-#: src/admin/admin.tsx:654
+#: src/admin/admin.tsx:628
 msgctxt "session duration"
 msgid "for"
 msgstr "Dauer"
 
-#: src/admin/admin.tsx:655
+#: src/admin/admin.tsx:629
 msgid "frequency"
 msgstr "Frequenz"
 
-#: src/admin/admin.tsx:656
+#: src/admin/admin.tsx:630
 msgctxt "session"
 msgid "mode"
 msgstr "Mode"
 
 #. receiver = which receiver channel the session uses, or its place in the queue
-#: src/admin/admin.tsx:658
+#: src/admin/admin.tsx:632
 msgctxt "session"
 msgid "receiver"
 msgstr "Empfänger"
 
 #. shared = whether the listener shares their frequency with the others
-#: src/admin/admin.tsx:660
+#: src/admin/admin.tsx:634
 msgctxt "session"
 msgid "shared"
 msgstr "geteilt"
 
 #. drops a/wf = dropped audio and waterfall blocks
-#: src/admin/admin.tsx:662
+#: src/admin/admin.tsx:636
 msgid "drops a/wf"
 msgstr "Verluste A/WF"
 
-#: src/admin/admin.tsx:671
+#: src/admin/admin.tsx:645
 msgid "{class} (token {name})"
 msgstr "{class} (Token {name})"
 
-#: src/admin/admin.tsx:677
+#: src/admin/admin.tsx:651
 msgid "{rx}, listening to #{n}"
 msgstr "{rx}, hört #{n} mit"
 
-#: src/admin/admin.tsx:680 src/admin/clock.tsx:193
+#: src/admin/admin.tsx:654 src/admin/clock.tsx:193
 msgid "yes"
 msgstr "ja"
 
-#: src/admin/admin.tsx:680 src/admin/clock.tsx:193
+#: src/admin/admin.tsx:654 src/admin/clock.tsx:193
 msgid "no"
 msgstr "nein"
 
-#: src/admin/admin.tsx:685
+#: src/admin/admin.tsx:659
 msgid "Kick"
 msgstr "Trennen"
 
-#: src/admin/admin.tsx:687
+#: src/admin/admin.tsx:661
 msgid "End its sessions and refuse its address from now on"
 msgstr "Sitzungen dieser Adresse beenden und sie künftig abweisen"
 
-#: src/admin/admin.tsx:688
+#: src/admin/admin.tsx:662
 msgid "Ban"
 msgstr "Sperren"
 
-#: src/admin/admin.tsx:723
+#: src/admin/admin.tsx:697
 msgid "Saved: {n} label from {file}."
 msgid_plural "Saved: {n} labels from {file}."
 msgstr[0] "Gespeichert: {n} Beschriftung aus {file}."
 msgstr[1] "Gespeichert: {n} Beschriftungen aus {file}."
 
-#: src/admin/admin.tsx:726
+#: src/admin/admin.tsx:700
 msgid "{file}: {error}. The list was not changed."
 msgstr "{file}: {error}. Die Liste wurde nicht geändert."
 
-#: src/admin/admin.tsx:732
+#: src/admin/admin.tsx:706
 msgid "The station's labels"
 msgstr "Die Beschriftungen der Station"
 
 #. labels = the frequency labels (markers) on the receiver's scale
-#: src/admin/admin.tsx:734
+#: src/admin/admin.tsx:708
 msgid "{n} label. Listeners see them in yellow (Labels: Station)."
 msgid_plural "{n} labels. Listeners see them in yellow (Labels: Station)."
 msgstr[0] "{n} Beschriftung. Hörer sehen sie in Gelb (Beschriftungen: Station)."
 msgstr[1] "{n} Beschriftungen. Hörer sehen sie in Gelb (Beschriftungen: Station)."
 
-#: src/admin/admin.tsx:737
+#: src/admin/admin.tsx:711
 msgid "Download markers.csv"
 msgstr "markers.csv herunterladen"
 
-#: src/admin/admin.tsx:741
+#: src/admin/admin.tsx:715
 msgid "Upload a new list"
 msgstr "Neue Liste hochladen"
 
 #. the {..} placeholders are CSV column names, shown as code; keep them as they are
-#: src/admin/admin.tsx:747
+#: src/admin/admin.tsx:721
 msgid "A CSV file, as a spreadsheet saves it (comma or semicolon). The first line names the columns: {khz} and {name} are needed; {mode} (usb, lsb, cw or am; default am), {note}, {category}, {emission}, {schedule} and {dial_khz} may follow. An upload replaces the whole list."
 msgstr "Eine CSV-Datei, wie eine Tabellenkalkulation sie speichert (Komma oder Semikolon). Die erste Zeile benennt die Spalten: {khz} und {name} sind erforderlich; {mode} (usb, lsb, cw oder am; Standard am), {note}, {category}, {emission}, {schedule} und {dial_khz} können folgen. Ein Hochladen ersetzt die ganze Liste."
 
-#: src/admin/admin.tsx:763
+#: src/admin/admin.tsx:737
 msgid "Bundled lists"
 msgstr "Mitgelieferte Listen"
 
-#: src/admin/admin.tsx:767
+#: src/admin/admin.tsx:741
 msgid "Broadcast (EiBi {season})"
 msgstr "Rundfunk (EiBi {season})"
 
-#: src/admin/admin.tsx:771 src/markers.ts:63
+#: src/admin/admin.tsx:745 src/markers.ts:63
 msgid "Utility"
 msgstr "Utility"
 
-#: src/admin/admin.tsx:775 src/markers.ts:64
+#: src/admin/admin.tsx:749 src/markers.ts:64
 msgid "Amateur"
 msgstr "Amateurfunk"
 
-#: src/admin/admin.tsx:781
+#: src/admin/admin.tsx:755
 msgid "Listeners choose what they see. The band ribbon and the amateur frequencies follow IARU region {region} (Configuration: markers.region) until a listener picks another."
 msgstr "Die Hörer wählen, was sie sehen. Die Bandleiste und die Amateurfunkfrequenzen folgen IARU-Region {region} (Konfiguration: markers.region), bis ein Hörer eine andere wählt."
 
-#: src/admin/admin.tsx:804
+#: src/admin/admin.tsx:778
 msgid "Saved {file}."
 msgstr "{file} gespeichert."
 
-#: src/admin/admin.tsx:812
+#: src/admin/admin.tsx:786
 msgid "Remove the photo?"
 msgstr "Das Foto entfernen?"
 
-#: src/admin/admin.tsx:819
+#: src/admin/admin.tsx:793
 msgid "Photo"
 msgstr "Foto"
 
-#: src/admin/admin.tsx:820 src/ctl/info.tsx:64
+#: src/admin/admin.tsx:794 src/ctl/info.tsx:64
 msgid "The receiver's photo"
 msgstr "Das Foto des Empfängers"
 
-#: src/admin/admin.tsx:823
+#: src/admin/admin.tsx:797
 msgid "Replace it"
 msgstr "Ersetzen"
 
-#: src/admin/admin.tsx:823
+#: src/admin/admin.tsx:797
 msgid "Upload one"
 msgstr "Hochladen"
 
-#: src/admin/admin.tsx:828 src/admin/admin.tsx:913
+#: src/admin/admin.tsx:802 src/admin/admin.tsx:887
 msgid "Remove"
 msgstr "Entfernen"
 
-#: src/admin/admin.tsx:833
+#: src/admin/admin.tsx:807
 msgid "JPEG, PNG or WebP, at most 3 MB: the antenna, the station, the view. Kept beside the configuration file."
 msgstr "JPEG, PNG oder WebP, höchstens 3 MB: die Antenne, die Station, die Aussicht. Wird neben der Konfigurationsdatei abgelegt."
 
-#: src/admin/admin.tsx:836
+#: src/admin/admin.tsx:810
 msgid "What it says"
 msgstr "Was sie zeigt"
 
-#: src/admin/admin.tsx:838
+#: src/admin/admin.tsx:812
 msgid "Listeners open it with {info} on the receiver page. It shows the receiver's name and location (Configuration: kiwi.name, kiwi.location), the station's callsign, locator and antenna (station), your words (info.description, info.contact), the photo, and the limits they meet (limits)."
 msgstr "Hörer öffnen sie mit {info} auf der Empfängerseite. Sie zeigt Name und Standort des Empfängers (Konfiguration: kiwi.name, kiwi.location), Rufzeichen, Locator und Antenne der Station (station), Ihre eigenen Worte (info.description, info.contact), das Foto und die Beschränkungen, die für die Hörer gelten (limits)."
 
-#: src/admin/admin.tsx:840 src/ctl/info.tsx:157
+#: src/admin/admin.tsx:814 src/ctl/info.tsx:157
 msgid "Info"
 msgstr "Info"
 
-#: src/admin/admin.tsx:844
+#: src/admin/admin.tsx:818
 msgid "See it as listeners do"
 msgstr "So sehen sie die Hörer"
 
-#: src/admin/admin.tsx:880
+#: src/admin/admin.tsx:854
 msgid "Admin password changed; other admin logins have ended."
 msgstr "Admin-Passwort geändert; andere Admin-Anmeldungen wurden beendet."
 
-#: src/admin/admin.tsx:883 src/admin/admin.tsx:883
+#: src/admin/admin.tsx:857 src/admin/admin.tsx:857
 msgid "New password"
 msgstr "Neues Passwort"
 
-#: src/admin/admin.tsx:884
+#: src/admin/admin.tsx:858
 msgid "New password again"
 msgstr "Neues Passwort wiederholen"
 
-#: src/admin/admin.tsx:884 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110
+#: src/admin/admin.tsx:858 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110
 msgid "Again"
 msgstr "Wiederholen"
 
-#: src/admin/admin.tsx:886 src/admin/admin.tsx:909
+#: src/admin/admin.tsx:860 src/admin/admin.tsx:883
 msgid "Change"
 msgstr "Ändern"
 
-#: src/admin/admin.tsx:889
+#: src/admin/admin.tsx:863
 msgid "At least 8 characters."
 msgstr "Mindestens 8 Zeichen."
 
-#: src/admin/admin.tsx:890
+#: src/admin/admin.tsx:864
 msgid "The two differ."
 msgstr "Die beiden stimmen nicht überein."
 
-#: src/admin/admin.tsx:895
+#: src/admin/admin.tsx:869
 msgid "Listener password"
 msgstr "Hörer-Passwort"
 
-#: src/admin/admin.tsx:898
+#: src/admin/admin.tsx:872
 msgid "Set: listeners need it (or the admin password) to use the receiver."
 msgstr "Gesetzt: Hörer brauchen es (oder das Admin-Passwort), um den Empfänger zu nutzen."
 
-#: src/admin/admin.tsx:899
+#: src/admin/admin.tsx:873
 msgid "Not set: anyone who reaches the page can listen."
 msgstr "Nicht gesetzt: Jeder, der die Seite erreicht, kann zuhören."
 
-#: src/admin/admin.tsx:904
+#: src/admin/admin.tsx:878
 msgid "Listener password set; listeners logged in with the old one must log in again."
 msgstr "Hörer-Passwort gesetzt; Hörer, die mit dem alten angemeldet sind, müssen sich neu anmelden."
 
-#: src/admin/admin.tsx:907 src/admin/admin.tsx:907
+#: src/admin/admin.tsx:881 src/admin/admin.tsx:881
 msgid "New listener password"
 msgstr "Neues Hörer-Passwort"
 
-#: src/admin/admin.tsx:909
+#: src/admin/admin.tsx:883
 msgctxt "password"
 msgid "Set"
 msgstr "Setzen"
 
-#: src/admin/admin.tsx:912
+#: src/admin/admin.tsx:886
 msgid "Listener password removed: the receiver is open."
 msgstr "Hörer-Passwort entfernt: Der Empfänger ist offen."
 
 #. what an API token's scope lets a program do
-#: src/admin/admin.tsx:926
+#: src/admin/admin.tsx:900
 msgid "read"
 msgstr "lesen"
 
 #. what an API token's scope lets a program do
-#: src/admin/admin.tsx:926
+#: src/admin/admin.tsx:900
 msgid "spots, labels, info and propagation; no receiver"
 msgstr "Spots, Beschriftungen, Info und Ausbreitung; kein Empfänger"
 
-#: src/admin/admin.tsx:927
+#: src/admin/admin.tsx:901
 msgid "listen"
 msgstr "hören"
 
-#: src/admin/admin.tsx:927
+#: src/admin/admin.tsx:901
 msgid "also a receiver, as a listener"
 msgstr "auch ein Empfänger, wie für Hörer"
 
-#: src/admin/admin.tsx:928 src/ctl/controls.tsx:1169
+#: src/admin/admin.tsx:902 src/ctl/controls.tsx:1169
 msgid "admin"
 msgstr "Verwaltung"
 
-#: src/admin/admin.tsx:928
+#: src/admin/admin.tsx:902
 msgid "also everything the admin can do"
 msgstr "auch alles, was der Admin darf"
 
-#: src/admin/admin.tsx:966
+#: src/admin/admin.tsx:940
 msgid "Revoke the token {name}? Programs using it lose access, and its sessions end."
 msgstr "Token {name} widerrufen? Programme, die ihn nutzen, verlieren den Zugang, und seine Sitzungen enden."
 
-#: src/admin/admin.tsx:979
+#: src/admin/admin.tsx:953
 msgid "API tokens"
 msgstr "API-Tokens"
 
-#: src/admin/admin.tsx:981
+#: src/admin/admin.tsx:955
 msgid "For programs that use the receiver: they send the token as {header}. See {doc}."
 msgstr "Für Programme, die den Empfänger nutzen: Sie senden den Token als {header}. Siehe {doc}."
 
-#: src/admin/admin.tsx:994
+#: src/admin/admin.tsx:968
 msgid "name"
 msgstr "Name"
 
 #. scope = what an API token may do
-#: src/admin/admin.tsx:996
+#: src/admin/admin.tsx:970
 msgctxt "token"
 msgid "scope"
 msgstr "Umfang"
 
-#: src/admin/admin.tsx:997
+#: src/admin/admin.tsx:971
 msgid "made"
 msgstr "erstellt"
 
-#: src/admin/admin.tsx:998
+#: src/admin/admin.tsx:972
 msgid "expires"
 msgstr "läuft ab"
 
 #. limits = the per-address, session and idle limits
-#: src/admin/admin.tsx:1000
+#: src/admin/admin.tsx:974
 msgctxt "token"
 msgid "limits"
 msgstr "Grenzen"
 
-#: src/admin/admin.tsx:1010 src/admin/admin.tsx:1193
+#: src/admin/admin.tsx:984 src/admin/admin.tsx:1167
 msgid "never"
 msgstr "nie"
 
-#: src/admin/admin.tsx:1011
+#: src/admin/admin.tsx:985
 msgid "as listeners"
 msgstr "wie für Hörer"
 
-#: src/admin/admin.tsx:1013
+#: src/admin/admin.tsx:987
 msgid "Revoke"
 msgstr "Widerrufen"
 
-#: src/admin/admin.tsx:1020
+#: src/admin/admin.tsx:994
 msgid "No tokens."
 msgstr "Keine Tokens."
 
-#: src/admin/admin.tsx:1027 src/admin/admin.tsx:1027
+#: src/admin/admin.tsx:1001 src/admin/admin.tsx:1001
 msgid "Token name"
 msgstr "Name des Tokens"
 
-#: src/admin/admin.tsx:1028
+#: src/admin/admin.tsx:1002
 msgid "Scope"
 msgstr "Umfang"
 
-#: src/admin/admin.tsx:1035
+#: src/admin/admin.tsx:1009
 msgid "Expires"
 msgstr "Läuft ab"
 
-#: src/admin/admin.tsx:1038
+#: src/admin/admin.tsx:1012
 msgid "expires in {n} day"
 msgid_plural "expires in {n} days"
 msgstr[0] "läuft in {n} Tag ab"
 msgstr[1] "läuft in {n} Tagen ab"
 
-#: src/admin/admin.tsx:1038
+#: src/admin/admin.tsx:1012
 msgid "never expires"
 msgstr "läuft nie ab"
 
-#: src/admin/admin.tsx:1042
+#: src/admin/admin.tsx:1016
 msgid "Its sessions skip the per-address, session, idle and daily limits (a recorder)"
 msgstr "Seine Sitzungen sind von den Grenzen pro Adresse, für Sitzung, Leerlauf und Tag ausgenommen (ein Rekorder)"
 
-#: src/admin/admin.tsx:1043
+#: src/admin/admin.tsx:1017
 msgid "no limits"
 msgstr "keine Grenzen"
 
-#: src/admin/admin.tsx:1046
+#: src/admin/admin.tsx:1020
 msgid "Make"
 msgstr "Erstellen"
 
-#: src/admin/admin.tsx:1051
+#: src/admin/admin.tsx:1025
 msgid "The token {name}: copy it now, it isn't shown again."
 msgstr "Der Token {name}: jetzt kopieren, er wird nicht wieder angezeigt."
 
-#: src/admin/admin.tsx:1052
+#: src/admin/admin.tsx:1026
 msgid "The new token"
 msgstr "Der neue Token"
 
-#: src/admin/admin.tsx:1057
+#: src/admin/admin.tsx:1031
 msgid "Copied."
 msgstr "Kopiert."
 
-#: src/admin/admin.tsx:1058
+#: src/admin/admin.tsx:1032
 msgid "Copying didn't work: select the text and copy it."
 msgstr "Kopieren hat nicht geklappt: Text markieren und kopieren."
 
-#: src/admin/admin.tsx:1062
+#: src/admin/admin.tsx:1036
 msgid "Copy"
 msgstr "Kopieren"
 
-#: src/admin/admin.tsx:1121
+#: src/admin/admin.tsx:1095
 msgid "OS updates"
 msgstr "Betriebssystem-Aktualisierungen"
 
-#: src/admin/admin.tsx:1122
+#: src/admin/admin.tsx:1096
 msgid "Not available: {why}."
 msgstr "Nicht verfügbar: {why}."
 
 #. root slot = one of the two A/B system partitions; the update is written to the one not running
-#: src/admin/admin.tsx:1132
+#: src/admin/admin.tsx:1106
 msgid "Install web888-ng {version} into the other root slot? The receiver keeps running; a reboot then starts the new system."
 msgstr "web888-ng {version} in den anderen Root-Slot installieren? Der Empfänger läuft weiter; ein Neustart startet dann das neue System."
 
-#: src/admin/admin.tsx:1136
+#: src/admin/admin.tsx:1110
 msgid "Reboot the unit now? Everyone is disconnected; it is back in a minute or two."
 msgstr "Das Gerät jetzt neu starten? Alle Verbindungen werden getrennt; nach ein bis zwei Minuten ist es wieder da."
 
-#: src/admin/admin.tsx:1148
+#: src/admin/admin.tsx:1122
 msgid "Rebooting"
 msgstr "Neustart"
 
-#: src/admin/admin.tsx:1151
+#: src/admin/admin.tsx:1125
 msgid "The unit is restarting into web888-ng {version}. This page reloads when it is back."
 msgstr "Das Gerät startet mit web888-ng {version} neu. Diese Seite lädt neu, sobald es wieder da ist."
 
-#: src/admin/admin.tsx:1152
+#: src/admin/admin.tsx:1126
 msgid "The unit is restarting. This page reloads when it is back."
 msgstr "Das Gerät startet neu. Diese Seite lädt neu, sobald es wieder da ist."
 
-#: src/admin/admin.tsx:1155
+#: src/admin/admin.tsx:1129
 msgid "If the new system doesn't come up, the unit goes back to the old one by itself after three tries (a few minutes)."
 msgstr "Startet das neue System nicht, kehrt das Gerät nach drei Versuchen (einige Minuten) selbst zum alten zurück."
 
-#: src/admin/admin.tsx:1164
+#: src/admin/admin.tsx:1138
 msgctxt "operating system"
 msgid "OS"
 msgstr "Betriebssystem"
 
-#: src/admin/admin.tsx:1166
+#: src/admin/admin.tsx:1140
 msgctxt "software version"
 msgid "Running"
 msgstr "Läuft"
 
 #. slot = one of the two A/B system partitions (RAUC slots)
-#: src/admin/admin.tsx:1169
+#: src/admin/admin.tsx:1143
 msgid "web888-ng {version}, slot {slot}"
 msgstr "web888-ng {version}, Slot {slot}"
 
-#: src/admin/admin.tsx:1171
+#: src/admin/admin.tsx:1145
 msgid "Newest release"
 msgstr "Neueste Version"
 
-#: src/admin/admin.tsx:1180
+#: src/admin/admin.tsx:1154
 msgid "({date}, {size}, pre-release)"
 msgstr "({date}, {size}, Vorabversion)"
 
-#: src/admin/admin.tsx:1181
+#: src/admin/admin.tsx:1155
 msgid "({date}, {size})"
 msgstr "({date}, {size})"
 
-#: src/admin/admin.tsx:1185
+#: src/admin/admin.tsx:1159
 msgid "none found"
 msgstr "keine gefunden"
 
-#: src/admin/admin.tsx:1187
+#: src/admin/admin.tsx:1161
 msgid "not looked yet"
 msgstr "noch nicht geprüft"
 
 #. "Looked": when the server last checked GitHub for a new release
-#: src/admin/admin.tsx:1191
+#: src/admin/admin.tsx:1165
 msgid "Looked"
 msgstr "Zuletzt geprüft"
 
-#: src/admin/admin.tsx:1194
+#: src/admin/admin.tsx:1168
 msgid "(by itself every {n} h)"
 msgstr "(automatisch alle {n} h)"
 
-#: src/admin/admin.tsx:1197
+#: src/admin/admin.tsx:1171
 msgid "Looking for releases failed: {error}"
 msgstr "Suche nach Versionen fehlgeschlagen: {error}"
 
-#: src/admin/admin.tsx:1198
+#: src/admin/admin.tsx:1172
 msgid "Updates are off (Configuration: update.enabled)."
 msgstr "Aktualisierungen sind aus (Konfiguration: update.enabled)."
 
-#: src/admin/admin.tsx:1201
+#: src/admin/admin.tsx:1175
 msgid "Looking…"
 msgstr "Suche …"
 
-#: src/admin/admin.tsx:1201
+#: src/admin/admin.tsx:1175
 msgid "Look for a release"
 msgstr "Nach Version suchen"
 
-#: src/admin/admin.tsx:1205 src/admin/admin.tsx:1236
+#: src/admin/admin.tsx:1179 src/admin/admin.tsx:1210
 msgid "Install {version}"
 msgstr "{version} installieren"
 
-#: src/admin/admin.tsx:1208
+#: src/admin/admin.tsx:1182
 msgid "Up to date."
 msgstr "Aktuell."
 
-#: src/admin/admin.tsx:1212
+#: src/admin/admin.tsx:1186
 msgid "{link} (into the other slot, as an update would)."
 msgstr "{link} (in den anderen Slot, wie eine Aktualisierung)."
 
-#: src/admin/admin.tsx:1221
+#: src/admin/admin.tsx:1195
 msgid "Install {version} again"
 msgstr "{version} erneut installieren"
 
-#: src/admin/admin.tsx:1229
+#: src/admin/admin.tsx:1203
 msgid "Release notes"
 msgstr "Versionshinweise"
 
-#: src/admin/admin.tsx:1243
+#: src/admin/admin.tsx:1217
 msgid "Streamed from the release and checked as it goes; the receiver keeps running."
 msgstr "Direkt aus dem Release geladen und dabei geprüft; der Empfänger läuft weiter."
 
-#: src/admin/admin.tsx:1250
+#: src/admin/admin.tsx:1224
 msgid "Installed in {n} min. Reboot to start it."
 msgstr "In {n} min installiert. Starten Sie neu, um es zu aktivieren."
 
-#: src/admin/admin.tsx:1251
+#: src/admin/admin.tsx:1225
 msgid "Installed. Reboot to start it."
 msgstr "Installiert. Starten Sie neu, um es zu aktivieren."
 
-#: src/admin/admin.tsx:1255
+#: src/admin/admin.tsx:1229
 msgid "Reboot now"
 msgstr "Jetzt neu starten"
 
-#: src/admin/admin.tsx:1258
+#: src/admin/admin.tsx:1232
 msgid "The new system boots first, with three tries; once web888d runs for a minute it is kept. Settings stay."
 msgstr "Das neue System startet zuerst, mit drei Versuchen; läuft web888d eine Minute lang, wird es beibehalten. Die Einstellungen bleiben erhalten."
 
-#: src/admin/admin.tsx:1261
+#: src/admin/admin.tsx:1235
 msgid "Failed: {error}. The running system is unchanged."
 msgstr "Fehlgeschlagen: {error}. Das laufende System ist unverändert."
 
 #. root slot = one of the two A/B system partitions (RAUC slots); the update goes to the one not running
-#: src/admin/admin.tsx:1272
+#: src/admin/admin.tsx:1246
 msgid "Root slots"
 msgstr "Root-Slots"
 
-#: src/admin/admin.tsx:1277
+#: src/admin/admin.tsx:1251
 msgid "Slot"
 msgstr "Slot"
 
-#: src/admin/admin.tsx:1278
+#: src/admin/admin.tsx:1252
 msgid "State"
 msgstr "Zustand"
 
 #. Boot = the slot's boot status (good, bad, ...)
-#: src/admin/admin.tsx:1280
+#: src/admin/admin.tsx:1254
 msgctxt "slot"
 msgid "Boot"
 msgstr "Boot"
 
-#: src/admin/admin.tsx:1281
+#: src/admin/admin.tsx:1255
 msgid "Version"
 msgstr "Version"
 
-#: src/admin/admin.tsx:1282
+#: src/admin/admin.tsx:1256
 msgid "Installed (UTC)"
 msgstr "Installiert (UTC)"
 
-#: src/admin/admin.tsx:1300
+#: src/admin/admin.tsx:1274
 msgid "An update goes into the slot not running; the old one stays as it was, to go back to. The boot loader on the card (BOOT.BIN, u-boot.img) is not part of it: see Boot loader below."
 msgstr "Eine Aktualisierung kommt in den Slot, der nicht läuft; der alte bleibt unverändert, um zu ihm zurückzukehren. Der Bootloader auf der Karte (BOOT.BIN, u-boot.img) gehört nicht dazu: siehe Bootloader unten."
 
-#: src/admin/admin.tsx:1319
+#: src/admin/admin.tsx:1293
 msgid "{file}: not a settings backup (JSON)"
 msgstr "{file}: keine Sicherung der Einstellungen (JSON)"
 
-#: src/admin/admin.tsx:1322
+#: src/admin/admin.tsx:1296
 msgid "Restore the settings from {file}? The configuration, the passwords and the own labels are replaced by the file's."
 msgstr "Die Einstellungen aus {file} wiederherstellen? Die Konfiguration, die Passwörter und die eigenen Beschriftungen werden durch die der Datei ersetzt."
 
 #. the parts are joined with "; " into one report
-#: src/admin/admin.tsx:1332
+#: src/admin/admin.tsx:1306
 msgid "Restored the settings saved by web888d {server} on {when} UTC"
 msgstr "Einstellungen wiederhergestellt, gespeichert von web888d {server} am {when} UTC"
 
-#: src/admin/admin.tsx:1333
+#: src/admin/admin.tsx:1307
 msgid "{n} own label"
 msgid_plural "{n} own labels"
 msgstr[0] "{n} eigene Beschriftung"
 msgstr[1] "{n} eigene Beschriftungen"
 
-#: src/admin/admin.tsx:1334
+#: src/admin/admin.tsx:1308
 msgid "restart web888d for: {what}"
 msgstr "web888d neu starten für: {what}"
 
-#: src/admin/admin.tsx:1335
+#: src/admin/admin.tsx:1309
 msgid "left out (this server can't use them): {what}"
 msgstr "ausgelassen (dieser Server kann sie nicht verwenden): {what}"
 
-#: src/admin/admin.tsx:1338
+#: src/admin/admin.tsx:1312
 msgid "Not restored: {error}"
 msgstr "Nicht wiederhergestellt: {error}"
 
-#: src/admin/admin.tsx:1346
+#: src/admin/admin.tsx:1320
 msgid "Backup"
 msgstr "Sicherung"
 
-#: src/admin/admin.tsx:1349
+#: src/admin/admin.tsx:1323
 msgid "Download the settings"
 msgstr "Einstellungen herunterladen"
 
-#: src/admin/admin.tsx:1353
+#: src/admin/admin.tsx:1327
 msgid "Restoring…"
 msgstr "Wird wiederhergestellt …"
 
-#: src/admin/admin.tsx:1353
+#: src/admin/admin.tsx:1327
 msgid "Restore from a file"
 msgstr "Aus Datei wiederherstellen"
 
-#: src/admin/admin.tsx:1368
+#: src/admin/admin.tsx:1342
 msgid "One file with this page's configuration, the passwords (as hashes: keep the file private) and the own labels. The card's own settings (network, tunnels, SSH key) are in web888.txt on the card, not here."
 msgstr "Eine Datei mit der Konfiguration dieser Seite, den Passwörtern (als Hashes: halten Sie die Datei vertraulich) und den eigenen Beschriftungen. Die Einstellungen der Karte selbst (Netzwerk, Tunnel, SSH-Schlüssel) stehen in web888.txt auf der Karte, nicht hier."
 
 #. boot loader = the first software the unit runs at power-up (SPL + U-Boot on the SD card)
-#: src/admin/admin.tsx:1404
+#: src/admin/admin.tsx:1378
 msgid ""
 "Write the boot loader to the card now?\n"
 "\n"
@@ -1126,118 +1092,118 @@ msgstr ""
 "\n"
 "Der Empfänger läuft weiter; der neue Bootloader startet beim nächsten Neustart."
 
-#: src/admin/admin.tsx:1414
+#: src/admin/admin.tsx:1388
 msgid "done"
 msgstr "erledigt"
 
-#: src/admin/admin.tsx:1425
+#: src/admin/admin.tsx:1399
 msgid "Boot loader"
 msgstr "Bootloader"
 
-#: src/admin/admin.tsx:1427
+#: src/admin/admin.tsx:1401
 msgid "Not updated from here: {reason}."
 msgstr "Nicht von hier aus aktualisierbar: {reason}."
 
-#: src/admin/admin.tsx:1431
+#: src/admin/admin.tsx:1405
 msgid "On the card"
 msgstr "Auf der Karte"
 
-#: src/admin/admin.tsx:1435
+#: src/admin/admin.tsx:1409
 msgid "this system's (web888-ng {version})"
 msgstr "der dieses Systems (web888-ng {version})"
 
-#: src/admin/admin.tsx:1435
+#: src/admin/admin.tsx:1409
 msgid "this system's"
 msgstr "der dieses Systems"
 
-#: src/admin/admin.tsx:1438
+#: src/admin/admin.tsx:1412
 msgid "another one"
 msgstr "ein anderer"
 
 #. SPL = the first-stage boot loader (secondary program loader); the values are short hashes of the two files
-#: src/admin/admin.tsx:1442 src/admin/admin.tsx:1451
+#: src/admin/admin.tsx:1416 src/admin/admin.tsx:1425
 msgid "SPL {spl}, U-Boot {uboot}"
 msgstr "SPL {spl}, U-Boot {uboot}"
 
-#: src/admin/admin.tsx:1447
+#: src/admin/admin.tsx:1421
 msgid "This system's"
 msgstr "Der dieses Systems"
 
-#: src/admin/admin.tsx:1458
+#: src/admin/admin.tsx:1432
 msgid "Kept"
 msgstr "Aufbewahrt"
 
-#: src/admin/admin.tsx:1459
+#: src/admin/admin.tsx:1433
 msgid "boot.bin.old, u-boot.img.old (the one before)"
 msgstr "boot.bin.old, u-boot.img.old (der vorherige)"
 
-#: src/admin/admin.tsx:1465
+#: src/admin/admin.tsx:1439
 msgid "Not now: {reason}."
 msgstr "Jetzt nicht: {reason}."
 
-#: src/admin/admin.tsx:1468
+#: src/admin/admin.tsx:1442
 msgid "Writing…"
 msgstr "Wird geschrieben …"
 
-#: src/admin/admin.tsx:1468
+#: src/admin/admin.tsx:1442
 msgid "Write it to the card…"
 msgstr "Auf die Karte schreiben …"
 
-#: src/admin/admin.tsx:1472
+#: src/admin/admin.tsx:1446
 msgid "Not needed for the system to run: a newer boot loader comes with some releases (their notes say why). Be prepared to re-image the card if something unexpected happens."
 msgstr "Für den Betrieb des Systems nicht nötig: Manche Versionen bringen einen neueren Bootloader mit (ihre Hinweise sagen, warum). Seien Sie darauf vorbereitet, die Karte neu zu bespielen, falls etwas Unerwartetes passiert."
 
 #. log sources; "System (this boot)" = the system log since the unit last booted; Kernel = the operating system kernel's log
-#: src/admin/admin.tsx:1488
+#: src/admin/admin.tsx:1462
 msgid "System (this boot)"
 msgstr "System (dieser Start)"
 
-#: src/admin/admin.tsx:1489
+#: src/admin/admin.tsx:1463
 msgid "Kernel"
 msgstr "Kernel"
 
-#: src/admin/admin.tsx:1552
+#: src/admin/admin.tsx:1526
 msgid "not on this system"
 msgstr "nicht auf diesem System"
 
-#: src/admin/admin.tsx:1559
+#: src/admin/admin.tsx:1533
 msgid "How many lines"
 msgstr "Anzahl der Zeilen"
 
-#: src/admin/admin.tsx:1561
+#: src/admin/admin.tsx:1535
 msgid "{n} lines"
 msgstr "{n} Zeilen"
 
-#: src/admin/admin.tsx:1564
+#: src/admin/admin.tsx:1538
 msgid "Filter the lines"
 msgstr "Zeilen filtern"
 
-#: src/admin/admin.tsx:1564
+#: src/admin/admin.tsx:1538
 msgid "Filter"
 msgstr "Filter"
 
-#: src/admin/admin.tsx:1566
+#: src/admin/admin.tsx:1540
 msgid "Follow"
 msgstr "Mitlaufen"
 
-#: src/admin/admin.tsx:1569
+#: src/admin/admin.tsx:1543
 msgid "Download"
 msgstr "Herunterladen"
 
-#: src/admin/admin.tsx:1575
+#: src/admin/admin.tsx:1549
 msgid "No line matches the filter."
 msgstr "Keine Zeile passt zum Filter."
 
-#: src/admin/admin.tsx:1575
+#: src/admin/admin.tsx:1549
 msgid "No lines yet."
 msgstr "Noch keine Zeilen."
 
 #. the serial port the GPS receiver talks on
-#: src/admin/admin.tsx:1624 src/admin/clock.tsx:455
+#: src/admin/admin.tsx:1598 src/admin/clock.tsx:455
 msgid "Receiver"
 msgstr "Empfänger"
 
-#: src/admin/admin.tsx:1625
+#: src/admin/admin.tsx:1599
 msgid "Log out"
 msgstr "Abmelden"
 
@@ -1594,6 +1560,10 @@ msgstr "Kurzschluss"
 #: src/admin/clock.tsx:475
 msgid "OK"
 msgstr "OK"
+
+#: src/admin/clock.tsx:477
+msgid "Fix"
+msgstr "Fix"
 
 #: src/admin/clock.tsx:483
 msgid "{n} satellite used"
@@ -5591,3 +5561,24 @@ msgstr "Wasserfall: Signalstärke über Frequenz und Zeit"
 
 #~ msgid "Satellites in its latest corrections"
 #~ msgstr "Satelliten in den letzten Korrekturen"
+
+#~ msgid "Server"
+#~ msgstr "Server"
+
+#~ msgid "(not connected: {error})"
+#~ msgstr "(nicht verbunden: {error})"
+
+#~ msgid "(not connected)"
+#~ msgstr "(nicht verbunden)"
+
+#~ msgid "{fix}, last {when} ago"
+#~ msgstr "{fix}, zuletzt vor {when}"
+
+#~ msgid "Locator"
+#~ msgstr "Locator"
+
+#~ msgid "none yet (using {locator})"
+#~ msgstr "noch keiner (verwendet {locator})"
+
+#~ msgid "no locator"
+#~ msgstr "kein Locator"

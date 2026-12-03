@@ -948,31 +948,15 @@ async fn skimmers(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Json<Value> {
             "last_error": w.last_error,
         })
     });
-    let gps = sk
-        .gpsd
-        .as_ref()
-        .filter(|_| !cfg.station.gpsd.is_empty())
-        .map(|g| {
-            let g = g.lock().unwrap().clone();
-            json!({
-                "server": cfg.station.gpsd,
-                "connected": g.connected,
-                "mode": g.mode,
-                "locator": g.locator,
-                "last_fix": g.last_fix.map(|t| t as u64),
-                "last_error": g.last_error,
-            })
-        });
     let locator = sk
-        .gpsd
+        .fix_locator
         .as_ref()
-        .filter(|_| cfg.locator_from_fix())
+        .filter(|_| cfg.locator_from_gps())
         .and_then(|g| g.lock().unwrap().locator.clone())
         .unwrap_or_else(|| cfg.station.locator.clone());
     Json(json!({
         "available": true,
         "live": sk.live,
-        "gpsd": gps,
         "wsprnet": wsprnet,
         "callsign": cfg.station.callsign,
         "locator": locator,

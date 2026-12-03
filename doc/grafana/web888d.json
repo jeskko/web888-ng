@@ -2191,7 +2191,7 @@
         "type": "prometheus",
         "uid": "${datasource}"
       },
-      "description": "Only the sinks with a server set; gpsd when configured.",
+      "description": "Only the sinks with a server set; the board GPS fix and whether it is out of chrony's choice.",
       "targets": [
         {
           "datasource": {
@@ -2234,8 +2234,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "web888d_gpsd_connected{instance=~\"$instance\"}",
-          "legendFormat": "gpsd connected",
+          "expr": "web888d_gps_chrony_noselect{instance=~\"$instance\"}",
+          "legendFormat": "GPS out of chrony",
           "refId": "E"
         },
         {
@@ -2243,8 +2243,8 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "web888d_gpsd_fix_mode{instance=~\"$instance\"}",
-          "legendFormat": "gpsd fix",
+          "expr": "web888d_gps_fix_mode{instance=~\"$instance\"}",
+          "legendFormat": "GPS fix",
           "refId": "F"
         }
       ],

@@ -157,8 +157,7 @@ pub struct Gps {
     /// almost all).
     pub label_shift_s: i32,
     /// Report spots under the locator of the fix (6 characters) rather
-    /// than `[station] locator` (that one until there is a fix). With
-    /// `[station] gpsd` set, gpsd's fix is used instead.
+    /// than `[station] locator` (that one until there is a fix).
     pub locator: bool,
 }
 
@@ -405,7 +404,7 @@ pub enum LogEvent {
     /// Each decoded spot.
     Spot,
     /// Bands starting and stopping, their problems, and the station's
-    /// locator from gpsd.
+    /// locator from the GPS.
     Band,
     /// What the uploaders (PSKReporter, WSPRnet) did, and their errors.
     Upload,
@@ -821,13 +820,10 @@ pub struct Station {
     /// Callsign spots are reported under (needed for uploads).
     pub callsign: String,
     /// Maidenhead locator, 4 or 6 characters (needed for uploads; with
-    /// gpsd or `[gps] locator`, used until there is a fix).
+    /// `[gps] locator`, used until there is a fix).
     pub locator: String,
     /// Antenna, as shown on PSKReporter.
     pub antenna: String,
-    /// gpsd to take the locator from, `host` or `host:port` (port 2947),
-    /// e.g. `127.0.0.1`; empty: off.
-    pub gpsd: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
@@ -1150,16 +1146,10 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 
 impl Config {
-    /// The board's GPS gives the station's locator (`[gps] locator`, and
-    /// no gpsd configured).
+    /// The board's GPS gives the station's locator once it has a fix
+    /// (`[gps] locator`, with a receiver).
     pub fn locator_from_gps(&self) -> bool {
-        self.station.gpsd.is_empty() && self.gps.locator && !self.gps.device.is_empty()
-    }
-
-    /// The locator comes from a fix (gpsd's or the board's GPS) once
-    /// there is one.
-    pub fn locator_from_fix(&self) -> bool {
-        !self.station.gpsd.is_empty() || self.locator_from_gps()
+        self.gps.locator && !self.gps.device.is_empty()
     }
 
     /// JSON Schema of the file (the admin page builds its form from it).

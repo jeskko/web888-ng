@@ -19,7 +19,7 @@
 //! day say.
 
 pub mod events;
-pub mod gpsd;
+pub mod fixloc;
 pub mod mqtt;
 pub mod pskreporter;
 pub mod shed;

@@ -297,15 +297,16 @@ modes = ["ft8", "wspr"]
 
 ### 6.5 Station position
 
-`[station] locator`, or gpsd: `[station] gpsd = "127.0.0.1"` (port
-2947). The client sends `?WATCH` for JSON and takes the 6-character
-locator of each 2D or 3D fix (TPV). A change is taken once the new
-locator has held for 5 reports, so a position on a subsquare's edge
-doesn't flap. The first locator is taken at once. Without a fix the last
-locator stays, and until there is one the configured locator is used.
-The uploaders use this locator. Changes and connection problems are
-`band` events (source `gpsd`). The admin card shows the server, fix and
-locator.
+`[station] locator`, or the board GPS's fix with `[gps] locator`
+(`doc/api.md` §8.6). A change is taken once the new locator has held
+for 5 reports, so a position on a subsquare's edge doesn't flap. The
+first locator is taken at once. Without a fix the last locator stays,
+and until there is one the configured locator is used. The uploaders
+use this locator. Changes are `band` events (source `gps`).
+
+(Until 2026-12 a gpsd client did this, `[station] gpsd`; the board's
+own receiver replaced it. An old config's key is ignored with a
+warning.)
 
 ### 6.6 Syslog
 

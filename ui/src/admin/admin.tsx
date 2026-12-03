@@ -455,10 +455,6 @@ function OvlCard({ o }: { o: Ovl }) {
   );
 }
 
-function gpsFix(mode: number): string {
-  return mode >= 3 ? "3D" : mode === 2 ? "2D" : t("none");
-}
-
 function SkimCard({ skim }: { skim: Skimmers }) {
   const bands = skim.bands ?? [];
   const p = skim.pskreporter;
@@ -513,28 +509,6 @@ function SkimCard({ skim }: { skim: Skimmers }) {
             cut: bands.reduce((a, b) => a + (b.cut_short ?? 0), 0),
           })}
         </p>
-      )}
-      {skim.gpsd && (
-        <>
-          <h4>gpsd</h4>
-          <dl>
-            <dt>{t("Server")}</dt>
-            <dd class={skim.gpsd.connected ? "" : "warn"}>
-              {skim.gpsd.server}{" "}
-              {skim.gpsd.connected ? "" : skim.gpsd.last_error ? t("(not connected: {error})", { error: skim.gpsd.last_error }) : t("(not connected)")}
-            </dd>
-            {/* i18n: GPS position fix: 3D, 2D or none */}
-            <dt>{t("Fix")}</dt>
-            <dd>
-              {skim.gpsd.last_fix
-                ? t("{fix}, last {when} ago", { fix: gpsFix(skim.gpsd.mode), when: ago(skim.gpsd.last_fix) })
-                : gpsFix(skim.gpsd.mode)}
-            </dd>
-            {/* i18n: locator = Maidenhead grid locator, e.g. FN42aa */}
-            <dt>{t("Locator")}</dt>
-            <dd>{skim.gpsd.locator ?? t("none yet (using {locator})", { locator: skim.locator || t("no locator") })}</dd>
-          </dl>
-        </>
       )}
       <h4>PSKReporter</h4>
       {!p || !p.enabled ? (

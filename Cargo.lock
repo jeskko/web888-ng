@@ -2100,7 +2100,6 @@ dependencies = [
  "web888-core",
  "web888-dsp",
  "web888-ftx",
- "web888-gps",
  "web888-radio",
  "web888-wspr",
 ]

@@ -18,7 +18,7 @@ pub struct Event {
     /// UTC seconds.
     pub time: f64,
     pub level: Level,
-    /// "skim", "gpsd", "pskreporter", "wsprnet", "adc".
+    /// "skim", "gps", "pskreporter", "wsprnet", "adc".
     pub source: &'static str,
     pub text: String,
 }
@@ -26,7 +26,7 @@ pub struct Event {
 impl Event {
     pub fn kind(&self) -> LogEvent {
         match self.source {
-            "skim" | "gpsd" => LogEvent::Band,
+            "skim" | "gps" => LogEvent::Band,
             "adc" => LogEvent::Adc,
             _ => LogEvent::Upload,
         }

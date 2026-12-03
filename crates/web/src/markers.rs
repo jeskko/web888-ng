@@ -261,12 +261,12 @@ async fn map_info(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response
     }
     let (st, from_fix) = {
         let c = sh.live.borrow();
-        (c.station.clone(), c.locator_from_fix())
+        (c.station.clone(), c.locator_from_gps())
     };
     let gps = sh
         .skim
         .as_ref()
-        .and_then(|k| k.gpsd.as_ref())
+        .and_then(|k| k.fix_locator.as_ref())
         .filter(|_| from_fix)
         .and_then(|g| g.lock().unwrap().locator.clone());
     let locator = gps.clone().unwrap_or(st.locator);

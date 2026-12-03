@@ -5,7 +5,7 @@
 //!
 //! What it covers: the build and the radio; sessions by protocol and the
 //! channels they lease by class; the DSP pool per worker and per kind of
-//! job; waterfall views; the skimmers per band; the uploaders, gpsd and
+//! job; waterfall views; the skimmers per band; the uploaders, the GPS and
 //! the log sinks; the system (CPU, temperature, memory, file systems) and
 //! CPU per thread.
 
@@ -790,29 +790,6 @@ fn uploaders(o: &mut Out, sh: &Shared) {
             );
         }
     }
-    if let Some(g) = skim.and_then(|k| k.gpsd.as_ref()) {
-        let g = g.lock().unwrap().clone();
-        o.one(
-            "gpsd_connected",
-            "gauge",
-            "Connected to gpsd.",
-            flag(g.connected),
-        );
-        o.one(
-            "gpsd_fix_mode",
-            "gauge",
-            "gpsd's fix: 0 or 1 none, 2 2D, 3 3D.",
-            g.mode as f64,
-        );
-        if let Some(t) = g.last_fix {
-            o.one(
-                "gpsd_last_fix_seconds",
-                "gauge",
-                "When the last fix came (Unix time).",
-                t,
-            );
-        }
-    }
     if let Some(g) = skim.and_then(|k| k.gps.as_ref()) {
         let g = g.lock().unwrap().clone();
         gps_metrics(o, &g);
@@ -1104,6 +1081,12 @@ fn gps_metrics(o: &mut Out, g: &web888_gps::Status) {
         "counter",
         "PPS samples chrony's socket didn't take (chronyd not running, no refclock SOCK).",
         g.pps.send_errors as f64,
+    );
+    o.one(
+        "gps_chrony_noselect",
+        "gauge",
+        "1 while web888d keeps the GPS refclock out of chrony's choice (its samples stopped).",
+        flag(g.pps.chrony_noselect),
     );
 }
 

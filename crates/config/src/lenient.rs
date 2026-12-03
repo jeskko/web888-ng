@@ -305,6 +305,17 @@ mod tests {
     }
 
     #[test]
+    fn a_removed_setting_only_warns() {
+        // `[station] gpsd` (removed 2026-12): the units' files still have it
+        let (c, w) = Config::parse_lenient(
+            "[station]\ncallsign = \"N0CALL\"\nlocator = \"FN42aa\"\ngpsd = \"\"\n",
+        )
+        .unwrap();
+        assert_eq!(w, ["unknown setting `station.gpsd`: ignored"]);
+        assert_eq!(c.station.locator, "FN42aa");
+    }
+
+    #[test]
     fn auth_and_syntax_errors_still_stop_it() {
         assert!(Config::parse_lenient("[station\ncallsign = 1").is_err());
         let e = Config::parse_lenient("[auth]\nadmin_hash = 5\n").unwrap_err();

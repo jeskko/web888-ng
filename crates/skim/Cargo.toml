@@ -11,7 +11,6 @@ web888-radio.workspace = true
 web888-dsp.workspace = true
 web888-core.workspace = true
 web888-config.workspace = true
-web888-gps.workspace = true
 web888-ftx.workspace = true
 web888-wspr.workspace = true
 libc.workspace = true
