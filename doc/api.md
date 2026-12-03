@@ -698,13 +698,24 @@ told apart from that offset without more (a measured round trip).
 
 ### 8.6 The board's GPS (**built, not tested with a fix**)
 
-The Web-888 has a GNSS receiver on the PS UART 1 (`/dev/ttyPS1`, 9600
-8N1; a multi-GNSS module talking NMEA 4.1: GN for the solution, GP, GL
+The Web-888 has a GNSS receiver on the PS UART 1 (`/dev/ttyPS1`, 8N1;
+an ATGM336H, CASIC firmware, a multi-GNSS module talking NMEA 4.1: GN for the solution, GP, GL
 and BD for the satellites, its antenna in TXT as `ANTENNA OPEN`, `OK` or
 `SHORT`) and its PPS on EMIO GPIO 54, which the kernel stamps
 (pps-gpio, `/dev/pps0`) and the FPGA counts in ADC clocks (the PPS
 FIFO, §8.5's `clock_ppm`). web888d (`[gps]`, crate `web888-gps`):
 
+* sets the receiver's speed: it starts at 9600 baud, too slow for its
+  default output (~1020 bytes/s against 960: reports queue up to ~3 s
+  late and an 8-bit reader can stay out of step on a line that never
+  idles). At start web888d listens at `[gps] baud` (default 38400);
+  hearing nothing there but NMEA at 9600 (read 7-bit, which keeps step),
+  it sends `$PCAS01` (CASIC: the speed, until power-off; not saved, so
+  the receiver's flash keeps its default) and listens again. A receiver
+  that doesn't take it is read at 9600, 7-bit. `baud = 9600` probes
+  nothing and sends nothing. No sentence for 15 s: the port is opened
+  and probed again. The speed in use is the status's `baud`, and
+  `baud_set` whether this start set it;
 * reads the NMEA and groups each second's burst of sentences (a pause
   or a new time label starts the next): the fix (mode, quality,
   satellites used, HDOP, position, altitude), the satellites in view

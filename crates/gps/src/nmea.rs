@@ -3,10 +3,10 @@
 //! system id in GSA, the signal id in GSV), the few a receiver's clock
 //! and position need: RMC, GGA, GSA, GSV, ZDA, GLL and TXT.
 //!
-//! The Web-888's receiver (a multi-GNSS module on the PS UART 1, 9600
-//! 8N1) talks GN for combined solutions and GP/GL/BD for each system's
-//! satellites, and reports its antenna in TXT (`ANTENNA OPEN`, `OK`,
-//! `SHORT`); `tests/data/web888-noantenna.nmea` is a capture.
+//! The Web-888's receiver (an ATGM336H on the PS UART 1, 8N1; its speed
+//! in [`crate::speed`]) talks GN for combined solutions and GP/GL/BD for
+//! each system's satellites, and reports its antenna in TXT (`ANTENNA
+//! OPEN`, `OK`, `SHORT`); `tests/data/web888-noantenna.nmea` is a capture.
 
 /// One sentence's talker, type and fields (after the type, before the
 /// checksum), if its checksum is right.

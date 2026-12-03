@@ -16,6 +16,7 @@
 pub mod epoch;
 pub mod nmea;
 pub mod pair;
+pub mod speed;
 pub mod sys;
 
 use std::io::Read;
@@ -185,10 +186,17 @@ pub struct Status {
     pub antenna: Option<String>,
     /// Its other texts (firmware, configuration), the latest few.
     pub texts: Vec<String>,
+    /// The speed the port is read at, and whether this start set the
+    /// receiver to it (it was at 9600: `speed`).
+    pub baud: Option<u32>,
+    pub baud_set: bool,
     pub fix: Fix,
     pub satellites: Vec<SatView>,
     pub pps: PpsState,
 }
+
+/// No sentence understood for this long: the port is opened again.
+const NO_NMEA: Duration = Duration::from_secs(15);
 
 fn now_s() -> f64 {
     std::time::SystemTime::now()
@@ -241,6 +249,7 @@ fn warn_once(last: &mut String, what: &str, msg: String) {
 
 fn serial_loop(config: &(dyn Fn() -> Gps + Sync), sh: &Shared, on_fix: OnFix) {
     let mut warned = String::new();
+    let mut last_note = String::new();
     let mut holder = Holder::default();
     loop {
         let cfg = config();
@@ -253,16 +262,37 @@ fn serial_loop(config: &(dyn Fn() -> Gps + Sync), sh: &Shared, on_fix: OnFix) {
             continue;
         }
         sh.status.lock().unwrap().device = cfg.device.clone();
-        match sys::open_serial(&cfg.device, cfg.baud) {
-            Ok(f) => {
+        match speed::settle(&cfg.device, cfg.baud, speed::PROBE) {
+            Ok((f, baud, _seven, found)) => {
                 {
                     let mut s = sh.status.lock().unwrap();
                     s.open = true;
                     s.last_error = None;
+                    s.baud = Some(baud);
+                    s.baud_set = found == speed::Found::Set;
                 }
-                eprintln!("gps: reading {} at {} baud", cfg.device, cfg.baud);
+                let note = match found {
+                    speed::Found::Configured => format!("reading {} at {baud} baud", cfg.device),
+                    speed::Found::Set => format!(
+                        "the receiver was at 9600 baud, set to {baud} ($PCAS01, not saved); reading {} at {baud} baud",
+                        cfg.device
+                    ),
+                    speed::Found::Stayed => format!(
+                        "the receiver is at 9600 baud and didn't take {}; reading {} at 9600 baud, 7-bit (its output may not fit)",
+                        cfg.baud, cfg.device
+                    ),
+                    speed::Found::Unknown => format!(
+                        "no NMEA at {} or 9600 baud yet; reading {} at {}",
+                        cfg.baud, cfg.device, cfg.baud
+                    ),
+                };
+                // once per change, not at every retry of a silent port
+                if note != last_note {
+                    eprintln!("gps: {note}");
+                    last_note = note;
+                }
                 warned.clear();
-                let r = read_port(f, &cfg, config, sh, &mut holder, &on_fix);
+                let r = read_port(f, baud, &cfg, config, sh, &mut holder, &on_fix);
                 let mut s = sh.status.lock().unwrap();
                 s.open = false;
                 s.fix.valid = false;
@@ -285,6 +315,7 @@ fn serial_loop(config: &(dyn Fn() -> Gps + Sync), sh: &Shared, on_fix: OnFix) {
 /// Read one open port until it fails or the configuration changes.
 fn read_port(
     mut f: std::fs::File,
+    baud: u32,
     cfg: &Gps,
     config: &(dyn Fn() -> Gps + Sync),
     sh: &Shared,
@@ -299,11 +330,23 @@ fn read_port(
     let mut buf = [0u8; 512];
     let mut checked = Instant::now();
     let mut quiet_since = Instant::now();
+    // the last time a sentence was understood: none for a while, and the
+    // port is opened again (the receiver's speed probed again)
+    let mut understood = (sh.status.lock().unwrap().sentences, Instant::now());
     loop {
         if checked.elapsed() > Duration::from_secs(3) {
             checked = Instant::now();
             if config() != *cfg {
                 return Ok(());
+            }
+            let n = sh.status.lock().unwrap().sentences;
+            if n != understood.0 {
+                understood = (n, Instant::now());
+            } else if understood.1.elapsed() > NO_NMEA {
+                return Err(format!(
+                    "no NMEA for {} s at {baud} baud",
+                    NO_NMEA.as_secs()
+                ));
             }
         }
         if !sys::readable(&f, 250).map_err(|e| e.to_string())? {
@@ -380,7 +423,7 @@ fn sentence(
         let mut st = sh.status.lock().unwrap();
         st.bad += 1;
         if st.bad > 50 && st.sentences == 0 {
-            st.last_error = Some(format!("no NMEA at {} baud", cfg.baud));
+            st.last_error = Some(format!("no NMEA at {} baud", st.baud.unwrap_or(cfg.baud)));
         }
         return;
     };
@@ -721,10 +764,19 @@ mod e2e {
             std::thread::spawn(move || {
                 let c2 = cfg.clone();
                 let f = sys::open_serial(&cfg.device, cfg.baud).unwrap();
+                let baud = cfg.baud;
                 let mut holder = Holder::default();
                 let on_fix: OnFix =
                     Box::new(move |mode, loc| fixes.lock().unwrap().push((mode, loc)));
-                let _ = read_port(f, &cfg, &move || c2.clone(), &sh, &mut holder, &on_fix);
+                let _ = read_port(
+                    f,
+                    baud,
+                    &cfg,
+                    &move || c2.clone(),
+                    &sh,
+                    &mut holder,
+                    &on_fix,
+                );
             });
         }
         // five seconds: an edge at each whole second, its report 40 ms on

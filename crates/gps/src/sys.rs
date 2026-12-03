@@ -35,13 +35,22 @@ fn speed(baud: u32) -> io::Result<libc::speed_t> {
 /// Open a serial port raw, 8N1 at `baud`, reading only; a terminal that
 /// isn't a serial port (a pty, in tests) takes the settings it can.
 pub fn open_serial(path: &str, baud: u32) -> io::Result<File> {
+    open_port(path, baud, false, false)
+}
+
+/// Open a serial port raw at `baud`, no parity, one stop bit: 8 data bits,
+/// or 7 (`seven`: NMEA is ASCII, and a 7-bit frame finds its start bit
+/// again within a character on a line that never idles, where an 8-bit
+/// one can stay out of step); `write` to send the receiver commands.
+pub fn open_port(path: &str, baud: u32, seven: bool, write: bool) -> io::Result<File> {
     let sp = speed(baud)?;
     let c = std::ffi::CString::new(path).map_err(|_| io::ErrorKind::InvalidInput)?;
+    let mode = if write { libc::O_RDWR } else { libc::O_RDONLY };
     // SAFETY: a valid C string; the fd is owned from here on
     let fd = unsafe {
         OwnedFd::from_raw_fd(cvt(libc::open(
             c.as_ptr(),
-            libc::O_RDONLY | libc::O_NOCTTY | libc::O_CLOEXEC | libc::O_NONBLOCK,
+            mode | libc::O_NOCTTY | libc::O_CLOEXEC | libc::O_NONBLOCK,
         ))?)
     };
     // SAFETY: termios is plain data; the calls get a valid fd and pointer
@@ -51,12 +60,49 @@ pub fn open_serial(path: &str, baud: u32) -> io::Result<File> {
         libc::cfmakeraw(&mut t);
         t.c_cflag |= libc::CLOCAL | libc::CREAD;
         t.c_cflag &= !(libc::CSTOPB | libc::PARENB | libc::CRTSCTS);
+        if seven {
+            t.c_cflag = (t.c_cflag & !libc::CSIZE) | libc::CS7;
+        }
         libc::cfsetispeed(&mut t, sp);
         libc::cfsetospeed(&mut t, sp);
         cvt(libc::tcsetattr(fd.as_raw_fd(), libc::TCSANOW, &t))?;
         libc::tcflush(fd.as_raw_fd(), libc::TCIFLUSH);
     }
     Ok(File::from(fd))
+}
+
+/// Send `line` 8N1 (a port read 7-bit is set to 8 bits first: a 7-bit
+/// frame reaches an 8N1 receiver as other characters, and the board's
+/// receiver ignored the command) and wait until it has left the port.
+/// A pty is always 8-bit, so only a board shows this (2026-12-03).
+pub fn send(f: &mut File, line: &str) -> io::Result<()> {
+    use std::io::Write;
+    // SAFETY: termios is plain data; the calls get a valid fd and pointer
+    unsafe {
+        let mut t: libc::termios = std::mem::zeroed();
+        cvt(libc::tcgetattr(f.as_raw_fd(), &mut t))?;
+        if t.c_cflag & libc::CSIZE != libc::CS8 {
+            t.c_cflag = (t.c_cflag & !libc::CSIZE) | libc::CS8;
+            cvt(libc::tcsetattr(f.as_raw_fd(), libc::TCSANOW, &t))?;
+        }
+    }
+    let mut b = line.as_bytes();
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while !b.is_empty() {
+        match f.write(b) {
+            Ok(n) => b = &b[n..],
+            Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                if std::time::Instant::now() > until {
+                    return Err(io::ErrorKind::TimedOut.into());
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    // SAFETY: a valid fd; tcdrain blocks until the output is sent
+    cvt(unsafe { libc::tcdrain(f.as_raw_fd()) })?;
+    Ok(())
 }
 
 /// Wait up to `ms` for `fd` to be readable.

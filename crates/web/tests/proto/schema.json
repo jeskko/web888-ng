@@ -285,7 +285,7 @@
       "$ref": "#/$defs/Gps",
       "default": {
         "device": "/dev/ttyPS1",
-        "baud": 9600,
+        "baud": 38400,
         "pps": "/dev/pps0",
         "chrony_socket": "/run/chrony.gps.sock",
         "pps_delay_ms": 0.0,
@@ -1358,11 +1358,11 @@
           "default": "/dev/ttyPS1"
         },
         "baud": {
-          "description": "Its speed (8N1).",
+          "description": "Its speed (8N1). A receiver heard at 9600 baud at start is set to\nthis one (CASIC `$PCAS01`, not saved in its flash: redone after a\npower cycle); 9600 reads at 9600 and sends the receiver nothing.\nThe Web-888's sends more than 9600 baud carries.",
           "type": "integer",
           "format": "uint32",
           "minimum": 0,
-          "default": 9600
+          "default": 38400
         },
         "pps": {
           "description": "The kernel's PPS device (empty: no PPS to chrony).",

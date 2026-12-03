@@ -131,7 +131,10 @@ pub struct Gps {
     /// The receiver's serial port (empty: no GPS). The Web-888's is
     /// `/dev/ttyPS1`.
     pub device: String,
-    /// Its speed (8N1).
+    /// Its speed (8N1). A receiver heard at 9600 baud at start is set to
+    /// this one (CASIC `$PCAS01`, not saved in its flash: redone after a
+    /// power cycle); 9600 reads at 9600 and sends the receiver nothing.
+    /// The Web-888's sends more than 9600 baud carries.
     pub baud: u32,
     /// The kernel's PPS device (empty: no PPS to chrony).
     pub pps: String,
@@ -156,7 +159,7 @@ impl Default for Gps {
     fn default() -> Self {
         Gps {
             device: "/dev/ttyPS1".into(),
-            baud: 9600,
+            baud: 38400,
             pps: "/dev/pps0".into(),
             chrony_socket: "/run/chrony.gps.sock".into(),
             pps_delay_ms: 0.0,
