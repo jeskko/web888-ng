@@ -601,7 +601,8 @@ def cmd_wide(a):
 
 def cmd_waterfall(a):
     s = Session(a.url, a.token)
-    wf = {"type": "wf", "bins": a.bins, "fps": a.fps}
+    # the server takes the whole view: start from the current one
+    wf = {**s.state["wf"], "type": "wf", "bins": a.bins, "fps": a.fps}
     if a.center is not None:
         wf["center_hz"] = a.center
     if a.decim is not None:
