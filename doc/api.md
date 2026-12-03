@@ -781,6 +781,43 @@ stopping (no fix, PPS off) hand the timebase back to the system clock.
 protocol's IQ packets carry the same times in their GPS header, for
 TDoA with kiwirecorder and hcab14/TDoA (`doc/m5-kiwi.md` §3).
 
+### 8.7 The EXT CLK connector (**built**; the clock out checked by hand on the second unit)
+
+The board's EXT CLK connector (hw `docs/server-fpga-interface.md` §9) is
+the Si5351's CLK2 output, and with the driver's `CLK_SET 0` the clock
+chip's reference input instead (in place of the board's 24.576 MHz
+oscillator). `[ext_clk] mode`, zynqsdr only:
+
+* `off` (default): CLK2 stays off. web888d writes to the chip only if an
+  earlier run left CLK2 on.
+* `out`: CLK2 at `hz` (2.7 kHz to 150 MHz; a 3.3 V square wave) with
+  `drive_ma` (2/4/6/8, default 8), from PLLB with an even integer
+  MultiSynth (and the R divider below ~333 kHz). CLK0, the ADC clock, is
+  on PLLA and never moves. Applies at once. With `gps_correct` (default
+  on) the board oscillator's error, from the FPGA's PPS periods within
+  10 ppm of nominal over up to 5 minutes (at least 60 of them), is taken
+  out of PLLB's feedback (no PLL reset) whenever it moves by 0.5 ppb:
+  the output is then GPS-accurate to a few parts in 10^9. Without PPS
+  the last correction is held; without one ever, it is the oscillator's.
+* `in`: a 10 MHz reference makes the ADC clock (CLK0 planned from 10
+  MHz: PLLA 73.728 for 122.88 MHz, fractional). At start, before the
+  receiver opens: CLK2 off and high impedance, the ADC clock planned
+  from 10 MHz, `CLK_SET 0`, a PLLA reset, then reg 0 read every 10 ms:
+  ten in a row without `SYS_INIT` and `LOL_A` within 0.3 s is a lock.
+  Without a lock (nothing connected: the PLL runs free, once ~188 MHz)
+  web888d goes back to `CLK_SET 1` and the oscillator's plan, and says
+  so in the log and the status. A switch to or from `in` needs a
+  restart; a start after an `in` run re-plans the ADC clock from the
+  oscillator (`/run/web888/adc-clock` says `ext`).
+
+The Clock tab's answer gains `ext_clk`: `reference` (`board` or `ext`),
+`ref_fallback`, `out_hz` and `drive_ma` (null when off),
+`correction_ppb` with `corrected_by` (`gps`, `held` or `none`),
+`restart` (the setting waits for one) and `error`. Not like the stock
+server: its CLK2 shares PLLA with the ADC clock, and its GPS trim moves
+both; here the ADC clock stays put and its error is taken out in
+software (§8.5).
+
 ## 9. Reference client and adapters
 
 * **Reference client** (**built**; `tools/web888-client`, one Python

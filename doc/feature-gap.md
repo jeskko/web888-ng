@@ -159,7 +159,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | HF 0–62 MHz at 122.88 MHz | ✓ | ✓ (the channelizer by default since os v0.7.0; the tuned HF/VHF bitstreams frozen at hw v0.5.0) | – |
 | 32 MHz "narrowband" (61.44 MHz ADC) | ✓ | ✗ | omit unless asked |
 | VHF airband by undersampling (98.304 / 110.592 MHz clocks, RF switch) | ✓ | ~ **experimental** (v0.10.0, `band = "vhf"`): 98.304-147.456 MHz on the VHF channelizer, NBFM; ran on a unit with no VHF antenna; 110.592 MHz (to 165.9 MHz, marine VHF) only with the frozen tuned bitstream | **V** (real signals; 110.592 MHz with the channelizer?) |
-| External 10 MHz reference, GPSDO output on CLK2 | ✓ | ✗ (the RF switch and clock select are in the driver; nothing configures the reference) | **V** |
+| External 10 MHz reference, GPSDO output on CLK2 | ✓ | ✓ `[ext_clk]` (`doc/api.md` §8.7): a clock out on its own PLL, GPS-corrected; a 10 MHz reference in, checked for lock at start | — |
 | ADC dither, PGA, DC-offset trim | ✓ | ✓ dither and PGA (admin Status, live); no DC trim (the channelizer has no DC term) | – |
 | GPS: position via gpsd, PPS clock correction | ✓ | PPS loop ✓, the board's receiver read directly (fix, locator, PPS to chrony; gpsd not needed) | **S** (grid for spots) |
 
@@ -212,7 +212,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 5. **M — more map layers**: EiBi transmitters on air, other receivers.
 6. **D — heavy server-side decoders**: DRM (FDK-AAC strictly out of
    process); measure the A9 first. (HFDL went to the browser instead.)
-7. **V — the rest**: the external 10 MHz reference, ACARS on VHF,
+7. **V — the rest**: ACARS on VHF,
    110.592 MHz on the channelizer (a fractional rate) if marine VHF is
    wanted.
 8. **P — propagation**: done 2026-11-17 (the VOACAP panel, §13 of

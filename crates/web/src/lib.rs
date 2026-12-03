@@ -12,6 +12,7 @@ pub mod bootloader;
 pub mod clockview;
 pub mod codec;
 pub mod dxspots;
+pub mod extclk;
 pub mod gpschrony;
 pub mod info;
 pub mod kiwi;

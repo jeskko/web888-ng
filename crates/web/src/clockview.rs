@@ -74,6 +74,7 @@ pub async fn clock(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Json<Value> {
         "now": crate::sysstat::clock_s(libc::CLOCK_REALTIME),
         "gps": gps,
         "pps": pps,
+        "ext_clk": crate::extclk::snapshot(),
         "chrony": chrony,
         "kernel": kernel,
         "timebase": timebase,

@@ -292,6 +292,16 @@
         "label_shift_s": 0,
         "locator": false
       }
+    },
+    "ext_clk": {
+      "description": "The board's EXT CLK connector: a clock out, or a 10 MHz reference\nin (zynqsdr; `out` applies at once, `in` needs a restart).",
+      "$ref": "#/$defs/ExtClk",
+      "default": {
+        "mode": "off",
+        "hz": 10000000.0,
+        "drive_ma": 8,
+        "gps_correct": true
+      }
     }
   },
   "additionalProperties": false,
@@ -1393,6 +1403,57 @@
         }
       },
       "additionalProperties": false
+    },
+    "ExtClk": {
+      "description": "The EXT CLK connector (web888-ng-hw `docs/server-fpga-interface.md`\n§9).",
+      "type": "object",
+      "properties": {
+        "mode": {
+          "description": "`off`, `out` (a clock out) or `in` (a 10 MHz reference in).",
+          "$ref": "#/$defs/ExtClkMode",
+          "default": "off"
+        },
+        "hz": {
+          "description": "The clock out's frequency (Hz), 2.7 kHz to 150 MHz.",
+          "type": "number",
+          "format": "double",
+          "default": 10000000.0
+        },
+        "drive_ma": {
+          "description": "The clock out's drive (mA): 2, 4, 6 or 8.",
+          "type": "integer",
+          "format": "uint8",
+          "minimum": 0,
+          "maximum": 255,
+          "default": 8
+        },
+        "gps_correct": {
+          "description": "Keep the clock out on frequency against GPS: the board's\noscillator's error, measured at each PPS, is taken out of it (to a\nfew parts in 10^9 with the GPS steady; the last correction is held\nwithout GPS). The ADC clock itself is left alone.",
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "ExtClkMode": {
+      "description": "What the EXT CLK connector does.",
+      "oneOf": [
+        {
+          "description": "Nothing: the clock chip's output to it stays off.",
+          "type": "string",
+          "const": "off"
+        },
+        {
+          "description": "A clock out (the Si5351's CLK2, a 3.3 V square wave) at `hz`.",
+          "type": "string",
+          "const": "out"
+        },
+        {
+          "description": "A 10 MHz reference in: the ADC clock is made from it instead of\nthe board's 24.576 MHz oscillator. Checked at start: if the clock\nchip can't lock to it (nothing connected), the board's oscillator\nis used and the log says so.",
+          "type": "string",
+          "const": "in"
+        }
+      ]
     }
   }
 }

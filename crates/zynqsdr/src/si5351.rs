@@ -7,6 +7,12 @@
 //! Board facts from web888-ng-hw `docs/server-fpga-interface.md`: I2C bus
 //! 0, address 0x60, reference 24.576 MHz by default, CLK0 = ADC clock at
 //! 8 mA.
+//!
+//! The EXT CLK connector (same doc, §9): CLK2 drives it (measured), and
+//! the driver's `CLK_SET 0` puts the connector's signal (10 MHz) on the
+//! chip's reference input in place of the board's 24.576 MHz oscillator.
+//! CLK2 here runs from PLLB, which nothing else uses (CLK0 is always on
+//! PLLA), so the output and its GPS trim never move the ADC clock.
 
 use std::io;
 
@@ -140,21 +146,152 @@ pub fn clk0_writes(p: &Plan) -> Vec<(u8, u8)> {
 
 /// Write the plan over Linux i2c-dev (`/dev/i2c-0`).
 pub fn program(bus: &str, p: &Plan) -> io::Result<()> {
-    use std::io::Write;
-    use std::os::fd::AsRawFd;
-    let mut f = std::fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(bus)?;
-    const I2C_SLAVE: libc::c_ulong = 0x0703;
-    // SAFETY: plain ioctl on an i2c-dev fd with an integer argument.
-    if unsafe { libc::ioctl(f.as_raw_fd(), I2C_SLAVE as _, ADDR as libc::c_ulong) } < 0 {
-        return Err(io::Error::last_os_error());
+    Bus::open(bus)?.write_all(&clk0_writes(p))
+}
+
+/// The external reference the connector takes (`CLK_SET 0`).
+pub const EXT_REF_HZ: f64 = 10_000_000.0;
+/// What CLK2 can make: PLLB / (6..1800) / (1..128).
+pub const OUT_MIN_HZ: f64 = 2_700.0;
+pub const OUT_MAX_HZ: f64 = 150_000_000.0;
+
+/// A plan for an output with its R divider (a power of two, 1..=128).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct OutPlan {
+    pub plan: Plan,
+    /// log2 of the R divider (register bits 6:4).
+    pub r_bits: u8,
+    pub out_hz: f64,
+}
+
+/// A plan for `f_out` from `f_ref`, below ~333 kHz through the R divider.
+pub fn plan_out(f_out: f64, f_ref: f64) -> Option<OutPlan> {
+    if !(OUT_MIN_HZ..=OUT_MAX_HZ).contains(&f_out) {
+        return None;
     }
-    for (reg, val) in clk0_writes(p) {
-        f.write_all(&[reg, val])?;
+    let mut r_bits = 0u8;
+    while f_out * f64::from(1u32 << r_bits) * 1800.0 < VCO_MIN && r_bits < 7 {
+        r_bits += 1;
     }
-    Ok(())
+    let r = f64::from(1u32 << r_bits);
+    let plan = plan(f_out * r, f_ref)?;
+    Some(OutPlan {
+        plan,
+        r_bits,
+        out_hz: plan.out_hz / r,
+    })
+}
+
+/// The PLL for the same VCO from another reference (a corrected one):
+/// the MultiSynth stays, only the PLL's feedback moves.
+pub fn retrim(vco_hz: f64, f_ref: f64) -> Option<Frac> {
+    let ratio = vco_hz / f_ref;
+    let a = ratio.floor() as u32;
+    if !(15..=90).contains(&a) {
+        return None;
+    }
+    let (b, c) = rational(ratio - a as f64);
+    Some(Frac { a, b, c })
+}
+
+/// The output drive register bits for a current (mA): 2, 4, 6 or 8.
+pub fn drive_bits(ma: u8) -> u8 {
+    match ma {
+        0..=2 => 0,
+        3..=4 => 1,
+        5..=6 => 2,
+        _ => 3,
+    }
+}
+
+/// PLLB's feedback registers (34-41) for `pll`.
+pub fn pllb_writes(pll: &Frac) -> Vec<(u8, u8)> {
+    pll.regs(0)
+        .iter()
+        .enumerate()
+        .map(|(k, v)| (34 + k as u8, *v))
+        .collect()
+}
+
+/// Register writes for CLK2 = `p` from PLLB at `drive_ma` (reg 3, the
+/// output enables, is the caller's: read, then bit 2 cleared).
+pub fn clk2_writes(p: &OutPlan, pll: &Frac, drive_ma: u8) -> Vec<(u8, u8)> {
+    let mut w = pllb_writes(pll);
+    for (k, v) in p.plan.ms.regs(p.r_bits).iter().enumerate() {
+        w.push((58 + k as u8, *v)); // MultiSynth2, R2
+    }
+    // CLK2: powered, integer mode (an even integer MultiSynth), PLLB,
+    // not inverted, MultiSynth 2, the drive
+    let int = (p.plan.ms.b == 0 && p.plan.ms.a.is_multiple_of(2)) as u8;
+    w.push((
+        18,
+        (int << 6) | (1 << 5) | (0b11 << 2) | drive_bits(drive_ma),
+    ));
+    w.push((177, 0x80)); // reset PLLB
+    w
+}
+
+/// Reg 0's lock and start bits: SYS_INIT, LOL_B, LOL_A.
+pub const SYS_INIT: u8 = 0x80;
+pub const LOL_B: u8 = 0x40;
+pub const LOL_A: u8 = 0x20;
+
+/// The chip over Linux i2c-dev.
+pub struct Bus(std::fs::File);
+
+impl Bus {
+    pub fn open(bus: &str) -> io::Result<Self> {
+        use std::os::fd::AsRawFd;
+        let f = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(bus)?;
+        const I2C_SLAVE: libc::c_ulong = 0x0703;
+        // SAFETY: plain ioctl on an i2c-dev fd with an integer argument.
+        if unsafe { libc::ioctl(f.as_raw_fd(), I2C_SLAVE as _, ADDR as libc::c_ulong) } < 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(Bus(f))
+    }
+
+    pub fn read(&mut self, reg: u8) -> io::Result<u8> {
+        use std::io::{Read, Write};
+        self.0.write_all(&[reg])?;
+        let mut b = [0u8];
+        self.0.read_exact(&mut b)?;
+        Ok(b[0])
+    }
+
+    pub fn write(&mut self, reg: u8, val: u8) -> io::Result<()> {
+        use std::io::Write;
+        self.0.write_all(&[reg, val])
+    }
+
+    pub fn write_all(&mut self, w: &[(u8, u8)]) -> io::Result<()> {
+        w.iter().try_for_each(|&(r, v)| self.write(r, v))
+    }
+
+    /// CLK2 on (reg 3 bit 2 cleared): whether it is.
+    pub fn clk2_enabled(&mut self) -> io::Result<bool> {
+        Ok(self.read(3)? & 0x04 == 0)
+    }
+
+    pub fn clk2_enable(&mut self, on: bool) -> io::Result<()> {
+        let r = self.read(3)?;
+        self.write(3, if on { r & !0x04 } else { r | 0x04 })
+    }
+
+    /// CLK2 off and powered down; `hiz`: and high impedance while off
+    /// (reg 24 bits 5:4 = 10), for a reference coming in on its pin.
+    pub fn clk2_off(&mut self, hiz: bool) -> io::Result<()> {
+        self.clk2_enable(false)?;
+        self.write(18, 0x80)?;
+        if hiz {
+            let r = self.read(24)?;
+            self.write(24, (r & !0x30) | 0x20)?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -206,5 +343,71 @@ mod tests {
         assert_eq!(w.first(), Some(&(3, 0xff)));
         assert!(w.contains(&(16, 0x4f)));
         assert_eq!(w.last(), Some(&(3, 0xfe)));
+    }
+
+    #[test]
+    fn ten_megahertz_on_clk2_is_exact_from_the_crystal() {
+        // exact from the crystal: PLLB 24 + 53/128 = 600 MHz, MultiSynth
+        // 60 (by hand on the second unit, 2026-12-03: 800 MHz / 80)
+        let p = plan_out(10e6, REF_HZ).unwrap();
+        assert_eq!(p.out_hz, 10e6);
+        assert_eq!(p.r_bits, 0);
+        assert_eq!(p.plan.ms, Frac { a: 60, b: 0, c: 1 });
+        assert_eq!(
+            p.plan.pll,
+            Frac {
+                a: 24,
+                b: 53,
+                c: 128
+            }
+        );
+        let w = clk2_writes(&p, &p.plan.pll, 4);
+        assert_eq!(w[..8], pllb_writes(&p.plan.pll)[..]);
+        // MultiSynth 2: P1 = 128 * 60 - 512 = 7168 = 0x1c00
+        assert!(w.contains(&(61, 0x1c)));
+        assert!(w.contains(&(18, 0x6d)));
+        assert_eq!(w.last(), Some(&(177, 0x80)));
+    }
+
+    #[test]
+    fn low_frequencies_go_through_the_r_divider() {
+        let p = plan_out(10_000.0, REF_HZ).unwrap();
+        assert!(p.r_bits > 0);
+        assert!(((p.out_hz - 10_000.0) / 10_000.0).abs() < 1e-9);
+        assert!(plan_out(1_000.0, REF_HZ).is_none());
+        assert!(plan_out(200e6, REF_HZ).is_none());
+        assert!(plan_out(OUT_MIN_HZ, REF_HZ).is_some());
+        assert!(plan_out(OUT_MAX_HZ, REF_HZ).is_some());
+    }
+
+    #[test]
+    fn a_trim_moves_only_the_pll() {
+        let p = plan_out(10e6, REF_HZ).unwrap();
+        let vco = p.out_hz * p.plan.ms.value();
+        // the crystal 0.05 ppm fast: the PLL ratio a little lower
+        let ppm = 0.05;
+        let pll = retrim(vco, REF_HZ * (1.0 + ppm * 1e-6)).unwrap();
+        let out = REF_HZ * (1.0 + ppm * 1e-6) * pll.value() / p.plan.ms.value();
+        assert!((out - 10e6).abs() < 1e-4, "{out}");
+        assert!(pll.value() < p.plan.pll.value());
+    }
+
+    #[test]
+    fn adc_clocks_from_the_ten_megahertz_reference() {
+        // §9.3: 73.728, 78.6432, 66.3552 (fractional)
+        for (f, ratio) in [
+            (122_880_000.0, 73.728),
+            (98_304_000.0, 78.6432),
+            (110_592_000.0, 66.3552),
+        ] {
+            let p = plan(f, EXT_REF_HZ).unwrap();
+            assert!((p.pll.value() - ratio).abs() < 1e-9, "{f}: {:?}", p.pll);
+            assert!(((p.out_hz - f) / f).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn drive_steps() {
+        assert_eq!([2, 4, 6, 8, 0, 20].map(drive_bits), [0, 1, 2, 3, 0, 3]);
     }
 }

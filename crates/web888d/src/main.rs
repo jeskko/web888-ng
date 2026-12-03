@@ -21,6 +21,8 @@
 //!   web888d sim --tone 7.0755e6:-40 --noise --tune 7.074e6 --mode usb \
 //!     | aplay -t raw -f FLOAT_LE -r 24000 -c 1
 
+mod extclk;
+
 use clap::{Parser, Subcommand, ValueEnum};
 use std::io::Write;
 use std::net::UdpSocket;
@@ -693,7 +695,7 @@ fn wf_span_decim_min(caps: &Caps) -> u16 {
     d
 }
 
-fn open_radio(a: &web888_config::Radio) -> AnyResult<Opened> {
+fn open_radio(a: &web888_config::Radio, ext_clk: &web888_config::ExtClk) -> AnyResult<Opened> {
     match a.backend {
         Backend::Sim => {
             let mut scene = Scene::new();
@@ -717,37 +719,74 @@ fn open_radio(a: &web888_config::Radio) -> AnyResult<Opened> {
                 Band::Vhf => ZynqConfig::vhf(),
             };
             // the ADC clock: as configured, the band's, or for HF the
-            // FSBL's/U-Boot's 122.88 MHz back if a VHF run left another
-            let left = std::fs::read_to_string(ADC_CLOCK_MARK)
-                .ok()
-                .and_then(|s| s.trim().parse::<f64>().ok());
+            // FSBL's/U-Boot's 122.88 MHz back if a VHF run (or one from
+            // the 10 MHz reference) left another
+            let left = std::fs::read_to_string(ADC_CLOCK_MARK).ok().and_then(|s| {
+                let mut w = s.split_whitespace();
+                let f = w.next()?.parse::<f64>().ok()?;
+                Some((f, w.next() == Some("ext")))
+            });
+            let ext_in = ext_clk.mode == web888_config::ExtClkMode::In;
             let clock = match (a.si5351_adc, a.band) {
                 (Some(f), _) => Some(f),
                 (None, Band::Vhf) => Some(web888_zynqsdr::ADC_HZ_VHF),
-                (None, Band::Hf) => left.filter(|&f| f != ADC_HZ_HF).map(|_| ADC_HZ_HF),
+                (None, Band::Hf) if ext_in => Some(ADC_HZ_HF),
+                (None, Band::Hf) => left
+                    .filter(|&(f, ext)| f != ADC_HZ_HF || ext)
+                    .map(|_| ADC_HZ_HF),
             };
-            if let Some(f) = clock {
-                let p =
-                    si5351::plan(f, si5351::REF_HZ).ok_or("no Si5351 plan for that frequency")?;
+            let program_adc = |f: f64, ext: bool| -> AnyResult<f64> {
+                let f_ref = if ext {
+                    si5351::EXT_REF_HZ
+                } else {
+                    si5351::REF_HZ
+                };
+                let p = si5351::plan(f, f_ref).ok_or("no Si5351 plan for that frequency")?;
                 si5351::program("/dev/i2c-0", &p).map_err(|e| format!("si5351: {e}"))?;
                 eprintln!(
-                    "si5351: CLK0 {:.3} Hz (PLLA {}+{}/{}, MS0 {})",
-                    p.out_hz, p.pll.a, p.pll.b, p.pll.c, p.ms.a
+                    "si5351: CLK0 {:.3} Hz from {} (PLLA {}+{}/{}, MS0 {})",
+                    p.out_hz,
+                    if ext {
+                        "10 MHz on EXT CLK"
+                    } else {
+                        "the board's oscillator"
+                    },
+                    p.pll.a,
+                    p.pll.b,
+                    p.pll.c,
+                    p.ms.a
                 );
                 // for the next start (/run: until a reboot, which sets
-                // 122.88 MHz again)
+                // 122.88 MHz from the oscillator again)
                 let mark = std::path::Path::new(ADC_CLOCK_MARK);
                 if let Err(e) = mark
                     .parent()
                     .map_or(Ok(()), std::fs::create_dir_all)
-                    .and_then(|()| std::fs::write(mark, format!("{}\n", p.out_hz)))
+                    .and_then(|()| {
+                        std::fs::write(
+                            mark,
+                            format!("{}{}\n", p.out_hz, if ext { " ext" } else { "" }),
+                        )
+                    })
                 {
                     eprintln!(
                         "si5351: {ADC_CLOCK_MARK}: {e} (a later HF start won't restore 122.88 MHz)"
                     );
                 }
-                cfg.adc_hz = p.out_hz;
-                if p.out_hz < 100e6 {
+                Ok(p.out_hz)
+            };
+            if let Some(f) = clock {
+                if ext_in {
+                    // the connector is an input now: CLK2 off and high
+                    // impedance before the switch
+                    if let Err(e) =
+                        si5351::Bus::open("/dev/i2c-0").and_then(|mut b| b.clk2_off(true))
+                    {
+                        eprintln!("ext_clk: CLK2 off: {e}");
+                    }
+                }
+                cfg.adc_hz = program_adc(f, ext_in)?;
+                if cfg.adc_hz < 100e6 {
                     cfg.variant = Variant::Vhf; // stock rule: ADC < 100 MHz uses the VHF bitstream
                 }
             }
@@ -786,8 +825,25 @@ fn open_radio(a: &web888_config::Radio) -> AnyResult<Opened> {
                 let n = n.map_err(|e| format!("loading {} ({via}): {e}", bit.display()))?;
                 eprintln!("bitstream: {} ({n} bytes, {via})", bit.display());
             }
-            let dev = ZynqsdrDev::open(ZynqsdrDev::PATH)
+            let mut dev = ZynqsdrDev::open(ZynqsdrDev::PATH)
                 .map_err(|e| format!("{}: {e} (is the stock server running?)", ZynqsdrDev::PATH))?;
+            if let Some(f) = clock.filter(|_| ext_in) {
+                cfg.ext_ref = ext_ref_locks(&mut dev);
+                if cfg.ext_ref {
+                    eprintln!("ext_clk: the ADC clock is made from the 10 MHz on EXT CLK");
+                } else {
+                    eprintln!(
+                        "ext_clk: no lock to EXT CLK ([ext_clk] mode = \"in\": is 10 MHz connected?): the board's oscillator instead"
+                    );
+                    cfg.adc_hz = program_adc(f, false)?;
+                }
+                web888_web::extclk::update(|s| {
+                    s.reference = if cfg.ext_ref { "ext" } else { "board" };
+                    s.ref_fallback = !cfg.ext_ref;
+                });
+            } else {
+                web888_web::extclk::update(|_| {});
+            }
             let radio = ZynqsdrRadio::new(dev, cfg)?;
             let sig = radio.identity().signature;
             if web888_zynqsdr::is_channelizer(sig)
@@ -818,6 +874,37 @@ fn open_radio(a: &web888_config::Radio) -> AnyResult<Opened> {
 
 /// The ADC clock web888d last programmed (Hz), until a reboot.
 const ADC_CLOCK_MARK: &str = "/run/web888/adc-clock";
+
+/// The clock chip's reference switched to EXT CLK (`CLK_SET 0`, with
+/// CLK0 already planned from 10 MHz): whether PLLA locks to it. If not
+/// (nothing connected: the PLL runs free, once ~188 MHz out) the board's
+/// oscillator is selected again (`CLK_SET 1`) and false returned.
+fn ext_ref_locks(dev: &mut web888_zynqsdr::dev::ZynqsdrDev) -> bool {
+    use web888_zynqsdr::abi::CLK_SET;
+    use web888_zynqsdr::dev::Device;
+    use web888_zynqsdr::si5351;
+    let locked = dev.set(CLK_SET, 0).is_ok()
+        && si5351::Bus::open("/dev/i2c-0").is_ok_and(|mut b| {
+            // AN619: lock within ~10 ms of a PLL reset; then steady
+            let _ = b.write(177, 0x20);
+            let mut good = 0;
+            for _ in 0..30 {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                match b.read(0) {
+                    Ok(r) if r & (si5351::SYS_INIT | si5351::LOL_A) == 0 => good += 1,
+                    _ => good = 0,
+                }
+                if good >= 10 {
+                    return true;
+                }
+            }
+            false
+        });
+    if !locked {
+        let _ = dev.set(CLK_SET, 1);
+    }
+    locked
+}
 
 fn eth0_mac() -> [u8; 6] {
     let mut mac = [0x02, 0, 0, 0x88, 0x88, 0x01];
@@ -978,7 +1065,7 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
     } else {
         eprintln!("config: {} not found, using defaults", a.config.display());
     }
-    let (mut radio, bin_tap) = open_radio(&cfg.radio)?;
+    let (mut radio, bin_tap) = open_radio(&cfg.radio, &cfg.ext_clk)?;
     let caps = radio.caps();
     let id = radio.identity();
     eprintln!(
@@ -1198,6 +1285,15 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
         // chrony told when the board's GPS stops and comes back
         if let Some(g) = shared.skim.as_ref().and_then(|s| s.gps.clone()) {
             rt.spawn(web888_web::gpschrony::run(shared.live.clone(), g));
+        }
+        // the EXT CLK connector's clock out (`[ext_clk]`, zynqsdr)
+        if cfg.radio.backend == Backend::Zynqsdr {
+            let (live, status, started) =
+                (shared.live.clone(), shared.status.clone(), cfg.ext_clk.mode);
+            let nominal = caps.adc_hz;
+            std::thread::Builder::new()
+                .name("ext_clk".into())
+                .spawn(move || extclk::run(live, status, nominal, started))?;
         }
         // the clock served to the LAN (`[timesync] serve_lan`)
         rt.spawn(web888_web::ntpserve::run(shared.live.clone()));

@@ -134,12 +134,25 @@ interface Clock {
   timecode: { stations: TcStation[] } | null;
   gps?: Gps | null;
   pps?: { periods: number; rejected: number; last_period: number | null; adc_ppm: number };
+  ext_clk?: ExtClk | null;
   ntp_server?: {
     enabled: boolean;
     status: { enabled: boolean; applied: boolean; error: string | null; at: number; networks: string[] } | null;
     requests: number | null;
     dropped: number | null;
   };
+}
+
+/** The EXT CLK connector (`[ext_clk]`). */
+interface ExtClk {
+  reference: "board" | "ext";
+  ref_fallback: boolean;
+  out_hz: number | null;
+  drive_ma: number | null;
+  correction_ppb: number;
+  corrected_by: "gps" | "held" | "none";
+  restart: boolean;
+  error: string | null;
 }
 
 /** Seconds as µs or ms, signed when `sign`. */
@@ -711,6 +724,48 @@ function TimebaseCard({ c }: { c: Clock }) {
   );
 }
 
+/** The EXT CLK connector: where the ADC clock's reference comes from,
+ * and the clock out (`[ext_clk]`, set in the Configuration tab). */
+function ExtClkCard({ c }: { c: Clock }) {
+  const x = c.ext_clk;
+  if (!x) return null;
+  return (
+    <section class="card">
+      {/* i18n: the board's external clock connector (labelled EXT CLK on the box) */}
+      <h3>{t("EXT CLK connector")}</h3>
+      <dl>
+        {/* i18n: what the ADC's clock is made from */}
+        <dt>{t("Reference")}</dt>
+        <dd>{x.reference === "ext" ? t("10 MHz on EXT CLK") : t("the board's oscillator")}</dd>
+        {/* i18n: the clock signal the board sends out on the connector */}
+        <dt>{t("Clock out")}</dt>
+        <dd>
+          {x.out_hz === null
+            ? t("off")
+            : `${(x.out_hz / 1e6).toFixed(6)} MHz, ${x.drive_ma} mA`}
+        </dd>
+        {x.out_hz !== null && (
+          <>
+            {/* i18n: how much the clock out is corrected for the board oscillator's error */}
+            <dt>{t("Correction")}</dt>
+            <dd>
+              {x.corrected_by === "none"
+                ? t("none")
+                : `${x.correction_ppb >= 0 ? "+" : ""}${x.correction_ppb.toFixed(1)} ppb ` +
+                  (x.corrected_by === "gps" ? t("(GPS)") : t("(held: no GPS now)"))}
+            </dd>
+          </>
+        )}
+      </dl>
+      {x.ref_fallback && (
+        <p class="warn">{t("Set to take a 10 MHz reference, but the clock chip didn't lock to it at start: the board's oscillator is used.")}</p>
+      )}
+      {x.restart && <p class="warn">{t("Switching the reference in or out takes a restart.")}</p>}
+      {x.error && <p class="warn">{x.error}</p>}
+    </section>
+  );
+}
+
 /** Serving the clock to the LAN over NTP (`[timesync] serve_lan`): a
  * switch, its risks spelt out before it goes on. */
 function ServeCard({ c, reload }: { c: Clock; reload: () => void }) {
@@ -789,6 +844,7 @@ export function ClockPage() {
       <GpsCard c={c} />
       <SatellitesCard c={c} />
       <TimebaseCard c={c} />
+      <ExtClkCard c={c} />
       <ServeCard c={c} reload={() => void load()} />
     </div>
   );

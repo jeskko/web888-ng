@@ -212,6 +212,12 @@ pub struct HwStatus {
     pub pps_periods: AtomicU64,
     pub pps_last_period: std::sync::atomic::AtomicU32,
     pub pps_rejected: AtomicU64,
+    /// The periods within 10 ppm of the nominal clock, counted and summed
+    /// (ADC clocks): two readings apart give the clock's rate over that
+    /// time to the count's 1 in (clocks between them), e.g. 0.07 ppb
+    /// over two minutes (`[ext_clk] gps_correct`).
+    pub pps_good_periods: AtomicU64,
+    pub pps_good_clocks: AtomicU64,
     /// PPS stamps (the streams' positions latched at an edge) that timed
     /// the frames, and those skipped: no second named for the edge (no
     /// steady GPS), out of step with the frames read, or refused by the
@@ -664,6 +670,12 @@ impl HwLoop {
             if let Some(p) = pps {
                 self.status.pps_periods.fetch_add(1, Ordering::Relaxed);
                 self.status.pps_last_period.store(p, Ordering::Relaxed);
+                if ((p as f64 / caps.adc_hz) - 1.0).abs() < 10e-6 {
+                    self.status
+                        .pps_good_clocks
+                        .fetch_add(p as u64, Ordering::Relaxed);
+                    self.status.pps_good_periods.fetch_add(1, Ordering::Relaxed);
+                }
             }
             if let Some(p) = pps
                 && let Some(hz) = clock.on_pps(p)

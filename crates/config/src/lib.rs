@@ -115,6 +115,54 @@ pub struct Config {
     /// The GPS receiver on the board: its reports, PPS to chrony, the
     /// locator from its fix (apply at once).
     pub gps: Gps,
+    /// The board's EXT CLK connector: a clock out, or a 10 MHz reference
+    /// in (zynqsdr; `out` applies at once, `in` needs a restart).
+    pub ext_clk: ExtClk,
+}
+
+/// What the EXT CLK connector does.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "lowercase")]
+pub enum ExtClkMode {
+    /// Nothing: the clock chip's output to it stays off.
+    #[default]
+    Off,
+    /// A clock out (the Si5351's CLK2, a 3.3 V square wave) at `hz`.
+    Out,
+    /// A 10 MHz reference in: the ADC clock is made from it instead of
+    /// the board's 24.576 MHz oscillator. Checked at start: if the clock
+    /// chip can't lock to it (nothing connected), the board's oscillator
+    /// is used and the log says so.
+    In,
+}
+
+/// The EXT CLK connector (web888-ng-hw `docs/server-fpga-interface.md`
+/// §9).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct ExtClk {
+    /// `off`, `out` (a clock out) or `in` (a 10 MHz reference in).
+    pub mode: ExtClkMode,
+    /// The clock out's frequency (Hz), 2.7 kHz to 150 MHz.
+    pub hz: f64,
+    /// The clock out's drive (mA): 2, 4, 6 or 8.
+    pub drive_ma: u8,
+    /// Keep the clock out on frequency against GPS: the board's
+    /// oscillator's error, measured at each PPS, is taken out of it (to a
+    /// few parts in 10^9 with the GPS steady; the last correction is held
+    /// without GPS). The ADC clock itself is left alone.
+    pub gps_correct: bool,
+}
+
+impl Default for ExtClk {
+    fn default() -> Self {
+        ExtClk {
+            mode: ExtClkMode::Off,
+            hz: 10_000_000.0,
+            drive_ma: 8,
+            gps_correct: true,
+        }
+    }
 }
 
 /// The board's GPS receiver (`doc/api.md` §8.6): web888d reads its NMEA
@@ -1249,6 +1297,11 @@ impl Config {
         if ts(&self.timesync) != ts(&new.timesync) {
             c.restart.push("timesync");
         }
+        // the reference is chosen at start; the clock out follows at once
+        let ext_in = |e: &ExtClk| e.mode == ExtClkMode::In;
+        if ext_in(&self.ext_clk) != ext_in(&new.ext_clk) {
+            c.restart.push("ext_clk");
+        }
         let web_restart = fixed(a) != fixed(b);
         if web_restart {
             c.restart.push("web");
@@ -1275,6 +1328,7 @@ impl Config {
             || self.limits != new.limits
             || self.timesync.serve_lan != new.timesync.serve_lan
             || self.gps != new.gps
+            || (self.ext_clk != new.ext_clk && ext_in(&self.ext_clk) == ext_in(&new.ext_clk))
             || self.auth != new.auth;
         c
     }
@@ -1283,6 +1337,24 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ext_clk_out_applies_at_once_and_in_needs_a_restart() {
+        let off = Config::default();
+        let mut out = off.clone();
+        out.ext_clk.mode = ExtClkMode::Out;
+        let ch = off.changes(&out);
+        assert!(ch.live && ch.restart.is_empty());
+        let mut hz = out.clone();
+        hz.ext_clk.hz = 1e6;
+        assert!(out.changes(&hz).live);
+        let mut inn = off.clone();
+        inn.ext_clk.mode = ExtClkMode::In;
+        let ch = out.changes(&inn);
+        assert_eq!(ch.restart, ["ext_clk"]);
+        assert!(!ch.live);
+        assert_eq!(inn.changes(&off).restart, ["ext_clk"]);
+    }
 
     #[test]
     fn empty_file_is_defaults_and_defaults_round_trip() {

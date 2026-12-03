@@ -53,6 +53,9 @@ pub struct ZynqConfig {
     pub nyquist_zone: u8,
     /// The HF/VHF RF switch on its VHF path.
     pub vhf_path: bool,
+    /// The clock chip's reference from the EXT CLK connector (`CLK_SET
+    /// 0`), not the board's oscillator.
+    pub ext_ref: bool,
 }
 
 impl Default for ZynqConfig {
@@ -62,6 +65,7 @@ impl Default for ZynqConfig {
             adc_hz: ADC_HZ_HF,
             nyquist_zone: 0,
             vhf_path: false,
+            ext_ref: false,
         }
     }
 }
@@ -75,6 +79,7 @@ impl ZynqConfig {
             adc_hz: ADC_HZ_VHF,
             nyquist_zone: 2,
             vhf_path: true,
+            ext_ref: false,
         }
     }
 
@@ -567,7 +572,10 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
         self.dev
             .set(MODE_SET, (fe.vhf_path || self.cfg.vhf_path) as u32)
             .map_err(io)?;
-        self.dev.set(CLK_SET, (!fe.ext_ref) as u32).map_err(io)?;
+        // the configured reference whatever `fe` says (as the RF path)
+        self.dev
+            .set(CLK_SET, (!(fe.ext_ref || self.cfg.ext_ref)) as u32)
+            .map_err(io)?;
         let mut g = self.gpio & !(GPIO_ANTENNA_MASK | GPIO_DITHER | GPIO_PGA | GPIO_LED);
         g |= fe.antenna as u32 & GPIO_ANTENNA_MASK;
         if fe.dither {
