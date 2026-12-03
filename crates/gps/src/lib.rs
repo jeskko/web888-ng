@@ -138,6 +138,9 @@ pub struct PpsState {
     /// `refclock SOCK` for the socket).
     pub sent: u64,
     pub send_errors: u64,
+    /// web888d has taken the refclock out of chrony's choice (the
+    /// samples stopped: `[gps] chrony_refid`) and not yet let it back.
+    pub chrony_noselect: bool,
     /// The last steady pair: the edge's system time and the UTC second
     /// the receiver named for it (`label_shift_s` applied).
     #[serde(skip)]

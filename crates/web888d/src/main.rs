@@ -1196,6 +1196,10 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
         // HF propagation forecasts (`[propagation]`)
         let gps = shared.skim.as_ref().and_then(|s| s.gpsd.clone());
         rt.spawn(web888_web::prop::run(shared.live.clone(), gps));
+        // chrony told when the board's GPS stops and comes back
+        if let Some(g) = shared.skim.as_ref().and_then(|s| s.gps.clone()) {
+            rt.spawn(web888_web::gpschrony::run(shared.live.clone(), g));
+        }
         // the clock served to the LAN (`[timesync] serve_lan`)
         rt.spawn(web888_web::ntpserve::run(shared.live.clone()));
         // OS releases (`[update]`; only where RAUC is)

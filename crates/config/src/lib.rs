@@ -141,6 +141,13 @@ pub struct Gps {
     /// chrony's socket for the PPS samples (empty: none sent; chrony.conf
     /// `refclock SOCK /run/chrony.gps.sock refid GPS`).
     pub chrony_socket: String,
+    /// The refid of that refclock in chrony.conf. When the samples stop
+    /// (antenna lost, no fix) web888d takes it out of chrony's choice
+    /// (`chronyc selectopts REFID +noselect`, then `reselect` and an NTP
+    /// `burst`), and lets it back after 30 steady seconds: chrony by
+    /// itself keeps a silent refclock selected and the clock coasting.
+    /// Empty: chrony is left to itself.
+    pub chrony_refid: String,
     /// How late the pulse reaches the kernel (ms: the receiver's own
     /// delay, the antenna cable's, the interrupt's), added to every
     /// offset sent.
@@ -162,6 +169,7 @@ impl Default for Gps {
             baud: 38400,
             pps: "/dev/pps0".into(),
             chrony_socket: "/run/chrony.gps.sock".into(),
+            chrony_refid: "GPS".into(),
             pps_delay_ms: 0.0,
             label_shift_s: 0,
             locator: false,

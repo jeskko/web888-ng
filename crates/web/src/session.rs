@@ -300,19 +300,29 @@ impl Shared {
         self.waterfalls.tap().is_some()
     }
 
-    /// The receiver's clock, as `timebase` tells it (`doc/api.md` §8.5),
-    /// after taking the kernel clock's state into the timebase.
-    pub fn timebase_msg(&self) -> ServerMsg {
-        let mut tb = self.status.timebase.lock().unwrap();
+    /// The kernel clock's state into the timebases (the session's and
+    /// the wide tap's): whatever reads them first.
+    pub fn host_clock_to_timebases(&self) {
         if let Some((synced, err)) = crate::sysstat::kernel_clock() {
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0.0, |d| d.as_secs_f64());
-            tb.set_system(synced, err, now);
+            self.status
+                .timebase
+                .lock()
+                .unwrap()
+                .set_system(synced, err, now);
             if let Some(t) = self.waterfalls.tap() {
                 t.timebase().set_system(synced, err, now);
             }
         }
+    }
+
+    /// The receiver's clock, as `timebase` tells it (`doc/api.md` §8.5),
+    /// after taking the kernel clock's state into the timebase.
+    pub fn timebase_msg(&self) -> ServerMsg {
+        self.host_clock_to_timebases();
+        let tb = self.status.timebase.lock().unwrap();
         let i = tb.info();
         ServerMsg::Timebase {
             source: i.source.name().into(),

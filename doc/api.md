@@ -730,6 +730,15 @@ FIFO, §8.5's `clock_ppm`). web888d (`[gps]`, crate `web888-gps`):
   chrony.conf), stamped at the edge: what gpsd would send, without
   gpsd. Labels before 2025 aren't believed (a receiver's clock before
   its first fix, or past a GPS week rollover);
+* steers chrony's choice (`[gps] chrony_refid`, default `GPS`; empty
+  leaves chrony alone): chrony keeps a silent refclock selected (seen
+  with the antenna unplugged: `#* GPS`, reach 0, through fresh NTP
+  samples). 10 s without a sample sent, after some were, web888d runs
+  `chronyc selectopts GPS +noselect`, `reselect`, `burst 4/4` (chrony
+  on NTP and LF within ~10 s); 30 steady seconds later,
+  `selectopts GPS -noselect` and `reselect`. The first steady stretch
+  after a start lets it back too (web888d may have stopped while it was
+  out). `pps.chrony_noselect` says it is out; both changes are logged;
 * with `[gps] locator` (and no `[station] gpsd`), takes the station's
   locator from the fix (held for 5 reports before it changes, as with
   gpsd).

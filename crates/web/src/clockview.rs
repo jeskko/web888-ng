@@ -19,6 +19,9 @@ pub async fn clock(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Json<Value> {
     let chrony = tokio::task::spawn_blocking(chrony)
         .await
         .unwrap_or_else(|_| json!({ "available": false }));
+    // the kernel's state first: without a listener nothing else has
+    // told the timebase (it said "none" once GPS was gone, 2026-12-03)
+    sh.host_clock_to_timebases();
     let timebase = sh.waterfalls.tap().map(|t| {
         let i = t.timebase().info();
         json!({

@@ -101,7 +101,7 @@ fn apply(on: bool) -> Result<(), String> {
 
 /// One chronyc command over its local socket (root's: web888d's on the
 /// unit), within 3 s.
-fn chronyc(args: &[&str]) -> Result<(), String> {
+pub(crate) fn chronyc(args: &[&str]) -> Result<(), String> {
     let mut child = Command::new("chronyc")
         .args(args)
         .stdin(Stdio::null())
