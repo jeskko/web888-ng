@@ -65,18 +65,24 @@ fn mean_err(rows: &[u8], w: usize, h: usize, px: &dyn Fn(usize, usize) -> [u8; 3
 
 #[test]
 fn sstv_every_mode() {
-    for m in MODES {
-        let px = pattern(m.width, m.height);
-        let f = sstv::encode(m, &px, AUDIO_RATE);
-        let mut audio = vec![0.0; 6000];
-        audio.extend(tone_audio(&f, 0.3));
-        noisy(&mut audio, 0.01, 1);
-        let (name, w, rows) = run_sstv(&audio).unwrap_or_else(|| panic!("{}: no image", m.name));
-        assert_eq!(name, m.name);
-        assert_eq!(rows.len(), w * m.height * 3, "{}: all rows", m.name);
-        let e = mean_err(&rows, w, m.height, &px);
-        assert!(e < 12.0, "{}: mean error {e:.1}", m.name);
-    }
+    // each mode an independent decode: one thread each
+    std::thread::scope(|s| {
+        for m in MODES {
+            s.spawn(move || {
+                let px = pattern(m.width, m.height);
+                let f = sstv::encode(m, &px, AUDIO_RATE);
+                let mut audio = vec![0.0; 6000];
+                audio.extend(tone_audio(&f, 0.3));
+                noisy(&mut audio, 0.01, 1);
+                let (name, w, rows) =
+                    run_sstv(&audio).unwrap_or_else(|| panic!("{}: no image", m.name));
+                assert_eq!(name, m.name);
+                assert_eq!(rows.len(), w * m.height * 3, "{}: all rows", m.name);
+                let e = mean_err(&rows, w, m.height, &px);
+                assert!(e < 12.0, "{}: mean error {e:.1}", m.name);
+            });
+        }
+    });
 }
 
 /// A sender clock 400 ppm off and noise: the sync fit takes the slant out.

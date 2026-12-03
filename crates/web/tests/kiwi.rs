@@ -237,10 +237,11 @@ async fn kiwirecorder_gets_audio_pcm_adpcm_and_iq() {
     );
 
     // uncompressed: 512 big-endian samples a packet, the tone at 1.5 kHz
+    // (half a second: a dozen packets)
     let mut pcm = vec![];
     let mut last_seq = 0;
     let mut first = true;
-    while pcm.len() < 12_000 {
+    while pcm.len() < 6000 {
         let p = next_snd(&mut ws).await;
         assert_eq!(p.flags & 0x18, 0, "mono, uncompressed");
         assert_eq!(p.data.len(), 1024);
@@ -259,7 +260,7 @@ async fn kiwirecorder_gets_audio_pcm_adpcm_and_iq() {
                 .map(|c| i16::from_be_bytes([c[0], c[1]]) as f32 / 32768.0),
         );
     }
-    let f = dominant_hz(&pcm[4000..], 12_000.0);
+    let f = dominant_hz(&pcm[2000..], 12_000.0);
     assert!((f - 1500.0).abs() < 10.0, "{f}");
 
     // compressed: 2048 samples in 1024 bytes, the decoder's state kept
@@ -267,7 +268,7 @@ async fn kiwirecorder_gets_audio_pcm_adpcm_and_iq() {
     let mut dec = Adpcm::default();
     let mut pcm = vec![];
     let mut started = false;
-    while pcm.len() < 12_000 {
+    while pcm.len() < 6000 {
         let p = next_snd(&mut ws).await;
         if p.flags & 0x10 == 0 {
             assert!(!started);
@@ -291,7 +292,7 @@ async fn kiwirecorder_gets_audio_pcm_adpcm_and_iq() {
     )
     .await;
     let mut iq = vec![];
-    while iq.len() < 8192 {
+    while iq.len() < 6144 {
         let p = next_snd(&mut ws).await;
         if p.flags & 0x08 == 0 {
             continue;

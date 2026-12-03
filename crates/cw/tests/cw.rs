@@ -308,12 +308,14 @@ fn iq_signal(text: &str, wpm: f64, hz: f64, rate: f64, amp: f32, rng: &mut Rng) 
         .collect()
 }
 
-/// Six stations over 40 kHz of a 60 kS/s channelizer bin, 14-34 WPM.
+/// Six stations over 40 kHz of a 60 kS/s channelizer bin, 14-34 WPM; 20 s
+/// (the 14 WPM station's call first needs about 13 s).
 #[test]
 fn skimmer_wide_iq() {
     let rate = 60_000.0;
     let mut rng = Rng::new(21);
-    let n = (40.0 * rate) as usize;
+    let secs = 20.0;
+    let n = (secs * rate) as usize;
     let sd = 0.003f32;
     let mut x: Vec<Complex32> = (0..n)
         .map(|_| Complex32::new(sd * rng.normal() as f32, sd * rng.normal() as f32))
@@ -343,7 +345,10 @@ fn skimmer_wide_iq() {
             g.1.push_str(&e.text);
         }
     }
-    eprintln!("40 s of a 60 kS/s bin: {:.1} s", t.elapsed().as_secs_f64());
+    eprintln!(
+        "{secs} s of a 60 kS/s bin: {:.1} s",
+        t.elapsed().as_secs_f64()
+    );
     for &(hz, _, text) in &st {
         let call = text.split(' ').find(|w| w.contains("CALL")).unwrap();
         assert!(

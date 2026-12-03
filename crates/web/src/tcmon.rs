@@ -1409,17 +1409,25 @@ mod tests {
     /// shut after WWVB's, JJY's and MSF's long lows).
     #[test]
     fn keyed_stations_decode_at_12k() {
-        for (st, fc) in [
-            (Station::Wwvb, 60_000.0),
-            (Station::Jjy, 40_000.0),
-            (Station::Jjy, 60_000.0),
-            (Station::Dcf77, 77_500.0),
-            (Station::Msf, 60_000.0),
-            (Station::Bpc, 68_500.0),
-        ] {
-            let a = synth_confirmed(st, fc, fc, 12_000.0);
-            let b = synth_confirmed(st, fc, fc + 10_000.0, 60_000.0);
-            assert!(a >= 2 && b >= 2, "{st:?}: {a} at 12 kS/s, {b} at 60 kS/s");
-        }
+        // each station and rate an independent monitor: one thread each
+        std::thread::scope(|s| {
+            for (st, fc) in [
+                (Station::Wwvb, 60_000.0),
+                (Station::Jjy, 40_000.0),
+                (Station::Jjy, 60_000.0),
+                (Station::Dcf77, 77_500.0),
+                (Station::Msf, 60_000.0),
+                (Station::Bpc, 68_500.0),
+            ] {
+                s.spawn(move || {
+                    let a = synth_confirmed(st, fc, fc, 12_000.0);
+                    assert!(a >= 2, "{st:?}: {a} at 12 kS/s");
+                });
+                s.spawn(move || {
+                    let b = synth_confirmed(st, fc, fc + 10_000.0, 60_000.0);
+                    assert!(b >= 2, "{st:?}: {b} at 60 kS/s");
+                });
+            }
+        });
     }
 }

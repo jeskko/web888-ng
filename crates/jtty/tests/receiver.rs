@@ -59,6 +59,16 @@ fn add_noise(recording: &mut [f32], rms: f64, seed: u64) {
     }
 }
 
+/// Each case on its own thread: the cases are independent decodes, and a
+/// failing one still panics with its own message.
+fn each<T: Sync>(cases: &[T], f: impl Fn(&T) + Sync) {
+    std::thread::scope(|s| {
+        for c in cases {
+            s.spawn(|| f(c));
+        }
+    });
+}
+
 fn decoded(results: &[Message], text: &str, hz: i32) -> bool {
     results
         .iter()
@@ -67,6 +77,7 @@ fn decoded(results: &[Message], text: &str, hz: i32) -> bool {
 
 #[test]
 fn clean_round_trips() {
+    let mut cases = Vec::new();
     for hz in [300.0, 1500.0, 2800.0] {
         for text in [
             "HELLO",
@@ -74,15 +85,18 @@ fn clean_round_trips() {
             "CQ K1ABC FN42",
             "HELLO, WORLD! 73 DE K1ABC",
         ] {
-            let signal = render(text, hz, 0.5);
-            let mut recording = vec![0f32; signal.len() + 20_000];
-            mix(&mut recording, &signal, 7000, 1.0);
-            let r = receive_messages(&recording).unwrap();
-            assert_eq!(r.len(), 1, "{text} at {hz} Hz: {r:?}");
-            assert!(decoded(&r, text, hz as i32), "{text} at {hz} Hz: {r:?}");
-            assert!((r[0].start_sample - 7000).abs() < 100, "{r:?}");
+            cases.push((hz, text));
         }
     }
+    each(&cases, |&(hz, text)| {
+        let signal = render(text, hz, 0.5);
+        let mut recording = vec![0f32; signal.len() + 20_000];
+        mix(&mut recording, &signal, 7000, 1.0);
+        let r = receive_messages(&recording).unwrap();
+        assert_eq!(r.len(), 1, "{text} at {hz} Hz: {r:?}");
+        assert!(decoded(&r, text, hz as i32), "{text} at {hz} Hz: {r:?}");
+        assert!((r[0].start_sample - 7000).abs() < 100, "{r:?}");
+    });
 }
 
 #[test]
@@ -104,7 +118,7 @@ fn noisy_recordings() {
     // about -10 dB: well above the limit (about -15 dB), every trial decodes
     let text = "K1ABC HELLO";
     let signal = render(text, 1500.0, 1.0);
-    for seed in 1..=6u64 {
+    each(&(1..=6u64).collect::<Vec<_>>(), |&seed| {
         let mut recording = vec![0f32; signal.len() + 60_000];
         mix(
             &mut recording,
@@ -115,7 +129,7 @@ fn noisy_recordings() {
         add_noise(&mut recording, 0.1, seed);
         let r = receive_messages(&recording).unwrap();
         assert!(decoded(&r, text, 1500), "seed {seed}: {r:?}");
-    }
+    });
 }
 
 #[test]
@@ -159,12 +173,16 @@ fn a_recording_that_starts_inside_a_message() {
 
 #[test]
 fn noise_alone_decodes_nothing() {
-    for seed in 1..=10u64 {
+    // seed 0: silence
+    each(&(0..=10u64).collect::<Vec<_>>(), |&seed| {
+        if seed == 0 {
+            assert_eq!(receive_messages(&vec![0f32; 50_000]).unwrap(), vec![]);
+            return;
+        }
         let mut recording = vec![0f32; 120_000];
         add_noise(&mut recording, 0.1, 100 + seed);
         assert_eq!(receive_messages(&recording).unwrap(), vec![], "seed {seed}");
-    }
-    assert_eq!(receive_messages(&vec![0f32; 50_000]).unwrap(), vec![]);
+    });
 }
 
 #[test]

@@ -91,6 +91,8 @@ pub struct Server {
     client: Option<SocketAddr>,
     /// Last packet from the client.
     heard: Instant,
+    /// Silence that stops a streaming client ([`CLIENT_TIMEOUT`]).
+    client_timeout: Duration,
     streaming: bool,
     /// Last `Control::Receivers` reported.
     active: usize,
@@ -111,6 +113,7 @@ impl Server {
             state: HostState::default(),
             client: None,
             heard: Instant::now(),
+            client_timeout: CLIENT_TIMEOUT,
             streaming: false,
             active: 0,
             ep6: Ep6Builder::new(1),
@@ -119,6 +122,12 @@ impl Server {
             rs_out: Vec::new(),
             stats: Stats::default(),
         })
+    }
+
+    /// Another client timeout than [`CLIENT_TIMEOUT`] (tests).
+    pub fn with_client_timeout(mut self, t: Duration) -> Self {
+        self.client_timeout = t;
+        self
     }
 
     pub fn local_addr(&self) -> std::io::Result<SocketAddr> {
@@ -150,7 +159,7 @@ impl Server {
                     Err(TryRecvError::Disconnected) => break,
                 }
             }
-            if self.streaming && self.heard.elapsed() > CLIENT_TIMEOUT {
+            if self.streaming && self.heard.elapsed() > self.client_timeout {
                 eprintln!("hpsdr: client {:?} silent, stopped", self.client);
                 self.streaming = false;
             }

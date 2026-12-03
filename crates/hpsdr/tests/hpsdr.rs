@@ -225,7 +225,9 @@ fn host_maps_receivers_and_a_silent_client_is_stopped() {
         max_rx: 7,
         rx_rate: 48_000.0,
     };
-    let mut server = Server::new(sock, cfg).unwrap();
+    // the silence below: a tenth of web888d's timeout
+    let timeout = web888_hpsdr::server::CLIENT_TIMEOUT / 10;
+    let mut server = Server::new(sock, cfg).unwrap().with_client_timeout(timeout);
     let addr = server.local_addr().unwrap();
     let srv_stop = stop.clone();
     let srv = std::thread::spawn(move || server.run(blk_rx, MapHost(ctl_tx), srv_stop));
@@ -254,11 +256,9 @@ fn host_maps_receivers_and_a_silent_client_is_stopped() {
 
     // the client goes silent: stopped after the timeout
     let t0 = std::time::Instant::now();
-    let r = ctl_rx
-        .recv_timeout(web888_hpsdr::server::CLIENT_TIMEOUT * 2)
-        .unwrap();
+    let r = ctl_rx.recv_timeout(timeout * 10).unwrap();
     assert_eq!(r, Control::Receivers(0));
-    assert!(t0.elapsed() >= web888_hpsdr::server::CLIENT_TIMEOUT - Duration::from_millis(500));
+    assert!(t0.elapsed() >= timeout / 2, "{:?}", t0.elapsed());
     // and no more data after what was in flight
     c.set_read_timeout(Some(Duration::from_millis(200)))
         .unwrap();

@@ -429,12 +429,13 @@ mod tests {
         let dial = 14_074_000.0;
         let mut ch = PfbChannel::new(&spec, dial, AudioSpec::new(Mode::Usb));
         let k = ch.bin();
-        // USB tone 1 kHz above the dial, -40 dBFS, 0.5 s in 2048 × 64 chunks
+        // USB tone 1 kHz above the dial, -40 dBFS, 0.2 s in 2048 × 64 chunks
+        // (settled from about 0.05 s; the second half measured)
         let w = 2.0 * std::f64::consts::PI * (dial + 1000.0) / spec.fs;
         let chunk = 2048 * 64;
         let mut audio = Vec::new();
         let mut s = Vec::new();
-        for c in 0..(spec.fs * 0.5) as usize / chunk {
+        for c in 0..(spec.fs * 0.2) as usize / chunk {
             let x: Vec<f32> = (0..chunk)
                 .map(|i| (0.01 * (w * (c * chunk + i) as f64).cos()) as f32)
                 .collect();
@@ -444,6 +445,10 @@ mod tests {
         }
         let a = &audio[audio.len() / 2..];
         let fs = crate::audio::AUDIO_RATE;
+        // whole periods of the tone, so the image's correlation with
+        // +1 kHz cancels (otherwise the SNR depends on the length)
+        let period = (fs / 1000.0) as usize;
+        let a = &a[..a.len() / period * period];
         let (amp, rest) = measure(
             &a.iter().map(|&v| C32::new(v, 0.0)).collect::<Vec<_>>(),
             1000.0,
