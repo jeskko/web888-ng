@@ -309,6 +309,12 @@ pub struct Timecode {
     /// state directory (kept under 10 MB, the older half in
     /// `timecode.log.1`).
     pub log: bool,
+    /// Correct the ADC clock by the stations' carriers when there is no
+    /// GPS PPS (a PPS takes over again when it's back): the median of
+    /// the atomic stations' `adc_ppm` over the last 10 minutes, once 5
+    /// minutes have one. Off: a correction made so is taken back. Applies
+    /// at once.
+    pub correct_clock: bool,
 }
 
 impl Default for Timecode {
@@ -319,6 +325,7 @@ impl Default for Timecode {
             region: "auto".into(),
             stations: Vec::new(),
             log: true,
+            correct_clock: false,
         }
     }
 }
@@ -1287,7 +1294,11 @@ impl Config {
         };
         // the time sources: serving NTP to the LAN applies at once
         // (ntpserve follows the live config), the rest at a restart
-        if self.timecode != new.timecode {
+        let tc = |t: &Timecode| Timecode {
+            correct_clock: false,
+            ..t.clone()
+        };
+        if tc(&self.timecode) != tc(&new.timecode) {
             c.restart.push("timecode");
         }
         let ts = |t: &Timesync| Timesync {
@@ -1327,6 +1338,7 @@ impl Config {
             || a.trusted_proxies != b.trusted_proxies
             || self.limits != new.limits
             || self.timesync.serve_lan != new.timesync.serve_lan
+            || self.timecode.correct_clock != new.timecode.correct_clock
             || self.gps != new.gps
             || (self.ext_clk != new.ext_clk && ext_in(&self.ext_clk) == ext_in(&new.ext_clk))
             || self.auth != new.auth;
@@ -1396,6 +1408,10 @@ mod tests {
         let a = Config::default();
         let mut b = a.clone();
         b.timesync.serve_lan = true;
+        let ch = a.changes(&b);
+        assert!(ch.live && ch.restart.is_empty(), "{ch:?}");
+        let mut b = a.clone();
+        b.timecode.correct_clock = true;
         let ch = a.changes(&b);
         assert!(ch.live && ch.restart.is_empty(), "{ch:?}");
         let mut b = a.clone();

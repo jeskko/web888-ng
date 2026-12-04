@@ -870,6 +870,7 @@ async fn stats(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Json<Value> {
         "hw": {
             "adc_overloads": s.overload_blocks.load(Ordering::Relaxed),
             "clock_ppm": s.clock_ppb.load(Ordering::Relaxed) as f64 / 1e3,
+            "clock_source": s.clock_source(),
             "hw_rate_ok": s.rx_rate_ok.load(Ordering::Relaxed),
             "rx_frames": s.rx_frames.load(Ordering::Relaxed),
             "rx_lost_frames": s.rx_lost_frames.load(Ordering::Relaxed),

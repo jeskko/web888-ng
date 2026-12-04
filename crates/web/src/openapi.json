@@ -113,7 +113,7 @@
           },
           "clock_ppm": {
             "type": "number",
-            "description": "ADC clock error against GPS (0 without)"
+            "description": "ADC clock error as corrected: by the GPS PPS, else by the time-code stations with [timecode] correct_clock (0: not corrected)"
           },
           "hw_rate_ok": {
             "type": "boolean",

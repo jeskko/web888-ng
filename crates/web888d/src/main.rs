@@ -1269,6 +1269,7 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
                 c.timecode.clone(),
                 &c.station.locator,
                 w.state_dir.clone(),
+                ctl_tx.clone(),
             )?;
             // their offsets to chrony (`[timesync]`)
             if c.timecode.enabled {

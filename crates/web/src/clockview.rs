@@ -60,6 +60,7 @@ pub async fn clock(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Json<Value> {
         "rejected": st.pps_rejected.load(Relaxed),
         "last_period": (periods > 0).then(|| st.pps_last_period.load(Relaxed)),
         "adc_ppm": st.clock_ppb.load(Relaxed) as f64 / 1e3,
+        "adc_source": st.clock_source(),
         "stamps": st.pps_stamps.load(Relaxed),
         "stamps_skipped": st.pps_stamps_skipped.load(Relaxed),
     });

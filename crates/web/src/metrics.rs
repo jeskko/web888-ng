@@ -472,8 +472,14 @@ fn hardware(o: &mut Out, sh: &Shared) {
     o.one(
         "clock_ppm",
         "gauge",
-        "ADC clock error (GPS PPS; 0 without one).",
+        "ADC clock error as corrected (by the GPS PPS, else the time-code stations if [timecode] correct_clock; 0: not corrected).",
         s.clock_ppb.load(Ordering::Relaxed) as f64 / 1e3,
+    );
+    o.one(
+        "clock_source",
+        "gauge",
+        "What set clock_ppm: 0 nothing, 1 the GPS PPS, 2 the time-code stations.",
+        s.clock_source.load(Ordering::Relaxed) as f64,
     );
     o.one(
         "hw_rate_ok",

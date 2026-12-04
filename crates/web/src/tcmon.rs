@@ -39,6 +39,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use web888_config::Timecode;
 use web888_dsp::binrx::{BinTap, TapMsg};
+use web888_hw::HwCmd;
 use web888_radio::Iq32;
 use web888_radio::chan::RX_SINE_FULL_SCALE;
 use web888_timecode::{Event, Minute, Receiver, Station};
@@ -904,11 +905,13 @@ impl Monitor {
 /// at `centre_hz` are watched there, others in the bin nearest their
 /// carrier (EFR's at 129-139 kHz: the 120 kHz bin): a bin each costs
 /// its own floor and mixing.
+/// `hw`: where the ADC clock's correction goes (`correct_clock`).
 pub fn spawn(
     sh: &Arc<Shared>,
     cfg: Timecode,
     locator: &str,
     state_dir: PathBuf,
+    hw: std::sync::mpsc::Sender<HwCmd>,
 ) -> std::io::Result<()> {
     if !cfg.enabled {
         return Ok(());
@@ -998,9 +1001,10 @@ pub fn spawn(
     }
     *STATE.lock().unwrap() = Some(State::default());
     let log = cfg.log.then(|| state_dir.join("timecode.log"));
-    std::thread::Builder::new()
-        .name("timecode".into())
-        .spawn(move || run(tap, mons, log))?;
+    std::thread::Builder::new().name("timecode".into()).spawn({
+        let live = sh.live.clone();
+        move || run(tap, mons, log, ClockCorr::new(hw, live))
+    })?;
     Ok(())
 }
 
@@ -1077,7 +1081,92 @@ fn thread_cpu_s() -> f64 {
     crate::sysstat::clock_s(libc::CLOCK_THREAD_CPUTIME_ID)
 }
 
-fn run(tap: BinTap, mut mons: Vec<(usize, Monitor)>, log: Option<PathBuf>) {
+/// Minutes of the stations' `adc_ppm` the correction is the median of,
+/// and how many must have one.
+const CORR_MINUTES: usize = 10;
+const CORR_MIN: usize = 5;
+
+/// The ADC clock's correction by the stations' carriers (`[timecode]
+/// correct_clock`): each minute's median across the atomic stations,
+/// and the median of the last `CORR_MINUTES` such minutes to the hw
+/// thread (which applies it only without a PPS).
+struct ClockCorr {
+    hw: std::sync::mpsc::Sender<HwCmd>,
+    live: tokio::sync::watch::Receiver<Arc<web888_config::Config>>,
+    /// Each minute's stations (minute's UTC, their ppm).
+    minutes: std::collections::VecDeque<(i64, Vec<f64>)>,
+    /// A correction was sent (and not withdrawn).
+    sent: bool,
+}
+
+impl ClockCorr {
+    fn new(
+        hw: std::sync::mpsc::Sender<HwCmd>,
+        live: tokio::sync::watch::Receiver<Arc<web888_config::Config>>,
+    ) -> Self {
+        ClockCorr {
+            hw,
+            live,
+            minutes: Default::default(),
+            sent: false,
+        }
+    }
+
+    /// Reports in (a bin's minute each); the correction sent or
+    /// withdrawn as the live config says.
+    fn reports(&mut self, reports: &[(usize, Report)]) {
+        for (_, r) in reports {
+            let Some(p) = r.adc_ppm else { continue };
+            match self.minutes.iter_mut().find(|m| m.0 == r.t) {
+                Some(m) => m.1.push(p),
+                None => self.minutes.push_back((r.t, vec![p])),
+            }
+        }
+        // the last minutes only (after a gap, none of the older ones)
+        let newest = self.minutes.iter().map(|m| m.0).max().unwrap_or(0);
+        self.minutes
+            .retain(|m| m.0 > newest - 60 * CORR_MINUTES as i64);
+        let on = self.live.borrow().timecode.correct_clock;
+        if on {
+            if let Some(ppm) = self.estimate() {
+                let _ = self.hw.send(HwCmd::ClockRef { ppm: Some(ppm) });
+                self.sent = true;
+            }
+        } else if self.sent {
+            let _ = self.hw.send(HwCmd::ClockRef { ppm: None });
+            self.sent = false;
+        }
+    }
+
+    /// The median of the minutes' medians, once `CORR_MIN` minutes have
+    /// one.
+    fn estimate(&self) -> Option<f64> {
+        let m: Vec<f64> = self
+            .minutes
+            .iter()
+            .filter_map(|(_, v)| median(v.clone()))
+            .collect();
+        if m.len() < CORR_MIN {
+            return None;
+        }
+        median(m)
+    }
+}
+
+fn median(mut v: Vec<f64>) -> Option<f64> {
+    if v.is_empty() {
+        return None;
+    }
+    v.sort_by(f64::total_cmp);
+    let n = v.len();
+    Some(if n % 2 == 1 {
+        v[n / 2]
+    } else {
+        (v[n / 2 - 1] + v[n / 2]) / 2.0
+    })
+}
+
+fn run(tap: BinTap, mut mons: Vec<(usize, Monitor)>, log: Option<PathBuf>, mut corr: ClockCorr) {
     let (handle, rx) = tap.subscribe();
     handle.want(mons.iter().map(|m| m.0).collect(), 0.0);
     let mut iq: Vec<Iq32> = Vec::new();
@@ -1168,6 +1257,7 @@ fn run(tap: BinTap, mut mons: Vec<(usize, Monitor)>, log: Option<PathBuf>) {
             cpu0 = cpu1;
         }
         let mut fresh: Vec<Vec<Report>> = vec![Vec::new(); mons.len()];
+        corr.reports(&reports);
         for (k, mut r) in reports {
             (r.raw_ppm, r.sys_ppm, r.kernel_freq_ppm, r.temp_c, r.cpu_pct) =
                 (raw, sys, kf, temp, cpu);
@@ -1236,6 +1326,64 @@ mod tests {
             d > path_ms((34.948, 109.543), (60.72, 26.41), false) + 0.3,
             "{d}"
         );
+    }
+
+    /// The correction: nothing before 5 minutes have the stations'
+    /// error, then the median of the minutes' medians; withdrawn once
+    /// when switched off; a gap forgets the old minutes.
+    #[test]
+    fn clock_correction_from_the_stations() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let mut cfg = web888_config::Config::default();
+        cfg.timecode.correct_clock = true;
+        let (live_tx, live) = tokio::sync::watch::channel(Arc::new(cfg.clone()));
+        let mut c = ClockCorr::new(tx, live);
+        let rep = |t: i64, st: &str, p: Option<f64>| {
+            (
+                0usize,
+                Report {
+                    t,
+                    station: st.into(),
+                    adc_ppm: p,
+                    ..Default::default()
+                },
+            )
+        };
+        let sent = || -> Vec<Option<f64>> {
+            rx.try_iter()
+                .map(|m| match m {
+                    HwCmd::ClockRef { ppm } => ppm,
+                    _ => panic!(),
+                })
+                .collect()
+        };
+        for k in 0..4 {
+            let t = 1_000_020 + 60 * k;
+            c.reports(&[
+                rep(t, "DCF77", Some(-0.35)),
+                rep(t, "MSF", Some(-0.36)),
+                rep(t, "TDF", None),
+            ]);
+        }
+        assert!(sent().is_empty());
+        c.reports(&[
+            rep(1_000_260, "DCF77", Some(-0.34)),
+            rep(1_000_260, "MSF", Some(9.0)),
+        ]);
+        let s = sent();
+        assert_eq!(s.len(), 1);
+        assert!((s[0].unwrap() + 0.355).abs() < 1e-9, "{s:?}");
+        cfg.timecode.correct_clock = false;
+        live_tx.send(Arc::new(cfg.clone())).unwrap();
+        c.reports(&[rep(1_000_320, "DCF77", Some(-0.35))]);
+        c.reports(&[rep(1_000_380, "DCF77", Some(-0.35))]);
+        assert_eq!(sent(), [None]);
+        // an hour later: the old minutes gone
+        cfg.timecode.correct_clock = true;
+        live_tx.send(Arc::new(cfg)).unwrap();
+        c.reports(&[rep(1_004_000, "DCF77", Some(-0.35))]);
+        assert!(sent().is_empty());
+        assert_eq!(c.minutes.len(), 1);
     }
 
     #[test]

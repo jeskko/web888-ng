@@ -7,10 +7,25 @@
 //! lock), as are outliers far from the current estimate. A new rate is
 //! reported only when it moved by more than `retune_ppb`, so channels are
 //! retuned rarely.
+//!
+//! Without a PPS, another reference may set the rate (`reference`: the
+//! time-code stations' carriers); a PPS seen within `PPS_HOLD` wins.
 
 use std::collections::VecDeque;
+use std::time::{Duration, Instant};
 
 const WINDOW: usize = 16;
+/// A PPS period accepted this recently: the PPS sets the rate.
+pub const PPS_HOLD: Duration = Duration::from_secs(30);
+
+/// What set the rate in use.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ClockSource {
+    Nominal,
+    Pps,
+    /// Another reference (`AdcClock::reference`).
+    Reference,
+}
 
 pub struct AdcClock {
     nominal: f64,
@@ -22,6 +37,9 @@ pub struct AdcClock {
     window: VecDeque<u32>,
     applied: f64,
     rejected: u64,
+    source: ClockSource,
+    /// When a period was last accepted.
+    last_pps: Option<Instant>,
 }
 
 impl AdcClock {
@@ -34,6 +52,45 @@ impl AdcClock {
             window: VecDeque::with_capacity(WINDOW),
             applied: nominal,
             rejected: 0,
+            source: ClockSource::Nominal,
+            last_pps: None,
+        }
+    }
+
+    pub fn source(&self) -> ClockSource {
+        self.source
+    }
+
+    /// A reference's measure of the clock's error (ppm, + fast), or none
+    /// (it's withdrawn). Returns the new rate when it should be applied:
+    /// never while a PPS sets it; at its withdrawal, back to nominal if
+    /// it had set the rate (else the rate in use is kept).
+    pub fn reference(&mut self, ppm: Option<f64>, now: Instant) -> Option<f64> {
+        if self
+            .last_pps
+            .is_some_and(|t| now.saturating_duration_since(t) < PPS_HOLD)
+        {
+            return None;
+        }
+        let hz = match ppm {
+            Some(p) if p.abs() <= self.max_ppm => self.nominal * (1.0 + p * 1e-6),
+            Some(_) => return None,
+            None if self.source == ClockSource::Reference => self.nominal,
+            None => return None,
+        };
+        let src = if ppm.is_some() {
+            ClockSource::Reference
+        } else {
+            ClockSource::Nominal
+        };
+        let moved = ((hz - self.applied) / self.applied).abs() > self.retune_ppb * 1e-9;
+        // a small move keeps the rate, but the reference has it now
+        self.source = src;
+        if moved {
+            self.applied = hz;
+            Some(hz)
+        } else {
+            None
         }
     }
 
@@ -60,6 +117,11 @@ impl AdcClock {
 
     /// Feed one PPS period. Returns the new rate when it should be applied.
     pub fn on_pps(&mut self, period: u32) -> Option<f64> {
+        self.on_pps_at(period, Instant::now())
+    }
+
+    /// `on_pps` with the time it came.
+    pub fn on_pps_at(&mut self, period: u32, now: Instant) -> Option<f64> {
         let p = period as f64;
         if ((p - self.nominal) / self.nominal).abs() > self.max_ppm * 1e-6 {
             self.rejected += 1;
@@ -76,8 +138,13 @@ impl AdcClock {
             self.window.pop_front();
         }
         self.window.push_back(period);
+        self.last_pps = Some(now);
         let est = self.estimate()?;
-        if ((est - self.applied) / self.applied).abs() > self.retune_ppb * 1e-9 {
+        // the first estimate takes over from another reference whatever
+        // the difference
+        let taken = self.source == ClockSource::Reference;
+        self.source = ClockSource::Pps;
+        if taken || ((est - self.applied) / self.applied).abs() > self.retune_ppb * 1e-9 {
             self.applied = est;
             Some(est)
         } else {
@@ -127,5 +194,41 @@ mod tests {
             assert_eq!(c.on_pps(NOM as u32 + 300), None);
         }
         assert!(c.on_pps(NOM as u32 + 300).is_some());
+    }
+
+    /// A reference sets the rate without a PPS, a PPS takes over and
+    /// holds it for `PPS_HOLD` after its last period; withdrawn, the
+    /// reference's rate goes back to nominal, but not the PPS's.
+    #[test]
+    fn reference_without_pps() {
+        let t0 = Instant::now();
+        let mut c = AdcClock::new(NOM);
+        let hz = c.reference(Some(-0.35), t0).unwrap();
+        assert!((hz / NOM - 1.0 + 0.35e-6).abs() < 1e-12);
+        assert_eq!(c.source(), ClockSource::Reference);
+        // a few ppb: kept
+        assert_eq!(c.reference(Some(-0.352), t0), None);
+        assert_eq!(c.reference(Some(500.0), t0), None);
+        // withdrawn: nominal
+        assert_eq!(c.reference(None, t0), Some(NOM));
+        assert_eq!(c.source(), ClockSource::Nominal);
+        assert_eq!(c.reference(None, t0), None);
+        // the PPS's first estimate takes over, even 10 ppb from the
+        // reference's
+        c.reference(Some(2.0), t0).unwrap();
+        let p = (NOM * (1.0 + 2.01e-6)).round() as u32;
+        let mut got = None;
+        for k in 0..4 {
+            got = c.on_pps_at(p, t0 + Duration::from_secs(k));
+        }
+        assert_eq!(got, Some(p as f64));
+        assert_eq!(c.source(), ClockSource::Pps);
+        let last = t0 + Duration::from_secs(3);
+        assert_eq!(c.reference(Some(-1.0), last + PPS_HOLD / 2), None);
+        assert_eq!(c.reference(None, last + PPS_HOLD * 2), None);
+        assert_eq!(c.applied(), p as f64);
+        // the PPS gone: the reference again
+        assert!(c.reference(Some(-1.0), last + PPS_HOLD * 2).is_some());
+        assert_eq!(c.source(), ClockSource::Reference);
     }
 }

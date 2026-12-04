@@ -265,7 +265,8 @@
         "centre_hz": 60000.0,
         "region": "auto",
         "stations": [],
-        "log": true
+        "log": true,
+        "correct_clock": false
       }
     },
     "timesync": {
@@ -1310,6 +1311,11 @@
           "description": "A line per station and minute (JSON) to `timecode.log` in the\nstate directory (kept under 10 MB, the older half in\n`timecode.log.1`).",
           "type": "boolean",
           "default": true
+        },
+        "correct_clock": {
+          "description": "Correct the ADC clock by the stations' carriers when there is no\nGPS PPS (a PPS takes over again when it's back): the median of\nthe atomic stations' `adc_ppm` over the last 10 minutes, once 5\nminutes have one. Off: a correction made so is taken back. Applies\nat once.",
+          "type": "boolean",
+          "default": false
         }
       },
       "additionalProperties": false

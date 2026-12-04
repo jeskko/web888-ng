@@ -54,7 +54,8 @@ Prometheus); `$__rate_interval` then follows it.
 | `adc_overloads_total` | counter | | blocks with an ADC overload |
 | `rx_frames_total` | counter | | RX frames from the hardware |
 | `rx_lost_frames_total` | counter | | RX frames lost to ring overruns (a gap in every listener's audio) |
-| `clock_ppm` | gauge | | the ADC clock's error from the GPS PPS (0 without one) |
+| `clock_ppm` | gauge | | the ADC clock's error as corrected: by the GPS PPS, else by the time-code stations with `[timecode] correct_clock` (0: not corrected) |
+| `clock_source` | gauge | | what set `clock_ppm`: 0 nothing, 1 the GPS PPS, 2 the time-code stations |
 | `hw_rate_ok` | gauge | | the hardware keeps up with the RX rate |
 | `pool_busy_seconds_total` | counter | `worker` | DSP worker busy time |
 | `pool_jobs` | gauge | `worker`, `kind` | jobs on a worker: `audio` (a listener's), `waterfall` (a view from the WF FFT), `bins` (a view from the channelizer's bins), `skimmer` (a band's audio), `other` |

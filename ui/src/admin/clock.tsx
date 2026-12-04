@@ -133,7 +133,14 @@ interface Clock {
   } | null;
   timecode: { stations: TcStation[] } | null;
   gps?: Gps | null;
-  pps?: { periods: number; rejected: number; last_period: number | null; adc_ppm: number };
+  pps?: {
+    periods: number;
+    rejected: number;
+    last_period: number | null;
+    adc_ppm: number;
+    /** What set adc_ppm: "nominal", "pps" or "timecode". */
+    adc_source?: string;
+  };
   ext_clk?: ExtClk | null;
   ntp_server?: {
     enabled: boolean;
@@ -570,9 +577,11 @@ function GpsCard({ c }: { c: Clock }) {
           {/* i18n: the FPGA's count of ADC clock cycles between PPS edges: the ADC clock's error */}
           <dt>{t("ADC clock (PPS)")}</dt>
           <dd>
-            {p.periods === 0
+            {p.periods === 0 && p.adc_source !== "timecode"
               ? t("no pulses")
               : `${p.adc_ppm >= 0 ? "+" : ""}${p.adc_ppm.toFixed(3)} ppm`}
+            {/* i18n: the ADC clock is corrected by the LF time-code stations' carriers (no GPS PPS) */}
+            {p.adc_source === "timecode" && <span class="dim"> {t("by the time-code stations")}</span>}
             {p.periods > 0 && (
               <span class="dim"> {t("{n} periods, {r} rejected, last {c}", { n: p.periods, r: p.rejected, c: p.last_period ?? "–" })}</span>
             )}

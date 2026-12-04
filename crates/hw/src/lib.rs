@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::time::{Duration, Instant};
-use web888_radio::clock::AdcClock;
+use web888_radio::clock::{AdcClock, ClockSource};
 use web888_radio::*;
 
 pub mod wf;
@@ -40,6 +40,21 @@ pub enum HwCmd {
     },
     SubscribeRx(Subscriber<RxBlock>),
     SubscribeWf(Subscriber<WfBlock>),
+    /// The ADC clock's error (ppm, + fast) by a reference other than the
+    /// PPS (the time-code stations' carriers), or none: withdrawn
+    /// (`AdcClock::reference`).
+    ClockRef {
+        ppm: Option<f64>,
+    },
+}
+
+/// `HwStatus::clock_source`'s code for `s`.
+fn source_code(s: ClockSource) -> u8 {
+    match s {
+        ClockSource::Nominal => 0,
+        ClockSource::Pps => 1,
+        ClockSource::Reference => 2,
+    }
 }
 
 /// A consumer's end of the fan-out: a bounded queue that loses blocks
@@ -204,8 +219,11 @@ pub struct HwStatus {
     /// The largest |sample| over the last 2^24 ADC clocks (~0.14 s;
     /// full scale 32768; 0: not known).
     pub adc_peak: std::sync::atomic::AtomicU32,
-    /// PPS-corrected ADC clock error, ppb (0 without PPS).
+    /// The ADC clock's error as corrected, ppb (0: not corrected).
     pub clock_ppb: std::sync::atomic::AtomicI64,
+    /// What set it: 0 nothing (nominal), 1 the GPS PPS, 2 the time-code
+    /// stations (`clock_source`).
+    pub clock_source: std::sync::atomic::AtomicU8,
     /// PPS periods from the FPGA's counter (ADC clocks between edges),
     /// the last one, and those the clock loop rejected (far from nominal
     /// or from its estimate: missed or extra edges, no fix).
@@ -238,6 +256,15 @@ pub struct HwStatus {
 }
 
 impl HwStatus {
+    /// What set the ADC clock's rate: "nominal", "pps" or "timecode".
+    pub fn clock_source(&self) -> &'static str {
+        match self.clock_source.load(Ordering::Relaxed) {
+            1 => "pps",
+            2 => "timecode",
+            _ => "nominal",
+        }
+    }
+
     /// The RF attenuator as set (dB).
     pub fn atten_db(&self) -> f32 {
         self.atten_half_db.load(Ordering::Relaxed) as f32 / 2.0
@@ -509,6 +536,43 @@ impl HwLoop {
         self.radio.pps_anchor(s, utc);
     }
 
+    /// The ADC clock's rate in use (`hz`; `src` names its reference in
+    /// the log): the channels and continuous waterfalls retuned.
+    fn set_clock(
+        &mut self,
+        hz: f64,
+        nominal: f64,
+        tuned: &[Option<f64>],
+        wf: &mut [Slot],
+        src: &str,
+    ) -> Result<()> {
+        self.radio.set_adc_hz(hz);
+        self.status.clock_ppb.store(
+            ((hz / nominal - 1.0) * 1e9).round() as i64,
+            Ordering::Relaxed,
+        );
+        for (ch, f) in tuned.iter().enumerate() {
+            if let Some(f) = f {
+                self.radio.tune_rx(ch, *f)?;
+            }
+        }
+        for (slot, w) in wf.iter_mut().enumerate() {
+            if let Some(v) = w.cont {
+                self.radio
+                    .start_wf(slot, v.hz, v.decim, WfMode::Continuous)?;
+                w.gaps_seen = 0;
+                w.force_gap = true;
+            }
+            // a block being captured finishes at the old tuning
+        }
+        eprintln!(
+            "clock: ADC {:.3} Hz ({:+.3} ppm, {src}), channels retuned",
+            hz,
+            (hz / nominal - 1.0) * 1e6
+        );
+        Ok(())
+    }
+
     pub fn run(mut self) -> Result<()> {
         let caps = self.radio.caps();
         let n = caps.rx_channels;
@@ -566,6 +630,18 @@ impl HwLoop {
                     HwCmd::SubscribeWf(s) => {
                         wf_out.add(s);
                         Ok(())
+                    }
+                    HwCmd::ClockRef { ppm } => {
+                        let hz = clock.reference(ppm, Instant::now());
+                        self.status
+                            .clock_source
+                            .store(source_code(clock.source()), Ordering::Relaxed);
+                        match hz {
+                            Some(hz) => {
+                                self.set_clock(hz, caps.adc_hz, &tuned, &mut wf, "time-code")
+                            }
+                            None => Ok(()),
+                        }
                     }
                 };
                 // a bad request from a client must not stop the radio
@@ -680,33 +756,14 @@ impl HwLoop {
                     self.status.pps_good_periods.fetch_add(1, Ordering::Relaxed);
                 }
             }
-            if let Some(p) = pps
-                && let Some(hz) = clock.on_pps(p)
-            {
-                self.radio.set_adc_hz(hz);
-                self.status.clock_ppb.store(
-                    ((hz / caps.adc_hz - 1.0) * 1e9).round() as i64,
-                    Ordering::Relaxed,
-                );
-                for (ch, f) in tuned.iter().enumerate() {
-                    if let Some(f) = f {
-                        self.radio.tune_rx(ch, *f)?;
-                    }
+            if let Some(p) = pps {
+                let hz = clock.on_pps(p);
+                self.status
+                    .clock_source
+                    .store(source_code(clock.source()), Ordering::Relaxed);
+                if let Some(hz) = hz {
+                    self.set_clock(hz, caps.adc_hz, &tuned, &mut wf, "PPS")?;
                 }
-                for (slot, w) in wf.iter_mut().enumerate() {
-                    if let Some(v) = w.cont {
-                        self.radio
-                            .start_wf(slot, v.hz, v.decim, WfMode::Continuous)?;
-                        w.gaps_seen = 0;
-                        w.force_gap = true;
-                    }
-                    // a block being captured finishes at the old tuning
-                }
-                eprintln!(
-                    "clock: ADC {:.3} Hz ({:+.3} ppm), channels retuned",
-                    hz,
-                    (hz / caps.adc_hz - 1.0) * 1e6
-                );
             }
             if pps.is_some() {
                 self.status
@@ -760,6 +817,43 @@ mod tests {
         };
         let t = std::thread::spawn(move || hw.run());
         (tx, stop, t)
+    }
+
+    /// A time-code correction applies before the first PPS periods;
+    /// the PPS's estimate (the sim's clock on nominal) then takes over.
+    #[test]
+    fn clock_ref_until_the_pps_takes_over() {
+        let (tx, rx) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let status: Arc<HwStatus> = Arc::default();
+        let hw = HwLoop {
+            radio: Box::new(SimRadio::new(SimConfig::hf(Scene::new(), Pacing::RealTime))),
+            ctl: rx,
+            stop: stop.clone(),
+            status: status.clone(),
+            verbose: false,
+            edge_utc: None,
+        };
+        tx.send(HwCmd::ClockRef { ppm: Some(-0.35) }).unwrap();
+        let t = std::thread::spawn(move || hw.run());
+        let wait = |want: &str| {
+            let t0 = Instant::now();
+            while status.clock_source() != want {
+                assert!(t0.elapsed() < Duration::from_secs(10), "no {want}");
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        };
+        wait("timecode");
+        assert_eq!(status.clock_ppb.load(Ordering::Relaxed), -350);
+        wait("pps");
+        assert_eq!(status.clock_ppb.load(Ordering::Relaxed), 0);
+        // the PPS on: a reference changes nothing
+        tx.send(HwCmd::ClockRef { ppm: Some(1.0) }).unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(status.clock_source(), "pps");
+        assert_eq!(status.clock_ppb.load(Ordering::Relaxed), 0);
+        stop.store(true, Ordering::Relaxed);
+        t.join().unwrap().unwrap();
     }
 
     #[test]
