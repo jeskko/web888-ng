@@ -441,6 +441,18 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
         self.r2
     }
 
+    fn rx_delay(&self) -> (f64, f64) {
+        if self.pfb.is_some() {
+            // the bins tuner's receivers, not the DDCs
+            (
+                web888_radio::TUNER_DELAY_CLOCKS,
+                web888_radio::PFB_DELAY_ALLOWANCE_CLOCKS,
+            )
+        } else {
+            (web888_radio::rx_delay_clocks(self.r2), 0.0)
+        }
+    }
+
     fn tune_rx(&mut self, ch: usize, f_hz: f64) -> Result<()> {
         if ch >= self.rx_ch {
             return Err(Error::InvalidChannel(ch));

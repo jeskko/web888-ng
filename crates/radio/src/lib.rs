@@ -197,6 +197,13 @@ pub trait Radio: Send {
     /// restarts the RX stream.
     fn set_rx_rate(&mut self, r2: u16) -> Result<()>;
     fn rx_r2(&self) -> u16;
+    /// ADC clocks an RX frame's samples are late by when the RX stream's
+    /// frame counter moves past it (where the PPS stamp places an edge),
+    /// and what that may be off by (ADC clocks). Default: the DDC's CIC
+    /// chain ([`rx_delay_clocks`]), exact.
+    fn rx_delay(&self) -> (f64, f64) {
+        (rx_delay_clocks(self.rx_r2()), 0.0)
+    }
     fn tune_rx(&mut self, ch: usize, f_hz: f64) -> Result<()>;
     /// Nobody needs channel `ch`'s output until it is tuned again. The
     /// FPGA runs every channel anyway; a backend that computes channels

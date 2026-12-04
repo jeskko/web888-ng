@@ -846,6 +846,12 @@ impl<R: Radio + BinRadio> Radio for BinRx<R> {
         self.inner.adc_hz()
     }
 
+    fn rx_delay(&self) -> (f64, f64) {
+        // tap-only: the inner radio's receivers; else the stamp's RX
+        // position is dropped (`pps_stamp`), so this is not used
+        self.inner.rx_delay()
+    }
+
     fn set_adc_hz(&mut self, hz: f64) {
         self.inner.set_adc_hz(hz);
     }

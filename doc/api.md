@@ -767,14 +767,19 @@ loop looks at it every 50 ms; a new one is named by the last steady
 pair above (the edge it was seen within 0.8 s of, counted on from
 that pair), checked against the RX frames read (the edge within 0.8 s
 before them), and anchors the timebase: the frame at the edge, less
-the CIC chain's group delay (`3·255/2 + 5·(R2−1)/2·256` ADC clocks,
-206 µs for the bins tuner's 12 kS/s), was at that UTC second. The
+the receivers' chain delay, was at that UTC second: for the DDCs the
+CIC chain's group delay (`3·255/2 + 5·(R2−1)/2·256` ADC clocks), for
+the channelizer's bins tuner the bins' lateness (below) plus its
+decimator's (120 taps over the frames: 59.5 frames) and its pass:
+150 319.5 clocks, 1223 µs at 122.88 MHz (until 2026-12-04 the CIC
+figure, 206 µs, was taken off there too: those stamps were ~1 ms late,
+found against DCF77's phase code). The
 channelizer's bins get theirs the same way (header numbers; the
 polyphase filter's delay, 22527.5 clocks, and the FFT's, estimated as
 one frame). While anchors keep coming (10 s), frames take their time
 from a line through them: `source` `gps`, `uncertainty` 5 µs for RX
 (the edge's and the chain's registers, until measured; 22 µs for the
-bins), `adc_ppm` the ADC clock against UTC. An anchor the synchronised
+bins and the bins tuner), `adc_ppm` the ADC clock against UTC. An anchor the synchronised
 system clock puts at another second (by 0.2 s) is refused; anchors
 stopping (no fix, PPS off) hand the timebase back to the system clock.
 `pps` in the Clock tab gains `stamps` and `stamps_skipped`. The Kiwi

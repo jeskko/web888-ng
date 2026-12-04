@@ -489,12 +489,15 @@ impl HwLoop {
             let r2 = self.radio.rx_r2();
             let clocks = web888_radio::RX_R1 as f64 * r2 as f64;
             let rate = fs / clocks;
+            // the receivers' chain: the DDC's CICs, or the bins tuner's
+            // channelizer and decimator
+            let (delay, allowance) = self.radio.rx_delay();
             let ok = rx_position(counter, phase, read, clocks, rate).is_some_and(|x| {
                 self.status.timebase.lock().unwrap().anchor(
                     x,
-                    utc - web888_radio::rx_delay_clocks(r2) / fs,
+                    utc - delay / fs,
                     seen,
-                    web888_radio::STAMP_ALLOWANCE_S,
+                    web888_radio::STAMP_ALLOWANCE_S + allowance / fs,
                 )
             });
             if ok {
@@ -810,6 +813,9 @@ mod tests {
         fn rx_r2(&self) -> u16 {
             self.sim.rx_r2()
         }
+        fn rx_delay(&self) -> (f64, f64) {
+            self.sim.rx_delay()
+        }
         fn tune_rx(&mut self, ch: usize, f_hz: f64) -> Result<()> {
             self.sim.tune_rx(ch, f_hz)
         }
@@ -913,6 +919,9 @@ mod tests {
         }
         fn rx_r2(&self) -> u16 {
             self.sim.rx_r2()
+        }
+        fn rx_delay(&self) -> (f64, f64) {
+            self.sim.rx_delay()
         }
         fn tune_rx(&mut self, ch: usize, f_hz: f64) -> Result<()> {
             self.sim.tune_rx(ch, f_hz)
