@@ -4,6 +4,7 @@
 // comment as help. Edits are checked by the server as you go (what
 // applies at once, what needs a restart); Save writes the file.
 
+import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { t } from "../i18n.ts";
 import { call, get, type Changes, type ConfigView, type Json } from "./api.ts";
@@ -147,7 +148,7 @@ function Field({ ctx, path, schema }: { ctx: Ctx; path: string[]; schema: Schema
 /** An id for a settings field's elements (its label, its error). */
 const fieldId = (path: (string | number)[]) => `cfg-${path.join("-").replace(/[^\w-]/g, "_")}`;
 
-export function ConfigPage({ onRestart }: { onRestart(): void }) {
+export function ConfigPage({ onRestart, children }: { onRestart(): void; children?: ComponentChildren }) {
   const [schema, setSchema] = useState<Schema | null>(null);
   const [cfg, setCfg] = useState<ConfigView | null>(null);
   const [draft, setDraft] = useState<Json>(null);
@@ -231,60 +232,106 @@ export function ConfigPage({ onRestart }: { onRestart(): void }) {
   if (!ctx || !schema) return <p class="dim">{t("Loading…")}</p>;
   const sections = Object.entries(schema.properties ?? {});
   return (
-    <div class="config">
-      <p class="dim">
-        {cfg?.path ? <>{t("File: {path}.", { path: cfg.path })} </> : null}
-        {cfg?.writable ? "" : t("This server has no config file to write; the form is read-only.") + " "}
-        {t("Values marked “running” differ in the running server: given on its command line (which overrides the file), or saved and waiting for a restart.")}
-      </p>
-      {cfg?.warnings?.length ? (
-        <div class="warn" role="alert">
-          {t("The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:")}
-          <ul>
-            {cfg.warnings.map((w) => (
-              <li key={w}>{w}</li>
-            ))}
-          </ul>
+    <div class="configwrap">
+      <SectionIndex names={sections.map(([n]) => n)} />
+      <div>
+        <div class="config">
+          <p class="dim">
+            {cfg?.path ? <>{t("File: {path}.", { path: cfg.path })} </> : null}
+            {cfg?.writable ? "" : t("This server has no config file to write; the form is read-only.") + " "}
+            {t("Values marked “running” differ in the running server: given on its command line (which overrides the file), or saved and waiting for a restart.")}
+          </p>
+          {cfg?.warnings?.length ? (
+            <div class="warn" role="alert">
+              {t("The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:")}
+              <ul>
+                {cfg.warnings.map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          <div class="savebar">
+            <button class="on" disabled={!dirty || hasErrors || !cfg?.writable} onClick={save}>
+              {t("Save")}
+            </button>
+            <button disabled={!dirty} onClick={() => void load()}>
+              {t("Revert")}
+            </button>
+            {hasErrors && <span class="warn" role="alert">{t("Fix the marked fields first.")}</span>}
+            {!hasErrors && typeof check === "string" && <span class="warn">{check}</span>}
+            {!hasErrors && check && typeof check !== "string" && <ChangeNote c={check} />}
+            {saved && (
+              <>
+                <span class="ok" role="status">{t("Saved.")}</span>
+                <ChangeNote c={saved} />
+                {saved.restart.length > 0 && <button onClick={onRestart}>{t("Restart now")}</button>}
+              </>
+            )}
+            {fail && <span class="warn" role="alert">{fail}</span>}
+          </div>
+          <div key={gen}>
+            {sections.map(([name, s]) => {
+              const r = resolve(s, schema);
+              return (
+                <fieldset key={name} id={`cfg-${name}`}>
+                  <legend>{label(name)}</legend>
+                  <Help s={r} />
+                  {kindOf(r).kind === "object" ? (
+                    Object.entries(r.properties ?? {}).map(([f, fs]) => (
+                      <Field key={f} ctx={ctx} path={[name, f]} schema={fs} />
+                    ))
+                  ) : (
+                    <Field ctx={ctx} path={[name]} schema={s} />
+                  )}
+                </fieldset>
+              );
+            })}
+          </div>
         </div>
-      ) : null}
-      <div class="savebar">
-        <button class="on" disabled={!dirty || hasErrors || !cfg?.writable} onClick={save}>
-          {t("Save")}
-        </button>
-        <button disabled={!dirty} onClick={() => void load()}>
-          {t("Revert")}
-        </button>
-        {hasErrors && <span class="warn" role="alert">{t("Fix the marked fields first.")}</span>}
-        {!hasErrors && typeof check === "string" && <span class="warn">{check}</span>}
-        {!hasErrors && check && typeof check !== "string" && <ChangeNote c={check} />}
-        {saved && (
-          <>
-            <span class="ok" role="status">{t("Saved.")}</span>
-            <ChangeNote c={saved} />
-            {saved.restart.length > 0 && <button onClick={onRestart}>{t("Restart now")}</button>}
-          </>
-        )}
-        {fail && <span class="warn" role="alert">{fail}</span>}
-      </div>
-      <div key={gen}>
-        {sections.map(([name, s]) => {
-          const r = resolve(s, schema);
-          return (
-            <fieldset key={name}>
-              <legend>{label(name)}</legend>
-              <Help s={r} />
-              {kindOf(r).kind === "object" ? (
-                Object.entries(r.properties ?? {}).map(([f, fs]) => (
-                  <Field key={f} ctx={ctx} path={[name, f]} schema={fs} />
-                ))
-              ) : (
-                <Field ctx={ctx} path={[name]} schema={s} />
-              )}
-            </fieldset>
-          );
-        })}
+        {children}
       </div>
     </div>
+  );
+}
+
+/** The configuration's sections, to jump to; the one at the top of the
+ * page marked as it scrolls. */
+function SectionIndex({ names }: { names: string[] }) {
+  const [on, setOn] = useState(names[0] ?? "");
+  useEffect(() => {
+    const page = document.querySelector(".admin .page");
+    if (!page) return;
+    const look = () => {
+      const top = page.getBoundingClientRect().top + 60;
+      let cur = names[0] ?? "";
+      for (const n of names) {
+        const e = document.getElementById(`cfg-${n}`);
+        if (e && e.getBoundingClientRect().top <= top) cur = n;
+      }
+      setOn(cur);
+    };
+    page.addEventListener("scroll", look, { passive: true });
+    look();
+    return () => page.removeEventListener("scroll", look);
+  }, [names.join(",")]);
+  return (
+    // i18n: the list of the configuration's sections beside the form
+    <nav aria-label={t("Sections")}>
+      {names.map((n) => (
+        <a
+          key={n}
+          href={`#/admin/config`}
+          class={on === n ? "on" : ""}
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById(`cfg-${n}`)?.scrollIntoView({ block: "start" });
+          }}
+        >
+          {label(n)}
+        </a>
+      ))}
+    </nav>
   );
 }
 

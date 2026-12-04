@@ -10,10 +10,13 @@ import { N_, t, tc, tn, tx } from "../i18n.ts";
 import { call, get, href, loggedOut, putText, type ApiToken, type Auth, type Changes, type LeaseRow, type Session, type Skimmers, type Stats, type UpdateView } from "./api.ts";
 import { ClockPage } from "./clock.tsx";
 import { ConfigPage } from "./configform.tsx";
-import { ago, packCards, usePoll } from "./util.ts";
+import { ago, usePoll } from "./util.ts";
 
 type Tab = "status" | "clock" | "sessions" | "config" | "labels" | "info" | "passwords" | "update" | "logs";
 // i18n: names of the admin page's tabs
+/** The tabs of a few cards: a capped width (style.css `.page.narrow`). */
+const NARROW: Tab[] = ["sessions", "labels", "info", "passwords", "update"];
+
 const TABS: { id: Tab; name: string }[] = [
   { id: "status", name: N_("Status") },
   { id: "clock", name: N_("Clock") },
@@ -135,153 +138,201 @@ function StatusPage() {
   const byChannel = new Map(leases.leases.filter((l) => l.channel !== null).map((l) => [l.channel!, l]));
   const queue = leases.leases.filter((l) => l.waiting !== null).sort((a, b) => a.waiting! - b.waiting!);
   const threads = [...stats.threads].sort((a, b) => (b.cpu_pct ?? 0) - (a.cpu_pct ?? 0));
+  const bands = skim?.available ? (skim.bands ?? []) : [];
+  const running = bands.filter((b) => b.running).length;
+  const shed = bands.filter((b) => b.enabled && b.granted === false).length;
+  const src = stats.hw.clock_source;
   return (
-    <div class="cards">
-      <section class="card">
-        <h3>{t("Radio")}</h3>
-        <dl>
-          <dt>{t("Sessions")}</dt>
-          <dd>{stats.sessions}</dd>
-          <dt>{t("RX rate")}</dt>
-          <dd class={stats.hw.hw_rate_ok ? "" : "warn"}>
-            {rates ? t("{rate} k frames/s", { rate: (rates.frames / 1e3).toFixed(1) }) : "…"}
-            {!stats.hw.hw_rate_ok && " " + t("(falling behind)")}
-          </dd>
-          <dt>{t("Frames lost")}</dt>
-          {/* i18n: ring = the ring buffer between the hardware reader and the DSP; frame = one block of samples from the ADC */}
-          <dd class={stats.hw.rx_lost_frames ? "warn" : ""} title={t("RX frames lost to ring overruns: the reader fell behind, a gap in every listener's audio")}>
-            {stats.hw.rx_lost_frames}
-          </dd>
-          <dt>{t("ADC overloads")}</dt>
-          {/* i18n: ADC = the analogue-to-digital converter; it overloads (clips) when the signal is too strong; a block = a chunk of samples read from it */}
-          <dd class={rates && rates.overloads > 0 ? "warn" : ""} title={t("RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps.")}>
-            {tn("{n} block", "{n} blocks", stats.hw.adc_overloads)}
-            {rates && rates.overloads > 0 ? " " + t("({rate}/s now)", { rate: rates.overloads.toFixed(1) }) : ""}
-          </dd>
-          <dt>{t("RF attenuator")}</dt>
-          <dd>
-            <AttenCtl set={stats.hw.atten_db} cfg={stats.hw.atten_cfg_db} />
-          </dd>
-          {stats.hw.adc_dither !== undefined && (
-            <>
-              <dt>{t("ADC")}</dt>
-              <dd>
-                <AdcCtl dither={!!stats.hw.adc_dither} pga={!!stats.hw.adc_pga} />
+    <>
+      <div class="kpis">
+        <div class="kpi">
+          <span class="v">{stats.sessions}</span>
+          {/* i18n: the people listening on the web page now (a figure's label) */}
+          <span class="l">{t("listeners")}</span>
+        </div>
+        <div class="kpi">
+          <span class="v">
+            {byChannel.size}
+            <small> / {leases.channels}</small>
+          </span>
+          {/* i18n: RX channels (receivers) in use, of all there are (a figure's label) */}
+          <span class="l">{t("RX channels in use")}</span>
+        </div>
+        {bands.length > 0 && (
+          <div class={`kpi ${shed > 0 ? "warn" : ""}`}>
+            <span class="v">
+              {running}
+              <small> / {bands.length}</small>
+            </span>
+            <span class="l">{shed > 0 ? tn("skimmers running, {n} shed", "skimmers running, {n} shed", shed) : t("skimmers running")}</span>
+          </div>
+        )}
+        <div class={`kpi ${stats.hw.hw_rate_ok ? "" : "warn"}`}>
+          <span class="v">{rates ? (rates.frames / 1e3).toFixed(1) : "…"}<small> k/s</small></span>
+          {/* i18n: the rate of sample frames from the hardware (a figure's label) */}
+          <span class="l">{stats.hw.hw_rate_ok ? t("RX frames") : t("RX frames, falling behind")}</span>
+        </div>
+        <div class="kpi">
+          <span class="v">
+            {stats.hw.clock_ppm === 0 && src !== "pps" && src !== "timecode" ? "–" : `${stats.hw.clock_ppm >= 0 ? "+" : ""}${stats.hw.clock_ppm.toFixed(3)}`}
+            <small> ppm</small>
+          </span>
+          {/* i18n: the ADC clock's correction and what it comes from (a figure's label) */}
+          <span class="l">
+            {src === "pps" ? t("ADC clock, by GPS") : src === "timecode" ? t("ADC clock, by the time-code stations") : src === undefined && stats.hw.clock_ppm !== 0 ? t("ADC clock") : t("ADC clock, not corrected")}
+          </span>
+        </div>
+        <div class={`kpi ${rates && rates.overloads > 0 ? "warn" : ""}`}>
+          <span class="v">{stats.hw.adc_overloads}</span>
+          {/* i18n: blocks read while the ADC clipped, since the start (a figure's label) */}
+          <span class="l">{t("ADC overload blocks")}</span>
+        </div>
+      </div>
+      <div class="dash">
+        <div class="col">
+          <section class="card">
+            <h3>{t("Radio")}</h3>
+            <dl>
+              <dt>{t("Frames lost")}</dt>
+              {/* i18n: ring = the ring buffer between the hardware reader and the DSP; frame = one block of samples from the ADC */}
+              <dd class={stats.hw.rx_lost_frames ? "warn" : ""} title={t("RX frames lost to ring overruns: the reader fell behind, a gap in every listener's audio")}>
+                {stats.hw.rx_lost_frames}
               </dd>
-            </>
-          )}
-          <dt>{t("Clock")}</dt>
-          <dd>{stats.hw.clock_ppm === 0 ? t("no GPS correction") : `${stats.hw.clock_ppm.toFixed(3)} ppm`}</dd>
-        </dl>
-        <button onClick={() => void restart()}>{t("Restart web888d…")}</button>
-      </section>
-      {ovl && <OvlCard o={ovl} />}
-      <section class="card">
-        <h3>
-          {t("RX channels ({used}/{total} in use)", { used: byChannel.size, total: leases.channels })}
-        </h3>
-        <table>
-          <tbody>
-            {Array.from({ length: leases.channels }, (_, ch) => {
-              const l = byChannel.get(ch);
-              return (
-                <tr key={ch} class={l ? "" : "dim"}>
-                  <td>{ch}</td>
-                  <td>{l ? l.label : tc("RX channel", "free")}</td>
-                  <td class="r">{l ? khz(l.hz) : ""}</td>
+              <dt>{t("ADC overloads")}</dt>
+              {/* i18n: ADC = the analogue-to-digital converter; it overloads (clips) when the signal is too strong; a block = a chunk of samples read from it */}
+              <dd class={rates && rates.overloads > 0 ? "warn" : ""} title={t("RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps.")}>
+                {tn("{n} block", "{n} blocks", stats.hw.adc_overloads)}
+                {rates && rates.overloads > 0 ? " " + t("({rate}/s now)", { rate: rates.overloads.toFixed(1) }) : ""}
+              </dd>
+              <dt>{t("RF attenuator")}</dt>
+              <dd>
+                <AttenCtl set={stats.hw.atten_db} cfg={stats.hw.atten_cfg_db} />
+              </dd>
+              {stats.hw.adc_dither !== undefined && (
+                <>
+                  <dt>{t("ADC")}</dt>
+                  <dd>
+                    <AdcCtl dither={!!stats.hw.adc_dither} pga={!!stats.hw.adc_pga} />
+                  </dd>
+                </>
+              )}
+            </dl>
+            <button onClick={() => void restart()}>{t("Restart web888d…")}</button>
+          </section>
+          <section class="card">
+            <h3>{t("DSP workers")}</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  {/* i18n: DSP worker = a thread that does the signal processing; jobs = work items it ran; busy = share of time working; shed = jobs skipped because it was overloaded; drops rx/wf = audio and waterfall blocks dropped (wf = waterfall) */}
+                  <th class="r">{t("jobs")}</th>
+                  {/* i18n: the share of time a DSP worker thread spends working (a column head) */}
+                  <th class="r">{tc("DSP worker", "busy")}</th>
+                  <th class="r">{t("shed")}</th>
+                  <th class="r">{t("drops rx/wf")}</th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        {queue.length > 0 && (
-          <>
-            <h4>{t("Waiting")}</h4>
-            <ol>
-              {queue.map((l) => (
-                <li key={l.id}>{l.label}</li>
-              ))}
-            </ol>
-          </>
-        )}
-      </section>
-      <section class="card">
-        <h3>{t("DSP workers")}</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              {/* i18n: DSP worker = a thread that does the signal processing; jobs = work items it ran; busy = share of time working; shed = jobs skipped because it was overloaded; drops rx/wf = audio and waterfall blocks dropped (wf = waterfall) */}
-              <th class="r">{t("jobs")}</th>
-              {/* i18n: the share of time a DSP worker thread spends working (a column head) */}
-              <th class="r">{tc("DSP worker", "busy")}</th>
-              <th class="r">{t("shed")}</th>
-              <th class="r">{t("drops rx/wf")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {stats.pool.map((w, k) => (
-              <tr key={k}>
-                <td>{k}</td>
-                <td class="r">{w.jobs}</td>
-                <td class="r">{rates ? `${rates.busy[k].toFixed(1)} %` : "…"}</td>
-                <td class={`r ${w.shed > 0 ? "warn" : ""}`}>{w.shed}</td>
-                <td class="r">
-                  {w.rx_dropped}/{w.wf_dropped}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <h4>{t("Waterfall views")}</h4>
-        {stats.wf_views.length === 0 ? (
-          <p class="dim">{t("none")}</p>
-        ) : (
-          <table>
-            <tbody>
-              {stats.wf_views.map((v, k) => (
-                <tr key={k}>
-                  {/* i18n: slot = a numbered waterfall channel of the receiver */}
-                  <td>{t("slot {n}", { n: v.slot })}</td>
-                  <td class="r">{khz(v.hz)}</td>
-                  <td class="r">÷{v.decim}</td>
-                  <td class="r">{v.fps} fps</td>
-                  <td class="r">
-                    {/* i18n: time-shared = the waterfall is shared between several listeners, taking turns */}
-                    {v.shared
-                      ? tn("{n} session, time-shared", "{n} sessions, time-shared", v.sessions.length)
-                      : tn("{n} session", "{n} sessions", v.sessions.length)}
-                  </td>
+              </thead>
+              <tbody>
+                {stats.pool.map((w, k) => (
+                  <tr key={k}>
+                    <td>{k}</td>
+                    <td class="r">{w.jobs}</td>
+                    <td class="r">{rates ? `${rates.busy[k].toFixed(1)} %` : "…"}</td>
+                    <td class={`r ${w.shed > 0 ? "warn" : ""}`}>{w.shed}</td>
+                    <td class="r">
+                      {w.rx_dropped}/{w.wf_dropped}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <h4>{t("Waterfall views")}</h4>
+            {stats.wf_views.length === 0 ? (
+              <p class="dim">{t("none")}</p>
+            ) : (
+              <table>
+                <tbody>
+                  {stats.wf_views.map((v, k) => (
+                    <tr key={k}>
+                      {/* i18n: slot = a numbered waterfall channel of the receiver */}
+                      <td>{t("slot {n}", { n: v.slot })}</td>
+                      <td class="r">{khz(v.hz)}</td>
+                      <td class="r">÷{v.decim}</td>
+                      <td class="r">{v.fps} fps</td>
+                      <td class="r">
+                        {/* i18n: time-shared = the waterfall is shared between several listeners, taking turns */}
+                        {v.shared
+                          ? tn("{n} session, time-shared", "{n} sessions, time-shared", v.sessions.length)
+                          : tn("{n} session", "{n} sessions", v.sessions.length)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+          <section class="card">
+            <h3>{t("CPU per thread")}</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("thread")}</th>
+                  <th class="r">{tc("CPU use", "now")}</th>
+                  <th class="r">{tc("CPU use", "total")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-      {skim?.available && <SkimCard skim={skim} />}
-      <section class="card">
-        <h3>{t("CPU per thread")}</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>{t("thread")}</th>
-              <th class="r">{tc("CPU use", "now")}</th>
-              <th class="r">{tc("CPU use", "total")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {threads.map((th) => (
-              <tr key={th.name}>
-                <td>{th.name}</td>
-                <td class="r">{th.cpu_pct === null ? "…" : `${th.cpu_pct.toFixed(1)} %`}</td>
-                <td class="r">{th.cpu_s.toFixed(0)} s</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p class="dim">{t("% of one core since the last refresh, summed over threads of a name.")}</p>
-      </section>
-    </div>
+              </thead>
+              <tbody>
+                {threads.map((th) => (
+                  <tr key={th.name}>
+                    <td>{th.name}</td>
+                    <td class="r">{th.cpu_pct === null ? "…" : `${th.cpu_pct.toFixed(1)} %`}</td>
+                    <td class="r">{th.cpu_s.toFixed(0)} s</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p class="dim">{t("% of one core since the last refresh, summed over threads of a name.")}</p>
+          </section>
+        </div>
+        <div class="col">
+          {skim?.available && <SkimCard skim={skim} />}
+          {ovl && <OvlCard o={ovl} />}
+        </div>
+        <div class="col">
+          <section class="card">
+            <h3 class="head">
+              {t("RX channels")}
+              <span class="meta">{t("{used} of {total} in use", { used: byChannel.size, total: leases.channels })}</span>
+            </h3>
+            <table>
+              <tbody>
+                {Array.from({ length: leases.channels }, (_, ch) => {
+                  const l = byChannel.get(ch);
+                  return (
+                    <tr key={ch} class={l ? "" : "dim"}>
+                      <td>{ch}</td>
+                      <td>{l ? l.label : tc("RX channel", "free")}</td>
+                      <td class="r">{l ? khz(l.hz) : ""}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+            {queue.length > 0 && (
+              <>
+                <h4>{t("Waiting")}</h4>
+                <ol>
+                  {queue.map((l) => (
+                    <li key={l.id}>{l.label}</li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </section>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -1573,9 +1624,6 @@ export function AdminApp() {
   useEffect(() => {
     if (loggedOut.value) refresh();
   }, [loggedOut.value]);
-  // the tabs' cards packed without holes
-  const pageRef = useRef<HTMLDivElement>(null);
-  useEffect(() => (pageRef.current ? packCards(pageRef.current) : undefined), [auth?.role]);
   if (err) return <p class="warn admin-login">{err}</p>;
   if (!auth) return <p class="dim admin-login">{t("Loading…")}</p>;
   if (auth.role !== "admin") return <Login auth={auth} onDone={refresh} />;
@@ -1598,15 +1646,14 @@ export function AdminApp() {
         <a href="#">{t("Receiver")}</a>
         <button onClick={() => void logout()}>{t("Log out")}</button>
       </header>
-      <div class="page" ref={pageRef}>
+      <div class={`page ${NARROW.includes(tab.value) ? "narrow" : ""}`}>
         {tab.value === "status" && <StatusPage />}
         {tab.value === "clock" && <ClockPage />}
         {tab.value === "sessions" && <SessionsPage />}
         {tab.value === "config" && (
-          <>
-            <ConfigPage onRestart={() => void restart()} />
+          <ConfigPage onRestart={() => void restart()}>
             <BackupCard />
-          </>
+          </ConfigPage>
         )}
         {tab.value === "labels" && <LabelsPage />}
         {tab.value === "info" && <InfoPage />}

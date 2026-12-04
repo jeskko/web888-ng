@@ -242,8 +242,40 @@ input.bad { border-color: var(--bad); }
 pre, code { font-family: ui-monospace, Menlo, Consolas, monospace; }
 pre { background: var(--panel); padding: 6px 12px; border-radius: 4px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 12px; align-items: start; }
-/* packed (admin/util.ts packCards): 4 px rows, each card spanning its height plus the gap */
-.admin .cards { grid-auto-rows: 4px; row-gap: 0; }
+/* admin: cards side by side at a readable width, a row's cards as tall as each other */
+.admin .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); align-items: stretch; }
+/* the pages with a few cards: a column that reads as one, not cards adrift on a wide screen */
+.admin .page.narrow > * { max-width: 1120px; }
+/* Status and Clock: three columns of related cards in a set order (the
+   first the narrow one of facts and controls), each a stack */
+.dash { display: grid; grid-template-columns: minmax(280px, 0.7fr) minmax(0, 1.15fr) minmax(0, 1.15fr); gap: 12px; align-items: start; }
+.dash > .col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (max-width: 1180px) {
+  .dash { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dash > .col:nth-child(3) { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); align-items: start; }
+}
+@media (max-width: 760px) {
+  .dash { grid-template-columns: minmax(0, 1fr); }
+}
+/* the page's key figures: one strip, fine rules between them */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 0 0 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.kpi { padding: 10px 14px; border-left: 1px solid var(--line); min-width: 0; }
+.kpi:first-child { border-left: 0; }
+.kpi .v { display: block; font-size: 1.4286rem; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpi .v small { font-size: 0.8571rem; font-weight: 400; color: var(--dim); }
+.kpi .l { display: block; color: var(--dim); font-size: 0.8571rem; line-height: 1.3; }
+.kpi.warn .v { color: var(--warn); }
+.kpi.ok .v { color: var(--ok); }
+/* a card's heading with its count or state on the right */
+.card h3.head { display: flex; align-items: baseline; gap: 8px; }
+.card h3.head .meta { margin-left: auto; color: var(--dim); font-weight: 400; font-size: 0.9286rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* tables in cards: fine rules between rows, the head ruled off */
+/* tables with a head row fill the card; a short list of pairs stays compact */
+.card table:has(> thead) { width: 100%; }
+.card thead th { border-bottom: 1px solid var(--line); padding-bottom: 4px; font-size: 0.8571rem; }
+.card tbody tr + tr td { border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.card td, .card th { padding-top: 3px; padding-bottom: 3px; }
+.card .scroll { overflow-x: auto; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; min-width: 0; overflow-x: auto; }
 .card h3 { margin: 0 0 8px; font-size: 1.0714rem; }
 .card pre.notes { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 300px; overflow: auto; font-size: 0.8571rem; }
@@ -259,13 +291,15 @@ pre { background: var(--panel); padding: 6px 12px; border-radius: 4px; }
 @media (min-width: 760px) { .card.span2 { grid-column: span 2; } }
 .card.tokens select { max-width: 100%; }
 /* the Clock tab's satellites: a sky plot beside the table */
-.sats { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: flex-start; }
+.sats { display: grid; grid-template-columns: 260px repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 8px 28px; align-items: start; }
+.sats table { width: 100%; }
+.sats td.bar { width: 64px; }
+.dash + .card { margin-top: 12px; }
 .skyplot { width: 260px; height: 260px; display: block; }
 .skyplot .lbl.el { text-anchor: start; font-size: 9px; }
 .skyplot .ring { fill: none; stroke: var(--line); }
 .skyplot .lbl { fill: var(--dim); font-size: 11px; text-anchor: middle; }
 .skyplot .prn { fill: var(--text); font-size: 10px; }
-.sats .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 0; color: var(--dim); font-size: 0.8571rem; }
 .sats .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; vertical-align: middle; }
 .sats .snrbar { display: inline-block; height: 6px; border-radius: 3px; vertical-align: middle; }
 .token-made { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
@@ -279,6 +313,16 @@ tr.dim td { color: var(--dim); }
 table.wide { width: 100%; }
 .page > div:has(> table.wide) { overflow-x: auto; }
 .config { max-width: 900px; }
+/* the configuration: its sections listed beside the form, to jump to */
+.configwrap { display: grid; grid-template-columns: 190px minmax(0, 900px); gap: 20px; align-items: start; }
+.configwrap > nav { position: sticky; top: 0; display: flex; flex-direction: column; max-height: calc(100dvh - 80px); overflow-x: hidden; overflow-y: auto; padding: 4px 0; border-right: 1px solid var(--line); }
+.configwrap > nav a { color: var(--dim); text-decoration: none; padding: 3px 12px 3px 0; border-right: 2px solid transparent; margin-right: -1px; }
+.configwrap > nav a:hover { color: var(--text); }
+.configwrap > nav a.on { color: var(--text); border-right-color: var(--accent); }
+@media (max-width: 900px) {
+  .configwrap { grid-template-columns: minmax(0, 1fr); }
+  .configwrap > nav { display: none; }
+}
 .config fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 12px; padding: 6px 14px 10px; background: var(--panel); }
 .config fieldset.sub { background: none; margin: 8px 0; }
 .config legend { padding: 0 6px; font-weight: 600; }

@@ -657,57 +657,56 @@ function SkyPlot({ sats }: { sats: GpsSat[] }) {
 function SatellitesCard({ c }: { c: Clock }) {
   const g = c.gps;
   if (!g || !g.enabled || g.satellites.length === 0) return null;
-  const rows = satSystems(g.satellites).flatMap(([, v]) =>
-    [...v].sort((a, b) => Number(b.used) - Number(a.used) || (b.snr ?? -1) - (a.snr ?? -1) || a.prn - b.prn),
+  const systems = satSystems(g.satellites).map(
+    ([sys, v]) => [sys, [...v].sort((a, b) => Number(b.used) - Number(a.used) || (b.snr ?? -1) - (a.snr ?? -1) || a.prn - b.prn)] as const,
   );
   return (
-    <section class="card span2">
-      <h3>{t("Satellites")}</h3>
+    <section class="card">
+      <h3 class="head">
+        {t("Satellites")}
+        <span class="meta">{tn("{n} in the fix", "{n} in the fix", g.satellites.filter((x) => x.used).length)}</span>
+      </h3>
       <div class="sats">
-        <div>
-          <SkyPlot sats={g.satellites} />
-          <p class="legend">
-            {satSystems(g.satellites).map(([sys]) => (
-              <span key={sys}>
-                <span class="dot" style={{ background: satColor(sys) }} /> {sys}
-              </span>
-            ))}
-          </p>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th>{t("System")}</th>
-              {/* i18n: a satellite's number in its system (PRN) */}
-              <th class="r">PRN</th>
-              {/* i18n: degrees above the horizon */}
-              <th class="r">{t("Elevation")}</th>
-              {/* i18n: compass direction, degrees from north */}
-              <th class="r">{t("Azimuth")}</th>
-              <th class="r">dB-Hz</th>
-              <th />
-              {/* i18n: the satellite is used in the position fix */}
-              <th>{t("In fix")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((s) => (
-              <tr key={`${s.system}${s.prn}`} class={s.snr === null ? "dim" : ""}>
-                <td>
-                  <span class="dot" style={{ background: satColor(s.system) }} /> {s.system}
-                </td>
-                <td class="r">{s.prn}</td>
-                <td class="r">{s.elevation === null ? "–" : `${s.elevation}°`}</td>
-                <td class="r">{s.azimuth === null ? "–" : `${s.azimuth}°`}</td>
-                <td class="r">{s.snr ?? "–"}</td>
-                <td>
-                  <span class="snrbar" style={{ width: `${Math.min(50, s.snr ?? 0) * 1.2}px`, background: satColor(s.system) }} />
-                </td>
-                <td>{s.used ? "✓" : ""}</td>
+        <SkyPlot sats={g.satellites} />
+        {/* one table a system, side by side where they fit */}
+        {systems.map(([sys, rows]) => (
+          <table key={sys}>
+            <thead>
+              <tr>
+                <th>
+                  <span class="dot" style={{ background: satColor(sys) }} /> {sys}
+                </th>
+                {/* i18n: a satellite's elevation, degrees above the horizon (a short column head) */}
+                <th class="r" title={t("Elevation")}>
+                  {t("El")}
+                </th>
+                {/* i18n: a satellite's azimuth, compass degrees from north (a short column head) */}
+                <th class="r" title={t("Azimuth")}>
+                  {t("Az")}
+                </th>
+                <th class="r" colSpan={2}>
+                  dB-Hz
+                </th>
+                {/* i18n: the satellite is used in the position fix (a short column head: a tick) */}
+                <th title={t("In fix")}>✓</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {rows.map((s) => (
+                <tr key={`${s.system}${s.prn}`} class={s.snr === null ? "dim" : ""}>
+                  <td>{s.prn}</td>
+                  <td class="r">{s.elevation === null ? "–" : `${s.elevation}°`}</td>
+                  <td class="r">{s.azimuth === null ? "–" : `${s.azimuth}°`}</td>
+                  <td class="r">{s.snr ?? "–"}</td>
+                  <td class="bar">
+                    <span class="snrbar" style={{ width: `${Math.min(50, s.snr ?? 0) * 1.2}px`, background: satColor(s.system) }} />
+                  </td>
+                  <td>{s.used ? "✓" : ""}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ))}
       </div>
     </section>
   );
@@ -845,16 +844,84 @@ export function ClockPage() {
   usePoll(load, 5000);
   if (!c) return <p class="dim">{t("Loading…")}</p>;
   return (
-    <div class="cards">
-      <SystemCard c={c} />
-      <SourcesCard c={c} />
-      <SyncCard c={c} />
-      <StationsCard c={c} />
-      <GpsCard c={c} />
+    <>
+      <Figures c={c} />
+      <div class="dash">
+        <div class="col">
+          <SystemCard c={c} />
+          <TimebaseCard c={c} />
+          <ExtClkCard c={c} />
+          <ServeCard c={c} reload={() => void load()} />
+        </div>
+        <div class="col">
+          <SourcesCard c={c} />
+          <StationsCard c={c} />
+          <SyncCard c={c} />
+        </div>
+        <div class="col">
+          <GpsCard c={c} />
+        </div>
+      </div>
       <SatellitesCard c={c} />
-      <TimebaseCard c={c} />
-      <ExtClkCard c={c} />
-      <ServeCard c={c} reload={() => void load()} />
+    </>
+  );
+}
+
+/** The tab's key figures: the system clock against its reference, the
+ * ADC clock's correction, the GPS fix, the time-code stations heard. */
+function Figures({ c }: { c: Clock }) {
+  const tr = c.chrony.tracking;
+  const k = c.kernel;
+  const synced = k ? k.synced : !!tr;
+  const ref =
+    tr?.ref_name === "LF" || tr?.ref_id === "4C460000"
+      ? t("time-code stations")
+      : tr?.ref_name === "GPS" || tr?.ref_id === "47505300"
+        ? t("GPS")
+        : (tr?.ref_name ?? "");
+  const p = c.pps;
+  const f = c.gps?.enabled ? c.gps.fix : null;
+  const st = c.timecode?.stations ?? [];
+  const heard = st.filter((x) => x.ok).length;
+  return (
+    <div class="kpis">
+      <div class={`kpi ${synced ? "" : "warn"}`}>
+        <span class="v">{tr?.slow_s !== undefined ? secs(Math.abs(tr.slow_s)) : synced ? t("yes") : t("no")}</span>
+        {/* i18n: the system clock's offset from the source it follows (a figure's label); {ref}: GPS, an NTP server's name, ... */}
+        <span class="l">{ref ? t("system clock from {ref}", { ref }) : synced ? t("system clock synchronised") : t("system clock not synchronised")}</span>
+      </div>
+      {p && (
+        <div class="kpi">
+          <span class="v">
+            {p.adc_source === "pps" || p.adc_source === "timecode" ? `${p.adc_ppm >= 0 ? "+" : ""}${p.adc_ppm.toFixed(3)}` : "–"}
+            <small> ppm</small>
+          </span>
+          <span class="l">{p.adc_source === "pps" ? t("ADC clock, by GPS") : p.adc_source === "timecode" ? t("ADC clock, by the time-code stations") : t("ADC clock, not corrected")}</span>
+        </div>
+      )}
+      {f && (
+        <div class={`kpi ${f.valid ? "" : "warn"}`}>
+          <span class="v">{!f.valid ? tc("GPS fix", "none") : f.mode >= 3 ? t("3D") : t("2D")}</span>
+          {/* i18n: the GPS fix (a figure's label), with the satellites used for it */}
+          <span class="l">{f.valid ? tn("GPS fix, {n} satellite", "GPS fix, {n} satellites", f.used) : t("GPS fix")}</span>
+        </div>
+      )}
+      {c.timecode && (
+        <div class={`kpi ${st.length > 0 && heard === 0 ? "warn" : ""}`}>
+          <span class="v">
+            {heard}
+            <small> / {st.length}</small>
+          </span>
+          {/* i18n: time-code stations decoded in the last minute, of those watched (a figure's label) */}
+          <span class="l">{t("time-code stations decoded")}</span>
+        </div>
+      )}
+      {c.ntp_server && (
+        <div class="kpi">
+          <span class="v">{c.ntp_server.enabled ? t("on") : t("off")}</span>
+          <span class="l">{t("NTP for the local network")}</span>
+        </div>
+      )}
     </div>
   );
 }

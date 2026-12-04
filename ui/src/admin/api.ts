@@ -105,6 +105,8 @@ export interface Stats {
   hw: {
     adc_overloads: number;
     clock_ppm: number;
+    /** What set clock_ppm: "nominal", "pps" or "timecode". */
+    clock_source?: string;
     hw_rate_ok: boolean;
     rx_frames: number;
     rx_lost_frames: number;
