@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
 # The reference client against a simulated receiver (CI): info, audio as
-# WAV and SigMF (with antenna times), IQ audio, waterfall lines, and wide
-# IQ from the iq backend's bins (a generated tone file).
+# WAV and SigMF (with antenna times), IQ audio, waterfall lines, a tone's
+# level, and wide IQ from the iq backend's bins (a generated tone file).
 #   tools/web888-client/test.sh [path/to/web888d]
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
@@ -34,6 +34,7 @@ client info $u > "$t/info.json"
 client audio $u --hz 7074000 --mode usb --seconds 3 --out "$t/a.wav" --sigmf "$t/a"
 client audio $u --hz 7074000 --mode iq --seconds 2 --sigmf "$t/iq"
 client waterfall $u --center 7074000 --decim 4096 --bins 1024 --fps 4 --seconds 2 > "$t/wf.jsonl"
+client level $u --hz 7075000 --seconds 2 --settle 1 --dbm -50 --json > "$t/level.json"
 
 # wide IQ: 0.5 s of a tone 10 kHz above 7.04 MHz, 1.92 MS/s cs8, looped
 python3 -I - "$t/tone.cs8" <<'EOF'
@@ -66,6 +67,8 @@ def tone(c, rate):
     return cmath.phase(p) / (2 * math.pi) * rate
 
 info = json.load(open(f"{t}/info.json"))
+lv = json.load(open(f"{t}/level.json"))
+assert abs(lv["median_dbfs"] + 40) < 0.2 and abs(lv["offset_db"] + 10) < 0.2, lv
 assert info["proto"] == 3 and "timestamps" in info["features"], info
 
 w = wave.open(f"{t}/a.wav")

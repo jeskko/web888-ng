@@ -599,6 +599,48 @@ def cmd_wide(a):
     log(f"{frames} frames, {gaps} gaps" + (f"; clock: {clock(tb)}" if tb else ""))
 
 
+def cmd_level(a):
+    """A carrier's level: the channel power before AGC (dBFS) in a narrow
+    IQ passband around `hz`, its median over `seconds` (level calibration:
+    doc/level-calibration.md). With --json, one JSON line."""
+    s = Session(a.url, a.token)
+    s.send({"type": "mode", "mode": "iq", "lo": -a.half, "hi": a.half})
+    st = s.wait_state(s.send({"type": "tune", "hz": a.hz}))
+    s.send({"type": "audio", "codec": "pcm16", "agc": False})
+    if not wait_lease(s):
+        sys.exit("no receiver within a minute")
+    p = []
+    over = 0
+    skip = time.monotonic() + a.settle
+    for m in s.messages(a.settle + a.seconds):
+        if not isinstance(m, bytes) or m[0] != KIND_AUDIO or time.monotonic() < skip:
+            continue
+        f = parse_audio(m)
+        p.append(f["power_dbfs"])
+        over += f["flags"] & F_OVERLOAD
+    radio = s.hello.get("radio") or {}
+    s.close()
+    if not p:
+        sys.exit("no audio frames")
+    p.sort()
+    q = lambda x: p[min(len(p) - 1, int(x * len(p)))]
+    out = {"hz": st["hz"], "passband_hz": 2 * a.half, "frames": len(p),
+           "median_dbfs": round(q(0.5), 2), "p10_dbfs": round(q(0.1), 2),
+           "p90_dbfs": round(q(0.9), 2), "overload_frames": over}
+    if a.dbm is not None:
+        out["source_dbm"] = a.dbm
+        out["offset_db"] = round(a.dbm - q(0.5), 2)
+    if radio:
+        out["radio"] = radio
+    if a.json:
+        print(json.dumps(out), flush=True)
+    else:
+        print(f"{out['hz']:.0f} Hz: {out['median_dbfs']:+.2f} dBFS median "
+              f"(p10 {out['p10_dbfs']:+.2f}, p90 {out['p90_dbfs']:+.2f}; {len(p)} frames"
+              + (f", {over} with ADC overload" if over else "") + ")"
+              + (f"; source {a.dbm:+.1f} dBm: offset {out['offset_db']:+.2f} dB" if a.dbm is not None else ""))
+
+
 def cmd_waterfall(a):
     s = Session(a.url, a.token)
     # the server takes the whole view: start from the current one
@@ -657,6 +699,16 @@ def main():
     c.add_argument("--split", type=float, help="a new file every this many seconds")
     c.add_argument("--reconnect", action="store_true", help="open the session again if it is lost")
     c.set_defaults(fn=cmd_wide)
+
+    c = sub.add_parser("level", help="a carrier's level (dBFS), for level calibration")
+    c.add_argument("url")
+    c.add_argument("--hz", type=float, required=True, help="the carrier (Hz)")
+    c.add_argument("--half", type=float, default=250, help="passband half width (Hz, default 250)")
+    c.add_argument("--seconds", type=float, default=10)
+    c.add_argument("--settle", type=float, default=2, help="seconds skipped first (default 2)")
+    c.add_argument("--dbm", type=float, help="the source's level at the input (dBm): print the offset")
+    c.add_argument("--json", action="store_true", help="one JSON line")
+    c.set_defaults(fn=cmd_level)
 
     c = sub.add_parser("waterfall", help="waterfall lines as JSON lines (absolute dB)")
     c.add_argument("url")

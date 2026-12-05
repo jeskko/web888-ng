@@ -14,6 +14,7 @@ python3 $c audio http://receiver:8073/ --hz 77500 --mode iq --seconds 120 --sigm
 python3 $c wide http://receiver:8073/ --hz 7030000 --seconds 30 --sigmf cw40
 python3 $c waterfall http://receiver:8073/ --center 7100000 --decim 64 --fps 1 --seconds 600 > wf.jsonl
 python3 $c spots http://receiver:8073/ > spots.jsonl
+python3 $c level http://receiver:8073/ --hz 10000000 --dbm -60
 ```
 
 | command | what it does |
@@ -23,6 +24,7 @@ python3 $c spots http://receiver:8073/ > spots.jsonl
 | `wide` | one channelizer bin (60 kS/s complex, clean within ±21 kHz of its centre) as SigMF `cf32_le`, each frame's scale applied; `--split S`: a file every S seconds, named by its first sample's UTC; `--reconnect`: a lost session (or 30 s without data) is opened again, a new capture |
 | `waterfall` | lines as JSON: `t` (UTC s, the end of the line), `f0` (first bin's centre, Hz), `df`, `db` (absolute dBFS) |
 | `spots` | the skimmers' spots as JSON lines: the last 30 min, then new ones |
+| `level` | a carrier's level: the channel power before AGC (dBFS) in an IQ passband of ±`--half` Hz (250) around `--hz`, median and p10/p90 over `--seconds` after `--settle`, ADC overload frames; `--dbm`: the source's level, prints the offset; `--json`: one line. For `doc/level-calibration.md` |
 
 **Times.** When the server has the `timestamps` feature (protocol 3),
 the client asks for them, and each SigMF capture carries
