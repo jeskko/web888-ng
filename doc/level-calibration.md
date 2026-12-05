@@ -126,9 +126,12 @@ needs a web888d restart (the admin page asks for one), and repeat step 2
 and the 1, 14 and 28 MHz points of step 4. Then set it back.
 
 **8. VHF (if the generator reaches).** `band = "vhf"`, which needs a
-restart. Find which input the VHF path uses and note it. Then −60 dBm at
+restart. The VHF path has its own input, the connector marked VHF,
+behind its own band-pass filter: move the cable there. Then −60 dBm at
 118, 125, 135 and 145 MHz, and a short linearity run at 125 MHz (−110 to
-−30 dBm in 10 dB steps). Back to `hf`.
+−30 dBm in 10 dB steps). The filter shapes the response, so also take
+100, 110, 140 and 147 MHz: they show its skirts. Back to `hf` and the
+HF connector.
 
 **9. A second unit.** Step 2 on another board, if one is at hand, shows
 how far one offset fits every Web-888.
@@ -154,7 +157,7 @@ maintainers. The summary should hold:
 * the attenuator's real steps, the PGA's gain, and dither's effect on
   the floor;
 * the other bitstream's difference from step 2;
-* the VHF results, and which input the VHF path uses.
+* the VHF results, the band-pass filter's skirts included.
 
 From these the maintainers set the default offset, which is 0 today,
 and decide whether web888d should correct for frequency, attenuator and
