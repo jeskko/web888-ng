@@ -120,7 +120,8 @@
           "adc"
         ],
         "modes": [],
-        "hostname": ""
+        "hostname": "",
+        "system": false
       }
     },
     "mqtt": {
@@ -861,6 +862,11 @@
           "description": "The host name in messages; empty: the system's.",
           "type": "string",
           "default": ""
+        },
+        "system": {
+          "description": "The system log too: the journal (kernel, systemd, chrony, RAUC,\nsshd and the rest; not web888d's own output, which `events`\ncovers) to the same server, with the same transport and format,\nby systemd-netlogd (on the web888-ng OS image, v0.20.0 and\nlater). It catches up after the server or network was away,\nwithin the current boot.",
+          "type": "boolean",
+          "default": false
         }
       },
       "additionalProperties": false

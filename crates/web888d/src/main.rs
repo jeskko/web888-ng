@@ -1298,6 +1298,11 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
         }
         // the clock served to the LAN (`[timesync] serve_lan`)
         rt.spawn(web888_web::ntpserve::run(shared.live.clone()));
+        // the system log to the syslog server (`[syslog] system`)
+        rt.spawn(web888_web::netlogd::run(
+            shared.live.clone(),
+            web888_web::netlogd::Paths::default(),
+        ));
         // OS releases (`[update]`; only where RAUC is)
         rt.spawn(web888_web::update::run(shared.live.clone()));
         let app = web888_web::router(shared, w.ui_dir.clone());

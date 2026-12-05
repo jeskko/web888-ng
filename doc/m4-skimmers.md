@@ -288,7 +288,19 @@ leaves (`12: 192.0.2.7 left after 0:01:32 (kiwi, web), 7074.000 kHz
 usb, dropped 120 audio and 40 waterfall frames`). It carries client
 addresses, so it is off unless listed; when a sink takes it, the info
 page's Privacy section says so. The lines go to stderr (the journal)
-only then too. `modes` limits spots to those modes; empty means all. The
+only then too.
+
+`[syslog] system = true` (2026-12-05) sends the system log as well: the
+journal (kernel, systemd, chrony, RAUC, sshd and the rest) to the same
+server, transport and format, by systemd-netlogd on the OS image (os
+v0.20.0 on). web888d writes netlogd's settings to
+`/run/systemd/netlogd.conf.d/web888d.conf` and (re)starts or stops it
+when `[syslog]` changes. web888d's own output stays out (web888d.service
+logs it as facility `local7`, which netlogd excludes): its events go to
+the server by themselves, and its spot lines would swamp the rest.
+netlogd keeps its place in the journal, so after the server or the
+network was away it sends what was missed, within the boot (the journal
+is in RAM). `modes` limits spots to those modes; empty means all. The
 setting is per sink, so a kind can go to syslog, MQTT, both or neither,
 e.g. spots to MQTT and band and upload events to syslog:
 

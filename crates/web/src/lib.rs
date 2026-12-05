@@ -19,6 +19,7 @@ pub mod kiwi;
 pub mod logs;
 pub mod markers;
 pub mod metrics;
+pub mod netlogd;
 pub mod ntpserve;
 pub mod ovl;
 pub mod prop;

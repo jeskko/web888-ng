@@ -550,6 +550,13 @@ pub struct Syslog {
     pub modes: Vec<SkimMode>,
     /// The host name in messages; empty: the system's.
     pub hostname: String,
+    /// The system log too: the journal (kernel, systemd, chrony, RAUC,
+    /// sshd and the rest; not web888d's own output, which `events`
+    /// covers) to the same server, with the same transport and format,
+    /// by systemd-netlogd (on the web888-ng OS image, v0.20.0 and
+    /// later). It catches up after the server or network was away,
+    /// within the current boot.
+    pub system: bool,
 }
 
 impl Default for Syslog {
@@ -562,6 +569,7 @@ impl Default for Syslog {
             events: all_events(),
             modes: vec![],
             hostname: String::new(),
+            system: false,
         }
     }
 }

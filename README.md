@@ -383,6 +383,7 @@ events = ["spot", "band", "upload"]   # what goes there ("adc", and
                                       # "session": web/Kiwi sessions with
                                       # client addresses, off by default)
 modes = []                            # spots of these modes only; empty: all
+system = false                        # the system log too (OS image's netlogd)
 
 [mqtt]
 server = "192.0.2.10:1883"
