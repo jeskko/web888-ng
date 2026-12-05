@@ -24,9 +24,9 @@ Plan on about two hours.
   the VHF part, step 8). Its output level should be accurate to ±1 dB
   or better. Note its model, and when it was last calibrated if known.
 * A coax cable and adapters to the board's HF input, and its VHF input
-  for step 8. Measure the
-  cable's loss at 10 and 30 MHz, or take it from its datasheet. Loss in
-  the adapters is usually small enough to ignore.
+  for step 8. Measure the cable's loss at 10, 30 and 125 MHz, or take it
+  from its datasheet. Loss in the adapters is usually small enough to
+  ignore.
 * Optional: a power meter or spectrum analyser, to check the
   generator's level at the end of the cable, and a 50 Ω termination.
 * A computer on the unit's network, with Python 3 and the reference
