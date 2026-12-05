@@ -69,10 +69,12 @@ pub struct Rbu {
     /// The slot phase (index of a slot start mod SLOT) and when it was set.
     slot_phase: Option<usize>,
     phase_at: u64,
-    /// The next slot to read (absolute decimated index of its start).
-    next_slot: Option<u64>,
-    /// Slots read: (start index, bit, quality).
-    slots: VecDeque<(u64, u8, f32)>,
+    /// The next slot to read: the absolute decimated index of its start,
+    /// and its number. The number counts slots: the start follows the
+    /// phase across the slot boundary, and the number goes on by one.
+    next_slot: Option<(u64, u64)>,
+    /// Slots read: (start index, number, bit, quality).
+    slots: VecDeque<(u64, u64, u8, f32)>,
     /// Which slot of ten is the 900 ms one (slot number mod 10).
     marker: Option<usize>,
     /// The seconds read since the minute started (or the last 60).
@@ -226,24 +228,31 @@ impl Rbu {
             }
         }
         let Some(p) = self.slot_phase else { return };
-        let next = *self.next_slot.get_or_insert_with(|| {
+        let (next, mut n) = *self.next_slot.get_or_insert_with(|| {
             let s = self.base + (self.z.len() as u64).saturating_sub(10 * FS2 as u64);
-            s + ((p as u64 + SLOT as u64 - s % SLOT as u64) % SLOT as u64)
+            let at = s + ((p as u64 + SLOT as u64 - s % SLOT as u64) % SLOT as u64);
+            (at, at / SLOT as u64)
         });
         let mut at = next.max(self.base);
-        // follow a drifting phase by a sample or two
-        let off = (at % SLOT as u64) as i64 - p as i64;
-        if off != 0 && off.abs() <= 4 {
+        // follow a drifting phase by a sample or two, across the slot
+        // boundary too (a stream off its nominal rate: 0.35 ppm moves it
+        // a sample in 24 minutes)
+        let mut off = ((at % SLOT as u64) as i64 - p as i64).rem_euclid(SLOT as i64);
+        if off > SLOT as i64 / 2 {
+            off -= SLOT as i64;
+        }
+        if off != 0 && off.abs() <= 4 && at as i64 - off >= self.base as i64 {
             at = (at as i64 - off) as u64;
         }
         while at + SLOT as u64 <= end {
             let i = (at - self.base) as usize;
             let (bit, q) = Self::slot_bit(&self.z[i..i + SLOT]);
-            self.slots.push_back((at, bit, q));
+            self.slots.push_back((at, n, bit, q));
             at += SLOT as u64;
+            n += 1;
             self.on_slot();
         }
-        self.next_slot = Some(at);
+        self.next_slot = Some((at, n));
         while self.slots.len() > 300 {
             self.slots.pop_front();
         }
@@ -255,12 +264,11 @@ impl Rbu {
         if self.slots.len() < 100 {
             return None;
         }
-        let num = |at: u64| (at / SLOT as u64) as usize % 10;
         let mut ones = [0f32; 10];
         let mut cnt = [0f32; 10];
-        for &(at, b, _) in self.slots.iter().rev().take(200) {
-            ones[num(at)] += f32::from(b);
-            cnt[num(at)] += 1.0;
+        for &(_, n, b, _) in self.slots.iter().rev().take(200) {
+            ones[n as usize % 10] += f32::from(b);
+            cnt[n as usize % 10] += 1.0;
         }
         let mean = |k: usize| ones[k % 10] / cnt[k % 10].max(1.0);
         let (best, score) = (0..10)
@@ -284,18 +292,18 @@ impl Rbu {
             }
         }
         let Some(mk) = self.marker else { return };
-        let Some(&(at, _, _)) = self.slots.back() else {
+        let Some(&(_, n, _, _)) = self.slots.back() else {
             return;
         };
         // a second is complete at its 900 ms slot
-        if (at / SLOT as u64) as usize % 10 != mk || self.slots.len() < 10 {
+        if n as usize % 10 != mk || self.slots.len() < 10 {
             return;
         }
-        let s: Vec<(u64, u8, f32)> = self.slots.iter().rev().take(10).rev().copied().collect();
-        let b: Vec<u8> = s.iter().map(|x| x.1).collect();
+        let s: Vec<(u64, u64, u8, f32)> = self.slots.iter().rev().take(10).rev().copied().collect();
+        let b: Vec<u8> = s.iter().map(|x| x.2).collect();
         // the fixed slots that read wrong lower the quality
         let wrong = (2..=6).filter(|&k| b[k] != 0).count() + usize::from(b[9] != 1);
-        let q = s[0].2.min(s[1].2) * (1.0 - wrong as f32 / 6.0);
+        let q = s[0].3.min(s[1].3) * (1.0 - wrong as f32 / 6.0);
         let marker = b[7] == 1 && b[8] == 1;
         // as MSF's A and B: 0-3 = bit 1 + 2 * bit 2
         let sym = if marker {
@@ -308,7 +316,7 @@ impl Rbu {
             sym,
             quality: q,
             index: None,
-            levels: s.iter().map(|x| f32::from(x.1)).collect(),
+            levels: s.iter().map(|x| f32::from(x.2)).collect(),
         };
         self.second(sec, b[0], b[1], marker);
     }
@@ -714,5 +722,47 @@ mod tests {
         }
         assert!(minutes[1].confirmed);
         assert!(rx.level > 10.0, "level {}", rx.level);
+    }
+
+    /// A stream whose true rate is off by `ppm`, started (`skip`) so that
+    /// the slot phase drifts through the slot boundary: the minutes stay
+    /// on time. (The grid stopped following it there, and the times
+    /// drifted at the stream's ppm.)
+    fn follows(ppm: f64, skip: usize) {
+        let start = days_from_civil(2026, 11, 19) * 86_400 + 22 * 3600 + 7 * 60 + 40;
+        let fs = 12_000.0;
+        let true_fs = fs * (1.0 + ppm * 1e-6);
+        let x = audio(start, 420, true_fs, 1000.0, 0.3);
+        let x = &x[skip..];
+        let mut rx = Rbu::new(fs, 1000.0 * fs / true_fs, 0.0);
+        let mut minutes = vec![];
+        for c in x.chunks(1200) {
+            rx.push(c);
+            for e in rx.poll() {
+                if let Event::Minute(m) = e {
+                    minutes.push(m);
+                }
+            }
+        }
+        assert!(minutes.len() >= 5, "{ppm} ppm: {minutes:?}");
+        for m in &minutes {
+            assert!(m.ok, "{m:?}");
+            let at = start as f64 + (m.t * fs + skip as f64) / true_fs;
+            assert!(
+                (at - m.utc as f64).abs() < 0.003,
+                "{ppm} ppm: {} s off",
+                at - m.utc as f64
+            );
+        }
+    }
+
+    #[test]
+    fn slow_stream() {
+        follows(-100.0, 1128);
+    }
+
+    #[test]
+    fn fast_stream() {
+        follows(100.0, 72);
     }
 }
