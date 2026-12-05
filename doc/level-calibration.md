@@ -20,10 +20,11 @@ Plan on about two hours.
 
 ## Equipment
 
-* A signal generator covering 100 kHz to 30 MHz (and 118 to 146 MHz for
+* A signal generator covering 100 kHz to 30 MHz (and 100 to 147 MHz for
   the VHF part, step 8). Its output level should be accurate to ±1 dB
   or better. Note its model, and when it was last calibrated if known.
-* A coax cable and adapters to the board's antenna input. Measure the
+* A coax cable and adapters to the board's HF input, and its VHF input
+  for step 8. Measure the
   cable's loss at 10 and 30 MHz, or take it from its datasheet. Loss in
   the adapters is usually small enough to ignore.
 * Optional: a power meter or spectrum analyser, to check the
