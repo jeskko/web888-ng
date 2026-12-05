@@ -21,6 +21,7 @@ use web888_dsp::agc::AgcSpec;
 use web888_dsp::audio::{AUDIO_RATE, AUDIO_RATES, AudioSpec, audio_rate_for};
 use web888_dsp::chan::Droop;
 use web888_hw::HwStatus;
+use web888_skim::events::{Level, emit};
 
 pub const BINS_MAX: usize = 4096;
 pub const FPS_MAX: f64 = 30.0;
@@ -466,6 +467,10 @@ pub(crate) struct Admission<'a> {
     kiwi: bool,
     /// Counted against the address's daily time: from when.
     since: Option<std::time::Instant>,
+    /// When it started, and whether its lines go to the log sinks
+    /// (`session` in their events).
+    started: std::time::Instant,
+    log: bool,
     /// The session's timeouts, with what is left of the daily time.
     pub(crate) timeouts: Timeouts,
 }
@@ -475,17 +480,29 @@ impl<'a> Admission<'a> {
     /// or used its daily time (`admin`: admins aren't limited, and trusted
     /// addresses only by `blocked`).
     pub(crate) fn new(sh: &'a Shared, ip: IpAddr, admin: bool) -> Result<Self, Refused> {
-        let (limit, trusted, blocked, daily) = {
-            let l = &sh.live.borrow().limits;
+        let (limit, trusted, blocked, daily, log) = {
+            let c = sh.live.borrow();
+            let l = &c.limits;
             (
                 l.per_ip,
                 l.trusted.iter().any(|n| n.contains(ip)),
                 l.blocked.iter().any(|n| n.contains(ip)),
                 l.daily_minutes,
+                c.logs_sessions(),
             )
         };
+        let refused = |r: Refused| {
+            if log {
+                emit(
+                    Level::Notice,
+                    "session",
+                    format!("{ip} refused: {}", r.msg()),
+                );
+            }
+            Err(r)
+        };
         if blocked && !admin {
-            return Err(Refused::Blocked);
+            return refused(Refused::Blocked);
         }
         let exempt = admin || trusted;
         let mut ips = sh.ips.lock().unwrap();
@@ -494,22 +511,28 @@ impl<'a> Admission<'a> {
             let full = sh.limit_unit * daily;
             let used = ips.used(ip, utc_day());
             if used >= full {
-                return Err(Refused::Daily(daily));
+                return refused(Refused::Daily(daily));
             }
             timeouts.daily = Some((full - used, daily));
         }
         let n = ips.count.entry(ip).or_insert(0);
         if limit > 0 && *n >= limit && !exempt {
-            return Err(Refused::TooMany(limit));
+            return refused(Refused::TooMany(limit));
         }
         *n += 1;
         sh.sessions.fetch_add(1, Ordering::Relaxed);
+        let id = sh.next_session.fetch_add(1, Ordering::Relaxed) + 1;
+        if log {
+            emit(Level::Info, "session", format!("{id}: {ip} connected"));
+        }
         Ok(Admission {
             sh,
             ip,
-            id: sh.next_session.fetch_add(1, Ordering::Relaxed) + 1,
+            id,
             kiwi: false,
             since: (!exempt).then(std::time::Instant::now),
+            started: std::time::Instant::now(),
+            log,
             timeouts,
         })
     }
@@ -528,8 +551,20 @@ impl Drop for Admission<'_> {
             crate::metrics::KIWI_SESSIONS.fetch_sub(1, Ordering::Relaxed);
         }
         self.sh.waterfalls.remove(self.id);
+        let user = self.sh.users.get(self.id);
         self.sh.users.leave(self.id);
-        self.sh.admin.sessions.lock().unwrap().remove(&self.id);
+        let entry = self.sh.admin.sessions.lock().unwrap().remove(&self.id);
+        if self.log {
+            let l = left_line(
+                self.id,
+                self.ip,
+                self.kiwi,
+                self.started.elapsed(),
+                user,
+                entry,
+            );
+            emit(Level::Info, "session", l);
+        }
         let mut ips = self.sh.ips.lock().unwrap();
         if let Some(t) = self.since {
             // (the limit is in `limit_unit`s of real time: tests shorten them)
@@ -543,6 +578,52 @@ impl Drop for Admission<'_> {
         }
         self.sh.sessions.fetch_sub(1, Ordering::Relaxed);
     }
+}
+
+/// A session's last line in the log: who, how long, where it listened
+/// last, and the frames it was too slow to take.
+fn left_line(
+    id: SessionId,
+    ip: IpAddr,
+    kiwi: bool,
+    d: Duration,
+    user: Option<UserPub>,
+    entry: Option<crate::admin::Entry>,
+) -> String {
+    let s = d.as_secs();
+    let mut l = format!(
+        "{id}: {ip} left after {}:{:02}:{:02}",
+        s / 3600,
+        s / 60 % 60,
+        s % 60
+    );
+    let mut what = Vec::new();
+    if kiwi {
+        what.push("kiwi".to_string());
+    }
+    if let Some(e) = &entry {
+        what.push(format!("{:?}", e.class).to_lowercase());
+        if let Some(t) = &e.token {
+            what.push(format!("token {t}"));
+        }
+    }
+    if !what.is_empty() {
+        l += &format!(" ({})", what.join(", "));
+    }
+    if let Some(u) = user {
+        let mode = format!("{:?}", u.mode).to_lowercase();
+        l += &format!(", {:.3} kHz {mode}", u.hz / 1e3);
+    }
+    if let Some(e) = entry {
+        let (a, w) = (
+            e.audio_drops.load(Ordering::Relaxed),
+            e.wf_drops.load(Ordering::Relaxed),
+        );
+        if a + w > 0 {
+            l += &format!(", dropped {a} audio and {w} waterfall frames");
+        }
+    }
+    l
 }
 
 /// The session's view drawn from its channel, if it fits there.
@@ -1272,6 +1353,39 @@ fn clamp_view(r: &RadioInfo, w: WfReq) -> WfReq {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_left_line() {
+        let ip: IpAddr = "192.0.2.7".parse().unwrap();
+        let user = UserPub {
+            name: Name::default(),
+            hz: 7_074_000.0,
+            mode: Mode::Usb,
+            channel: Some(0),
+            share: false,
+        };
+        let entry = crate::admin::Entry {
+            ip,
+            class: Class::Web,
+            since: std::time::SystemTime::now(),
+            lease: Default::default(),
+            kick: Arc::default(),
+            listen: Arc::default(),
+            audio_drops: Arc::new(AtomicU64::new(12)),
+            wf_drops: Arc::new(AtomicU64::new(3)),
+            token: Some("monitor".into()),
+        };
+        let d = Duration::from_secs(3723);
+        assert_eq!(
+            left_line(5, ip, false, d, Some(user), Some(entry)),
+            "5: 192.0.2.7 left after 1:02:03 (web, token monitor), \
+             7074.000 kHz usb, dropped 12 audio and 3 waterfall frames"
+        );
+        assert_eq!(
+            left_line(6, ip, true, Duration::from_secs(9), None, None),
+            "6: 192.0.2.7 left after 0:00:09 (kiwi)"
+        );
+    }
 
     #[test]
     fn views_stay_inside_the_range() {

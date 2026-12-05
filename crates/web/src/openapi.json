@@ -566,6 +566,10 @@
               "proxy": {
                 "type": "boolean"
               },
+              "sessions": {
+                "type": "boolean",
+                "description": "Sessions (client address, duration, frequency) are logged to the owner's log server."
+              },
               "contact": {
                 "type": "string"
               },
@@ -597,6 +601,7 @@
               "daily",
               "blocked",
               "proxy",
+              "sessions",
               "contact",
               "text",
               "services"

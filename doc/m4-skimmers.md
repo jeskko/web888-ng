@@ -279,8 +279,16 @@ Later: temperature, users.
 
 The user asked for this (2026-10-24): each sink chooses its events.
 `events` takes any of `spot`, `band` (bands starting and stopping, and
-their problems) and `upload` (uploader results and errors); the default
-is all three. `modes` limits spots to those modes; empty means all. The
+their problems), `upload` (uploader results and errors), `adc` (ADC
+overloads) and `session`; the default is all but `session`.
+
+`session` (2026-12-05) is web and Kiwi sessions: a line when a client
+connects (`12: 192.0.2.7 connected`) or is refused, and one when it
+leaves (`12: 192.0.2.7 left after 0:01:32 (kiwi, web), 7074.000 kHz
+usb, dropped 120 audio and 40 waterfall frames`). It carries client
+addresses, so it is off unless listed; when a sink takes it, the info
+page's Privacy section says so. The lines go to stderr (the journal)
+only then too. `modes` limits spots to those modes; empty means all. The
 setting is per sink, so a kind can go to syslog, MQTT, both or neither,
 e.g. spots to MQTT and band and upload events to syslog:
 

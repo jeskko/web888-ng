@@ -31,5 +31,10 @@ test("the privacy section follows the settings", () => {
   assert.match(all, /proxy server/);
   assert.match(all, /none of which is told anything about you: NOAA SWPC \(sunspot numbers\); GitHub \(releases\)\./);
   assert.match(all, /owner: owner@example\.org\./);
+  assert.doesNotMatch(all, /session is logged/);
+
+  const logged = privacyText({ ...base, sessions: true, services: [{ name: "the owner's log servers", what: "sessions" }] }).join(" ");
+  assert.match(logged, /Each session is logged to the owner's log server: your IP address/);
+  assert.match(logged, /apart from the session log above, none of them is told anything about you/);
   assert.match(RECEPTION_NOTICE, /must not pass on/);
 });

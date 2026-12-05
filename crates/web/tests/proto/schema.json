@@ -837,7 +837,7 @@
           "default": "local0"
         },
         "events": {
-          "description": "What to send.",
+          "description": "What to send (by default all but `session`).",
           "type": "array",
           "items": {
             "$ref": "#/$defs/LogEvent"
@@ -908,6 +908,11 @@
           "description": "ADC overloads: when, how long, and the signal that caused them.",
           "type": "string",
           "const": "adc"
+        },
+        {
+          "description": "Web and Kiwi sessions: the client's address when it connects or\nis refused, and when it leaves (how long, its last frequency and\nmode, the frames it dropped). Not in the default list: listing it\nadds a sentence about it to the info page's Privacy section.",
+          "type": "string",
+          "const": "session"
         }
       ]
     },
@@ -933,12 +938,12 @@
           "default": ""
         },
         "topic": {
-          "description": "Topics start with this; empty: `web888/<host name>`. Spots go to\n`<topic>/spot/<MODE>`, events to `<topic>/band` and\n`<topic>/upload`, and `<topic>/status` is `online` (retained;\n`offline` as the broker's last will).",
+          "description": "Topics start with this; empty: `web888/<host name>`. Spots go to\n`<topic>/spot/<MODE>`, events to `<topic>/band`, `<topic>/adc`,\n`<topic>/upload` and `<topic>/session`, and `<topic>/status` is `online` (retained;\n`offline` as the broker's last will).",
           "type": "string",
           "default": ""
         },
         "events": {
-          "description": "What to publish.",
+          "description": "What to publish (by default all but `session`).",
           "type": "array",
           "items": {
             "$ref": "#/$defs/LogEvent"

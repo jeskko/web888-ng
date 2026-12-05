@@ -465,6 +465,11 @@ pub enum LogEvent {
     Upload,
     /// ADC overloads: when, how long, and the signal that caused them.
     Adc,
+    /// Web and Kiwi sessions: the client's address when it connects or
+    /// is refused, and when it leaves (how long, its last frequency and
+    /// mode, the frames it dropped). Not in the default list: listing it
+    /// adds a sentence about it to the info page's Privacy section.
+    Session,
 }
 
 fn all_events() -> Vec<LogEvent> {
@@ -487,11 +492,11 @@ pub struct Mqtt {
     /// Client id; empty: `web888-<host name>`.
     pub client_id: String,
     /// Topics start with this; empty: `web888/<host name>`. Spots go to
-    /// `<topic>/spot/<MODE>`, events to `<topic>/band` and
-    /// `<topic>/upload`, and `<topic>/status` is `online` (retained;
+    /// `<topic>/spot/<MODE>`, events to `<topic>/band`, `<topic>/adc`,
+    /// `<topic>/upload` and `<topic>/session`, and `<topic>/status` is `online` (retained;
     /// `offline` as the broker's last will).
     pub topic: String,
-    /// What to publish.
+    /// What to publish (by default all but `session`).
     pub events: Vec<LogEvent>,
     /// Spots of these modes only; empty: all.
     pub modes: Vec<SkimMode>,
@@ -539,7 +544,7 @@ pub struct Syslog {
     pub format: SyslogFormat,
     /// kern, user, daemon, local0 ... local7.
     pub facility: String,
-    /// What to send.
+    /// What to send (by default all but `session`).
     pub events: Vec<LogEvent>,
     /// Spots of these modes only; empty: all.
     pub modes: Vec<SkimMode>,
@@ -1201,6 +1206,16 @@ impl std::fmt::Display for Error {
 impl std::error::Error for Error {}
 
 impl Config {
+    /// Does a log sink (syslog, MQTT) take the session events?
+    pub fn logs_sessions(&self) -> bool {
+        [
+            (&self.syslog.server, &self.syslog.events),
+            (&self.mqtt.server, &self.mqtt.events),
+        ]
+        .iter()
+        .any(|(s, e)| !s.is_empty() && e.contains(&LogEvent::Session))
+    }
+
     /// The board's GPS gives the station's locator once it has a fix
     /// (`[gps] locator`, with a receiver).
     pub fn locator_from_gps(&self) -> bool {
@@ -1349,6 +1364,21 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sessions_are_logged_only_when_asked() {
+        let mut c = Config::default();
+        assert!(!c.logs_sessions());
+        c.syslog.server = "logs.example".into();
+        assert!(!c.logs_sessions(), "not in the default events");
+        c.syslog.events.push(LogEvent::Session);
+        assert!(c.logs_sessions());
+        c.syslog.server.clear();
+        assert!(!c.logs_sessions(), "no server");
+        c.mqtt.server = "mqtt.example".into();
+        c.mqtt.events = vec![LogEvent::Session];
+        assert!(c.logs_sessions());
+    }
 
     #[test]
     fn ext_clk_out_applies_at_once_and_in_needs_a_restart() {

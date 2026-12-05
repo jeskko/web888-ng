@@ -287,6 +287,7 @@ pub fn spawn(
                             let sub = match e.kind() {
                                 LogEvent::Band => "band",
                                 LogEvent::Adc => "adc",
+                                LogEvent::Session => "session",
                                 _ => "upload",
                             };
                             out.push(publish_packet(

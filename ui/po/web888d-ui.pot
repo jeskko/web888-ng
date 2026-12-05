@@ -4951,65 +4951,74 @@ msgstr ""
 msgid "reconnecting in {s} s"
 msgstr ""
 
-#: src/privacy.ts:23
+#: src/privacy.ts:25
 msgid "The receiver's owner can see the addresses of current sessions."
 msgstr ""
 
-#: src/privacy.ts:26
+#: src/privacy.ts:28
 msgid "Your IP address is used while you are connected, to run your session and to limit the sessions from one address."
 msgstr ""
 
-#: src/privacy.ts:27
+#: src/privacy.ts:29
 msgid "Your IP address is used while you are connected, to run your session."
 msgstr ""
 
-#: src/privacy.ts:31
+#: src/privacy.ts:33
 msgid "Your listening minutes are counted per address until the day changes (00:00 UTC), to apply the daily limit."
 msgstr ""
 
-#: src/privacy.ts:32
+#: src/privacy.ts:34
 msgid "The owner has blocked some addresses; those are kept in the receiver's settings until removed."
 msgstr ""
 
-#: src/privacy.ts:34
+#: src/privacy.ts:36
 msgid "Failed logins are counted per address for a short while, to slow down password guessing. Logging in sets a cookie that keeps you logged in for 12 hours."
 msgstr ""
 
-#: src/privacy.ts:35
+#: src/privacy.ts:37
 msgid "A name or callsign you enter is shown to the other listeners. Your settings and frequency memories stay in your browser."
 msgstr ""
 
-#: src/privacy.ts:37
+#: src/privacy.ts:39
 msgid "Apart from blocked addresses, none of this is written to disk: when the receiver restarts, it is gone. There are no analytics, no tracking and no advertising."
 msgstr ""
 
-#: src/privacy.ts:38
+#: src/privacy.ts:40
 msgid "None of this is written to disk: when the receiver restarts, it is gone. There are no analytics, no tracking and no advertising."
 msgstr ""
 
-#: src/privacy.ts:40
-msgid "The receiver is reached through a proxy server, which may keep logs of its own."
-msgstr ""
-
 #: src/privacy.ts:43
-msgid "The receiver talks to no outside services."
+msgid "Each session is logged to the owner's log server: your IP address when you connect and when you leave, how long you stayed, and the frequency and mode you were on last."
 msgstr ""
 
 #: src/privacy.ts:44
+msgid "The receiver is reached through a proxy server, which may keep logs of its own."
+msgstr ""
+
+#: src/privacy.ts:47
+msgid "The receiver talks to no outside services."
+msgstr ""
+
+#: src/privacy.ts:49
+#, placeholders
+msgid "The receiver talks to these services; apart from the session log above, none of them is told anything about you: {list}."
+msgstr ""
+
+#: src/privacy.ts:50
 #, placeholders
 msgid "The receiver talks to these services, none of which is told anything about you: {list}."
 msgstr ""
 
-#: src/privacy.ts:46
+#: src/privacy.ts:52
 #, placeholders
 msgid "Questions about your data go to the owner: {contact}."
 msgstr ""
 
-#: src/privacy.ts:46
+#: src/privacy.ts:52
 msgid "Questions about your data go to the receiver's owner."
 msgstr ""
 
-#: src/privacy.ts:51
+#: src/privacy.ts:57
 msgid "Some of what can be heard here is not meant for the public: aircraft, ships, utility and private stations. In Finland and many other countries you may listen, but you must not pass on or make use of what such messages say."
 msgstr ""
 

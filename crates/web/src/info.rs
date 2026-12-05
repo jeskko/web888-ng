@@ -160,7 +160,11 @@ fn privacy(c: &web888_config::Config) -> serde_json::Value {
     if !c.syslog.server.is_empty() || !c.mqtt.server.is_empty() {
         add(
             "the owner's log servers",
-            "what the skimmers decode and do, and ADC overloads",
+            if c.logs_sessions() {
+                "what the skimmers decode and do, ADC overloads, and web sessions"
+            } else {
+                "what the skimmers decode and do, and ADC overloads"
+            },
         );
     }
     json!({
@@ -168,6 +172,7 @@ fn privacy(c: &web888_config::Config) -> serde_json::Value {
         "daily": l.daily_minutes > 0,
         "blocked": !l.blocked.is_empty(),
         "proxy": !c.web.trusted_proxies.is_empty(),
+        "sessions": c.logs_sessions(),
         "contact": c.info.contact,
         "text": c.info.privacy,
         "services": services,

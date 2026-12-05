@@ -4730,63 +4730,71 @@ msgstr "istunto päättyi"
 msgid "reconnecting in {s} s"
 msgstr "yhdistetään uudelleen {s} s kuluttua"
 
-#: src/privacy.ts:23
+#: src/privacy.ts:25
 msgid "The receiver's owner can see the addresses of current sessions."
 msgstr "Vastaanottimen omistaja näkee nykyisten istuntojen osoitteet."
 
-#: src/privacy.ts:26
+#: src/privacy.ts:28
 msgid "Your IP address is used while you are connected, to run your session and to limit the sessions from one address."
 msgstr "IP-osoitettasi käytetään yhteyden aikana istuntosi ylläpitämiseen ja samasta osoitteesta tulevien istuntojen rajoittamiseen."
 
-#: src/privacy.ts:27
+#: src/privacy.ts:29
 msgid "Your IP address is used while you are connected, to run your session."
 msgstr "IP-osoitettasi käytetään yhteyden aikana istuntosi ylläpitämiseen."
 
-#: src/privacy.ts:31
+#: src/privacy.ts:33
 msgid "Your listening minutes are counted per address until the day changes (00:00 UTC), to apply the daily limit."
 msgstr "Kuunteluminuuttisi lasketaan osoitekohtaisesti päivän vaihtumiseen asti (00.00 UTC) päivärajoituksen soveltamiseksi."
 
-#: src/privacy.ts:32
+#: src/privacy.ts:34
 msgid "The owner has blocked some addresses; those are kept in the receiver's settings until removed."
 msgstr "Omistaja on estänyt joitakin osoitteita; ne säilytetään vastaanottimen asetuksissa, kunnes ne poistetaan."
 
-#: src/privacy.ts:34
+#: src/privacy.ts:36
 msgid "Failed logins are counted per address for a short while, to slow down password guessing. Logging in sets a cookie that keeps you logged in for 12 hours."
 msgstr "Epäonnistuneet kirjautumiset lasketaan osoitekohtaisesti hetken ajan salasanojen arvailun hidastamiseksi. Kirjautuminen asettaa evästeen, joka pitää sinut kirjautuneena 12 tuntia."
 
-#: src/privacy.ts:35
+#: src/privacy.ts:37
 msgid "A name or callsign you enter is shown to the other listeners. Your settings and frequency memories stay in your browser."
 msgstr "Syöttämäsi nimi tai kutsu näytetään muille kuuntelijoille. Asetuksesi ja muistipaikkasi pysyvät selaimessasi."
 
-#: src/privacy.ts:37
+#: src/privacy.ts:39
 msgid "Apart from blocked addresses, none of this is written to disk: when the receiver restarts, it is gone. There are no analytics, no tracking and no advertising."
 msgstr "Estettyjä osoitteita lukuun ottamatta mitään tästä ei kirjoiteta levylle: kun vastaanotin käynnistyy uudelleen, tiedot katoavat. Analytiikkaa, seurantaa tai mainontaa ei ole."
 
-#: src/privacy.ts:38
+#: src/privacy.ts:40
 msgid "None of this is written to disk: when the receiver restarts, it is gone. There are no analytics, no tracking and no advertising."
 msgstr "Mitään tästä ei kirjoiteta levylle: kun vastaanotin käynnistyy uudelleen, tiedot katoavat. Analytiikkaa, seurantaa tai mainontaa ei ole."
 
-#: src/privacy.ts:40
+#: src/privacy.ts:43
+msgid "Each session is logged to the owner's log server: your IP address when you connect and when you leave, how long you stayed, and the frequency and mode you were on last."
+msgstr "Jokainen istunto kirjataan omistajan lokipalvelimelle: IP-osoitteesi yhteyden alussa ja lopussa, kuinka kauan olit yhteydessä sekä viimeisin taajuutesi ja lähetelajisi."
+
+#: src/privacy.ts:44
 msgid "The receiver is reached through a proxy server, which may keep logs of its own."
 msgstr "Vastaanottimeen yhdistetään välityspalvelimen kautta, joka voi pitää omia lokejaan."
 
-#: src/privacy.ts:43
+#: src/privacy.ts:47
 msgid "The receiver talks to no outside services."
 msgstr "Vastaanotin ei ole yhteydessä ulkopuolisiin palveluihin."
 
-#: src/privacy.ts:44
+#: src/privacy.ts:49
+msgid "The receiver talks to these services; apart from the session log above, none of them is told anything about you: {list}."
+msgstr "Vastaanotin on yhteydessä näihin palveluihin; edellä mainittua istuntolokia lukuun ottamatta niille ei kerrota sinusta mitään: {list}."
+
+#: src/privacy.ts:50
 msgid "The receiver talks to these services, none of which is told anything about you: {list}."
 msgstr "Vastaanotin on yhteydessä näihin palveluihin, joille ei kerrota sinusta mitään: {list}."
 
-#: src/privacy.ts:46
+#: src/privacy.ts:52
 msgid "Questions about your data go to the owner: {contact}."
 msgstr "Tietojasi koskevat kysymykset omistajalle: {contact}."
 
-#: src/privacy.ts:46
+#: src/privacy.ts:52
 msgid "Questions about your data go to the receiver's owner."
 msgstr "Tietojasi koskevat kysymykset vastaanottimen omistajalle."
 
-#: src/privacy.ts:51
+#: src/privacy.ts:57
 msgid "Some of what can be heard here is not meant for the public: aircraft, ships, utility and private stations. In Finland and many other countries you may listen, but you must not pass on or make use of what such messages say."
 msgstr "Osa täällä kuultavasta ei ole tarkoitettu yleisölle: lentokoneet, laivat, utility- ja yksityisasemat. Suomessa ja monessa muussa maassa saat kuunnella, mutta tällaisten viestien sisältöä ei saa välittää eteenpäin eikä käyttää hyväksi."
 

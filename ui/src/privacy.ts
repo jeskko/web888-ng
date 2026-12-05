@@ -11,6 +11,8 @@ export interface Privacy {
   blocked: boolean;
   /** Behind a reverse proxy (it may keep logs of its own). */
   proxy: boolean;
+  /** Sessions are logged to the owner's log server (`session` events). */
+  sessions?: boolean;
   contact: string;
   /** The owner's own words. */
   text: string;
@@ -37,11 +39,15 @@ export function privacyText(p: Privacy): string[] {
       ? t("Apart from blocked addresses, none of this is written to disk: when the receiver restarts, it is gone. There are no analytics, no tracking and no advertising.")
       : t("None of this is written to disk: when the receiver restarts, it is gone. There are no analytics, no tracking and no advertising."),
   );
+  if (p.sessions)
+    out.push(t("Each session is logged to the owner's log server: your IP address when you connect and when you leave, how long you stayed, and the frequency and mode you were on last."));
   if (p.proxy) out.push(t("The receiver is reached through a proxy server, which may keep logs of its own."));
   out.push(
     p.services.length === 0
       ? t("The receiver talks to no outside services.")
-      : t("The receiver talks to these services, none of which is told anything about you: {list}.", { list: p.services.map((s) => `${s.name} (${s.what})`).join("; ") }),
+      : p.sessions
+        ? t("The receiver talks to these services; apart from the session log above, none of them is told anything about you: {list}.", { list: p.services.map((s) => `${s.name} (${s.what})`).join("; ") })
+        : t("The receiver talks to these services, none of which is told anything about you: {list}.", { list: p.services.map((s) => `${s.name} (${s.what})`).join("; ") }),
   );
   out.push(p.contact ? t("Questions about your data go to the owner: {contact}.", { contact: p.contact }) : t("Questions about your data go to the receiver's owner."));
   return out;

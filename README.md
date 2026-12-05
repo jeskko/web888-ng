@@ -379,7 +379,9 @@ wsprnet = true         # WSPR
 
 [syslog]
 server = "192.0.2.10:514"
-events = ["spot", "band", "upload"]   # what goes there
+events = ["spot", "band", "upload"]   # what goes there ("adc", and
+                                      # "session": web/Kiwi sessions with
+                                      # client addresses, off by default)
 modes = []                            # spots of these modes only; empty: all
 
 [mqtt]
