@@ -1,0 +1,154 @@
+# M9: TDoA in the browser
+
+Locating a transmitter from several receivers' GPS-timed samples, done
+in the listener's browser: open the TDoA page on any web888 unit, pick
+receivers, tune them together with their waterfalls in view, press
+**Locate**, and get each pair's correlation and a map.
+
+Status: the engine is built and tested on recordings (step 1 below);
+the page, the relay and other receiver kinds are to do.
+
+## 1. Decisions
+
+* **The analysis runs in the browser.** A 30 s capture is about 1.4 MB
+  per receiver at 12 kS/s; three receivers' 90 s took about 3 s to
+  correlate and 0.1 s to map natively (WebAssembly a few times that). No server
+  farm, no upload. The engine is a Rust crate (`crates/tdoa`), built for
+  WebAssembly like the decoders (`m8-browser-decoders.md`).
+* **The page lives on the units** (a TDoA view of the web UI), not on a
+  hosted site (2026-12-09): a page on hosting is HTTPS and can only
+  reach receivers with a valid certificate that allow its origin; most
+  can't (KiwiSDRs are plain HTTP, units have their own certificate),
+  so a hosted site would need a relay server, which this project would
+  then run. On a unit, web888d itself relays the other receivers (a
+  program, not bound by the browser's rules), it works on a LAN, and
+  the page ships with the protocol it speaks. The page is written not
+  to care where it is served from, so the same build can also be
+  published as a static page for receivers that do have certificates.
+* **Receivers to find:** entered by hand at first; a directory belongs
+  with the public listing (`feature-gap.md`), whichever form that takes.
+
+## 2. The engine (`web888-tdoa`, built)
+
+1. **One time grid.** Each receiver's IQ comes in segments (a new one
+   after every gap), each with the antenna time of its first sample and
+   its true rate: the nominal rate corrected by the ADC clock's error
+   (`adc_ppm` from the timebase, §8.5 of `api.md`) or fitted to a
+   KiwiSDR's GPS stamps. A receiver of another kind can have a constant
+   delay (a KiwiSDR's stamps run late by about 2 ms against ours,
+   2026-12-05). Everything is resampled onto one grid (windowed sinc).
+2. **Pairs.** Each pair is cross-correlated in blocks (1 s by default)
+   over the lags its distance allows plus a margin; each block's
+   correlation is interpolated to fine lags and its normalised power
+   averaged. Powers, not complex values: the receivers' carrier phases
+   don't matter and a frequency offset `df` costs only `sinc²(df ×
+   block)`. Options: a band, carrier notches, GCC-PHAT.
+3. **Peaks.** Several transmitters can share a frequency (a chain's
+   stations), so every pair can show several peaks, and its strongest
+   one isn't the same station in every pair. Peaks count above a
+   threshold set by the floor and the number of blocks averaged
+   (`floor × max(2, 1 + 5/√blocks)`), and must stand three times above
+   a stronger peak's sidelobes there.
+4. **Map and fixes.** Every point scores the mean, over the pairs, of a
+   bump at each detected peak (its width, its significance as height)
+   at the point's geometric lag: 1/pairs on one hyperbola, near 1
+   where all meet. A fix is a region's best point with its extent: a
+   transmitter far beyond a short baseline gives a long ridge, and the
+   extent says so instead of a confident dot.
+
+Distances: Lambert's formula on the WGS84 ellipsoid (within about 10 m
+of Vincenty's). Propagation speed: a fraction of c (ground wave over land
+about 0.9997).
+
+### 2.1 Results on recordings (2026-12-05, both units and the Raisio GPS Kiwi)
+
+`examples/locate.rs` reads SigMF; the Kiwi's capture was converted
+with its GPS-stamp fit. Chayka GRI 8000 at 01:30 UTC, 90 s (the Kiwi
+10 s): the per-pair peaks match the known stations' geometry within
+10-25 µs (night sky wave at 1000-2300 km), and the fixes are
+Petrozavodsk about 40 km off, Slonim and Bryansk on ridges of 900-1600
+km. That is the geometry of a 136 km baseline with a third receiver
+400 km away, as the per-station analysis found then (bearings good,
+ranges 300-470 km off). DCF77 between the two units: about 25 µs off
+(the 2026-12-05 phase-code method: 8 µs); a strong carrier and a small
+phase code suit blind correlation badly.
+
+### 2.2 Tests by signal type (planned 2026-12-09)
+
+Simultaneous wide-IQ captures (60 kS/s) from both units of transmitters
+whose sites are known; each lag is compared with the geometry.
+`examples/locate.rs --shift HZ --fs 12000` moves a signal off the bin's
+centre to 0 Hz before the common grid. web888d serves 4 wide streams
+per unit, so 4 bins per run.
+
+| Signal | Example | What it tests |
+|---|---|---|
+| RTTY (50 Bd, 450 Hz shift) | DWD Pinneberg 4583/7646/10100.8 kHz | a narrow two-tone signal: resolution about 2 ms, more than the baseline |
+| Fax (850 Hz shift, picture) | Northwood 4610 kHz, Hamburg 3855/7880 kHz | a wider FSK with varied content |
+| CW | NCDXF beacons 14.100-28.200 MHz (known sites, 10 s each in a 3-minute cycle) | short on-off keying; the station is told by the time slot |
+| AM / SSB voice | broadcasters with known sites | 5-10 kHz of modulation, its carrier notched or ignored |
+| FT8 | many signals at once, locators in the messages | the known-waveform mode (the decoded message re-synthesised as the reference) |
+
+Results of the first run (2026-12-09 20:52 UTC, 600 s, bins 4590,
+6030, 6090 and 6150 kHz, 0 gaps; the units' baseline is 136 km, so at
+most ±454 µs):
+
+* **Each unit tunes with its own ADC clock.** A signal shows up
+  centre × adc_ppm too high: the units differ by 0.24 ppm, 1.45 Hz at
+  6.1 MHz (measured on five carriers), which costs a 1 s block nearly
+  everything (sinc² of 1.45). `locate` mixes it back from
+  `core:frequency` and `web888:timebase.adc_ppm`; the page must too.
+  At 100 kHz (2026-12-05) it was negligible.
+* **Sky-wave peaks are wide.** East Asian AM (6155, 6130, 6080, 6100
+  kHz) correlates in a hump 1.5 ms wide, even whitened, centred at
+  −270 to −630 µs (the geometry: −420 to −454): the right side, but
+  not a lag to microseconds. A hump wider than the lag window leaves
+  no floor in it: the engine found nothing with the default margin,
+  and a peak 9× the floor with `--margin-us 4000 --phat`. The floor
+  must come from lags well outside the window.
+* **RTTY and fax at night do not correlate as IQ.** DWD Pinneberg
+  (4583 kHz) and Northwood (4610 kHz), 1300-1500 km away: the keying
+  envelopes of the two units correlate (0.58), the IQ hardly at all,
+  more in shorter blocks (0.06 at 1 s, 0.14 at 0.05 s: the carrier's
+  phase differs between the two paths within a block), and then in a
+  hump 2 ms wide near 0 to +100 µs, not at the +407/+444 µs of the
+  geometry. A mark/space phase-difference estimate wanders by ±600
+  µs. A narrow signal over a short baseline at night is not usable.
+
+Next: the same by day (NCDXF CW beacons on 14-28 MHz, one hop), and a
+nearer transmitter.
+
+## 3. Still to build
+
+1. **The engine in WebAssembly** (`crates/tdoa-wasm`, plain C ABI like
+   the decoders) in a Worker: recordings in, pairs' correlations and
+   peaks, map and fixes out.
+2. **The page, web888 units only.** Receivers by URL with their
+   positions (a unit's `/api/version` or status could carry its
+   position when the owner allows); per receiver a small waterfall;
+   one tuning for all; **Locate** asks each for IQ with timestamps for
+   N seconds and keeps the common window. Wide IQ (60 kS/s, ±21 kHz)
+   when every receiver is a web888 unit: five times the timing
+   resolution of 12 kS/s audio IQ. Shows each pair's correlation (where
+   a clean peak or mush is plain to see), the map, the fixes with their
+   extents and a note on sky wave.
+3. **The relay in web888d:** the serving unit opens the other
+   receivers' streams (web888 units, then KiwiSDRs) and passes them to
+   the page; its own limits apply (a few at a time, a time limit). For
+   KiwiSDRs only those whose owners allow TDoA, identified as TDoA.
+4. **Other receiver kinds:** KiwiSDR (12 kS/s IQ, GPS stamps per block,
+   its constant delay fitted from a known transmitter in the same
+   capture, or a table by Kiwi mode).
+5. **Signal-aware modes:** a known code (DCF77's phase code), pulse
+   folding (Loran/Chayka: gating each station), carrier removal for AM.
+
+## 4. Limits (shown on the page)
+
+* HF sky wave: each path is longer than the ground distance by an
+  amount that depends on the ionosphere; fixes are tens to hundreds of
+  km off. Ground wave (LF, VLF, short HF paths) matches the geometry to
+  microseconds.
+* A pure carrier has no timing; modulation does. Narrow signals give
+  wide peaks (resolution about one over the bandwidth).
+* Two receivers give a curve, three a fix (or a ridge when two of them
+  are close together), four or more a check.

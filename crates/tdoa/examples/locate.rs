@@ -4,6 +4,7 @@
 //!
 //!   cargo run --release -p web888-tdoa --example locate -- \
 //!       [--v 0.9997] [--margin-us 200] [--block 1] [--band LO,HI] [--notch LO,HI]... [--phat] \
+//!       [--fs 12000] [--shift HZ] \
 //!       [--area LAT0,LON0,LAT1,LON1] [--grid ROWSxCOLS] [--map OUT] \
 //!       NAME=BASE@LAT,LON[,DELAY_US] ...
 //!
@@ -11,6 +12,10 @@
 //! receiver's stamps run late by that much (another kind of receiver).
 //! Prints each pair's lag and the fixes; `--map OUT` writes the score
 //! grid as OUT.f32 (rows south first, little-endian f32) and OUT.json.
+//! `--shift HZ` moves HZ (from the recording's centre) to 0 Hz before the
+//! recordings are resampled to `--fs`, so a signal off the centre of a
+//! 60 kS/s wide-IQ bin can be analysed at 12 kS/s; `--band` is then
+//! relative to the shifted centre.
 
 use num_complex::Complex32 as C32;
 use std::fs;
@@ -42,7 +47,7 @@ fn utc(s: &str) -> Option<f64> {
     )
 }
 
-fn load(name: &str, base: &str, at: Point, delay: f64) -> Result<Recording, String> {
+fn load(name: &str, base: &str, at: Point, delay: f64, shift: f64) -> Result<Recording, String> {
     let meta: serde_json::Value = serde_json::from_str(
         &fs::read_to_string(format!("{base}.sigmf-meta")).map_err(|e| format!("{base}: {e}"))?,
     )
@@ -76,6 +81,24 @@ fn load(name: &str, base: &str, at: Point, delay: f64) -> Result<Recording, Stri
             .collect(),
         other => return Err(format!("{base}: datatype {other:?} not handled")),
     };
+    let mut iq = iq;
+    // The receiver tunes with its ADC clock: when that runs adc_ppm off,
+    // so does the tuning, and a signal shows up centre × ppm too high
+    // (1.5 Hz at 6 MHz for -0.25 ppm, measured on carriers; a 1 s block
+    // cannot stand that). Mixed back here.
+    let centre = meta["captures"][0]["core:frequency"]
+        .as_f64()
+        .unwrap_or(0.0);
+    let shift = shift - centre * ppm * 1e-6;
+    if shift != 0.0 {
+        // The mixer's phase is per sample index: between receivers it only
+        // differs by a constant, which the correlation's power ignores.
+        let w = -std::f64::consts::TAU * shift / fs_;
+        for (k, x) in iq.iter_mut().enumerate() {
+            let ph = (w * k as f64) % std::f64::consts::TAU;
+            *x *= C32::new(ph.cos() as f32, ph.sin() as f32);
+        }
+    }
     let rate = fs_ * (1.0 + ppm * 1e-6);
     let mut segments = Vec::new();
     for c in meta["captures"].as_array().ok_or("no captures")? {
@@ -105,6 +128,7 @@ fn main() {
     let mut area: Option<Area> = None;
     let (mut rows, mut cols) = (300usize, 400usize);
     let mut map_out: Option<String> = None;
+    let mut shift = 0.0;
     let mut recs = Vec::new();
     let mut args = std::env::args().skip(1);
     while let Some(a) = args.next() {
@@ -118,6 +142,8 @@ fn main() {
                 corr.band = Some((v[0], v[1]));
             }
             "--phat" => corr.phat = true,
+            "--fs" => p.fs = val().parse().expect("--fs"),
+            "--shift" => shift = val().parse().expect("--shift"),
             "--notch" => {
                 let v = nums(&val());
                 corr.notches.push((v[0], v[1]));
@@ -142,7 +168,7 @@ fn main() {
                 let (base, pos) = rest.rsplit_once('@').expect("NAME=BASE@LAT,LON");
                 let v = nums(pos);
                 let delay = v.get(2).copied().unwrap_or(0.0) * 1e-6;
-                match load(name, base, Point::new(v[0], v[1]), delay) {
+                match load(name, base, Point::new(v[0], v[1]), delay, shift) {
                     Ok(r) => recs.push(r),
                     Err(e) => {
                         eprintln!("{e}");

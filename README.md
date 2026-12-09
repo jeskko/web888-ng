@@ -50,6 +50,9 @@ Status (see `doc/design.md` §11), release v0.22.0:
 * **Done: M5**, the KiwiSDR protocol (`doc/m5-kiwi.md`, v0.8.0):
   kiwirecorder and SuperSDR get audio (PCM, ADPCM, IQ) and the
   waterfall.
+* **Started: M9**, TDoA in the browser (`doc/m9-tdoa.md`): the engine
+  (`crates/tdoa`) is built and tested on recordings; the page, the relay
+  and KiwiSDR receivers are to do.
 * **Not done yet:** a JTTY skimmer on the unit. On the A9 the receiver
   runs about four times slower than real time, so it needs to get faster
   first.
@@ -67,6 +70,7 @@ Status (see `doc/design.md` §11), release v0.22.0:
 | `crates/web` | web UI server: HTTPS/HTTP on one port, WebSocket sessions (audio + waterfall); the KiwiSDR protocol (`src/kiwi/`, feature `kiwi`) |
 | `crates/ftx` | FT8 and FT4 decoders |
 | `crates/wspr` | WSPR-2 decoder (a port of wsprd) |
+| `crates/tdoa` | TDoA engine: GPS-timed IQ of several receivers onto one grid, pair correlations, peaks, a map and fixes with their extents (M9) |
 | `crates/jtty` | JTTY receiver (4-GFSK keyboard mode; a port of jtty-cuf, MIT); `crates/jtty-wasm` runs it in the browser |
 | `crates/digi-wasm` | the FT8, FT4 and WSPR decoders in the browser (WebAssembly) |
 | `crates/clock` | the decoders' `Instant`, also in WebAssembly |
