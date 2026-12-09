@@ -376,6 +376,10 @@ class SigMF:
         self.hw = hw
         self.next_t = None
         self.timebase = None
+        # wide IQ: a bin is a fixed fraction of the real ADC clock, so its
+        # centre is off by the clock's error (none once the server locks
+        # the clock to GPS); tuned channels are retuned by the server
+        self.scales_with_clock = False
 
     def write(self, samples, packed, freq, t, gap):
         """`samples` items (complex or real) as `packed` bytes; `t`: the
@@ -409,6 +413,12 @@ class SigMF:
                 if k in self.timebase:
                     tb[k] = self.timebase[k]
             g["web888:timebase"] = tb
+            ppm = tb.get("adc_ppm")
+            if self.scales_with_clock and ppm is not None:
+                # the true centre; the nominal one kept beside it
+                for c in self.captures:
+                    c["web888:nominal_frequency"] = c["core:frequency"]
+                    c["core:frequency"] = c["core:frequency"] * (1 + ppm * 1e-6)
         meta = {"global": g, "captures": self.captures, "annotations": []}
         with open(self.base + ".sigmf-meta", "w") as f:
             json.dump(meta, f, indent=2)
@@ -574,6 +584,7 @@ def cmd_wide(a):
                         base += "-" + datetime.datetime.fromtimestamp(t, datetime.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
                     rec = SigMF(base, "cf32_le", f["rate"],
                                 "web888 wide IQ: one channelizer bin, clean within ±21 kHz of its centre", hw_name(s))
+                    rec.scales_with_clock = True
                     log(f"{base}: bin at {f['centre']:.0f} Hz, {f['rate']:.0f} S/s{', timed' if f['time'] else ''}")
                 rec.write(f["count"], struct.pack(f"<{len(f['iq'])}f", *f["iq"]), f["centre"], f["time"], gap)
                 frames += 1

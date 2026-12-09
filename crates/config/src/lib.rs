@@ -207,6 +207,15 @@ pub struct Gps {
     /// Report spots under the locator of the fix (6 characters) rather
     /// than `[station] locator` (that one until there is a fix).
     pub locator: bool,
+    /// Lock the ADC clock itself to the PPS (zynqsdr): the board
+    /// oscillator's error, measured over the last minutes, is taken out
+    /// of the clock chip's PLL, so tuning, the channelizer's bins and
+    /// sample rates are all right to a part in 10^10 (within 16 ppb for
+    /// an oscillator within ~30 ppb of exact: the PLL's finest step
+    /// there). The last correction is held without GPS; off puts the PLL
+    /// back as the board started it. Not with an external reference
+    /// (`[ext_clk] mode = "in"`).
+    pub discipline_adc: bool,
 }
 
 impl Default for Gps {
@@ -220,6 +229,7 @@ impl Default for Gps {
             pps_delay_ms: 0.0,
             label_shift_s: 0,
             locator: false,
+            discipline_adc: true,
         }
     }
 }

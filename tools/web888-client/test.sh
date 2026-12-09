@@ -100,7 +100,9 @@ assert abs(hz - 7075000) < 100 and abs(lines[-1]["t"] - now) < 30, (hz, lines[-1
 m = meta("wide")
 g, cs = m["global"], m["captures"]
 assert g["core:datatype"] == "cf32_le" and g["core:sample_rate"] == 60000, g
-assert cs[0]["core:frequency"] == 7040000 and abs(when(cs[0]) - now) < 30, cs
+# the true centre (the clock's error in it), the nominal one beside it
+assert cs[0].get("web888:nominal_frequency", 7040000) == 7040000, cs
+assert abs(cs[0]["core:frequency"] - 7040000) < 10 and abs(when(cs[0]) - now) < 30, cs
 d = open(f"{t}/wide.sigmf-data", "rb").read()
 v = struct.unpack(f"<{len(d) // 4}f", d)
 assert len(v) // 2 > 2 * 60000, len(v)

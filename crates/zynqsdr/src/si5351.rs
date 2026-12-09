@@ -73,6 +73,14 @@ fn rational(x: f64) -> (u32, u32) {
         let a = v.floor() as u64;
         let (h2, k2) = (a * h1 + h0, a * k1 + k0);
         if k2 > C_MAX as u64 {
+            // the semiconvergent with the largest denominator allowed may
+            // be nearer than the last convergent (1/C_MAX for a tiny x)
+            let m = (C_MAX as u64 - k0) / k1;
+            let (hs, ks) = (h0 + m * h1, k0 + m * k1);
+            let err = |h: u64, k: u64| (h as f64 / k as f64 - x).abs();
+            if m > 0 && err(hs, ks) < err(best.0 as u64, best.1 as u64) {
+                best = (hs as u32, ks as u32);
+            }
             break;
         }
         best = (h2 as u32, k2 as u32);
@@ -183,7 +191,11 @@ pub fn plan_out(f_out: f64, f_ref: f64) -> Option<OutPlan> {
 }
 
 /// The PLL for the same VCO from another reference (a corrected one):
-/// the MultiSynth stays, only the PLL's feedback moves.
+/// the MultiSynth stays, only the PLL's feedback moves. Right by an
+/// integer ratio (the ADC clock's PLL: 30 x 24.576 MHz) the nearest
+/// fractions with c below 2^20 are a/1 and a + 1/c: a crystal within ~30
+/// ppb of exact is trimmed to within [`RETRIM_WORST`]; further off, to
+/// far below a ppb.
 pub fn retrim(vco_hz: f64, f_ref: f64) -> Option<Frac> {
     let ratio = vco_hz / f_ref;
     let a = ratio.floor() as u32;
@@ -191,8 +203,38 @@ pub fn retrim(vco_hz: f64, f_ref: f64) -> Option<Frac> {
         return None;
     }
     let (b, c) = rational(ratio - a as f64);
+    if b == c {
+        return (a < 90).then_some(Frac {
+            a: a + 1,
+            b: 0,
+            c: 1,
+        });
+    }
     Some(Frac { a, b, c })
 }
+
+/// What a retrim may be off by (relative), right by an integer ratio of
+/// 30: half of 1/c over 30.
+pub const RETRIM_WORST: f64 = 0.5 / C_MAX as f64 / 30.0 * 1.001;
+
+/// The ratio eight PLL / MultiSynth registers hold (AN619: a + b/c
+/// from P1, P2, P3).
+pub fn ratio_of(r: &[u8; 8]) -> Option<f64> {
+    let p3 = ((r[5] as u32 >> 4) << 16) | ((r[0] as u32) << 8) | r[1] as u32;
+    let p1 = ((r[2] as u32 & 3) << 16) | ((r[3] as u32) << 8) | r[4] as u32;
+    let p2 = ((r[5] as u32 & 0xf) << 16) | ((r[6] as u32) << 8) | r[7] as u32;
+    (p3 != 0).then(|| (p1 + 512) as f64 / 128.0 + p2 as f64 / (128.0 * p3 as f64))
+}
+
+/// PLLA's feedback (MSNA) registers.
+pub const MSNA: u8 = 26;
+/// MultiSynth0's registers.
+pub const MS0: u8 = 42;
+/// CLK0's control (integer mode, source, drive) and PLLA's: reg 22
+/// bit 6 is FBA_INT, the PLL in integer mode (its fraction ignored).
+pub const CLK0_CTRL: u8 = 16;
+pub const PLLA_CTRL: u8 = 22;
+pub const FB_INT: u8 = 0x40;
 
 /// The output drive register bits for a current (mA): 2, 4, 6 or 8.
 pub fn drive_bits(ma: u8) -> u8 {
@@ -269,6 +311,25 @@ impl Bus {
 
     pub fn write_all(&mut self, w: &[(u8, u8)]) -> io::Result<()> {
         w.iter().try_for_each(|&(r, v)| self.write(r, v))
+    }
+
+    /// `n` registers from `reg` (the chip's address auto-increments).
+    pub fn read_block<const N: usize>(&mut self, reg: u8) -> io::Result<[u8; N]> {
+        use std::io::{Read, Write};
+        self.0.write_all(&[reg])?;
+        let mut b = [0u8; N];
+        self.0.read_exact(&mut b)?;
+        Ok(b)
+    }
+
+    /// Registers from `reg` in one transfer: a PLL's eight change
+    /// together rather than one write apart.
+    pub fn write_block(&mut self, reg: u8, vals: &[u8]) -> io::Result<()> {
+        use std::io::Write;
+        let mut buf = Vec::with_capacity(vals.len() + 1);
+        buf.push(reg);
+        buf.extend_from_slice(vals);
+        self.0.write_all(&buf)
     }
 
     /// CLK2 on (reg 3 bit 2 cleared): whether it is.
@@ -403,6 +464,46 @@ mod tests {
             let p = plan(f, EXT_REF_HZ).unwrap();
             assert!((p.pll.value() - ratio).abs() < 1e-9, "{f}: {:?}", p.pll);
             assert!(((p.out_hz - f) / f).abs() < 1e-12);
+        }
+    }
+
+    #[test]
+    fn registers_read_back_as_their_ratio() {
+        for f in [
+            Frac { a: 30, b: 0, c: 1 },
+            Frac { a: 32, b: 1, c: 3 },
+            Frac {
+                a: 29,
+                b: 1_048_574,
+                c: C_MAX,
+            },
+        ] {
+            let r = ratio_of(&f.regs(0)).unwrap();
+            assert!((r - f.value()).abs() < 1e-12, "{f:?}: {r}");
+        }
+        assert_eq!(ratio_of(&[0; 8]), None);
+    }
+
+    #[test]
+    fn a_retrim_is_fine_except_right_by_the_integer() {
+        // the ADC clock's PLL (VCO 737.28 MHz, 30 x the crystal): the best
+        // b/c (c up to 2^20) lands well within a tenth of a ppb, except
+        // for a crystal within ~30 ppb of exact, where the nearest
+        // fractions are 0 and 1/c: up to 16 ppb then
+        let vco = 737_280_000.0;
+        for ppb in [-300.0, -100.0, -45.0, 50.0, 260.0] {
+            let p = retrim(vco, REF_HZ * (1.0 + ppb * 1e-9)).unwrap();
+            let out = REF_HZ * (1.0 + ppb * 1e-9) * p.value();
+            assert!(((out - vco) / vco).abs() < 0.1e-9, "{ppb}: {}", out - vco);
+        }
+        for ppb in [-20.0, -0.5, 0.3, 10.0, 16.0, 31.0] {
+            let p = retrim(vco, REF_HZ * (1.0 + ppb * 1e-9)).unwrap();
+            let out = REF_HZ * (1.0 + ppb * 1e-9) * p.value();
+            assert!(
+                ((out - vco) / vco).abs() <= RETRIM_WORST,
+                "{ppb}: {}",
+                out - vco
+            );
         }
     }
 

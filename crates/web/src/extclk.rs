@@ -23,6 +23,18 @@ pub struct State {
     /// last one, GPS gone) or `none`.
     pub correction_ppb: f64,
     pub corrected_by: &'static str,
+    /// The board oscillator's error (ppb, + fast) from the PPS periods,
+    /// held without GPS; none before the first estimate.
+    pub oscillator_ppb: Option<f64>,
+    /// The ADC clock's PLL (`[gps] discipline_adc`): the trim in force
+    /// (ppb the ADC clock runs below the oscillator's rate; none: not
+    /// trimmed here, `adc_note` says why), what the ADC clock is still
+    /// off by (ppb, + fast: the PLL's step), and from what: `gps`,
+    /// `held` or `none`.
+    pub adc_trim_ppb: Option<f64>,
+    pub adc_residual_ppb: Option<f64>,
+    pub adc_disciplined_by: &'static str,
+    pub adc_note: Option<String>,
     /// The setting differs from what can apply without a restart (to or
     /// from `in`).
     pub restart: bool,
@@ -44,6 +56,7 @@ pub fn update(f: impl FnOnce(&mut State)) {
     let s = g.get_or_insert_with(|| State {
         reference: "board",
         corrected_by: "none",
+        adc_disciplined_by: "none",
         ..State::default()
     });
     f(s);

@@ -221,6 +221,14 @@ impl Timebase {
         true
     }
 
+    /// The ADC clock's own frequency stepped (the clock chip retrimmed):
+    /// the anchors' line starts over from the next edge, as one straight
+    /// line through ten minutes on both sides of a step would bend by
+    /// microseconds (0.26 ppm: ~20 µs). Until then the last line holds.
+    pub fn restart_gps(&mut self) {
+        self.anchors.clear();
+    }
+
     /// The line through the anchors; through one, the host clock's slope.
     fn refit_gps(&mut self) {
         let Some(&(f_ref, o_ref)) = self.anchors.back() else {
@@ -574,6 +582,59 @@ mod tests {
         assert!(!tb.anchor(f, 1.8e9 + f / real + 1.0, 1.8e9 + 120.0, 10e-6));
         assert_eq!(tb.refused, 1);
         assert_eq!(tb.info().source, Source::Gps);
+    }
+
+    /// A stream whose rate steps from -0.26 ppm to 0 at `step` s (the ADC
+    /// clock disciplined), GPS edges throughout; `restart` at the step.
+    /// The largest error of the frames' times over the last minute.
+    fn stepped(restart: bool) -> f64 {
+        let (nominal, t0, step) = (48_000.0, 1.8e9, 300.0);
+        let mut tb = Timebase::default();
+        tb.set_system(true, 0.002, t0);
+        let r0 = nominal * (1.0 - 0.26e-6);
+        // frame -> true time, and back
+        let f_step = step * r0;
+        let time = |f: f64| {
+            if f < f_step {
+                f / r0
+            } else {
+                step + (f - f_step) / nominal
+            }
+        };
+        let frame = |t: f64| {
+            if t < step {
+                t * r0
+            } else {
+                f_step + (t - step) * nominal
+            }
+        };
+        let (mut end, mut edge, mut restarted) = (0u64, 1.0, false);
+        let mut worst = 0.0f64;
+        while time(end as f64) < 420.0 {
+            end += 256;
+            let t = time(end as f64);
+            tb.observe(end, t0 + t + 0.0035, nominal);
+            if restart && !restarted && t >= step {
+                tb.restart_gps();
+                restarted = true;
+            }
+            if t >= edge {
+                assert!(tb.anchor(frame(edge), t0 + edge, t0 + t + 0.003, 10e-6));
+                edge += 1.0;
+            }
+            if t > 360.0 {
+                worst = worst.max((tb.utc(end as f64).unwrap() - (t0 + t)).abs());
+            }
+        }
+        worst
+    }
+
+    #[test]
+    fn a_rate_step_bends_the_line_unless_it_restarts() {
+        let (bent, kept) = (stepped(false), stepped(true));
+        assert!(bent > 3e-6, "without: {} us", bent * 1e6);
+        // (0.24 µs: an f64 ulp of a 2027 UTC in seconds)
+        assert!(kept < 0.5e-6, "with: {} us", kept * 1e6);
     }
 
     #[test]

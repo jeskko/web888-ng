@@ -243,6 +243,9 @@ pub trait Radio: Send {
     /// The edge of `stamp` was at UTC `utc` (s): streams other than RX
     /// that keep their own timebase (the channelizer's bins) anchor it.
     fn pps_anchor(&mut self, _stamp: &PpsStamp, _utc: f64) {}
+    /// The ADC clock's frequency stepped (`HwStatus::adc_steps`): streams
+    /// that keep their own timebase restart its GPS line.
+    fn clock_stepped(&mut self) {}
 
     fn identity(&self) -> Identity;
 }

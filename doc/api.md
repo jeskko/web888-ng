@@ -827,8 +827,48 @@ The Clock tab's answer gains `ext_clk`: `reference` (`board` or `ext`),
 `correction_ppb` with `corrected_by` (`gps`, `held` or `none`),
 `restart` (the setting waits for one) and `error`. Not like the stock
 server: its CLK2 shares PLLA with the ADC clock, and its GPS trim moves
-both; here the ADC clock stays put and its error is taken out in
-software (§8.5).
+both; here CLK2's trim never moves the ADC clock (§8.8 trims that one
+on its own PLL).
+
+### 8.8 The ADC clock locked to GPS (**built**; the trim checked by hand on the second unit)
+
+The ADC clock (CLK0 from PLLA, 30 × the board's 24.576 MHz oscillator,
+MultiSynth 6) is as far off as that oscillator: 0.26 ppm on the remote
+unit, 0.01 on the second. The PPS loop of §8.5 retunes the tuned
+channels by the measured rate, but the channelizer's bins are fixed
+fractions of the real clock (a bin at 6.15 MHz sits 1.6 Hz off for
+-0.26 ppm), and two units differ by their oscillators: in a TDoA
+correlation that costs everything over a second.
+
+With `[gps] discipline_adc` (default on; zynqsdr, not with `[ext_clk]
+mode = "in"`) the thread that drives the clock chip takes the
+oscillator's error out of PLLA's feedback, as §8.7 does for CLK2:
+
+* the error from the FPGA's PPS periods within 10 ppm of nominal over
+  up to 5 minutes (at least 60 periods), each counted at the trim in
+  force and the trim taken back out of it, so the estimate stays the
+  oscillator's while the ADC clock is trimmed;
+* PLLA rewritten when the target moves by 0.5 ppb: its eight registers
+  in one I2C transfer, no PLL reset (checked on the second unit with
+  DCF77 in a wide-IQ stream: no gap, no phase step, the 9 mHz shift of
+  a 100 ppb trim at 77.5 kHz);
+* a step of more than 5 ppb (the first, after a start) restarts the
+  timebases' GPS lines (RX and the bins): one line through ten minutes
+  on both sides of a 0.26 ppm step would bend by ~16 µs;
+* the PLL's finest step: the best fraction b/c with c below 2^20. Next
+  to the integer ratio (an oscillator within ~30 ppb of exact) that is
+  1/c: up to 16 ppb left; further off, far below 0.1 ppb;
+* without PPS the last trim is held; a restarted web888d reads PLLA
+  back and carries on from it; off puts PLLA back on the plan;
+* a PLLA that isn't the board's plan (a fractional MultiSynth 0, or
+  more than 50 ppm off) is left alone, and the status says why.
+
+`ext_clk` in the Clock tab's answer gains `oscillator_ppb` (the
+estimate, + fast; held), `adc_trim_ppb` (null: not trimmed here),
+`adc_residual_ppb` (what the ADC clock is still off by, + fast),
+`adc_disciplined_by` (`gps`, `held`, `none`) and `adc_note`. Once
+locked, the PPS loop's `adc_ppm` reads the ADC clock as trimmed (near
+0) and so do the recordings' `web888:timebase.adc_ppm`.
 
 ## 9. Reference client and adapters
 

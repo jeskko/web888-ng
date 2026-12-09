@@ -1025,6 +1025,13 @@ impl<R: Radio + BinRadio> Radio for BinRx<R> {
         }
     }
 
+    fn clock_stepped(&mut self) {
+        self.inner.clock_stepped();
+        if let Some(t) = &self.tap {
+            t.timebase().restart_gps();
+        }
+    }
+
     fn identity(&self) -> Identity {
         self.inner.identity()
     }

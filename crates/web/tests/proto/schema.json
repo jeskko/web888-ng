@@ -292,7 +292,8 @@
         "chrony_refid": "GPS",
         "pps_delay_ms": 0.0,
         "label_shift_s": 0,
-        "locator": false
+        "locator": false,
+        "discipline_adc": true
       }
     },
     "ext_clk": {
@@ -1417,6 +1418,11 @@
           "description": "Report spots under the locator of the fix (6 characters) rather\nthan `[station] locator` (that one until there is a fix).",
           "type": "boolean",
           "default": false
+        },
+        "discipline_adc": {
+          "description": "Lock the ADC clock itself to the PPS (zynqsdr): the board\noscillator's error, measured over the last minutes, is taken out\nof the clock chip's PLL, so tuning, the channelizer's bins and\nsample rates are all right to a part in 10^10 (within 16 ppb for\nan oscillator within ~30 ppb of exact: the PLL's finest step\nthere). The last correction is held without GPS; off puts the PLL\nback as the board started it. Not with an external reference\n(`[ext_clk] mode = \"in\"`).",
+          "type": "boolean",
+          "default": true
         }
       },
       "additionalProperties": false

@@ -82,14 +82,19 @@ fn load(name: &str, base: &str, at: Point, delay: f64, shift: f64) -> Result<Rec
         other => return Err(format!("{base}: datatype {other:?} not handled")),
     };
     let mut iq = iq;
-    // The receiver tunes with its ADC clock: when that runs adc_ppm off,
-    // so does the tuning, and a signal shows up centre × ppm too high
-    // (1.5 Hz at 6 MHz for -0.25 ppm, measured on carriers; a 1 s block
-    // cannot stand that). Mixed back here.
-    let centre = meta["captures"][0]["core:frequency"]
-        .as_f64()
-        .unwrap_or(0.0);
-    let shift = shift - centre * ppm * 1e-6;
+    // A wide-IQ bin is a fixed fraction of the ADC clock: when that runs
+    // adc_ppm off, a signal shows up centre × ppm too high (1.5 Hz at 6
+    // MHz for -0.25 ppm, measured on carriers; a 1 s block cannot stand
+    // that). Mixed back here, unless the recording's centre is already
+    // the true one (web888-client since it writes
+    // `web888:nominal_frequency`; the server's ADC clock locked to GPS
+    // leaves next to nothing either way).
+    let c0 = &meta["captures"][0];
+    let shift = if c0.get("web888:nominal_frequency").is_some() {
+        shift
+    } else {
+        shift - c0["core:frequency"].as_f64().unwrap_or(0.0) * ppm * 1e-6
+    };
     if shift != 0.0 {
         // The mixer's phase is per sample index: between receivers it only
         // differs by a constant, which the correlation's power ignores.

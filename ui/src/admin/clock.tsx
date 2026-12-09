@@ -158,6 +158,13 @@ interface ExtClk {
   drive_ma: number | null;
   correction_ppb: number;
   corrected_by: "gps" | "held" | "none";
+  /** The board oscillator's error (ppb, + fast), from the PPS. */
+  oscillator_ppb?: number | null;
+  /** The ADC clock's PLL trim (`[gps] discipline_adc`); null: not trimmed, `adc_note` says why. */
+  adc_trim_ppb?: number | null;
+  adc_residual_ppb?: number | null;
+  adc_disciplined_by?: "gps" | "held" | "none";
+  adc_note?: string | null;
   restart: boolean;
   error: string | null;
 }
@@ -586,9 +593,42 @@ function GpsCard({ c }: { c: Clock }) {
               <span class="dim"> {t("{n} periods, {r} rejected, last {c}", { n: p.periods, r: p.rejected, c: p.last_period ?? "–" })}</span>
             )}
           </dd>
+          {c.ext_clk && <AdcTrim x={c.ext_clk} />}
         </dl>
       )}
     </section>
+  );
+}
+
+/** The ADC clock locked to GPS by trimming the clock chip's PLL
+ * (`[gps] discipline_adc`). */
+function AdcTrim({ x }: { x: ExtClk }) {
+  const ppb = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}`;
+  const trim = x.adc_trim_ppb;
+  const res = x.adc_residual_ppb;
+  return (
+    <>
+      {/* i18n: the ADC clock itself kept on frequency by trimming the clock chip's PLL against GPS */}
+      <dt>{t("ADC clock trim")}</dt>
+      <dd>
+        {trim === null || trim === undefined
+          ? // i18n: {why}: the reason, e.g. "the reference on EXT CLK"
+            x.adc_note
+            ? t("none: {why}", { why: x.adc_note })
+            : "–"
+          : x.adc_disciplined_by === "none"
+            ? trim === 0
+              ? t("off")
+              : t("{ppb} ppb, not updated", { ppb: ppb(trim) })
+            : // i18n: the board oscillator's error (ppb) taken out of the ADC clock
+              `${t("{ppb} ppb taken out", { ppb: ppb(trim) })} ` +
+              (x.adc_disciplined_by === "gps" ? t("(GPS)") : t("(held: no GPS now)"))}
+        {res !== null && res !== undefined && Math.abs(res) >= 0.05 && (
+          // i18n: what the ADC clock is still off by: the clock chip's PLL can't step finer there
+          <span class="dim"> {t("{ppb} ppb left (the PLL's finest step)", { ppb: ppb(res) })}</span>
+        )}
+      </dd>
+    </>
   );
 }
 

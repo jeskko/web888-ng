@@ -98,7 +98,10 @@ most ±454 µs):
   6.1 MHz (measured on five carriers), which costs a 1 s block nearly
   everything (sinc² of 1.45). `locate` mixes it back from
   `core:frequency` and `web888:timebase.adc_ppm`; the page must too.
-  At 100 kHz (2026-12-05) it was negligible.
+  At 100 kHz (2026-12-05) it was negligible. Since then web888d locks
+  the ADC clock itself to GPS (`[gps] discipline_adc`, api.md §8.8),
+  and web888-client writes a wide bin's true centre (keeping
+  `web888:nominal_frequency`).
 * **Sky-wave peaks are wide.** East Asian AM (6155, 6130, 6080, 6100
   kHz) correlates in a hump 1.5 ms wide, even whitened, centred at
   −270 to −630 µs (the geometry: −420 to −454): the right side, but

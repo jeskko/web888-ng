@@ -236,6 +236,10 @@ pub struct HwStatus {
     /// over two minutes (`[ext_clk] gps_correct`).
     pub pps_good_periods: AtomicU64,
     pub pps_good_clocks: AtomicU64,
+    /// Steps of the ADC clock's own frequency (the clock chip retrimmed
+    /// by more than a few ppb, `[gps] discipline_adc`): at each, the
+    /// timebases' GPS lines start over.
+    pub adc_steps: AtomicU64,
     /// PPS stamps (the streams' positions latched at an edge) that timed
     /// the frames, and those skipped: no second named for the edge (no
     /// steady GPS), out of step with the frames read, or refused by the
@@ -595,6 +599,7 @@ impl HwLoop {
         let mut last_stats = self.radio.hw_stats()?;
         let mut stamp_poll = Instant::now();
         let mut stamp_seq = 0u32;
+        let mut adc_steps = self.status.adc_steps.load(Ordering::Relaxed);
         self.status.rx_rate_ok.store(true, Ordering::Relaxed);
 
         while !self.stop.load(Ordering::Relaxed) {
@@ -743,6 +748,13 @@ impl HwLoop {
             let pause = read_pause(got, fps);
             if !pause.is_zero() {
                 std::thread::sleep(pause);
+            }
+
+            let steps = self.status.adc_steps.load(Ordering::Relaxed);
+            if steps != adc_steps {
+                adc_steps = steps;
+                self.status.timebase.lock().unwrap().restart_gps();
+                self.radio.clock_stepped();
             }
 
             let pps = self.radio.pps()?;
