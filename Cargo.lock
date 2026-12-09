@@ -2105,6 +2105,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "web888-tdoa"
+version = "0.22.0"
+dependencies = [
+ "num-complex",
+ "serde_json",
+ "web888-fft",
+]
+
+[[package]]
 name = "web888-timecode"
 version = "0.22.0"
 dependencies = [
