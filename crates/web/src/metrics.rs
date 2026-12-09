@@ -519,6 +519,98 @@ fn hardware(o: &mut Out, sh: &Shared) {
             s.pps_last_period.load(Ordering::Relaxed) as f64,
         );
     }
+    o.one(
+        "adc_steps_total",
+        "counter",
+        "Steps of the ADC clock's own frequency beyond 5 ppb ([gps] discipline_adc): each restarts the timebases' GPS lines.",
+        n(&s.adc_steps),
+    );
+    let tb = s.timebase.lock().unwrap().info();
+    o.one(
+        "timebase_source",
+        "gauge",
+        "Where the RX frames' times come from: 0 none, 1 the host clock (NTP), 2 holdover, 3 GPS.",
+        match tb.source {
+            web888_radio::timebase::Source::None => 0.0,
+            web888_radio::timebase::Source::Ntp => 1.0,
+            web888_radio::timebase::Source::Holdover => 2.0,
+            web888_radio::timebase::Source::Gps => 3.0,
+        },
+    );
+    o.one(
+        "timebase_uncertainty_seconds",
+        "gauge",
+        "One standard uncertainty of an RX frame's UTC (s).",
+        tb.uncertainty,
+    );
+    if let Some(ppm) = tb.adc_ppm {
+        o.one(
+            "timebase_adc_ppm",
+            "gauge",
+            "The RX stream's rate against its time source, ppm from nominal: the ADC clock's error as it runs (near 0 once disciplined).",
+            ppm,
+        );
+    }
+    if let Some(x) = crate::extclk::snapshot() {
+        extclk_metrics(o, &x);
+    }
+}
+
+/// The clock chip's trims (`[gps] discipline_adc`, `[ext_clk]`).
+fn extclk_metrics(o: &mut Out, x: &crate::extclk::State) {
+    if let Some(v) = x.oscillator_ppb {
+        o.one(
+            "clock_oscillator_ppb",
+            "gauge",
+            "The board oscillator's error (ppb, + fast) from the PPS periods; held without GPS.",
+            v,
+        );
+    }
+    let by = |b: &str| match b {
+        "gps" => 1.0,
+        "held" => 2.0,
+        _ => 0.0,
+    };
+    if let Some(v) = x.adc_trim_ppb {
+        o.one(
+            "adc_trim_ppb",
+            "gauge",
+            "The ADC clock's PLL trim (ppb the ADC clock runs below the oscillator's rate; absent: not trimmed here).",
+            v,
+        );
+        o.one(
+            "adc_residual_ppb",
+            "gauge",
+            "What the ADC clock is still off by after the trim (ppb, + fast): the PLL's finest step, up to 16 ppb next to the integer ratio.",
+            x.adc_residual_ppb.unwrap_or(0.0),
+        );
+        o.one(
+            "adc_disciplined",
+            "gauge",
+            "The ADC clock's trim: 0 not updated (off, or no estimate yet), 1 by GPS now, 2 held (no GPS now).",
+            by(x.adc_disciplined_by),
+        );
+    }
+    if x.out_hz.is_some() {
+        o.one(
+            "ext_clk_correction_ppb",
+            "gauge",
+            "The clock out's correction for the oscillator (ppb).",
+            x.correction_ppb,
+        );
+        o.one(
+            "ext_clk_corrected",
+            "gauge",
+            "The clock out's correction: 0 none, 1 by GPS now, 2 held.",
+            by(x.corrected_by),
+        );
+    }
+    o.one(
+        "clock_chip_error",
+        "gauge",
+        "1 while talking to the clock chip fails (the Clock tab says why).",
+        flag(x.error.is_some()),
+    );
 }
 
 fn pool(o: &mut Out, sh: &Shared) {
