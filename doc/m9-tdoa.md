@@ -130,11 +130,47 @@ A keyed carrier holds timing only in its edges, a few ms wide, which on
 a 136 km baseline (±454 µs) is no lag at all. CW needs a much longer
 baseline or a known-waveform model of the keying; RTTY and fax already
 failed at night. Script: `ncdxf.py` (per slot: the scheduled beacon,
-ground and one-hop sky lag, IQ and envelope correlation), with the
-recordings in `/data/misc/web888-iq/2026-12-09_tdoa-capture/day2`.
+ground and one-hop sky lag, IQ and envelope correlation), on the workstation.
 
-Next: wideband signals by day (AM and DRM broadcasters, SSB), FT8 with
-its known waveform, and a third receiver for a longer baseline.
+**The 2026-12-09/10 scripts had the two units' positions swapped**
+(found 2026-12-10 from the units' `[station] locator`), which flips the sign of
+every geometric lag: the night-run geometry above (East Asia −420 to
+−454 µs, Pinneberg/Northwood +407/+444 µs) and the NCDXF one are to be
+recomputed. The NCDXF conclusion stands (no lag at all); whether the
+night AM humps sit on the right side is open again.
+
+**FT8 by known waveform** (2026-12-10 18:57-19:27 UTC, both units, one
+bin at a time: the second unit's v0.23.0 test build allows one wide
+stream per address; 7080, 3570 and 1830 kHz, 600 s each, 0 gaps). Each
+15 s slot of both units is decoded (`examples/ft8tones.rs` in web888-ftx:
+JSON with the 79 tones), each decode rebuilt as GFSK and matched-filtered
+against each unit's IQ (at 2 kS/s around the signal, a 0.05 Hz frequency
+search, the fine lag from the cross-spectrum); lag = t_a − t_b, the
+geometry from the sender's 4-character locator (one-hop sky path). The
+arrival code finds a 500 µs delayed copy of a real slot at +500.0 µs.
+
+| band | decodes a / b | on both, with locator | single messages, q > 0.5: corr, MAD | per locator (≥ 5 messages): corr, residual median, MAD |
+|---|---|---|---|---|
+| 40 m | 894 / 1419 | 1332 | +0.21, 654 µs | 15 locators: +0.42, +115 µs, 121 µs (q > 0.6: 8, +0.73, +199 µs, 115 µs) |
+| 80 m | 1673 / 397 | (71 at q > 0.5) | +0.38, 762 µs | 6 locators: +0.56, −367 µs, 455 µs |
+| 160 m | 813 / 119 | (27 at q > 0.5) | +0.43, 900 µs | too few (the second unit's local comb) |
+
+A single 50 Hz-wide message gives its lag only to about ±0.6 ms at
+night, but on 40 m a station's median over 5-20 messages comes within
+about 120 µs of its geometry, on the right side for both the west
+(France, England, Slovakia, Austria: +400 to +640 µs against +300 to
++440 µs) and the south-east (Caucasus: −175 to 0 µs against −91 to −35
+µs). A few senders are off by more than 1 ms (one in France, one in
+Japan: likely a wrong locator or a long path). The common bias of +100 to +200 µs on
+40 m is not explained yet: the chains are uncalibrated (bins ±22 µs),
+the units run different builds, or the sky path. Scripts: `ft8tdoa.py`,
+`summ.py` on the workstation.
+
+Next: the wideband capture by day (scheduled 2026-12-11 10:00 UTC, one
+bin at a time, 480 s each: 6180 (DRM Radio SE-TA2), 6090 (Radio Ambience
+in Finland, Channel 292, Mi Amigo), 6150, 8940 (HFDL Shannon and
+Canarias, Shannon VOLMET USB voice) and 11760 kHz); FT8 by day on 20 m;
+a third receiver for a longer baseline.
 
 ## 3. Still to build
 
