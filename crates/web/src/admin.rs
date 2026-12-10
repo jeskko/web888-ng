@@ -227,7 +227,14 @@ async fn login(
         return error(StatusCode::BAD_REQUEST, "password too long");
     }
     // one check at a time; the address's record counts once it's our turn
-    let _turn = sh.admin.logins.checking.lock().await;
+    let Some(_turn) = sh.admin.logins.turn().await else {
+        return (
+            StatusCode::TOO_MANY_REQUESTS,
+            [(header::RETRY_AFTER, "5")],
+            Json(json!({ "error": "too many logins at once, try again in a few seconds" })),
+        )
+            .into_response();
+    };
     if let Some(d) = sh.admin.logins.blocked(ip) {
         let s = d.as_secs() + 1;
         return (
@@ -425,7 +432,15 @@ fn parse(v: Value) -> Result<Config, Fail> {
             "passwords are set with /api/admin/password, not in the config",
         ));
     }
-    serde_json::from_value(v).map_err(|e| Fail::new(StatusCode::BAD_REQUEST, e.to_string()))
+    let c: Config =
+        serde_json::from_value(v).map_err(|e| Fail::new(StatusCode::BAD_REQUEST, e.to_string()))?;
+    if !c.syslog.server_ok() {
+        return Err(Fail::new(
+            StatusCode::BAD_REQUEST,
+            "syslog.server: one host name or address (and port), no spaces",
+        ));
+    }
+    Ok(c)
 }
 
 /// What saving `file` would change in the running server.

@@ -39,19 +39,25 @@ pub mod wideiq;
 pub mod workers;
 
 use axum::Router;
+use axum::extract::ws::{Message, WebSocket};
 use axum::extract::{ConnectInfo, State, WebSocketUpgrade};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode, header};
 use axum::response::{Html, IntoResponse, Json, Response};
 use axum::routing::get;
-use hyper_util::rt::{TokioExecutor, TokioIo};
+use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
 use hyper_util::server::conn::auto::Builder;
 use hyper_util::service::TowerToHyperService;
 use session::Shared;
-use std::net::SocketAddr;
+use std::collections::HashMap;
+use std::net::{IpAddr, SocketAddr};
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::pin::Pin;
 use std::sync::atomic::Ordering;
-use tokio::net::TcpListener;
+use std::sync::{Arc, Mutex};
+use std::task::{Context, Poll};
+use std::time::{Duration, Instant};
+use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+use tokio::net::{TcpListener, TcpStream};
 use tokio_rustls::TlsAcceptor;
 use tower::ServiceExt;
 use tower_http::compression::CompressionLayer;
@@ -68,10 +74,29 @@ const NO_UI: &str = "<!doctype html><title>web888d</title>\
 <p>web888d is running, but its web UI files are not installed \
 (<code>--ui-dir</code>). The WebSocket API is at <code>/ws</code>.";
 
+/// The Content-Security-Policy of every answer: the UI's own scripts
+/// (and WebAssembly: the decoders, Opus, noise reduction), its own
+/// workers and worklet, styles from its style sheet (Preact sets element
+/// styles through the CSSOM, which `style-src` doesn't cover), the
+/// `data:` favicon, its own WebSocket. Nothing from other origins.
+pub const CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; \
+style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self' ws: wss:; \
+worker-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; \
+form-action 'self'";
+
+/// Headers every answer carries (unless the handler set its own).
+const SECURITY_HEADERS: [(HeaderName, &str); 4] = [
+    (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+    (header::REFERRER_POLICY, "no-referrer"),
+    (header::X_FRAME_OPTIONS, "SAMEORIGIN"),
+    (header::CONTENT_SECURITY_POLICY, CSP),
+];
+
 pub fn router(shared: Arc<Shared>, ui_dir: PathBuf) -> Router {
     let ui = ServeDir::new(&ui_dir).fallback(get(|| async { Html(NO_UI) }));
     let proxied = axum::middleware::from_fn_with_state(shared.clone(), client_addr);
-    Router::new()
+    let same_origin = axum::middleware::from_fn_with_state(shared.clone(), same_origin);
+    let r = Router::new()
         .route("/ws", get(ws))
         .route("/api/status", get(status))
         .route("/api/version", get(version))
@@ -89,15 +114,135 @@ pub fn router(shared: Arc<Shared>, ui_dir: PathBuf) -> Router {
         .merge(bootloader::routes())
         .merge(safe::routes())
         .fallback_service(ui)
-        // revalidate every load (cheap with ETags): a new UI build is
-        // picked up at once, never mixed with cached old files
-        .layer(SetResponseHeaderLayer::if_not_present(
-            axum::http::header::CACHE_CONTROL,
-            axum::http::HeaderValue::from_static("no-cache"),
+        .layer(same_origin);
+    let r = SECURITY_HEADERS.into_iter().fold(r, |r, (name, value)| {
+        r.layer(SetResponseHeaderLayer::if_not_present(
+            name,
+            HeaderValue::from_static(value),
         ))
-        .layer(CompressionLayer::new())
-        .layer(proxied)
-        .with_state(shared)
+    });
+    // revalidate every load (cheap with ETags): a new UI build is
+    // picked up at once, never mixed with cached old files
+    r.layer(SetResponseHeaderLayer::if_not_present(
+        header::CACHE_CONTROL,
+        HeaderValue::from_static("no-cache"),
+    ))
+    .layer(CompressionLayer::new())
+    .layer(proxied)
+    .with_state(shared)
+}
+
+/// The request came through a trusted proxy (its forwarded headers count).
+#[derive(Clone, Copy, Debug)]
+struct Proxied;
+
+/// Cross-site request forgery: a request that changes something
+/// (`/api/`, not GET/HEAD/OPTIONS) and is authenticated by the login
+/// cookie must come from the receiver's own pages. SameSite=Strict keeps
+/// other sites' pages out, not a sibling subdomain's or another port's
+/// on the same host (cookies aren't port-scoped), and requests without a
+/// body need no CORS preflight. Programs with a Bearer token, and
+/// requests without the cookie, aren't affected.
+async fn same_origin(req: axum::extract::Request, next: axum::middleware::Next) -> Response {
+    let m = req.method();
+    if m == Method::GET || m == Method::HEAD || m == Method::OPTIONS {
+        return next.run(req).await;
+    }
+    let h = req.headers();
+    let bearer = h
+        .get(header::AUTHORIZATION)
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.trim_start().starts_with("Bearer "));
+    if !req.uri().path().starts_with("/api/") || auth::cookie(h).is_none() || bearer {
+        return next.run(req).await;
+    }
+    let tls = req.extensions().get::<IsTls>().is_some_and(|t| t.0);
+    let proxied = req.extensions().get::<Proxied>().is_some();
+    if !same_origin_ok(h, tls, proxied) {
+        return admin::error(StatusCode::FORBIDDEN, "cross-origin request refused");
+    }
+    next.run(req).await
+}
+
+/// Whether a cookie-authenticated request's `Sec-Fetch-Site` and
+/// `Origin` say it comes from the receiver's own pages: the same host
+/// and port as the request's Host (from a trusted proxy: its
+/// X-Forwarded-Host, else the Host it passed on). Neither header (older
+/// browsers, programs): allowed.
+pub fn same_origin_ok(h: &HeaderMap, tls: bool, proxied: bool) -> bool {
+    if let Some(site) = h.get("sec-fetch-site") {
+        let site = site.to_str().unwrap_or("").trim();
+        if !site.eq_ignore_ascii_case("same-origin") && !site.eq_ignore_ascii_case("none") {
+            return false;
+        }
+    }
+    let Some(origin) = h.get(header::ORIGIN) else {
+        return true;
+    };
+    let Some((scheme, ohost)) = origin
+        .to_str()
+        .ok()
+        .and_then(|o| o.trim().split_once("://"))
+    else {
+        return false; // "null" and the like
+    };
+    let default_port = |scheme: &str| match scheme.to_ascii_lowercase().as_str() {
+        "https" | "wss" => Some(443),
+        "http" | "ws" => Some(80),
+        _ => None,
+    };
+    let Some((oname, oport)) = host_port(ohost.trim_end_matches('/')) else {
+        return false;
+    };
+    let Some(oport) = oport.or(default_port(scheme)) else {
+        return false;
+    };
+    // the host the browser asked for: a trusted proxy's forwarded one
+    // (its last, the proxy's own), else the Host header
+    let forwarded = proxied
+        .then(|| {
+            h.get_all("x-forwarded-host")
+                .iter()
+                .filter_map(|v| v.to_str().ok())
+                .flat_map(|v| v.split(','))
+                .next_back()
+        })
+        .flatten();
+    let Some(host) = forwarded.or_else(|| h.get(header::HOST).and_then(|v| v.to_str().ok())) else {
+        return false;
+    };
+    let Some((name, port)) = host_port(host.trim()) else {
+        return false;
+    };
+    if !name.eq_ignore_ascii_case(oname) {
+        return false;
+    }
+    match port {
+        Some(p) => p == oport,
+        // no port: the scheme's, as the client saw it; behind a proxy
+        // that doesn't say (X-Forwarded-Proto), either default port
+        None if proxied && h.get("x-forwarded-proto").is_none() => {
+            matches!(oport, 80 | 443)
+        }
+        None => oport == if tls { 443 } else { 80 },
+    }
+}
+
+/// "host", "host:port", "[v6]" or "[v6]:port": the name and the port.
+fn host_port(s: &str) -> Option<(&str, Option<u16>)> {
+    if let Some(rest) = s.strip_prefix('[') {
+        let (name, after) = rest.split_once(']')?;
+        return match after.strip_prefix(':') {
+            Some(p) => Some((name, Some(p.parse().ok()?))),
+            None if after.is_empty() => Some((name, None)),
+            None => None,
+        };
+    }
+    match s.rsplit_once(':') {
+        Some((name, p)) if !name.contains(':') => Some((name, Some(p.parse().ok()?))),
+        Some(_) => Some((s, None)), // a bare IPv6 address
+        None => Some((s, None)),
+    }
 }
 
 /// Behind a trusted reverse proxy, the client's address and scheme from
@@ -115,6 +260,7 @@ async fn client_addr(
     if let Some(peer) = peer {
         let trusted = sh.live.borrow().web.trusted_proxies.clone();
         if trusted.iter().any(|n| n.contains(peer.ip())) {
+            req.extensions_mut().insert(Proxied);
             let h = req.headers();
             let client = forwarded_client(h, &trusted);
             let https = h
@@ -178,6 +324,55 @@ fn parse_hop(s: &str) -> Option<std::net::IpAddr> {
 /// reads.
 pub(crate) const WS_READ_BUFFER: usize = 4096;
 
+/// The largest WebSocket message (and frame) a client may send. Clients
+/// send small JSON messages or short Kiwi `SET` lines (a few hundred
+/// bytes); tungstenite's own limit (64 MiB) let one socket hold that much
+/// memory.
+pub(crate) const WS_MAX_MESSAGE: usize = 64 * 1024;
+
+/// A WebSocket upgrade with web888d's buffer and size limits.
+pub(crate) fn ws_upgrade(up: WebSocketUpgrade) -> WebSocketUpgrade {
+    up.read_buffer_size(WS_READ_BUFFER)
+        .max_message_size(WS_MAX_MESSAGE)
+        .max_frame_size(WS_MAX_MESSAGE)
+}
+
+/// How long one message to a client may take to go out. A client that
+/// stops reading (its TCP window shut) would otherwise hold the send, and
+/// with it its session's receiver, past every limit, kick and ban.
+pub(crate) const SEND_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Send a message within [`SEND_TIMEOUT`]; false: the client is gone or
+/// too slow, end the session.
+pub(crate) async fn ws_send(ws: &mut WebSocket, m: Message) -> bool {
+    matches!(
+        tokio::time::timeout(SEND_TIMEOUT, ws.send(m)).await,
+        Ok(Ok(()))
+    )
+}
+
+/// [`ws_send`], ended early by a kick (false, the kick taken).
+pub(crate) async fn ws_send_or_kick(
+    ws: &mut WebSocket,
+    m: Message,
+    kick: &tokio::sync::Notify,
+) -> bool {
+    tokio::select! {
+        ok = ws_send(ws, m) => ok,
+        _ = kick.notified() => false,
+    }
+}
+
+/// The key an address's limits count under: IPv4 as it is (IPv4-mapped
+/// IPv6 as IPv4), IPv6 by its /64, which one subscriber usually has
+/// whole (one address each would give it endless sessions and guesses).
+pub fn limit_key(ip: IpAddr) -> IpAddr {
+    match ip.to_canonical() {
+        IpAddr::V6(a) => IpAddr::V6((u128::from(a) & !(u128::MAX >> 64)).into()),
+        v4 => v4,
+    }
+}
+
 /// A WebSocket session; with a listener password set, only for logins.
 async fn ws(
     up: WebSocketUpgrade,
@@ -193,7 +388,7 @@ async fn ws(
         return (StatusCode::UNAUTHORIZED, "login required").into_response();
     }
     let token = admin::token(&sh, &headers);
-    up.read_buffer_size(WS_READ_BUFFER)
+    ws_upgrade(up)
         .on_upgrade(move |s| session::run(s, sh, peer, role, token))
         .into_response()
 }
@@ -323,22 +518,216 @@ async fn spots(
     Json(serde_json::json!({ "spots": list })).into_response()
 }
 
-/// Accept connections until the listener fails: TLS when the client opens
-/// with a handshake record (0x16) and a certificate is configured, plain
-/// HTTP otherwise.
+/// Connections at most: in all, and from one address (IPv6: its /64;
+/// trusted proxies aren't limited by address). Each is a descriptor and a
+/// task; over the cap a new one is closed at once. A WebSocket counts for
+/// as long as it lives.
+pub const MAX_CONNS: usize = 512;
+pub const MAX_CONNS_PER_ADDR: usize = 64;
+/// The first byte, the TLS handshake and each request's headers must
+/// come within these (hyper's header timer also closes idle keep-alive
+/// connections).
+const FIRST_BYTE_TIMEOUT: Duration = Duration::from_secs(10);
+const HEADER_TIMEOUT: Duration = Duration::from_secs(20);
+/// TCP: unacknowledged data (or a shut window) for this long ends a
+/// connection; keepalive probes find peers that vanished.
+const TCP_USER_TIMEOUT_MS: libc::c_int = 30_000;
+
+/// Connections open, in all and per [`limit_key`].
+#[derive(Default)]
+struct Conns {
+    /// At most this many in all (0: [`MAX_CONNS`]).
+    cap: usize,
+    total: usize,
+    per: HashMap<IpAddr, usize>,
+}
+
+/// One connection's place in [`Conns`], given back when dropped.
+struct ConnGuard {
+    conns: Arc<Mutex<Conns>>,
+    key: IpAddr,
+}
+
+impl Conns {
+    fn admit(this: &Arc<Mutex<Conns>>, ip: IpAddr, by_addr: bool) -> Option<ConnGuard> {
+        let key = limit_key(ip);
+        let mut c = this.lock().unwrap();
+        let n = c.per.get(&key).copied().unwrap_or(0);
+        let cap = if c.cap == 0 { MAX_CONNS } else { c.cap };
+        if c.total >= cap || (by_addr && n >= MAX_CONNS_PER_ADDR) {
+            return None;
+        }
+        c.total += 1;
+        c.per.insert(key, n + 1);
+        Some(ConnGuard {
+            conns: this.clone(),
+            key,
+        })
+    }
+}
+
+impl Drop for ConnGuard {
+    fn drop(&mut self) {
+        let mut c = self.conns.lock().unwrap();
+        c.total -= 1;
+        if let Some(n) = c.per.get_mut(&self.key) {
+            *n -= 1;
+            if *n == 0 {
+                c.per.remove(&self.key);
+            }
+        }
+    }
+}
+
+/// A connection's stream holding its [`ConnGuard`]: an upgraded
+/// WebSocket keeps the stream, so it stays counted until it closes.
+struct Counted<T> {
+    io: T,
+    _guard: ConnGuard,
+}
+
+impl<T: AsyncRead + Unpin> AsyncRead for Counted<T> {
+    fn poll_read(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &mut ReadBuf<'_>,
+    ) -> Poll<std::io::Result<()>> {
+        Pin::new(&mut self.io).poll_read(cx, buf)
+    }
+}
+
+impl<T: AsyncWrite + Unpin> AsyncWrite for Counted<T> {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buf: &[u8],
+    ) -> Poll<std::io::Result<usize>> {
+        Pin::new(&mut self.io).poll_write(cx, buf)
+    }
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        Pin::new(&mut self.io).poll_flush(cx)
+    }
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+        Pin::new(&mut self.io).poll_shutdown(cx)
+    }
+    fn poll_write_vectored(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        bufs: &[std::io::IoSlice<'_>],
+    ) -> Poll<std::io::Result<usize>> {
+        Pin::new(&mut self.io).poll_write_vectored(cx, bufs)
+    }
+    fn is_write_vectored(&self) -> bool {
+        self.io.is_write_vectored()
+    }
+}
+
+/// [`MAX_CONNS`], or fewer where the open-files limit is low: a
+/// connection is a descriptor, and the rest of the server needs some.
+fn conn_cap() -> usize {
+    // SAFETY: getrlimit with a valid struct
+    let cur = unsafe {
+        let mut r: libc::rlimit = std::mem::zeroed();
+        if libc::getrlimit(libc::RLIMIT_NOFILE, &mut r) != 0 {
+            return MAX_CONNS;
+        }
+        r.rlim_cur
+    };
+    let room = usize::try_from(cur)
+        .unwrap_or(usize::MAX)
+        .saturating_sub(64);
+    MAX_CONNS.min(room).max(16)
+}
+
+/// Keepalive and a user timeout on an accepted socket (best effort).
+fn tcp_timeouts(sock: &TcpStream) {
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    {
+        use std::os::fd::AsRawFd;
+        let fd = sock.as_raw_fd();
+        let set = |level: libc::c_int, name: libc::c_int, v: libc::c_int| {
+            // SAFETY: a valid socket and an int option of its size
+            unsafe {
+                libc::setsockopt(
+                    fd,
+                    level,
+                    name,
+                    (&v as *const libc::c_int).cast(),
+                    std::mem::size_of::<libc::c_int>() as libc::socklen_t,
+                );
+            }
+        };
+        set(libc::SOL_SOCKET, libc::SO_KEEPALIVE, 1);
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPIDLE, 60);
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPINTVL, 10);
+        set(libc::IPPROTO_TCP, libc::TCP_KEEPCNT, 3);
+        set(
+            libc::IPPROTO_TCP,
+            libc::TCP_USER_TIMEOUT,
+            TCP_USER_TIMEOUT_MS,
+        );
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "android")))]
+    let _ = sock;
+}
+
+/// Accept connections for as long as the server runs: TLS when the client
+/// opens with a handshake record (0x16) and a certificate is configured,
+/// plain HTTP otherwise. Accept errors (out of descriptors, say) are
+/// logged and waited out, never the end of the listener.
 pub async fn serve(
     listener: TcpListener,
     app: Router,
     tls: Option<TlsAcceptor>,
 ) -> std::io::Result<()> {
+    serve_with(listener, app, tls, Arc::new(|_| false)).await
+}
+
+/// [`serve`], with the addresses not limited per address (`exempt`: the
+/// trusted proxies, whose clients all share their address).
+pub async fn serve_with(
+    listener: TcpListener,
+    app: Router,
+    tls: Option<TlsAcceptor>,
+    exempt: Arc<dyn Fn(IpAddr) -> bool + Send + Sync>,
+) -> std::io::Result<()> {
+    let conns = Arc::new(Mutex::new(Conns {
+        cap: conn_cap(),
+        ..Default::default()
+    }));
+    let mut logged: Option<Instant> = None;
     loop {
-        let (sock, peer) = listener.accept().await?;
+        let (sock, peer) = match listener.accept().await {
+            Ok(a) => a,
+            Err(e) => {
+                // once per burst; idle connections time out meanwhile
+                if logged.is_none_or(|t| t.elapsed() > Duration::from_secs(10)) {
+                    eprintln!("web: accept: {e}");
+                    logged = Some(Instant::now());
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                continue;
+            }
+        };
+        let ip = peer.ip().to_canonical();
+        let Some(guard) = Conns::admit(&conns, ip, !exempt(ip)) else {
+            continue; // dropped: closed at once
+        };
         let app = app.clone();
         let tls = tls.clone();
         tokio::spawn(async move {
             let _ = sock.set_nodelay(true);
+            tcp_timeouts(&sock);
             let mut first = [0u8; 1];
-            let is_tls = matches!(sock.peek(&mut first).await, Ok(1) if first[0] == 0x16);
+            let is_tls = match tokio::time::timeout(FIRST_BYTE_TIMEOUT, sock.peek(&mut first)).await
+            {
+                Ok(Ok(n)) => n == 1 && first[0] == 0x16,
+                _ => return,
+            };
+            let sock = Counted {
+                io: sock,
+                _guard: guard,
+            };
             // handlers see the client's address (as with axum's own serve)
             let app = app.map_request(move |mut r: axum::http::Request<_>| {
                 r.extensions_mut().insert(ConnectInfo(peer));
@@ -346,10 +735,15 @@ pub async fn serve(
                 r
             });
             let svc = TowerToHyperService::new(app);
-            let http = Builder::new(TokioExecutor::new());
+            let mut http = Builder::new(TokioExecutor::new());
+            http.http1()
+                .timer(TokioTimer::new())
+                .header_read_timeout(HEADER_TIMEOUT);
             match (is_tls, tls) {
                 (true, Some(acc)) => {
-                    if let Ok(s) = acc.accept(sock).await {
+                    if let Ok(Ok(s)) =
+                        tokio::time::timeout(FIRST_BYTE_TIMEOUT, acc.accept(sock)).await
+                    {
                         let _ = http
                             .serve_connection_with_upgrades(TokioIo::new(s), svc)
                             .await;
@@ -433,6 +827,139 @@ mod tests {
             &other,
             &["https://evil.example:8443".to_string()]
         ));
+    }
+
+    #[test]
+    fn same_origin_by_host_and_port() {
+        let h = |pairs: &[(&str, &str)]| {
+            let mut h = HeaderMap::new();
+            for (k, v) in pairs {
+                h.append(
+                    axum::http::HeaderName::from_bytes(k.as_bytes()).unwrap(),
+                    v.parse().unwrap(),
+                );
+            }
+            h
+        };
+        let ok = |p: &[(&str, &str)], tls: bool, proxied: bool| same_origin_ok(&h(p), tls, proxied);
+        // neither header: a program, an old browser
+        assert!(ok(&[("host", "rx.example:8073")], false, false));
+        assert!(ok(
+            &[
+                ("host", "rx.example:8073"),
+                ("origin", "https://rx.example:8073")
+            ],
+            true,
+            false
+        ));
+        assert!(ok(
+            &[("host", "rx.example"), ("origin", "https://RX.example")],
+            true,
+            false
+        ));
+        assert!(ok(
+            &[
+                ("host", "[2001:db8::1]:8073"),
+                ("origin", "http://[2001:db8::1]:8073")
+            ],
+            false,
+            false
+        ));
+        // another port, another host, a sibling
+        assert!(!ok(
+            &[
+                ("host", "rx.example:8073"),
+                ("origin", "http://rx.example:8080")
+            ],
+            false,
+            false
+        ));
+        assert!(!ok(
+            &[("host", "rx.example"), ("origin", "http://rx.example")],
+            true,
+            false
+        ));
+        assert!(!ok(
+            &[("host", "rx.example"), ("origin", "https://www.rx.example")],
+            true,
+            false
+        ));
+        assert!(!ok(
+            &[("host", "rx.example"), ("origin", "null")],
+            true,
+            false
+        ));
+        assert!(!ok(
+            &[("host", "rx.example"), ("sec-fetch-site", "same-site")],
+            true,
+            false
+        ));
+        // behind a trusted proxy: its forwarded host, and the scheme it says
+        let fwd = [
+            ("host", "127.0.0.1:8073"),
+            ("x-forwarded-host", "rx.example"),
+            ("x-forwarded-proto", "https"),
+            ("origin", "https://rx.example"),
+        ];
+        assert!(ok(&fwd, true, true));
+        assert!(!ok(&fwd, true, false), "only a trusted proxy's word counts");
+        // a proxy that passes the Host on and says no scheme
+        assert!(ok(
+            &[("host", "rx.example"), ("origin", "https://rx.example")],
+            false,
+            true
+        ));
+        assert!(!ok(
+            &[
+                ("host", "rx.example"),
+                ("origin", "https://rx.example:4443")
+            ],
+            false,
+            true
+        ));
+    }
+
+    #[test]
+    fn limit_keys() {
+        let k = |s: &str| limit_key(s.parse().unwrap()).to_string();
+        assert_eq!(k("192.0.2.7"), "192.0.2.7");
+        assert_eq!(k("::ffff:192.0.2.7"), "192.0.2.7");
+        assert_eq!(k("2001:db8:1:2:3:4:5:6"), "2001:db8:1:2::");
+        assert_eq!(k("2001:db8:1:2::ffff"), k("2001:db8:1:2:aaaa::1"));
+        assert_ne!(k("2001:db8:1:2::1"), k("2001:db8:1:3::1"));
+    }
+
+    #[test]
+    fn connections_are_capped_in_all_and_per_address() {
+        let c = Arc::new(Mutex::new(Conns::default()));
+        let a: IpAddr = "192.0.2.7".parse().unwrap();
+        let v6 = |n: u16| IpAddr::from([0x2001, 0xdb8, 0, 1, 0, 0, 0, n]);
+        let mut held: Vec<ConnGuard> = (0..MAX_CONNS_PER_ADDR)
+            .map(|_| Conns::admit(&c, a, true).unwrap())
+            .collect();
+        assert!(Conns::admit(&c, a, true).is_none(), "per address");
+        assert!(Conns::admit(&c, a, false).is_some(), "a trusted proxy");
+        // the /64 is one address
+        held.extend((0..MAX_CONNS_PER_ADDR as u16).map(|n| Conns::admit(&c, v6(n), true).unwrap()));
+        assert!(Conns::admit(&c, v6(999), true).is_none());
+        held.pop();
+        assert!(
+            Conns::admit(&c, v6(999), true).is_some(),
+            "freed when dropped"
+        );
+        held.clear();
+        assert_eq!(c.lock().unwrap().total, 0);
+        assert!(c.lock().unwrap().per.is_empty());
+        let all: Vec<_> = (0..MAX_CONNS)
+            .map(|n| {
+                Conns::admit(&c, IpAddr::from([10, 0, (n >> 8) as u8, n as u8]), true).unwrap()
+            })
+            .collect();
+        assert!(
+            Conns::admit(&c, "192.0.2.8".parse().unwrap(), false).is_none(),
+            "in all"
+        );
+        drop(all);
     }
 
     #[test]

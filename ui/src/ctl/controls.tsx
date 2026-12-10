@@ -11,6 +11,7 @@ import { helpOpen } from "./keys.tsx";
 import { infoOpen } from "./info.tsx";
 import { Drop } from "./drop.tsx";
 import { Pop } from "./pop.tsx";
+import { httpsUrl } from "../url.ts";
 import { bandwidths, formatKhz, parseFreq, PBT_MAX, shownOffset, stepFor, stepLabel, STEPS, stepTo } from "../fmt.ts";
 import { isAm, wfSpan, type AgcSpeed, type Mode } from "../proto.ts";
 import {
@@ -1094,7 +1095,7 @@ export function StatusBar() {
       {audioOn.value && player.fallback && (
         <span title={t("Over plain HTTP the browser allows audio only on the page's own thread, with more buffering. The same page over HTTPS (the unit's own certificate: the browser asks once) plays with less delay.")}>
           {t("http audio (+delay):")}{" "}
-          <a href={`https://${location.host}${location.pathname}${location.search}${location.hash}`}>https</a>
+          <a href={httpsUrl(location)}>https</a>
         </span>
       )}
       {s && (

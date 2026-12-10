@@ -132,7 +132,9 @@ fn get(url: &str, query: &str) -> Result<(u16, String), String> {
 }
 
 /// WSPRnet's answer in a line: "1 out of 1 spot(s) added", or the
-/// page's text without its tags.
+/// page's text without its tags. Control characters go (the text is
+/// logged: no terminal escapes from a reply), any text is cut on
+/// character boundaries (it comes over plain HTTP).
 fn reply_text(body: &str) -> String {
     let mut text = String::new();
     let mut tag = false;
@@ -143,6 +145,11 @@ fn reply_text(body: &str) -> String {
                 tag = false;
                 text.push(' ');
             }
+            c if c.is_control() => {
+                if !tag {
+                    text.push(' ');
+                }
+            }
             _ if !tag => text.push(c),
             _ => {}
         }
@@ -151,8 +158,9 @@ fn reply_text(body: &str) -> String {
     match text.find(" out of ") {
         Some(i) => {
             let start = text[..i]
-                .rfind(|c: char| !c.is_ascii_digit())
-                .map_or(0, |p| p + 1);
+                .char_indices()
+                .rfind(|(_, c)| !c.is_ascii_digit())
+                .map_or(0, |(p, c)| p + c.len_utf8());
             let end = text[i..].find("added").map_or(text.len(), |e| i + e + 5);
             text[start..end].to_string()
         }
@@ -428,6 +436,15 @@ mod tests {
         let page = "<html>\n\n<body>\n  1 out of 1 spot(s) added<br>\nProcessing took 106 milliseconds.<br>\n</body>\n\n</html>";
         assert_eq!(reply_text(page), "1 out of 1 spot(s) added");
         assert_eq!(reply_text("<p>Bad request</p>"), "Bad request");
+        // a multi-byte character before the count (a panic once)
+        assert_eq!(reply_text("é out of x"), " out of x");
+        assert_eq!(reply_text("é2 out of 3 added"), "2 out of 3 added");
+        // terminal escapes and other control characters dropped
+        assert_eq!(
+            reply_text("<p>\x1b[2J\x1b]0;x\x07Bad\x00 request\x1b[0m</p>"),
+            "[2J ]0;x Bad request [0m"
+        );
+        assert!(!reply_text("1 out of 1\x1b[31m added").contains('\x1b'));
     }
 
     #[test]

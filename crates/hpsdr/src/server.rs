@@ -11,9 +11,16 @@
 //! logged and served at 48k); RX blocks at another rate
 //! ([`Config::rx_rate`], e.g. 60 kS/s from a channelizer's bins) are
 //! resampled to it.
+//!
+//! HPSDR has no login and UDP source addresses can be forged, so: only
+//! addresses the owner allows ([`Server::with_allow`]) are answered at
+//! all; C&C data moves the radio only when it comes from the streaming
+//! client (a Start makes its sender the client, with the settings that
+//! sender sent before it, nobody else's); the attenuator, the whole
+//! receiver's front end, only with [`Config::atten`].
 
 use crate::proto::*;
-use std::net::{SocketAddr, UdpSocket};
+use std::net::{IpAddr, SocketAddr, UdpSocket};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, TryRecvError};
@@ -67,6 +74,8 @@ pub struct Config {
     pub max_rx: usize,
     /// The RX blocks' sample rate.
     pub rx_rate: f64,
+    /// The client may set the attenuator ([`Control::Atten`]).
+    pub atten: bool,
 }
 
 /// L/M taking `from` to [`RATE`] (both whole Hz), if not 1.
@@ -84,10 +93,18 @@ pub struct Stats {
     pub packets_sent: u64,
 }
 
+/// Which source addresses are answered.
+type Allow = Box<dyn Fn(IpAddr) -> bool + Send>;
+
 pub struct Server {
     sock: UdpSocket,
     cfg: Config,
+    allow: Allow,
+    /// The client's settings (applied to the host while it streams).
     state: HostState,
+    /// Settings sent by an address that isn't streaming (yet): its Start
+    /// takes them over; the last such address only.
+    pending: Option<(SocketAddr, HostState)>,
     client: Option<SocketAddr>,
     /// Last packet from the client.
     heard: Instant,
@@ -110,7 +127,9 @@ impl Server {
         Ok(Server {
             sock,
             cfg,
+            allow: Box::new(|_| true),
             state: HostState::default(),
+            pending: None,
             client: None,
             heard: Instant::now(),
             client_timeout: CLIENT_TIMEOUT,
@@ -127,6 +146,13 @@ impl Server {
     /// Another client timeout than [`CLIENT_TIMEOUT`] (tests).
     pub fn with_client_timeout(mut self, t: Duration) -> Self {
         self.client_timeout = t;
+        self
+    }
+
+    /// Answer only sources for which `f` is true (default: all); packets
+    /// from others are dropped unanswered, discovery too.
+    pub fn with_allow(mut self, f: impl Fn(IpAddr) -> bool + Send + 'static) -> Self {
+        self.allow = Box::new(f);
         self
     }
 
@@ -179,7 +205,11 @@ impl Server {
     }
 
     fn on_packet(&mut self, pkt: &[u8], from: SocketAddr, host: &mut impl Host) {
-        if Some(from) == self.client {
+        if !(self.allow)(from.ip().to_canonical()) {
+            return;
+        }
+        let is_client = Some(from) == self.client;
+        if is_client {
             self.heard = Instant::now();
         }
         match parse(pkt) {
@@ -190,13 +220,24 @@ impl Server {
             Some(HostPacket::StartStop(cmd)) => {
                 let on = cmd & 1 != 0;
                 if on {
+                    // the streaming client starting again keeps its state;
+                    // a new one gets what it sent itself, or the defaults
+                    if !(is_client && self.streaming) {
+                        let st = match self.pending.take() {
+                            Some((a, st)) if a == from => st,
+                            _ => HostState::default(),
+                        };
+                        self.adopt(st, host);
+                    }
                     self.client = Some(from);
                     self.heard = Instant::now();
                     self.ep6 = Ep6Builder::new(self.state.nrx.min(self.cfg.max_rx));
+                    self.streaming = true;
+                } else if is_client {
+                    self.streaming = false;
                 }
-                self.streaming = on;
             }
-            Some(HostPacket::Data { cc, .. }) => {
+            Some(HostPacket::Data { cc, .. }) if is_client && self.streaming => {
                 for c in cc {
                     let old_nrx = self.state.nrx;
                     let old_speed = self.state.speed;
@@ -219,13 +260,43 @@ impl Server {
                         );
                     }
                     if self.state.atten_db != old_att {
-                        host.control(Control::Atten {
-                            db: self.state.atten_db.unwrap_or(0) as f32,
-                        });
+                        self.atten(host);
                     }
                 }
             }
+            // anyone else's settings: kept for its own Start only
+            Some(HostPacket::Data { cc, .. }) => {
+                let st = match &mut self.pending {
+                    Some((a, st)) if *a == from => st,
+                    p => &mut p.insert((from, HostState::default())).1,
+                };
+                for c in cc {
+                    st.apply(c);
+                }
+            }
             None => {}
+        }
+    }
+
+    /// A new client's settings: the host tuned to them.
+    fn adopt(&mut self, st: HostState, host: &mut impl Host) {
+        let old_att = self.state.atten_db;
+        self.state = st;
+        for (rx, &hz) in self.state.rx_hz.iter().enumerate().take(self.cfg.max_rx) {
+            if hz != 0 {
+                host.control(Control::Tune { rx, hz: hz as f64 });
+            }
+        }
+        if self.state.atten_db != old_att {
+            self.atten(host);
+        }
+    }
+
+    fn atten(&mut self, host: &mut impl Host) {
+        if self.cfg.atten {
+            host.control(Control::Atten {
+                db: self.state.atten_db.unwrap_or(0) as f32,
+            });
         }
     }
 
@@ -282,6 +353,137 @@ impl Server {
             && self.sock.send_to(&p, to).is_ok()
         {
             self.stats.packets_sent += 1;
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::proto::host;
+
+    fn server(atten: bool) -> Server {
+        let sock = UdpSocket::bind("127.0.0.1:0").unwrap();
+        let cfg = Config {
+            board: Board {
+                mac: [2, 0, 0, 0x88, 0x88, 1],
+                code_version: 1,
+                board_id: 1,
+            },
+            max_rx: 7,
+            rx_rate: RATE,
+            atten,
+        };
+        Server::new(sock, cfg).unwrap()
+    }
+
+    /// A loopback address that nothing listens on (replies go nowhere).
+    fn addr(n: u8, port: u16) -> SocketAddr {
+        SocketAddr::from(([127, 0, 0, n], port))
+    }
+
+    fn atten_cc(db: u8) -> [u8; 5] {
+        [0x0a << 1, 0, 0, 0, 0x20 | db]
+    }
+
+    #[test]
+    fn sources_not_allowed_get_no_answer() {
+        let c = UdpSocket::bind("127.0.0.1:0").unwrap();
+        c.set_read_timeout(Some(Duration::from_millis(200)))
+            .unwrap();
+        let me = c.local_addr().unwrap();
+        let mut got = Vec::new();
+        let mut host = |c: Control| got.push(c);
+        let mut buf = [0u8; 128];
+
+        let mut s = server(true).with_allow(|ip| !ip.is_loopback());
+        s.on_packet(&host::discovery(), me, &mut host);
+        assert!(c.recv_from(&mut buf).is_err(), "discovery unanswered");
+        s.on_packet(&host::start_stop(1), me, &mut host);
+        assert!(!s.streaming && s.client.is_none());
+
+        let mut s = server(true).with_allow(|ip| ip.is_loopback());
+        s.on_packet(&host::discovery(), me, &mut host);
+        assert_eq!(c.recv_from(&mut buf).unwrap().0, 60);
+        assert!(got.is_empty());
+    }
+
+    #[test]
+    fn only_the_streaming_client_moves_the_radio() {
+        let mut got = Vec::new();
+        let mut s = server(true);
+        let (a, b) = (addr(2, 9), addr(3, 9));
+        s.on_packet(&host::start_stop(1), a, &mut |c| got.push(c));
+        assert!(s.streaming && s.client == Some(a));
+        // another address's C&C, also while A streams: not applied
+        let cc = [host::cc_config(0, 7), host::cc_rx_freq(0, 14_074_000)];
+        s.on_packet(&host::data(0, cc), b, &mut |c| got.push(c));
+        s.on_packet(&host::data(1, [atten_cc(31); 2]), b, &mut |c| got.push(c));
+        assert!(got.is_empty(), "{got:?}");
+        assert_eq!(s.state.nrx, 1);
+        // nor its Stop
+        s.on_packet(&host::start_stop(0), b, &mut |c| got.push(c));
+        assert!(s.streaming);
+        // the client's own
+        let cc = [host::cc_config(0, 2), host::cc_rx_freq(1, 7_074_000)];
+        s.on_packet(&host::data(2, cc), a, &mut |c| got.push(c));
+        assert_eq!(
+            got,
+            [Control::Tune {
+                rx: 1,
+                hz: 7_074_000.0
+            }]
+        );
+        assert_eq!(s.ep6.nrx(), 2);
+        s.on_packet(&host::start_stop(0), a, &mut |c| got.push(c));
+        assert!(!s.streaming);
+    }
+
+    #[test]
+    fn a_start_takes_only_its_own_senders_settings() {
+        let mut got = Vec::new();
+        let mut s = server(true);
+        let (a, b) = (addr(2, 9), addr(3, 9));
+        // A asks for seven receivers, then B starts: B gets the defaults
+        let cc = [host::cc_config(0, 7), host::cc_rx_freq(0, 14_074_000)];
+        s.on_packet(&host::data(0, cc), a, &mut |c| got.push(c));
+        s.on_packet(&host::start_stop(1), b, &mut |c| got.push(c));
+        assert_eq!(s.ep6.nrx(), 1);
+        assert!(got.is_empty(), "{got:?}");
+        // B's own settings sent before its Start are taken over
+        let mut s = server(true);
+        let cc = [host::cc_config(0, 3), host::cc_rx_freq(0, 14_074_000)];
+        s.on_packet(&host::data(0, cc), b, &mut |c| got.push(c));
+        s.on_packet(&host::start_stop(1), b, &mut |c| got.push(c));
+        assert_eq!(s.ep6.nrx(), 3);
+        assert_eq!(
+            got,
+            [Control::Tune {
+                rx: 0,
+                hz: 14_074_000.0
+            }]
+        );
+        // a later client starts afresh, not with B's
+        got.clear();
+        s.on_packet(&host::start_stop(1), a, &mut |c| got.push(c));
+        assert_eq!(s.ep6.nrx(), 1);
+        assert_eq!(s.client, Some(a));
+    }
+
+    #[test]
+    fn the_attenuator_only_when_allowed() {
+        for allowed in [false, true] {
+            let mut got = Vec::new();
+            let mut s = server(allowed);
+            let a = addr(2, 9);
+            s.on_packet(&host::start_stop(1), a, &mut |c| got.push(c));
+            s.on_packet(&host::data(0, [atten_cc(20); 2]), a, &mut |c| got.push(c));
+            let want = if allowed {
+                vec![Control::Atten { db: 20.0 }]
+            } else {
+                vec![]
+            };
+            assert_eq!(got, want);
         }
     }
 }

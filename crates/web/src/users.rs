@@ -22,16 +22,41 @@ pub struct Name {
     buf: [u8; 4 * NAME_MAX],
 }
 
+/// Unicode format characters (category Cf) a name can't have: zero-width
+/// ones, direction marks and overrides, invisible operators, the BOM.
+/// With them one name could pass for another (or turn the list around).
+/// std has no category table: the ones that matter, by range.
+fn is_format(c: char) -> bool {
+    matches!(c,
+        '\u{00AD}'
+        | '\u{0600}'..='\u{0605}'
+        | '\u{061C}'
+        | '\u{06DD}'
+        | '\u{070F}'
+        | '\u{180E}'
+        | '\u{200B}'..='\u{200F}'
+        | '\u{202A}'..='\u{202E}'
+        | '\u{2060}'..='\u{2064}'
+        | '\u{2066}'..='\u{206F}'
+        | '\u{FEFF}'
+        | '\u{FFF9}'..='\u{FFFB}'
+        | '\u{E0001}'
+        | '\u{E0020}'..='\u{E007F}')
+}
+
 impl Name {
-    /// Trimmed, control characters dropped, inner whitespace collapsed to
-    /// one space, cut to `NAME_MAX` characters.
+    /// Trimmed, control and format characters dropped, inner whitespace
+    /// collapsed to one space, cut to `NAME_MAX` characters.
     pub fn new(s: &str) -> Self {
-        let clean: String = s
+        let printable: String = s
+            .chars()
+            .filter(|&c| c.is_whitespace() || !(c.is_control() || is_format(c)))
+            .collect();
+        let clean: String = printable
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" ")
             .chars()
-            .filter(|c| !c.is_control())
             .take(NAME_MAX)
             .collect();
         let mut n = Name::default();
@@ -134,6 +159,14 @@ mod tests {
         assert_eq!(Name::new("abcdefghijk").as_str(), "abcdefgh");
         assert_eq!(Name::new("ÄÖÅäöåüß€").as_str(), "ÄÖÅäöåüß");
         assert_eq!(Name::new("a\u{7}b").as_str(), "ab");
+        // format characters: invisible, or turning the text around
+        assert_eq!(Name::new("N0\u{200B}CALL").as_str(), "N0CALL");
+        assert_eq!(Name::new("\u{202E}LLAC0N\u{202C}").as_str(), "LLAC0N");
+        assert_eq!(
+            Name::new("\u{FEFF}N0\u{2066}CA\u{2069}LL").as_str(),
+            "N0CALL"
+        );
+        assert_eq!(Name::new("a \u{200D} b").as_str(), "a b");
         assert_eq!(Name::new("").as_str(), "");
     }
 

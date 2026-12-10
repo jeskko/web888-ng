@@ -71,9 +71,10 @@ fn address(server: &str) -> String {
     }
 }
 
-/// The drop-in for `c`, none when the system log isn't sent.
+/// The drop-in for `c`, none when the system log isn't sent (or the
+/// server isn't one host: a line break would add settings of its own).
 pub fn dropin(c: &Syslog) -> Option<String> {
-    if !c.system || c.server.trim().is_empty() {
+    if !c.system || c.server.trim().is_empty() || !c.server_ok() {
         return None;
     }
     let protocol = match c.transport {
@@ -230,6 +231,10 @@ mod tests {
         assert_eq!(dropin(&c), None, "off by default");
         c.system = true;
         assert_eq!(dropin(&c), None, "no server");
+        for bad in ["192.0.2.10\nProtocol=tcp", "logs .example", "a\u{1b}b"] {
+            c.server = bad.into();
+            assert_eq!(dropin(&c), None, "{bad:?}");
+        }
         c.server = "192.0.2.10".into();
         let d = dropin(&c).unwrap();
         assert!(d.contains("\nAddress=192.0.2.10:514\n"), "{d}");

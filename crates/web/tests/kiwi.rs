@@ -9,6 +9,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 use tokio_tungstenite::tungstenite::Message;
+use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use web888_hw::{HwLoop, HwStatus};
 use web888_radio::*;
 use web888_sim::*;
@@ -27,6 +28,18 @@ async fn start(config: web888_config::Config) -> (std::net::SocketAddr, Arc<Atom
 async fn start_with_status(
     config: web888_config::Config,
 ) -> (std::net::SocketAddr, Arc<AtomicBool>, Arc<HwStatus>) {
+    let (addr, stop, status, _) = start_shared(config).await;
+    (addr, stop, status)
+}
+
+async fn start_shared(
+    config: web888_config::Config,
+) -> (
+    std::net::SocketAddr,
+    Arc<AtomicBool>,
+    Arc<HwStatus>,
+    Arc<Shared>,
+) {
     let scene = Scene::new().tone(TONE, -40.0).adc_noise();
     let mut radio = SimRadio::new(SimConfig::hf(scene, Pacing::RealTime));
     let caps = radio.caps();
@@ -85,9 +98,9 @@ async fn start_with_status(
     });
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = listener.local_addr().unwrap();
-    let app = web888_web::router(shared, "/nonexistent".into());
+    let app = web888_web::router(shared.clone(), "/nonexistent".into());
     tokio::spawn(web888_web::serve(listener, app, None));
-    (addr, stop, status)
+    (addr, stop, status, shared)
 }
 
 type Ws =
@@ -482,6 +495,47 @@ async fn a_waterfall_alone_and_compressed() {
     }
     // no audio stream: the lines count themselves
     assert!(seqs.windows(2).all(|w| w[1] > w[0]), "{seqs:?}");
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// One W/F stream joins its SND stream (and ends with it); a further one
+/// is a session of its own, under the address's limit. All are on the
+/// admin's list. Pages elsewhere can't open streams.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn waterfalls_with_a_sound_stream() {
+    let mut config = web888_config::Config::default();
+    config.limits.per_ip = 1;
+    let (addr, stop, _, sh) = start_shared(config).await;
+    let mut snd = open(addr, "/10/SND").await;
+    snd_start(&mut snd, &[]).await;
+    next_snd(&mut snd).await;
+    let mut wf = open(addr, "/10/W/F").await;
+    set(&mut wf, "SET auth t=kiwi p=").await;
+    let m = msgs_until(&mut wf, "wf_setup").await;
+    assert_eq!(get(&m, "badp"), Some("0"));
+    assert_eq!(sh.admin.sessions.lock().unwrap().len(), 2);
+    // a second one: its own session, over per_ip
+    let mut wf2 = open(addr, "/10/W/F").await;
+    set(&mut wf2, "SET auth t=kiwi p=").await;
+    let m = msgs_until(&mut wf2, "badp").await;
+    assert_eq!(get(&m, "badp"), Some("5"));
+    // the sound stream ends: its waterfall too
+    drop(snd);
+    let t0 = std::time::Instant::now();
+    while next(&mut wf).await.is_some() {
+        assert!(t0.elapsed() < Duration::from_secs(5), "W/F outlived SND");
+    }
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert!(sh.admin.sessions.lock().unwrap().is_empty());
+    // another site's page: refused; a program (no Origin) gets in
+    let mut req = format!("ws://{addr}/11/SND").into_client_request().unwrap();
+    req.headers_mut()
+        .insert("origin", "https://evil.example".parse().unwrap());
+    assert!(tokio_tungstenite::connect_async(req).await.is_err());
+    let mut ws = open(addr, "/12/W/F").await;
+    set(&mut ws, "SET auth t=kiwi p=").await;
+    let m = msgs_until(&mut ws, "wf_setup").await;
+    assert_eq!(get(&m, "badp"), Some("0"));
     stop.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 

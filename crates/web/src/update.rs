@@ -247,7 +247,10 @@ pub fn pick(list: &Value, pre: bool) -> Option<Release> {
                 .unwrap_or("")
                 .to_string(),
             size: asset.get("size").and_then(Value::as_u64).unwrap_or(0),
-            page: s("html_url"),
+            // shown as a link: a web page, nothing else (`javascript:`)
+            page: Some(s("html_url"))
+                .filter(|u| u.starts_with("https://"))
+                .unwrap_or_default(),
             notes,
             prerelease: flag("prerelease"),
         };
@@ -753,6 +756,13 @@ mod tests {
         assert_eq!(pick(&list, false).unwrap().version, "0.7.0");
         assert_eq!(pick(&json!([]), true), None);
         assert_eq!(pick(&json!({"message": "Not Found"}), true), None);
+        assert_eq!(r.page, "https://github.com/o/r/releases/tag/v0.8.0");
+        // the page link only if it is a web page
+        for bad in ["javascript:alert(1)", "http://x/page", " https://x"] {
+            let mut rel = release("v0.8.0", false, false, "web888-ng-v0.8.0.raucb");
+            rel["html_url"] = bad.into();
+            assert_eq!(pick(&json!([rel]), false).unwrap().page, "", "{bad}");
+        }
     }
 
     #[test]

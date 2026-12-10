@@ -11,6 +11,7 @@ import { call, get, href, loggedOut, putText, type ApiToken, type Auth, type Cha
 import { ClockPage } from "./clock.tsx";
 import { ConfigPage } from "./configform.tsx";
 import { ago, usePoll } from "./util.ts";
+import { httpsOnly, httpsUrl } from "../url.ts";
 
 type Tab = "status" | "clock" | "sessions" | "config" | "labels" | "info" | "passwords" | "update" | "logs";
 // i18n: names of the admin page's tabs
@@ -97,6 +98,14 @@ function Login({ auth, onDone }: { auth: Auth; onDone(): void }) {
         {t("Log in")}
       </button>
       {err && <p class="warn">{err}</p>}
+      {!window.isSecureContext && (
+        <p class="warn">
+          {/* i18n: {https} is a link "https" to the same page over HTTPS */}
+          {tx("Plain HTTP: the password crosses the network unencrypted. Use {https}.", {
+            https: <a href={httpsUrl(location)}>https</a>,
+          })}
+        </p>
+      )}
       <p>
         <a href="#">{t("Back to the receiver")}</a>
       </p>
@@ -1197,9 +1206,13 @@ function UpdatePage() {
           <dd>
             {rel ? (
               <>
-                <a href={rel.page} target="_blank" rel="noopener">
-                  {rel.version}
-                </a>{" "}
+                {httpsOnly(rel.page) ? (
+                  <a href={httpsOnly(rel.page)} target="_blank" rel="noopener">
+                    {rel.version}
+                  </a>
+                ) : (
+                  rel.version
+                )}{" "}
                 <span class="dim">
                   {rel.prerelease
                     ? t("({date}, {size}, pre-release)", { date: day(rel.published), size: mb(rel.size) })

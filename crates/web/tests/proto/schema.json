@@ -39,7 +39,18 @@
         "enabled": true,
         "listen": "0.0.0.0:1024",
         "board": 1,
-        "receivers": 7
+        "receivers": 7,
+        "allow": [
+          "127.0.0.0/8",
+          "10.0.0.0/8",
+          "172.16.0.0/12",
+          "192.168.0.0/16",
+          "169.254.0.0/16",
+          "::1",
+          "fc00::/7",
+          "fe80::/10"
+        ],
+        "atten": false
       }
     },
     "web": {
@@ -75,7 +86,8 @@
         "skimmers_yield": true,
         "daily_minutes": 0,
         "blocked": [],
-        "open_channels": 0
+        "open_channels": 0,
+        "max_sessions": 100
       }
     },
     "station": {
@@ -539,6 +551,28 @@
           "format": "uint",
           "minimum": 0,
           "default": 7
+        },
+        "allow": {
+          "description": "Addresses or networks whose packets are answered (discovery\nincluded); others are dropped unanswered. HPSDR has no login and\nits UDP source addresses can be forged: by default the LAN only\n(private and link-local ranges, loopback).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "127.0.0.0/8",
+            "10.0.0.0/8",
+            "172.16.0.0/12",
+            "192.168.0.0/16",
+            "169.254.0.0/16",
+            "::1",
+            "fc00::/7",
+            "fe80::/10"
+          ]
+        },
+        "atten": {
+          "description": "Clients may set the attenuator. It is the whole receiver's front\nend: web listeners and skimmers hear the change too.",
+          "type": "boolean",
+          "default": false
         }
       },
       "additionalProperties": false
@@ -727,6 +761,13 @@
           "format": "uint",
           "minimum": 0,
           "default": 0
+        },
+        "max_sessions": {
+          "description": "Sessions in all, web and Kiwi, waiting ones included (0 = no\nlimit); beyond it new ones are refused as busy. Admins aren't\ncounted against it.",
+          "type": "integer",
+          "format": "uint",
+          "minimum": 0,
+          "default": 100
         }
       },
       "additionalProperties": false

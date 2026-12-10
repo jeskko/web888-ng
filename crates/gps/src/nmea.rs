@@ -80,6 +80,10 @@ fn date(y: i64, m: u32, d: u32) -> Option<i64> {
 
 /// Degrees from `(d)ddmm.mmmm` and a hemisphere letter.
 pub fn coord(v: &str, hemi: &str) -> Option<f64> {
+    // (line noise with a matching checksum: no slicing inside a character)
+    if !v.is_ascii() {
+        return None;
+    }
     let dot = v.find('.').unwrap_or(v.len());
     if dot < 3 {
         return None;
@@ -309,6 +313,8 @@ mod tests {
         assert!((lon + 71.060_3).abs() < 1e-6, "{lon}");
         assert_eq!(coord("", "N"), None);
         assert_eq!(coord("4261.0", "N"), None);
+        assert_eq!(coord("4é1.0", "N"), None);
+        assert_eq!(coord("é21.4980", "N"), None);
     }
 
     #[test]

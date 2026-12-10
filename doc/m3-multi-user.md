@@ -284,7 +284,7 @@ off), `nr` (0..1), `squelch`, `squelch_db`.
   Later: `POST /api/admin/atten {"db"}` sets the RF attenuator (0 to
   31.5 dB in 0.5 dB steps) for every listener: saved as `[radio]
   atten_db` and applied at once (a live setting; an HPSDR client can
-  still change it while it runs). Stats give it as set and as
+  change it while it runs only with `[hpsdr] atten = true`). Stats give it as set and as
   configured; the status page has it beside the ADC overloads (and
   their rate now), and listeners see **ATT n** beside the overload lamp
   (`status`'s `rf_atten_db`).
@@ -292,16 +292,22 @@ off), `nr` (0..1), `squelch`, `squelch_db`.
 * As built (step 7, `crates/web/src/{auth,admin}.rs`):
   * argon2id with the crate's default parameters (19 MiB, 2 passes);
     hashes are checked one at a time, so login attempts can't take the
-    A9's cores. 5 failed logins per address per minute, then 429 with
-    `Retry-After`; failures age out (a success doesn't clear them, or the
-    listener password would reset the count between admin guesses).
+    A9's cores; at most 8 wait for their turn (web logins and Kiwi
+    passwords together), more get 429 (Kiwi: `badp=1`). 5 failed logins
+    per address per minute, then 429 with `Retry-After`; failures age
+    out (a success doesn't clear them, or the listener password would
+    reset the count between admin guesses). IPv6 addresses count by
+    their /64 here, as for `per_ip` and `daily_minutes`.
   * The cookie gets `Secure` on TLS connections only (behind a plain-HTTP
     proxy it would never be sent back). A login records the hash its
     password matched and is valid only while that hash is still set, so
     a password change logs out its old logins (the admin who changed it
     gets a new cookie).
   * The admin password also opens a private receiver. HPSDR has no
-    login (a LAN protocol).
+    login (a LAN protocol): `[hpsdr] allow` lists the networks answered
+    at all (default: loopback, private and link-local ranges), C&C data
+    counts only from the streaming client, and the attenuator only with
+    `[hpsdr] atten = true`.
   * Admin sessions get the Admin lease class and aren't counted against
     `per_ip`. Kick: an `error` message ("disconnected by the admin") and
     close code 1008.

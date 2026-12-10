@@ -1041,6 +1041,8 @@ impl web888_hpsdr::server::Host for HpsdrHost {
 
 fn run_serve(a: ServeArgs) -> AnyResult<()> {
     use web888_hpsdr::{proto::Board, server};
+    raise_nofile(8192);
+    exit_when_a_worker_dies();
     if !a.print_config {
         first_password(
             std::path::Path::new(FIRST_PASSWORD),
@@ -1150,8 +1152,11 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
             },
             max_rx,
             rx_rate: rx_rate(caps.adc_hz, r2),
+            atten: h.atten,
         };
-        let mut srv = server::Server::new(sock, scfg)?;
+        let allow = h.allow.clone();
+        let mut srv = server::Server::new(sock, scfg)?
+            .with_allow(move |ip| allow.iter().any(|n| n.contains(ip)));
         eprintln!(
             "hpsdr: listening on {} ({max_rx} receivers)",
             srv.local_addr()?
@@ -1305,15 +1310,31 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
         ));
         // OS releases (`[update]`; only where RAUC is)
         rt.spawn(web888_web::update::run(shared.live.clone()));
+        // trusted proxies: all their clients share their address
+        let proxies = {
+            let live = shared.live.clone();
+            Arc::new(move |ip: std::net::IpAddr| {
+                live.borrow()
+                    .web
+                    .trusted_proxies
+                    .iter()
+                    .any(|n| n.contains(ip))
+            })
+        };
         let app = web888_web::router(shared, w.ui_dir.clone());
         let web_stop = stop.clone();
         threads.push(
             std::thread::Builder::new()
                 .name("web".into())
                 .spawn(move || {
-                    if let Err(e) = rt.block_on(web888_web::serve(listener, app, acceptor)) {
+                    if let Err(e) =
+                        rt.block_on(web888_web::serve_with(listener, app, acceptor, proxies))
+                    {
                         eprintln!("web: {e}");
                         web_stop.store(true, std::sync::atomic::Ordering::Relaxed);
+                        // a receiver nobody can reach: non-zero, so
+                        // systemd's Restart=on-failure starts it again
+                        std::process::exit(1);
                     }
                 })?,
         );
@@ -1333,6 +1354,48 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
     // the web thread runs until the process exits
     drop(threads);
     res.map_err(|e| e.into())
+}
+
+/// The soft open-files limit raised toward the hard one (at most `max`):
+/// every web connection is a descriptor, and the usual soft 1024 is a
+/// small budget next to the connection caps (`web888_web::MAX_CONNS`).
+fn raise_nofile(max: u64) {
+    // SAFETY: getrlimit/setrlimit with a valid struct
+    unsafe {
+        let mut r: libc::rlimit = std::mem::zeroed();
+        if libc::getrlimit(libc::RLIMIT_NOFILE, &mut r) != 0 {
+            return;
+        }
+        let want = (max as libc::rlim_t).min(r.rlim_max);
+        if r.rlim_cur < want {
+            r.rlim_cur = want;
+            if libc::setrlimit(libc::RLIMIT_NOFILE, &r) != 0 {
+                eprintln!("open files limit: {}", std::io::Error::last_os_error());
+            }
+        }
+    }
+}
+
+/// A DSP pool worker (`dsp0`, `dsp1` ...) or the hardware loop (the main
+/// thread) that panics leaves a half-dead receiver: the pool still hands
+/// the dead worker jobs, the sessions get silence. After the usual
+/// message, exit non-zero so systemd starts it again. Other threads and
+/// the web runtime's tasks keep today's behaviour (a panicking session
+/// ends alone).
+fn exit_when_a_worker_dies() {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        default(info);
+        let t = std::thread::current();
+        let name = t.name().unwrap_or("");
+        let worker = name
+            .strip_prefix("dsp")
+            .is_some_and(|n| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()));
+        if worker || name == "main" {
+            eprintln!("web888d: thread {name} died, exiting");
+            std::process::exit(70);
+        }
+    }));
 }
 
 fn run_sim(a: SimArgs) -> std::result::Result<(), Box<dyn std::error::Error>> {

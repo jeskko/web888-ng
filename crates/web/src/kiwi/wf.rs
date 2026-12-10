@@ -3,22 +3,24 @@
 //! start become a shared hardware view (the narrowest one covering the
 //! span), its lines are resampled to Kiwi's 1024 pixels. With its SND
 //! stream (same address and timestamp) it is part of that session and
-//! tags its lines with the audio's sequence; alone (kiwirecorder `--wf`)
-//! it is a session of its own, without an RX channel.
+//! tags its lines with the audio's sequence and ends with it (one W/F
+//! stream an SND stream); alone (kiwirecorder `--wf`), or as a further
+//! one, it is a session of its own, without an RX channel.
 
 use super::wire::{Cmd, MAX_ZOOM, WF_SPEEDS, WF_WIDTH, WfEnc, WfView};
 use super::{Geometry, answer_auth, band_msgs, command, send_config, send_msg, wait_auth};
-use crate::WS_READ_BUFFER;
-use crate::session::{Admission, BINS_MAX, Shared};
+use crate::session::{Admission, BINS_MAX, Shared, Timeout};
 use crate::wfsvc::HwView;
 use crate::workers::{Out, WfSink};
 use axum::extract::ws::{CloseFrame, Message, Utf8Bytes, WebSocket};
 use axum::extract::{ConnectInfo, Path, State, WebSocketUpgrade};
+use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use web888_core::leases::Class;
 use web888_core::wf::SessionId;
 
 pub(crate) async fn upgrade(
@@ -26,16 +28,19 @@ pub(crate) async fn upgrade(
     State(sh): State<Arc<Shared>>,
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Path(ts): Path<String>,
+    headers: HeaderMap,
 ) -> Response {
-    let Some(ts) = super::timestamp(&ts).filter(|_| sh.live.borrow().kiwi.enabled) else {
-        return axum::http::StatusCode::NOT_FOUND.into_response();
+    let ts = match super::upgrade_ok(&sh, &headers, &ts) {
+        Ok(ts) => ts,
+        Err(r) => return r.into_response(),
     };
-    up.read_buffer_size(WS_READ_BUFFER)
+    crate::ws_upgrade(up)
         .on_upgrade(move |ws| run(ws, sh, peer, ts))
+        .into_response()
 }
 
-/// A paired stream's waterfall, taken off when it ends (a stream of its
-/// own has its admission for that).
+/// A paired stream's waterfall and admin entry, taken off when it ends
+/// (a stream of its own has its admission for that).
 struct ViewGuard<'a> {
     sh: &'a Shared,
     id: SessionId,
@@ -44,6 +49,7 @@ struct ViewGuard<'a> {
 impl Drop for ViewGuard<'_> {
     fn drop(&mut self) {
         self.sh.waterfalls.remove(self.id);
+        self.sh.admin.sessions.lock().unwrap().remove(&self.id);
     }
 }
 
@@ -101,34 +107,47 @@ pub(crate) fn place(
 
 async fn run(mut ws: WebSocket, sh: Arc<Shared>, peer: SocketAddr, ts: u64) {
     let ip = peer.ip();
-    match wait_auth(&mut ws, &sh, ip).await {
+    let role = match wait_auth(&mut ws, &sh, ip).await {
         None => return,
         Some(Err(badp)) => {
             let _ = answer_auth(&mut ws, &sh, badp).await;
-            let _ = ws
-                .send(Message::Close(Some(CloseFrame {
-                    code: 1008,
-                    reason: Utf8Bytes::from_static("bad password"),
-                })))
-                .await;
+            let close = Message::Close(Some(CloseFrame {
+                code: 1008,
+                reason: Utf8Bytes::from_static("bad password"),
+            }));
+            let _ = crate::ws_send(&mut ws, close).await;
             return;
         }
-        Some(Ok(_)) => {}
-    }
-    // with its SND stream: part of that session; else one of its own
-    let paired = sh.kiwi.snd_seq(ip, ts);
-    let mut _adm = None;
+        Some(Ok(r)) => r,
+    };
+    // the first W/F stream with its SND stream: part of that session
+    // (it ends with it); else a session of its own
+    let mut class = super::class_of(role);
+    let joined = sh.kiwi.join_wf(ip, ts);
+    let mut adm = None;
     let mut _guard = None;
-    let id = match &paired {
-        Some(_) => {
+    let id = match &joined {
+        Some(j) => {
+            class = j.class;
+            let blocked = sh
+                .live
+                .borrow()
+                .limits
+                .blocked
+                .iter()
+                .any(|n| n.contains(ip));
+            if blocked && class != Class::Admin {
+                let _ = answer_auth(&mut ws, &sh, super::BADP_NO_MULTIPLE_CONNS).await;
+                return;
+            }
             let id = sh.next_session.fetch_add(1, Ordering::Relaxed) + 1;
             _guard = Some(ViewGuard { sh: &sh, id });
             id
         }
-        None => match Admission::new(&sh, ip, false).map(Admission::kiwi) {
+        None => match Admission::new(&sh, ip, class == Class::Admin).map(Admission::kiwi) {
             Ok(a) => {
                 let id = a.id;
-                _adm = Some(a);
+                adm = Some(a);
                 id
             }
             Err(_) => {
@@ -137,6 +156,8 @@ async fn run(mut ws: WebSocket, sh: Arc<Shared>, peer: SocketAddr, ts: u64) {
             }
         },
     };
+    let paired = joined.as_ref().map(|j| j.seq.clone());
+    let mut gone = joined.as_ref().map(|j| j.gone.clone());
     let n = sh.channels.channels();
     // every user can have a waterfall (shared views)
     let wf_chans = n;
@@ -171,11 +192,28 @@ async fn run(mut ws: WebSocket, sh: Arc<Shared>, peer: SocketAddr, ts: u64) {
         seq: paired.unwrap_or_else(|| Arc::new(AtomicU32::new(0))),
     });
     let (tx, mut lines) = tokio::sync::mpsc::channel(16);
+    let wf_drops = Arc::new(AtomicU64::new(0));
     let mut sink = WfSink::new(Out {
         tx,
-        drops: Arc::new(AtomicU64::new(0)),
+        drops: wf_drops.clone(),
         total: Some(&crate::metrics::KIWI.wf),
     });
+    // on the admin's list: kicked and banned as other sessions
+    let kick = Arc::new(tokio::sync::Notify::new());
+    sh.admin.sessions.lock().unwrap().insert(
+        id,
+        crate::admin::Entry {
+            ip,
+            class,
+            since: std::time::SystemTime::now(),
+            lease: 0, // no RX channel
+            kick: kick.clone(),
+            listen: Arc::default(),
+            audio_drops: Arc::default(),
+            wf_drops,
+            token: None,
+        },
+    );
     sink.kiwi = Some(enc.clone());
     // a view needs a zoom and a speed (as upstream: all of them first)
     let mut placed = false;
@@ -189,7 +227,12 @@ async fn run(mut ws: WebSocket, sh: Arc<Shared>, peer: SocketAddr, ts: u64) {
         sh.waterfalls.set(id, view, &sink, sh.wf_budget());
     };
 
-    let mut last_msg = Instant::now();
+    let started = Instant::now();
+    let mut last_msg = started;
+    let mut timeouts = adm
+        .as_mut()
+        .map(|a| std::mem::take(&mut a.timeouts))
+        .unwrap_or_default();
     let mut tick = tokio::time::interval(Duration::from_secs(1));
     loop {
         tokio::select! {
@@ -234,18 +277,62 @@ async fn run(mut ws: WebSocket, sh: Arc<Shared>, peer: SocketAddr, ts: u64) {
                 }
             }
             Some(f) = lines.recv() => {
-                if ws.send(Message::Binary(f.into())).await.is_err() {
+                if !crate::ws_send_or_kick(&mut ws, Message::Binary(f.into()), &kick).await {
                     break;
                 }
             }
+            _ = kick.notified() => {
+                let close = Message::Close(Some(CloseFrame {
+                    code: 1008,
+                    reason: Utf8Bytes::from_static("kicked"),
+                }));
+                let _ = crate::ws_send(&mut ws, close).await;
+                break;
+            }
+            // the SND stream it belongs to ended
+            _ = snd_gone(&mut gone) => {
+                let close = Message::Close(Some(CloseFrame {
+                    code: 1000,
+                    reason: Utf8Bytes::from_static("sound stream ended"),
+                }));
+                let _ = crate::ws_send(&mut ws, close).await;
+                break;
+            }
             _ = tick.tick() => {
                 if last_msg.elapsed() > super::KEEPALIVE {
+                    break;
+                }
+                // a session of its own: its time limits (a joined one
+                // ends with its SND stream, which has them)
+                if adm.is_none() || class == Class::Admin {
+                    continue;
+                }
+                let l = sh.live.borrow().limits.clone();
+                if let Some(Timeout::End(code, _)) =
+                    timeouts.check(&l, sh.limit_unit, started.elapsed(), Duration::ZERO)
+                {
+                    let _ = send_msg(&mut ws, "inactivity_timeout=1").await;
+                    let close = Message::Close(Some(CloseFrame {
+                        code,
+                        reason: Utf8Bytes::from_static("time limit"),
+                    }));
+                    let _ = crate::ws_send(&mut ws, close).await;
                     break;
                 }
             }
         }
     }
     sh.waterfalls.set(id, None, &sink, 1);
+    drop(joined);
+}
+
+/// Ready when the SND stream a joined W/F stream belongs to has ended;
+/// never for a stream of its own.
+async fn snd_gone(gone: &mut Option<tokio::sync::watch::Receiver<()>>) {
+    match gone {
+        Some(rx) => while rx.changed().await.is_ok() {},
+        None => std::future::pending().await,
+    }
 }
 
 #[cfg(test)]

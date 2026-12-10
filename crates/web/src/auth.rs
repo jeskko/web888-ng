@@ -15,7 +15,9 @@
 //!
 //! Failed logins are limited per client address (they age out; a success
 //! doesn't clear them, or the listener password would reset the count
-//! between admin guesses), and hashes are checked one at a time (argon2 takes about a second on the A9 by design).
+//! between admin guesses; IPv6 by the /64, see [`crate::limit_key`]),
+//! and hashes are checked one at a time (argon2 takes about a second on
+//! the A9 by design), with at most [`MAX_QUEUED`] waiting for it.
 
 use argon2::Argon2;
 use argon2::password_hash::phc::PasswordHash;
@@ -24,6 +26,7 @@ use axum::http::HeaderMap;
 use std::collections::{HashMap, VecDeque};
 use std::net::IpAddr;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 use web888_config::{ApiToken, Auth, TokenScope};
 
@@ -32,6 +35,10 @@ pub const LOGIN_TTL: Duration = Duration::from_secs(12 * 3600);
 /// Failed logins allowed per address within `FAIL_WINDOW`.
 pub const FAIL_LIMIT: usize = 5;
 pub const FAIL_WINDOW: Duration = Duration::from_secs(60);
+/// Password checks waiting (and running) at most: a stream of logins
+/// from many addresses is turned away, not queued for minutes ahead of
+/// the owner's.
+pub const MAX_QUEUED: usize = 8;
 /// Shortest admin password accepted.
 pub const ADMIN_MIN_LEN: usize = 8;
 const MAX_LOGINS: usize = 1000;
@@ -148,6 +155,22 @@ pub struct Logins {
     fails: Mutex<HashMap<IpAddr, VecDeque<Instant>>>,
     /// One hash check at a time.
     pub checking: tokio::sync::Mutex<()>,
+    /// Checks waiting for `checking` or running.
+    queued: AtomicUsize,
+}
+
+/// A turn at the hash check (see [`Logins::turn`]).
+pub struct Turn<'a> {
+    _queued: Queued<'a>,
+    _check: tokio::sync::MutexGuard<'a, ()>,
+}
+
+struct Queued<'a>(&'a AtomicUsize);
+
+impl Drop for Queued<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
 }
 
 impl Logins {
@@ -197,8 +220,24 @@ impl Logins {
         (l.expires > Instant::now() && current == Some(&l.hash)).then_some(l.role)
     }
 
+    /// The hash check's turn, after the ones waiting; None when
+    /// [`MAX_QUEUED`] are waiting already (refuse: try again later).
+    pub async fn turn(&self) -> Option<Turn<'_>> {
+        let ahead = self.queued.fetch_add(1, Ordering::Relaxed);
+        // counted until dropped, also when the caller gives up waiting
+        let q = Queued(&self.queued);
+        if ahead >= MAX_QUEUED {
+            return None;
+        }
+        Some(Turn {
+            _queued: q,
+            _check: self.checking.lock().await,
+        })
+    }
+
     /// None if `ip` may try a password now, else how long until it may.
     pub fn blocked(&self, ip: IpAddr) -> Option<Duration> {
+        let ip = crate::limit_key(ip);
         let now = Instant::now();
         let mut f = self.fails.lock().unwrap();
         let q = f.get_mut(&ip)?;
@@ -213,6 +252,7 @@ impl Logins {
     }
 
     pub fn failed(&self, ip: IpAddr) {
+        let ip = crate::limit_key(ip);
         let mut f = self.fails.lock().unwrap();
         let now = Instant::now();
         // forget addresses that have been quiet

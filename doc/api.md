@@ -240,7 +240,9 @@ is set and the request has no login or token that may listen; HTTP 403
 
 One channelizer bin: 60 kS/s complex, clean within ±21 kHz of its
 centre. At most 4 streams on the receiver at a time (about 1 Mbit/s
-each with 8-bit samples).
+each with 8-bit samples), one per client address (IPv6: its /64;
+admins aren't limited), and only for a session with a receiver of its
+own (not while it waits for one; it stops if the receiver is taken).
 
 | offset | type | |
 |---|---|---|
@@ -293,8 +295,15 @@ The machine-readable form is `GET /api/openapi.json` (§8.4).
 `restart`, `atten`, `adc`, `skimmers`, `ovl` (the overload log), `logs`,
 `markers` (own labels as CSV), `info/photo`, `backup`, `restore`,
 `update` (status, check, install, reboot), `bootloader`, `safe/leave`.
-They take JSON bodies only (the cookie is SameSite=Strict, so other
-sites can't drive a logged-in browser).
+The cookie is SameSite=Strict, so other sites can't drive a logged-in
+browser; and any `/api/` request that changes something (not GET, HEAD
+or OPTIONS) and comes with the login cookie is refused (403) unless it
+comes from the receiver's own pages: `Sec-Fetch-Site` `same-origin` or
+`none`, and an `Origin` with the request's host and port (behind a
+trusted proxy, its `X-Forwarded-Host`). That covers a page on a sibling
+subdomain or another port of the same host, which SameSite doesn't, and
+the POSTs without a body. Requests with an API token (`Authorization:
+Bearer`) and without either header (programs) aren't affected.
 
 These are the admin page's API. **Proposed:** documented here as they
 are, but marked unstable: their shapes follow the admin page and may
@@ -370,7 +379,12 @@ cookie jar, 12 h expiry), so:
   receiver's channels from its visitors' browsers. A page's Origin must
   name this receiver's host (the Host or X-Forwarded-Host name, any
   port) or be in `[web] allowed_origins` (`"*"`: any). Programs send no
-  Origin and aren't affected. Kiwi's endpoints aren't checked.
+  Origin and aren't affected. Kiwi's stream endpoints are checked the
+  same way (Kiwi programs send no Origin).
+* **Built:** every answer has `X-Content-Type-Options: nosniff`,
+  `Referrer-Policy: no-referrer`, `X-Frame-Options: SAMEORIGIN` and a
+  Content-Security-Policy that allows the UI's own scripts, workers,
+  styles and WebAssembly only (`crates/web/src/lib.rs` `CSP`).
 * **Built:** `GET /api/openapi.json`, without a login: the JSON
   endpoints as an OpenAPI 3.1 description (`crates/web/src/openapi.json`,
   with the server's version), each operation marked `x-stability`

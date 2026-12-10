@@ -147,9 +147,16 @@ they can be kicked.
 
 * **Pairing.** A W/F stream from the same address with the same URL
   timestamp as an open SND stream belongs to that session. It isn't
-  counted against the address limit, and its lines carry the audio's
-  sequence. On its own (kiwirecorder `--wf`), it is a session without an
-  RX channel, and its lines count themselves.
+  counted against the address limit, its lines carry the audio's
+  sequence, and it ends when the SND stream does. One W/F stream an SND
+  stream: a further one is a session of its own. On its own (kiwirecorder
+  `--wf`), it is a session without an RX channel (address, session and
+  daily limits as an SND stream), and its lines count themselves. Both
+  kinds show in the admin's session list (no channel), and can be kicked
+  and banned.
+* **Origin.** Both stream endpoints check the `Origin` as `/ws` does
+  (`doc/api.md` §8.4): a web page elsewhere can't open Kiwi streams from
+  its visitors' browsers; Kiwi programs send no Origin.
 * **The view.** Zoom z spans bandwidth / 2^z (z = 0..14). `start` counts
   in the deepest zoom's pixels. A view needs a zoom and a speed before it
   starts, as upstream. It becomes a shared hardware view: the narrowest

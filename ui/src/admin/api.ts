@@ -5,6 +5,7 @@
 // login form.
 
 import { signal } from "@preact/signals";
+import { apiUrl } from "../url.ts";
 
 export class ApiError extends Error {
   status: number;
@@ -18,7 +19,7 @@ export class ApiError extends Error {
 export const loggedOut = signal(false);
 
 function url(path: string): string {
-  return location.pathname.replace(/[^/]*$/, "") + path;
+  return apiUrl(path);
 }
 
 export async function call<T>(method: string, path: string, body?: unknown): Promise<T> {

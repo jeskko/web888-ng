@@ -811,6 +811,107 @@ async fn markers_api() {
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
 
+/// Requests that change something with the login cookie only from the
+/// receiver's own pages (CSRF); every answer has the security headers.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cross_origin_requests_with_the_cookie_are_refused() {
+    let path = temp("csrf");
+    let mut c = Config::default();
+    c.auth.admin_hash = Some(auth::hash(ADMIN_PW));
+    let (addr, stop) = start(c, path.clone()).await;
+    let admin = http(
+        addr,
+        "POST",
+        "/api/login",
+        None,
+        Some(json!({"password": ADMIN_PW, "admin": true})),
+    )
+    .await
+    .token();
+    // no session 999: 404 once past the check
+    let kick = |h: &'static [(&'static str, &'static str)], cookie: bool| {
+        let admin = admin.clone();
+        async move {
+            let t = cookie.then_some(admin.as_str());
+            http_h(addr, "POST", "/api/admin/sessions/999/kick", t, None, h)
+                .await
+                .status
+        }
+    };
+    // (the tests' Host is "x", plain HTTP: port 80)
+    for h in [
+        &[("origin", "http://evil.example")][..],
+        &[("origin", "http://x:8080")],
+        &[("origin", "https://x")],
+        &[("origin", "null")],
+        &[("sec-fetch-site", "same-site")],
+        &[("sec-fetch-site", "cross-site"), ("origin", "http://x")],
+    ] {
+        assert_eq!(kick(h, true).await, 403, "{h:?}");
+    }
+    for h in [
+        &[][..],
+        &[("origin", "http://x")],
+        &[("origin", "http://X:80")],
+        &[("sec-fetch-site", "same-origin"), ("origin", "http://x")],
+        &[("sec-fetch-site", "none")],
+    ] {
+        assert_eq!(kick(h, true).await, 404, "{h:?}");
+    }
+    // without the cookie it's the usual login check
+    assert_eq!(kick(&[("origin", "http://evil.example")], false).await, 401);
+    // reading isn't refused
+    let r = http_h(
+        addr,
+        "GET",
+        "/api/admin/sessions",
+        Some(&admin),
+        None,
+        &[("origin", "http://evil.example")],
+    )
+    .await;
+    assert_eq!(r.status, 200);
+    // an API token (no cookie) is a program's: not refused
+    let tok = http(
+        addr,
+        "POST",
+        "/api/admin/tokens",
+        Some(&admin),
+        Some(json!({"name": "tool", "scope": "admin"})),
+    )
+    .await
+    .json()["token"]
+        .as_str()
+        .unwrap()
+        .to_string();
+    let bearer = format!("Bearer {tok}");
+    let r = http_h(
+        addr,
+        "POST",
+        "/api/admin/sessions/999/kick",
+        None,
+        None,
+        &[
+            ("origin", "http://evil.example"),
+            ("authorization", &bearer),
+        ],
+    )
+    .await;
+    assert_eq!(r.status, 404);
+    // the security headers, on the API and on the UI's files
+    for p in ["/api/version", "/"] {
+        let r = http(addr, "GET", p, None, None).await;
+        assert_eq!(r.header("x-content-type-options"), Some("nosniff"), "{p}");
+        assert_eq!(r.header("referrer-policy"), Some("no-referrer"), "{p}");
+        assert_eq!(r.header("x-frame-options"), Some("SAMEORIGIN"), "{p}");
+        let csp = r.header("content-security-policy").unwrap_or("");
+        assert!(csp.contains("default-src 'self'"), "{p}: {csp}");
+        assert!(csp.contains("frame-ancestors 'self'"), "{p}: {csp}");
+    }
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+    let _ = std::fs::remove_dir_all(path.parent().unwrap());
+}
+
 /// `tests/proto/schema.json` (used by the UI's tests) is the server's
 /// schema; `UPDATE_FIXTURES=1` rewrites it.
 #[test]

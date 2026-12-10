@@ -10,1118 +10,1123 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/admin/admin.tsx:21
+#: src/admin/admin.tsx:22
 msgid "Status"
 msgstr "Status"
 
-#: src/admin/admin.tsx:22
+#: src/admin/admin.tsx:23
 msgid "Clock"
 msgstr "Takt"
 
-#: src/admin/admin.tsx:23
+#: src/admin/admin.tsx:24
 msgid "Sessions"
 msgstr "Sitzungen"
 
-#: src/admin/admin.tsx:24 src/admin/admin.tsx:869 src/ctl/config.tsx:144 src/ctl/config.tsx:149 src/ctl/mobile.tsx:325
+#: src/admin/admin.tsx:25 src/admin/admin.tsx:878 src/ctl/config.tsx:144 src/ctl/config.tsx:149 src/ctl/mobile.tsx:325
 msgid "Configuration"
 msgstr "Konfiguration"
 
-#: src/admin/admin.tsx:25 src/ctl/config.tsx:121
+#: src/admin/admin.tsx:26 src/ctl/config.tsx:121
 msgid "Labels"
 msgstr "Beschriftungen"
 
-#: src/admin/admin.tsx:26
+#: src/admin/admin.tsx:27
 msgid "Info page"
 msgstr "Infoseite"
 
-#: src/admin/admin.tsx:27
+#: src/admin/admin.tsx:28
 msgid "Passwords"
 msgstr "Passwörter"
 
-#: src/admin/admin.tsx:28
+#: src/admin/admin.tsx:29
 msgid "Update"
 msgstr "Aktualisierung"
 
-#: src/admin/admin.tsx:29
+#: src/admin/admin.tsx:30
 msgid "Logs"
 msgstr "Protokolle"
 
-#: src/admin/admin.tsx:43
+#: src/admin/admin.tsx:44
 msgid "Restart web888d? Everyone is disconnected for a few seconds."
 msgstr "web888d neu starten? Alle Verbindungen werden für einige Sekunden getrennt."
 
-#: src/admin/admin.tsx:65 src/admin/admin.tsx:86 src/admin/admin.tsx:1637
+#: src/admin/admin.tsx:66 src/admin/admin.tsx:87 src/admin/admin.tsx:1650
 msgid "web888d admin"
 msgstr "web888d-Verwaltung"
 
-#: src/admin/admin.tsx:66
+#: src/admin/admin.tsx:67
 msgid "No admin password is set. On the unit's console run"
 msgstr "Es ist kein Admin-Passwort gesetzt. Führen Sie auf der Konsole des Geräts aus:"
 
-#: src/admin/admin.tsx:69
+#: src/admin/admin.tsx:70
 msgid "or put the password (one line, at least 8 characters) in {file} on the SD card and restart."
 msgstr "oder legen Sie das Passwort (eine Zeile, mindestens 8 Zeichen) in {file} auf der SD-Karte ab und starten Sie neu."
 
-#: src/admin/admin.tsx:89 src/admin/admin.tsx:90 src/admin/admin.tsx:901
+#: src/admin/admin.tsx:90 src/admin/admin.tsx:91 src/admin/admin.tsx:910
 msgid "Admin password"
 msgstr "Admin-Passwort"
 
-#: src/admin/admin.tsx:97 src/ctl/controls.tsx:892 src/main.tsx:122
+#: src/admin/admin.tsx:98 src/ctl/controls.tsx:893 src/main.tsx:122
 msgid "Log in"
 msgstr "Anmelden"
 
-#: src/admin/admin.tsx:101
+#. {https} is a link "https" to the same page over HTTPS
+#: src/admin/admin.tsx:104
+msgid "Plain HTTP: the password crosses the network unencrypted. Use {https}."
+msgstr "Einfaches HTTP: Das Passwort geht unverschlüsselt über das Netzwerk. Nutzen Sie {https}."
+
+#: src/admin/admin.tsx:110
 msgid "Back to the receiver"
 msgstr "Zurück zum Empfänger"
 
-#: src/admin/admin.tsx:137 src/admin/admin.tsx:664 src/admin/admin.tsx:1141 src/admin/admin.tsx:1628 src/admin/clock.tsx:885 src/admin/configform.tsx:232 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:146 src/admin/admin.tsx:673 src/admin/admin.tsx:1150 src/admin/admin.tsx:1641 src/admin/clock.tsx:885 src/admin/configform.tsx:232 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr "Wird geladen …"
 
 #. the people listening on the web page now (a figure's label)
-#: src/admin/admin.tsx:151
+#: src/admin/admin.tsx:160
 msgid "listeners"
 msgstr "Hörer"
 
 #. RX channels (receivers) in use, of all there are (a figure's label)
-#: src/admin/admin.tsx:159
+#: src/admin/admin.tsx:168
 msgid "RX channels in use"
 msgstr "RX-Kanäle belegt"
 
-#: src/admin/admin.tsx:167
+#: src/admin/admin.tsx:176
 msgid "skimmers running, {n} shed"
 msgid_plural "skimmers running, {n} shed"
 msgstr[0] "Skimmer laufen, {n} abgeworfen"
 msgstr[1] "Skimmer laufen, {n} abgeworfen"
 
-#: src/admin/admin.tsx:167
+#: src/admin/admin.tsx:176
 msgid "skimmers running"
 msgstr "Skimmer laufen"
 
 #. the rate of sample frames from the hardware (a figure's label)
-#: src/admin/admin.tsx:173
+#: src/admin/admin.tsx:182
 msgid "RX frames"
 msgstr "RX-Frames"
 
 #. the rate of sample frames from the hardware (a figure's label)
-#: src/admin/admin.tsx:173
+#: src/admin/admin.tsx:182
 msgid "RX frames, falling behind"
 msgstr "RX-Frames, kommt nicht nach"
 
 #. the ADC clock's correction and what it comes from (a figure's label)
-#: src/admin/admin.tsx:182 src/admin/clock.tsx:939
+#: src/admin/admin.tsx:191 src/admin/clock.tsx:939
 msgid "ADC clock, by GPS"
 msgstr "ADC-Takt, nach GPS"
 
 #. the ADC clock's correction and what it comes from (a figure's label)
-#: src/admin/admin.tsx:182 src/admin/clock.tsx:939
+#: src/admin/admin.tsx:191 src/admin/clock.tsx:939
 msgid "ADC clock, by the time-code stations"
 msgstr "ADC-Takt, nach den Zeitzeichensendern"
 
 #. the ADC clock's correction and what it comes from (a figure's label)
 #. the ADC's sample clock error, measured on the stations' carriers (atomic clocks)
-#: src/admin/admin.tsx:182 src/admin/clock.tsx:449
+#: src/admin/admin.tsx:191 src/admin/clock.tsx:449
 msgid "ADC clock"
 msgstr "ADC-Takt"
 
 #. the ADC clock's correction and what it comes from (a figure's label)
-#: src/admin/admin.tsx:182 src/admin/clock.tsx:939
+#: src/admin/admin.tsx:191 src/admin/clock.tsx:939
 msgid "ADC clock, not corrected"
 msgstr "ADC-Takt, nicht korrigiert"
 
 #. blocks read while the ADC clipped, since the start (a figure's label)
-#: src/admin/admin.tsx:188
+#: src/admin/admin.tsx:197
 msgid "ADC overload blocks"
 msgstr "ADC-Übersteuerungsblöcke"
 
-#: src/admin/admin.tsx:194
+#: src/admin/admin.tsx:203
 msgid "Radio"
 msgstr "Empfangsteil"
 
-#: src/admin/admin.tsx:196
+#: src/admin/admin.tsx:205
 msgid "Frames lost"
 msgstr "Verlorene Frames"
 
 #. ring = the ring buffer between the hardware reader and the DSP; frame = one block of samples from the ADC
-#: src/admin/admin.tsx:198
+#: src/admin/admin.tsx:207
 msgid "RX frames lost to ring overruns: the reader fell behind, a gap in every listener's audio"
 msgstr "RX-Frames, die durch Überläufe des Ringpuffers verloren gingen: Der Lese-Thread kam nicht hinterher, eine Lücke im Audio aller Hörer"
 
-#: src/admin/admin.tsx:201 src/admin/admin.tsx:475
+#: src/admin/admin.tsx:210 src/admin/admin.tsx:484
 msgid "ADC overloads"
 msgstr "ADC-Übersteuerungen"
 
 #. ADC = the analogue-to-digital converter; it overloads (clips) when the signal is too strong; a block = a chunk of samples read from it
-#: src/admin/admin.tsx:203
+#: src/admin/admin.tsx:212
 msgid "RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps."
 msgstr "RX-Blöcke, die gelesen wurden, während der ADC übersteuert war: Starke Signale verzerren das Audio aller Hörer. Der HF-Abschwächer hilft."
 
-#: src/admin/admin.tsx:204
+#: src/admin/admin.tsx:213
 msgid "{n} block"
 msgid_plural "{n} blocks"
 msgstr[0] "{n} Block"
 msgstr[1] "{n} Blöcke"
 
-#: src/admin/admin.tsx:205
+#: src/admin/admin.tsx:214
 msgid "({rate}/s now)"
 msgstr "(derzeit {rate}/s)"
 
-#: src/admin/admin.tsx:207
+#: src/admin/admin.tsx:216
 msgid "RF attenuator"
 msgstr "HF-Abschwächer"
 
-#: src/admin/admin.tsx:213
+#: src/admin/admin.tsx:222
 msgid "ADC"
 msgstr "ADC"
 
-#: src/admin/admin.tsx:220
+#: src/admin/admin.tsx:229
 msgid "Restart web888d…"
 msgstr "web888d neu starten …"
 
-#: src/admin/admin.tsx:223
+#: src/admin/admin.tsx:232
 msgid "DSP workers"
 msgstr "DSP-Worker"
 
 #. DSP worker = a thread that does the signal processing; jobs = work items it ran; busy = share of time working; shed = jobs skipped because it was overloaded; drops rx/wf = audio and waterfall blocks dropped (wf = waterfall)
-#: src/admin/admin.tsx:229
+#: src/admin/admin.tsx:238
 msgid "jobs"
 msgstr "Jobs"
 
 #. the share of time a DSP worker thread spends working (a column head)
-#: src/admin/admin.tsx:231
+#: src/admin/admin.tsx:240
 msgctxt "DSP worker"
 msgid "busy"
 msgstr "Auslastung"
 
-#: src/admin/admin.tsx:232
+#: src/admin/admin.tsx:241
 msgid "shed"
 msgstr "verworfen"
 
-#: src/admin/admin.tsx:233
+#: src/admin/admin.tsx:242
 msgid "drops rx/wf"
 msgstr "Verluste RX/WF"
 
-#: src/admin/admin.tsx:250
+#: src/admin/admin.tsx:259
 msgid "Waterfall views"
 msgstr "Wasserfall-Ansichten"
 
-#: src/admin/admin.tsx:252 src/admin/admin.tsx:1036 src/admin/clock.tsx:351 src/admin/clock.tsx:801
+#: src/admin/admin.tsx:261 src/admin/admin.tsx:1045 src/admin/clock.tsx:351 src/admin/clock.tsx:801
 msgid "none"
 msgstr "keine"
 
 #. slot = a numbered waterfall channel of the receiver
-#: src/admin/admin.tsx:259
+#: src/admin/admin.tsx:268
 msgid "slot {n}"
 msgstr "Slot {n}"
 
 #. time-shared = the waterfall is shared between several listeners, taking turns
-#: src/admin/admin.tsx:266
+#: src/admin/admin.tsx:275
 msgid "{n} session, time-shared"
 msgid_plural "{n} sessions, time-shared"
 msgstr[0] "{n} Sitzung, im Zeitmultiplex"
 msgstr[1] "{n} Sitzungen, im Zeitmultiplex"
 
-#: src/admin/admin.tsx:267
+#: src/admin/admin.tsx:276
 msgid "{n} session"
 msgid_plural "{n} sessions"
 msgstr[0] "{n} Sitzung"
 msgstr[1] "{n} Sitzungen"
 
-#: src/admin/admin.tsx:276
+#: src/admin/admin.tsx:285
 msgid "CPU per thread"
 msgstr "CPU je Thread"
 
-#: src/admin/admin.tsx:280
+#: src/admin/admin.tsx:289
 msgid "thread"
 msgstr "Thread"
 
-#: src/admin/admin.tsx:281
+#: src/admin/admin.tsx:290
 msgctxt "CPU use"
 msgid "now"
 msgstr "aktuell"
 
-#: src/admin/admin.tsx:282
+#: src/admin/admin.tsx:291
 msgctxt "CPU use"
 msgid "total"
 msgstr "gesamt"
 
-#: src/admin/admin.tsx:295
+#: src/admin/admin.tsx:304
 msgid "% of one core since the last refresh, summed over threads of a name."
 msgstr "% eines Kerns seit der letzten Aktualisierung, summiert über die Threads gleichen Namens."
 
-#: src/admin/admin.tsx:305
+#: src/admin/admin.tsx:314
 msgid "RX channels"
 msgstr "RX-Kanäle"
 
-#: src/admin/admin.tsx:306
+#: src/admin/admin.tsx:315
 msgid "{used} of {total} in use"
 msgstr "{used} von {total} belegt"
 
-#: src/admin/admin.tsx:315
+#: src/admin/admin.tsx:324
 msgctxt "RX channel"
 msgid "free"
 msgstr "frei"
 
-#: src/admin/admin.tsx:324
+#: src/admin/admin.tsx:333
 msgid "Waiting"
 msgstr "Wartend"
 
-#: src/admin/admin.tsx:364
+#: src/admin/admin.tsx:373
 msgid "Weakens every signal before the ADC, for all listeners: against overloads from strong signals"
 msgstr "Schwächt jedes Signal vor dem ADC ab, für alle Hörer: gegen Übersteuerung durch starke Signale"
 
 #. "in" = the attenuator is switched in (active), a checkbox label
-#: src/admin/admin.tsx:366
+#: src/admin/admin.tsx:375
 msgctxt "attenuator switched in"
 msgid "in"
 msgstr "ein"
 
-#: src/admin/admin.tsx:369
+#: src/admin/admin.tsx:378
 msgid "Attenuation"
 msgstr "Abschwächung"
 
-#: src/admin/admin.tsx:383
+#: src/admin/admin.tsx:392
 msgid "now {db} dB (set by an HPSDR client)"
 msgstr "derzeit {db} dB (von einem HPSDR-Client gesetzt)"
 
 #. dither = noise added in the ADC to linearise it; spurs/birdies = unwanted steady tones
-#: src/admin/admin.tsx:408
+#: src/admin/admin.tsx:417
 msgid "The ADC's dither: spreads its own spurs (birdies) into the noise, at a little more noise"
 msgstr "Das Dither des ADC: verteilt seine eigenen Störlinien (Birdies) ins Rauschen, bei etwas mehr Rauschen"
 
-#: src/admin/admin.tsx:409
+#: src/admin/admin.tsx:418
 msgid "dither"
 msgstr "Dither"
 
 #. PGA = the ADC's programmable gain amplifier; full scale = the input voltage at which the ADC clips; dBFS = decibels relative to the ADC's full scale
-#: src/admin/admin.tsx:412
+#: src/admin/admin.tsx:421
 msgid "The ADC's PGA: 1.5 V full scale instead of 2.25 V, every signal ~3.5 dB higher (and overloads that much sooner); the dBFS levels move with it"
 msgstr "Der PGA des ADC: 1,5 V statt 2,25 V Vollaussteuerung, jedes Signal ~3,5 dB höher (und entsprechend früher übersteuert); die dBFS-Pegel verschieben sich mit"
 
-#: src/admin/admin.tsx:413
+#: src/admin/admin.tsx:422
 msgid "PGA (+3.5 dB)"
 msgstr "PGA (+3,5 dB)"
 
 #. causes of an ADC overload; carrier = a steady unmodulated signal; impulse = a very short broadband pulse
-#: src/admin/admin.tsx:447
+#: src/admin/admin.tsx:456
 msgid "a carrier"
 msgstr "ein Träger"
 
-#: src/admin/admin.tsx:448
+#: src/admin/admin.tsx:457
 msgid "several signals"
 msgstr "mehrere Signale"
 
-#: src/admin/admin.tsx:449
+#: src/admin/admin.tsx:458
 msgid "broadband (an impulse)"
 msgstr "breitbandig (ein Impuls)"
 
-#: src/admin/admin.tsx:450
+#: src/admin/admin.tsx:459
 msgid "no single cause"
 msgstr "keine einzelne Ursache"
 
-#: src/admin/admin.tsx:451
+#: src/admin/admin.tsx:460
 msgid "brief: a click or switching spike (too short to show in the band's power)"
 msgstr "kurz: ein Klick oder Schaltimpuls (zu kurz, um in der Bandleistung sichtbar zu sein)"
 
-#: src/admin/admin.tsx:459
+#: src/admin/admin.tsx:468
 msgid "carrier at {khz} kHz, {dbfs} dBFS"
 msgstr "Träger auf {khz} kHz, {dbfs} dBFS"
 
 #. the percentage is the share of the overload's power at that frequency
-#: src/admin/admin.tsx:462
+#: src/admin/admin.tsx:471
 msgid "carrier near {mhz}, {dbfs} dBFS ({share} %)"
 msgstr "Träger bei {mhz}, {dbfs} dBFS ({share} %)"
 
-#: src/admin/admin.tsx:463
+#: src/admin/admin.tsx:472
 msgid "several: {list}"
 msgstr "mehrere: {list}"
 
 #. broadband = the noise level rises across the whole band by this many dB
-#: src/admin/admin.tsx:465
+#: src/admin/admin.tsx:474
 msgid "broadband, +{db} dB everywhere"
 msgstr "breitbandig, überall +{db} dB"
 
-#: src/admin/admin.tsx:466
+#: src/admin/admin.tsx:475
 msgid "no single cause; strongest {mhz} ({share} %)"
 msgstr "keine einzelne Ursache; am stärksten {mhz} ({share} %)"
 
-#: src/admin/admin.tsx:477
+#: src/admin/admin.tsx:486
 msgid "None since web888d started."
 msgstr "Keine seit dem Start von web888d."
 
-#: src/admin/admin.tsx:477
+#: src/admin/admin.tsx:486
 msgid "The last {n} (UTC)."
 msgstr "Die letzten {n} (UTC)."
 
-#: src/admin/admin.tsx:478
+#: src/admin/admin.tsx:487
 msgid "Peak sample now: {level}."
 msgstr "Aktueller Spitzenwert: {level}."
 
-#: src/admin/admin.tsx:478
+#: src/admin/admin.tsx:487
 msgid "unknown"
 msgstr "unbekannt"
 
 #. channelizer = the FPGA filter bank that splits the band into channels; the overload causes come from its spectrum
-#: src/admin/admin.tsx:480
+#: src/admin/admin.tsx:489
 msgid "No channelizer: the causes aren't analysed."
 msgstr "Keine Filterbank: Die Ursachen werden nicht analysiert."
 
-#: src/admin/admin.tsx:486
+#: src/admin/admin.tsx:495
 msgid "When"
 msgstr "Wann"
 
-#: src/admin/admin.tsx:487
+#: src/admin/admin.tsx:496
 msgid "Length"
 msgstr "Dauer"
 
 #. clocks = ADC sample clock cycles
-#: src/admin/admin.tsx:489
+#: src/admin/admin.tsx:498
 msgid "ADC clocks with the overflow pin high"
 msgstr "ADC-Takte mit gesetztem Überlauf-Pin"
 
 #. clocks = ADC sample clock cycles
-#: src/admin/admin.tsx:489
+#: src/admin/admin.tsx:498
 msgid "Clocks"
 msgstr "Takte"
 
-#: src/admin/admin.tsx:490
+#: src/admin/admin.tsx:499
 msgid "Cause"
 msgstr "Ursache"
 
 #. skimmer = a background decoder that listens to a band (FT8, WSPR...) and reports the spots it hears
-#: src/admin/admin.tsx:515 src/ctl/spots.tsx:17 src/map.ts:19
+#: src/admin/admin.tsx:524 src/ctl/spots.tsx:17 src/map.ts:19
 msgid "Skimmers"
 msgstr "Skimmer"
 
-#: src/admin/admin.tsx:517
+#: src/admin/admin.tsx:526
 msgid "None configured ([[skimmer]] in the config)."
 msgstr "Keine konfiguriert ([[skimmer]] in der Konfiguration)."
 
 #. slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported
-#: src/admin/admin.tsx:523 src/ctl/map.tsx:669
+#: src/admin/admin.tsx:532 src/ctl/map.tsx:669
 msgid "band"
 msgstr "Band"
 
-#: src/admin/admin.tsx:524 src/admin/clock.tsx:289
+#: src/admin/admin.tsx:533 src/admin/clock.tsx:289
 msgid "state"
 msgstr "Zustand"
 
-#: src/admin/admin.tsx:525
+#: src/admin/admin.tsx:534
 msgid "spots/slot"
 msgstr "Spots/Zeitschlitz"
 
-#: src/admin/admin.tsx:526
+#: src/admin/admin.tsx:535
 msgid "CPU/slot"
 msgstr "CPU/Zeitschlitz"
 
-#: src/admin/admin.tsx:527
+#: src/admin/admin.tsx:536
 msgctxt "skimmer"
 msgid "last"
 msgstr "zuletzt"
 
 #. states of a skimmer; idle = outside its configured hours; waiting = no receiver channel free yet
-#: src/admin/admin.tsx:534
+#: src/admin/admin.tsx:543
 msgctxt "skimmer state"
 msgid "off"
 msgstr "aus"
 
-#: src/admin/admin.tsx:536
+#: src/admin/admin.tsx:545
 msgid "idle (hours {hours})"
 msgstr "ruht (Zeiten {hours})"
 
-#: src/admin/admin.tsx:538
+#: src/admin/admin.tsx:547
 msgctxt "skimmer state"
 msgid "running"
 msgstr "läuft"
 
-#: src/admin/admin.tsx:539
+#: src/admin/admin.tsx:548
 msgctxt "skimmer state"
 msgid "waiting"
 msgstr "wartet"
 
-#: src/admin/admin.tsx:549 src/admin/admin.tsx:1218
+#: src/admin/admin.tsx:558 src/admin/admin.tsx:1231
 msgid "{when} ago"
 msgstr "vor {when}"
 
-#: src/admin/admin.tsx:558
+#: src/admin/admin.tsx:567
 msgid "Behind: {dropped} slots dropped, {cut} cut short by the deadline."
 msgstr "Im Rückstand: {dropped} Zeitschlitze verworfen, {cut} wegen der Frist vorzeitig beendet."
 
-#: src/admin/admin.tsx:568
+#: src/admin/admin.tsx:577
 msgid "Not uploading: [station] needs a callsign and a locator."
 msgstr "Kein Hochladen: [station] braucht ein Rufzeichen und einen Locator."
 
-#: src/admin/admin.tsx:569
+#: src/admin/admin.tsx:578
 msgid "Not uploading."
 msgstr "Kein Hochladen."
 
 #. "As": the callsign and locator the reports are sent under
-#: src/admin/admin.tsx:574
+#: src/admin/admin.tsx:583
 msgctxt "reporting identity"
 msgid "As"
 msgstr "Als"
 
-#: src/admin/admin.tsx:578 src/admin/admin.tsx:609
+#: src/admin/admin.tsx:587 src/admin/admin.tsx:618
 msgid "Sent"
 msgstr "Gesendet"
 
 #. a datagram = one UDP packet sent to PSKReporter, carrying several reports
-#: src/admin/admin.tsx:582
+#: src/admin/admin.tsx:591
 msgid "{reports} reports in {datagrams} datagrams, last {when} ago"
 msgstr "{reports} Meldungen in {datagrams} Datagrammen, zuletzt vor {when}"
 
-#: src/admin/admin.tsx:583
+#: src/admin/admin.tsx:592
 msgid "{reports} reports in {datagrams} datagrams"
 msgstr "{reports} Meldungen in {datagrams} Datagrammen"
 
-#: src/admin/admin.tsx:585 src/admin/admin.tsx:615
+#: src/admin/admin.tsx:594 src/admin/admin.tsx:624
 msgctxt "upload queue"
 msgid "Waiting"
 msgstr "Wartend"
 
-#: src/admin/admin.tsx:587
+#: src/admin/admin.tsx:596
 msgid "Not sent"
 msgstr "Nicht gesendet"
 
 #. reasons for not sending a spot: already reported in the last hour; decoded with low confidence and not heard again; the radio is not live (a recording)
-#: src/admin/admin.tsx:590
+#: src/admin/admin.tsx:599
 msgid "{recent} reported within the hour, {unconfirmed} uncertain and not heard again, {notlive} not live"
 msgstr "{recent} bereits innerhalb der letzten Stunde gemeldet, {unconfirmed} unsicher und nicht erneut gehört, {notlive} nicht live"
 
-#: src/admin/admin.tsx:598
+#: src/admin/admin.tsx:607
 msgid "Error"
 msgstr "Fehler"
 
-#: src/admin/admin.tsx:606
+#: src/admin/admin.tsx:615
 msgid "Not uploading ([report] wsprnet)."
 msgstr "Kein Hochladen ([report] wsprnet)."
 
-#: src/admin/admin.tsx:612
+#: src/admin/admin.tsx:621
 msgid "{n} spot, last {when} ago"
 msgid_plural "{n} spots, last {when} ago"
 msgstr[0] "{n} Spot, zuletzt vor {when}"
 msgstr[1] "{n} Spots, zuletzt vor {when}"
 
-#: src/admin/admin.tsx:613
+#: src/admin/admin.tsx:622
 msgid "{n} spot"
 msgid_plural "{n} spots"
 msgstr[0] "{n} Spot"
 msgstr[1] "{n} Spots"
 
-#: src/admin/admin.tsx:619
+#: src/admin/admin.tsx:628
 msgid "Reply"
 msgstr "Antwort"
 
-#: src/admin/admin.tsx:625
+#: src/admin/admin.tsx:634
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: src/admin/admin.tsx:634
+#: src/admin/admin.tsx:643
 msgid "This radio isn't live (a recording or a simulation): no spots are uploaded."
 msgstr "Dieser Empfänger ist nicht live (eine Aufnahme oder Simulation): Es werden keine Spots hochgeladen."
 
-#: src/admin/admin.tsx:641
+#: src/admin/admin.tsx:650
 msgid "channel {n}"
 msgstr "Kanal {n}"
 
-#: src/admin/admin.tsx:641
+#: src/admin/admin.tsx:650
 msgid "#{n} in queue"
 msgstr "Platz {n} in der Warteschlange"
 
-#: src/admin/admin.tsx:653
+#: src/admin/admin.tsx:662
 msgid "Disconnect session {id} ({ip})?"
 msgstr "Sitzung {id} ({ip}) trennen?"
 
-#: src/admin/admin.tsx:659
+#: src/admin/admin.tsx:668
 msgid "Ban {ip}? Its sessions end now and new ones are refused (Configuration: limits.blocked lifts it)."
 msgstr "{ip} sperren? Die Sitzungen dieser Adresse enden sofort, neue werden abgewiesen (Konfiguration: limits.blocked hebt die Sperre auf)."
 
-#: src/admin/admin.tsx:669
+#: src/admin/admin.tsx:678
 msgid "No web sessions."
 msgstr "Keine Web-Sitzungen."
 
-#: src/admin/admin.tsx:675
+#: src/admin/admin.tsx:684
 msgid "address"
 msgstr "Adresse"
 
 #. class = the kind of session (listener, admin, ...)
-#: src/admin/admin.tsx:677
+#: src/admin/admin.tsx:686
 msgctxt "session"
 msgid "class"
 msgstr "Art"
 
 #. "for" = how long the session has lasted
-#: src/admin/admin.tsx:679
+#: src/admin/admin.tsx:688
 msgctxt "session duration"
 msgid "for"
 msgstr "Dauer"
 
-#: src/admin/admin.tsx:680
+#: src/admin/admin.tsx:689
 msgid "frequency"
 msgstr "Frequenz"
 
-#: src/admin/admin.tsx:681
+#: src/admin/admin.tsx:690
 msgctxt "session"
 msgid "mode"
 msgstr "Mode"
 
 #. receiver = which receiver channel the session uses, or its place in the queue
-#: src/admin/admin.tsx:683
+#: src/admin/admin.tsx:692
 msgctxt "session"
 msgid "receiver"
 msgstr "Empfänger"
 
 #. shared = whether the listener shares their frequency with the others
-#: src/admin/admin.tsx:685
+#: src/admin/admin.tsx:694
 msgctxt "session"
 msgid "shared"
 msgstr "geteilt"
 
 #. drops a/wf = dropped audio and waterfall blocks
-#: src/admin/admin.tsx:687
+#: src/admin/admin.tsx:696
 msgid "drops a/wf"
 msgstr "Verluste A/WF"
 
-#: src/admin/admin.tsx:696
+#: src/admin/admin.tsx:705
 msgid "{class} (token {name})"
 msgstr "{class} (Token {name})"
 
-#: src/admin/admin.tsx:702
+#: src/admin/admin.tsx:711
 msgid "{rx}, listening to #{n}"
 msgstr "{rx}, hört #{n} mit"
 
-#: src/admin/admin.tsx:705 src/admin/clock.tsx:220 src/admin/clock.tsx:929
+#: src/admin/admin.tsx:714 src/admin/clock.tsx:220 src/admin/clock.tsx:929
 msgid "yes"
 msgstr "ja"
 
-#: src/admin/admin.tsx:705 src/admin/clock.tsx:220 src/admin/clock.tsx:929
+#: src/admin/admin.tsx:714 src/admin/clock.tsx:220 src/admin/clock.tsx:929
 msgid "no"
 msgstr "nein"
 
-#: src/admin/admin.tsx:710
+#: src/admin/admin.tsx:719
 msgid "Kick"
 msgstr "Trennen"
 
-#: src/admin/admin.tsx:712
+#: src/admin/admin.tsx:721
 msgid "End its sessions and refuse its address from now on"
 msgstr "Sitzungen dieser Adresse beenden und sie künftig abweisen"
 
-#: src/admin/admin.tsx:713
+#: src/admin/admin.tsx:722
 msgid "Ban"
 msgstr "Sperren"
 
-#: src/admin/admin.tsx:748
+#: src/admin/admin.tsx:757
 msgid "Saved: {n} label from {file}."
 msgid_plural "Saved: {n} labels from {file}."
 msgstr[0] "Gespeichert: {n} Beschriftung aus {file}."
 msgstr[1] "Gespeichert: {n} Beschriftungen aus {file}."
 
-#: src/admin/admin.tsx:751
+#: src/admin/admin.tsx:760
 msgid "{file}: {error}. The list was not changed."
 msgstr "{file}: {error}. Die Liste wurde nicht geändert."
 
-#: src/admin/admin.tsx:757
+#: src/admin/admin.tsx:766
 msgid "The station's labels"
 msgstr "Die Beschriftungen der Station"
 
 #. labels = the frequency labels (markers) on the receiver's scale
-#: src/admin/admin.tsx:759
+#: src/admin/admin.tsx:768
 msgid "{n} label. Listeners see them in yellow (Labels: Station)."
 msgid_plural "{n} labels. Listeners see them in yellow (Labels: Station)."
 msgstr[0] "{n} Beschriftung. Hörer sehen sie in Gelb (Beschriftungen: Station)."
 msgstr[1] "{n} Beschriftungen. Hörer sehen sie in Gelb (Beschriftungen: Station)."
 
-#: src/admin/admin.tsx:762
+#: src/admin/admin.tsx:771
 msgid "Download markers.csv"
 msgstr "markers.csv herunterladen"
 
-#: src/admin/admin.tsx:766
+#: src/admin/admin.tsx:775
 msgid "Upload a new list"
 msgstr "Neue Liste hochladen"
 
 #. the {..} placeholders are CSV column names, shown as code; keep them as they are
-#: src/admin/admin.tsx:772
+#: src/admin/admin.tsx:781
 msgid "A CSV file, as a spreadsheet saves it (comma or semicolon). The first line names the columns: {khz} and {name} are needed; {mode} (usb, lsb, cw or am; default am), {note}, {category}, {emission}, {schedule} and {dial_khz} may follow. An upload replaces the whole list."
 msgstr "Eine CSV-Datei, wie eine Tabellenkalkulation sie speichert (Komma oder Semikolon). Die erste Zeile benennt die Spalten: {khz} und {name} sind erforderlich; {mode} (usb, lsb, cw oder am; Standard am), {note}, {category}, {emission}, {schedule} und {dial_khz} können folgen. Ein Hochladen ersetzt die ganze Liste."
 
-#: src/admin/admin.tsx:788
+#: src/admin/admin.tsx:797
 msgid "Bundled lists"
 msgstr "Mitgelieferte Listen"
 
-#: src/admin/admin.tsx:792
+#: src/admin/admin.tsx:801
 msgid "Broadcast (EiBi {season})"
 msgstr "Rundfunk (EiBi {season})"
 
-#: src/admin/admin.tsx:796 src/markers.ts:63
+#: src/admin/admin.tsx:805 src/markers.ts:63
 msgid "Utility"
 msgstr "Utility"
 
-#: src/admin/admin.tsx:800 src/markers.ts:64
+#: src/admin/admin.tsx:809 src/markers.ts:64
 msgid "Amateur"
 msgstr "Amateurfunk"
 
-#: src/admin/admin.tsx:806
+#: src/admin/admin.tsx:815
 msgid "Listeners choose what they see. The band ribbon and the amateur frequencies follow IARU region {region} (Configuration: markers.region) until a listener picks another."
 msgstr "Die Hörer wählen, was sie sehen. Die Bandleiste und die Amateurfunkfrequenzen folgen IARU-Region {region} (Konfiguration: markers.region), bis ein Hörer eine andere wählt."
 
-#: src/admin/admin.tsx:829
+#: src/admin/admin.tsx:838
 msgid "Saved {file}."
 msgstr "{file} gespeichert."
 
-#: src/admin/admin.tsx:837
+#: src/admin/admin.tsx:846
 msgid "Remove the photo?"
 msgstr "Das Foto entfernen?"
 
-#: src/admin/admin.tsx:844
+#: src/admin/admin.tsx:853
 msgid "Photo"
 msgstr "Foto"
 
-#: src/admin/admin.tsx:845 src/ctl/info.tsx:64
+#: src/admin/admin.tsx:854 src/ctl/info.tsx:64
 msgid "The receiver's photo"
 msgstr "Das Foto des Empfängers"
 
-#: src/admin/admin.tsx:848
+#: src/admin/admin.tsx:857
 msgid "Replace it"
 msgstr "Ersetzen"
 
-#: src/admin/admin.tsx:848
+#: src/admin/admin.tsx:857
 msgid "Upload one"
 msgstr "Hochladen"
 
-#: src/admin/admin.tsx:853 src/admin/admin.tsx:938
+#: src/admin/admin.tsx:862 src/admin/admin.tsx:947
 msgid "Remove"
 msgstr "Entfernen"
 
-#: src/admin/admin.tsx:858
+#: src/admin/admin.tsx:867
 msgid "JPEG, PNG or WebP, at most 3 MB: the antenna, the station, the view. Kept beside the configuration file."
 msgstr "JPEG, PNG oder WebP, höchstens 3 MB: die Antenne, die Station, die Aussicht. Wird neben der Konfigurationsdatei abgelegt."
 
-#: src/admin/admin.tsx:861
+#: src/admin/admin.tsx:870
 msgid "What it says"
 msgstr "Was sie zeigt"
 
-#: src/admin/admin.tsx:863
+#: src/admin/admin.tsx:872
 msgid "Listeners open it with {info} on the receiver page. It shows the receiver's name and location (Configuration: kiwi.name, kiwi.location), the station's callsign, locator and antenna (station), your words (info.description, info.contact), the photo, and the limits they meet (limits)."
 msgstr "Hörer öffnen sie mit {info} auf der Empfängerseite. Sie zeigt Name und Standort des Empfängers (Konfiguration: kiwi.name, kiwi.location), Rufzeichen, Locator und Antenne der Station (station), Ihre eigenen Worte (info.description, info.contact), das Foto und die Beschränkungen, die für die Hörer gelten (limits)."
 
-#: src/admin/admin.tsx:865 src/ctl/info.tsx:157
+#: src/admin/admin.tsx:874 src/ctl/info.tsx:157
 msgid "Info"
 msgstr "Info"
 
-#: src/admin/admin.tsx:869
+#: src/admin/admin.tsx:878
 msgid "See it as listeners do"
 msgstr "So sehen sie die Hörer"
 
-#: src/admin/admin.tsx:905
+#: src/admin/admin.tsx:914
 msgid "Admin password changed; other admin logins have ended."
 msgstr "Admin-Passwort geändert; andere Admin-Anmeldungen wurden beendet."
 
-#: src/admin/admin.tsx:908 src/admin/admin.tsx:908
+#: src/admin/admin.tsx:917 src/admin/admin.tsx:917
 msgid "New password"
 msgstr "Neues Passwort"
 
-#: src/admin/admin.tsx:909
+#: src/admin/admin.tsx:918
 msgid "New password again"
 msgstr "Neues Passwort wiederholen"
 
-#: src/admin/admin.tsx:909 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110
+#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110
 msgid "Again"
 msgstr "Wiederholen"
 
-#: src/admin/admin.tsx:911 src/admin/admin.tsx:934
+#: src/admin/admin.tsx:920 src/admin/admin.tsx:943
 msgid "Change"
 msgstr "Ändern"
 
-#: src/admin/admin.tsx:914
+#: src/admin/admin.tsx:923
 msgid "At least 8 characters."
 msgstr "Mindestens 8 Zeichen."
 
-#: src/admin/admin.tsx:915
+#: src/admin/admin.tsx:924
 msgid "The two differ."
 msgstr "Die beiden stimmen nicht überein."
 
-#: src/admin/admin.tsx:920
+#: src/admin/admin.tsx:929
 msgid "Listener password"
 msgstr "Hörer-Passwort"
 
-#: src/admin/admin.tsx:923
+#: src/admin/admin.tsx:932
 msgid "Set: listeners need it (or the admin password) to use the receiver."
 msgstr "Gesetzt: Hörer brauchen es (oder das Admin-Passwort), um den Empfänger zu nutzen."
 
-#: src/admin/admin.tsx:924
+#: src/admin/admin.tsx:933
 msgid "Not set: anyone who reaches the page can listen."
 msgstr "Nicht gesetzt: Jeder, der die Seite erreicht, kann zuhören."
 
-#: src/admin/admin.tsx:929
+#: src/admin/admin.tsx:938
 msgid "Listener password set; listeners logged in with the old one must log in again."
 msgstr "Hörer-Passwort gesetzt; Hörer, die mit dem alten angemeldet sind, müssen sich neu anmelden."
 
-#: src/admin/admin.tsx:932 src/admin/admin.tsx:932
+#: src/admin/admin.tsx:941 src/admin/admin.tsx:941
 msgid "New listener password"
 msgstr "Neues Hörer-Passwort"
 
-#: src/admin/admin.tsx:934
+#: src/admin/admin.tsx:943
 msgctxt "password"
 msgid "Set"
 msgstr "Setzen"
 
-#: src/admin/admin.tsx:937
+#: src/admin/admin.tsx:946
 msgid "Listener password removed: the receiver is open."
 msgstr "Hörer-Passwort entfernt: Der Empfänger ist offen."
 
 #. what an API token's scope lets a program do
-#: src/admin/admin.tsx:951
+#: src/admin/admin.tsx:960
 msgid "read"
 msgstr "lesen"
 
 #. what an API token's scope lets a program do
-#: src/admin/admin.tsx:951
+#: src/admin/admin.tsx:960
 msgid "spots, labels, info and propagation; no receiver"
 msgstr "Spots, Beschriftungen, Info und Ausbreitung; kein Empfänger"
 
-#: src/admin/admin.tsx:952
+#: src/admin/admin.tsx:961
 msgid "listen"
 msgstr "hören"
 
-#: src/admin/admin.tsx:952
+#: src/admin/admin.tsx:961
 msgid "also a receiver, as a listener"
 msgstr "auch ein Empfänger, wie für Hörer"
 
-#: src/admin/admin.tsx:953 src/ctl/controls.tsx:1169
+#: src/admin/admin.tsx:962 src/ctl/controls.tsx:1170
 msgid "admin"
 msgstr "Verwaltung"
 
-#: src/admin/admin.tsx:953
+#: src/admin/admin.tsx:962
 msgid "also everything the admin can do"
 msgstr "auch alles, was der Admin darf"
 
-#: src/admin/admin.tsx:991
+#: src/admin/admin.tsx:1000
 msgid "Revoke the token {name}? Programs using it lose access, and its sessions end."
 msgstr "Token {name} widerrufen? Programme, die ihn nutzen, verlieren den Zugang, und seine Sitzungen enden."
 
-#: src/admin/admin.tsx:1004
+#: src/admin/admin.tsx:1013
 msgid "API tokens"
 msgstr "API-Tokens"
 
-#: src/admin/admin.tsx:1006
+#: src/admin/admin.tsx:1015
 msgid "For programs that use the receiver: they send the token as {header}. See {doc}."
 msgstr "Für Programme, die den Empfänger nutzen: Sie senden den Token als {header}. Siehe {doc}."
 
-#: src/admin/admin.tsx:1019
+#: src/admin/admin.tsx:1028
 msgid "name"
 msgstr "Name"
 
 #. scope = what an API token may do
-#: src/admin/admin.tsx:1021
+#: src/admin/admin.tsx:1030
 msgctxt "token"
 msgid "scope"
 msgstr "Umfang"
 
-#: src/admin/admin.tsx:1022
+#: src/admin/admin.tsx:1031
 msgid "made"
 msgstr "erstellt"
 
-#: src/admin/admin.tsx:1023
+#: src/admin/admin.tsx:1032
 msgid "expires"
 msgstr "läuft ab"
 
 #. limits = the per-address, session and idle limits
-#: src/admin/admin.tsx:1025
+#: src/admin/admin.tsx:1034
 msgctxt "token"
 msgid "limits"
 msgstr "Grenzen"
 
-#: src/admin/admin.tsx:1035 src/admin/admin.tsx:1218
+#: src/admin/admin.tsx:1044 src/admin/admin.tsx:1231
 msgid "never"
 msgstr "nie"
 
-#: src/admin/admin.tsx:1036
+#: src/admin/admin.tsx:1045
 msgid "as listeners"
 msgstr "wie für Hörer"
 
-#: src/admin/admin.tsx:1038
+#: src/admin/admin.tsx:1047
 msgid "Revoke"
 msgstr "Widerrufen"
 
-#: src/admin/admin.tsx:1045
+#: src/admin/admin.tsx:1054
 msgid "No tokens."
 msgstr "Keine Tokens."
 
-#: src/admin/admin.tsx:1052 src/admin/admin.tsx:1052
+#: src/admin/admin.tsx:1061 src/admin/admin.tsx:1061
 msgid "Token name"
 msgstr "Name des Tokens"
 
-#: src/admin/admin.tsx:1053
+#: src/admin/admin.tsx:1062
 msgid "Scope"
 msgstr "Umfang"
 
-#: src/admin/admin.tsx:1060
+#: src/admin/admin.tsx:1069
 msgid "Expires"
 msgstr "Läuft ab"
 
-#: src/admin/admin.tsx:1063
+#: src/admin/admin.tsx:1072
 msgid "expires in {n} day"
 msgid_plural "expires in {n} days"
 msgstr[0] "läuft in {n} Tag ab"
 msgstr[1] "läuft in {n} Tagen ab"
 
-#: src/admin/admin.tsx:1063
+#: src/admin/admin.tsx:1072
 msgid "never expires"
 msgstr "läuft nie ab"
 
-#: src/admin/admin.tsx:1067
+#: src/admin/admin.tsx:1076
 msgid "Its sessions skip the per-address, session, idle and daily limits (a recorder)"
 msgstr "Seine Sitzungen sind von den Grenzen pro Adresse, für Sitzung, Leerlauf und Tag ausgenommen (ein Rekorder)"
 
-#: src/admin/admin.tsx:1068
+#: src/admin/admin.tsx:1077
 msgid "no limits"
 msgstr "keine Grenzen"
 
-#: src/admin/admin.tsx:1071
+#: src/admin/admin.tsx:1080
 msgid "Make"
 msgstr "Erstellen"
 
-#: src/admin/admin.tsx:1076
+#: src/admin/admin.tsx:1085
 msgid "The token {name}: copy it now, it isn't shown again."
 msgstr "Der Token {name}: jetzt kopieren, er wird nicht wieder angezeigt."
 
-#: src/admin/admin.tsx:1077
+#: src/admin/admin.tsx:1086
 msgid "The new token"
 msgstr "Der neue Token"
 
-#: src/admin/admin.tsx:1082
+#: src/admin/admin.tsx:1091
 msgid "Copied."
 msgstr "Kopiert."
 
-#: src/admin/admin.tsx:1083
+#: src/admin/admin.tsx:1092
 msgid "Copying didn't work: select the text and copy it."
 msgstr "Kopieren hat nicht geklappt: Text markieren und kopieren."
 
-#: src/admin/admin.tsx:1087
+#: src/admin/admin.tsx:1096
 msgid "Copy"
 msgstr "Kopieren"
 
-#: src/admin/admin.tsx:1146
+#: src/admin/admin.tsx:1155
 msgid "OS updates"
 msgstr "Betriebssystem-Aktualisierungen"
 
-#: src/admin/admin.tsx:1147
+#: src/admin/admin.tsx:1156
 msgid "Not available: {why}."
 msgstr "Nicht verfügbar: {why}."
 
 #. root slot = one of the two A/B system partitions; the update is written to the one not running
-#: src/admin/admin.tsx:1157
+#: src/admin/admin.tsx:1166
 msgid "Install web888-ng {version} into the other root slot? The receiver keeps running; a reboot then starts the new system."
 msgstr "web888-ng {version} in den anderen Root-Slot installieren? Der Empfänger läuft weiter; ein Neustart startet dann das neue System."
 
-#: src/admin/admin.tsx:1161
+#: src/admin/admin.tsx:1170
 msgid "Reboot the unit now? Everyone is disconnected; it is back in a minute or two."
 msgstr "Das Gerät jetzt neu starten? Alle Verbindungen werden getrennt; nach ein bis zwei Minuten ist es wieder da."
 
-#: src/admin/admin.tsx:1173
+#: src/admin/admin.tsx:1182
 msgid "Rebooting"
 msgstr "Neustart"
 
-#: src/admin/admin.tsx:1176
+#: src/admin/admin.tsx:1185
 msgid "The unit is restarting into web888-ng {version}. This page reloads when it is back."
 msgstr "Das Gerät startet mit web888-ng {version} neu. Diese Seite lädt neu, sobald es wieder da ist."
 
-#: src/admin/admin.tsx:1177
+#: src/admin/admin.tsx:1186
 msgid "The unit is restarting. This page reloads when it is back."
 msgstr "Das Gerät startet neu. Diese Seite lädt neu, sobald es wieder da ist."
 
-#: src/admin/admin.tsx:1180
+#: src/admin/admin.tsx:1189
 msgid "If the new system doesn't come up, the unit goes back to the old one by itself after three tries (a few minutes)."
 msgstr "Startet das neue System nicht, kehrt das Gerät nach drei Versuchen (einige Minuten) selbst zum alten zurück."
 
-#: src/admin/admin.tsx:1189
+#: src/admin/admin.tsx:1198
 msgctxt "operating system"
 msgid "OS"
 msgstr "Betriebssystem"
 
-#: src/admin/admin.tsx:1191
+#: src/admin/admin.tsx:1200
 msgctxt "software version"
 msgid "Running"
 msgstr "Läuft"
 
 #. slot = one of the two A/B system partitions (RAUC slots)
-#: src/admin/admin.tsx:1194
+#: src/admin/admin.tsx:1203
 msgid "web888-ng {version}, slot {slot}"
 msgstr "web888-ng {version}, Slot {slot}"
 
-#: src/admin/admin.tsx:1196
+#: src/admin/admin.tsx:1205
 msgid "Newest release"
 msgstr "Neueste Version"
 
-#: src/admin/admin.tsx:1205
+#: src/admin/admin.tsx:1218
 msgid "({date}, {size}, pre-release)"
 msgstr "({date}, {size}, Vorabversion)"
 
-#: src/admin/admin.tsx:1206
+#: src/admin/admin.tsx:1219
 msgid "({date}, {size})"
 msgstr "({date}, {size})"
 
-#: src/admin/admin.tsx:1210
+#: src/admin/admin.tsx:1223
 msgid "none found"
 msgstr "keine gefunden"
 
-#: src/admin/admin.tsx:1212
+#: src/admin/admin.tsx:1225
 msgid "not looked yet"
 msgstr "noch nicht geprüft"
 
 #. "Looked": when the server last checked GitHub for a new release
-#: src/admin/admin.tsx:1216
+#: src/admin/admin.tsx:1229
 msgid "Looked"
 msgstr "Zuletzt geprüft"
 
-#: src/admin/admin.tsx:1219
+#: src/admin/admin.tsx:1232
 msgid "(by itself every {n} h)"
 msgstr "(automatisch alle {n} h)"
 
-#: src/admin/admin.tsx:1222
+#: src/admin/admin.tsx:1235
 msgid "Looking for releases failed: {error}"
 msgstr "Suche nach Versionen fehlgeschlagen: {error}"
 
-#: src/admin/admin.tsx:1223
+#: src/admin/admin.tsx:1236
 msgid "Updates are off (Configuration: update.enabled)."
 msgstr "Aktualisierungen sind aus (Konfiguration: update.enabled)."
 
-#: src/admin/admin.tsx:1226
+#: src/admin/admin.tsx:1239
 msgid "Looking…"
 msgstr "Suche …"
 
-#: src/admin/admin.tsx:1226
+#: src/admin/admin.tsx:1239
 msgid "Look for a release"
 msgstr "Nach Version suchen"
 
-#: src/admin/admin.tsx:1230 src/admin/admin.tsx:1261
+#: src/admin/admin.tsx:1243 src/admin/admin.tsx:1274
 msgid "Install {version}"
 msgstr "{version} installieren"
 
-#: src/admin/admin.tsx:1233
+#: src/admin/admin.tsx:1246
 msgid "Up to date."
 msgstr "Aktuell."
 
-#: src/admin/admin.tsx:1237
+#: src/admin/admin.tsx:1250
 msgid "{link} (into the other slot, as an update would)."
 msgstr "{link} (in den anderen Slot, wie eine Aktualisierung)."
 
-#: src/admin/admin.tsx:1246
+#: src/admin/admin.tsx:1259
 msgid "Install {version} again"
 msgstr "{version} erneut installieren"
 
-#: src/admin/admin.tsx:1254
+#: src/admin/admin.tsx:1267
 msgid "Release notes"
 msgstr "Versionshinweise"
 
-#: src/admin/admin.tsx:1268
+#: src/admin/admin.tsx:1281
 msgid "Streamed from the release and checked as it goes; the receiver keeps running."
 msgstr "Direkt aus dem Release geladen und dabei geprüft; der Empfänger läuft weiter."
 
-#: src/admin/admin.tsx:1275
+#: src/admin/admin.tsx:1288
 msgid "Installed in {n} min. Reboot to start it."
 msgstr "In {n} min installiert. Starten Sie neu, um es zu aktivieren."
 
-#: src/admin/admin.tsx:1276
+#: src/admin/admin.tsx:1289
 msgid "Installed. Reboot to start it."
 msgstr "Installiert. Starten Sie neu, um es zu aktivieren."
 
-#: src/admin/admin.tsx:1280
+#: src/admin/admin.tsx:1293
 msgid "Reboot now"
 msgstr "Jetzt neu starten"
 
-#: src/admin/admin.tsx:1283
+#: src/admin/admin.tsx:1296
 msgid "The new system boots first, with three tries; once web888d runs for a minute it is kept. Settings stay."
 msgstr "Das neue System startet zuerst, mit drei Versuchen; läuft web888d eine Minute lang, wird es beibehalten. Die Einstellungen bleiben erhalten."
 
-#: src/admin/admin.tsx:1286
+#: src/admin/admin.tsx:1299
 msgid "Failed: {error}. The running system is unchanged."
 msgstr "Fehlgeschlagen: {error}. Das laufende System ist unverändert."
 
 #. root slot = one of the two A/B system partitions (RAUC slots); the update goes to the one not running
-#: src/admin/admin.tsx:1297
+#: src/admin/admin.tsx:1310
 msgid "Root slots"
 msgstr "Root-Slots"
 
-#: src/admin/admin.tsx:1302
+#: src/admin/admin.tsx:1315
 msgid "Slot"
 msgstr "Slot"
 
-#: src/admin/admin.tsx:1303
+#: src/admin/admin.tsx:1316
 msgid "State"
 msgstr "Zustand"
 
 #. Boot = the slot's boot status (good, bad, ...)
-#: src/admin/admin.tsx:1305
+#: src/admin/admin.tsx:1318
 msgctxt "slot"
 msgid "Boot"
 msgstr "Boot"
 
-#: src/admin/admin.tsx:1306
+#: src/admin/admin.tsx:1319
 msgid "Version"
 msgstr "Version"
 
-#: src/admin/admin.tsx:1307
+#: src/admin/admin.tsx:1320
 msgid "Installed (UTC)"
 msgstr "Installiert (UTC)"
 
-#: src/admin/admin.tsx:1325
+#: src/admin/admin.tsx:1338
 msgid "An update goes into the slot not running; the old one stays as it was, to go back to. The boot loader on the card (BOOT.BIN, u-boot.img) is not part of it: see Boot loader below."
 msgstr "Eine Aktualisierung kommt in den Slot, der nicht läuft; der alte bleibt unverändert, um zu ihm zurückzukehren. Der Bootloader auf der Karte (BOOT.BIN, u-boot.img) gehört nicht dazu: siehe Bootloader unten."
 
-#: src/admin/admin.tsx:1344
+#: src/admin/admin.tsx:1357
 msgid "{file}: not a settings backup (JSON)"
 msgstr "{file}: keine Sicherung der Einstellungen (JSON)"
 
-#: src/admin/admin.tsx:1347
+#: src/admin/admin.tsx:1360
 msgid "Restore the settings from {file}? The configuration, the passwords and the own labels are replaced by the file's."
 msgstr "Die Einstellungen aus {file} wiederherstellen? Die Konfiguration, die Passwörter und die eigenen Beschriftungen werden durch die der Datei ersetzt."
 
 #. the parts are joined with "; " into one report
-#: src/admin/admin.tsx:1357
+#: src/admin/admin.tsx:1370
 msgid "Restored the settings saved by web888d {server} on {when} UTC"
 msgstr "Einstellungen wiederhergestellt, gespeichert von web888d {server} am {when} UTC"
 
-#: src/admin/admin.tsx:1358
+#: src/admin/admin.tsx:1371
 msgid "{n} own label"
 msgid_plural "{n} own labels"
 msgstr[0] "{n} eigene Beschriftung"
 msgstr[1] "{n} eigene Beschriftungen"
 
-#: src/admin/admin.tsx:1359
+#: src/admin/admin.tsx:1372
 msgid "restart web888d for: {what}"
 msgstr "web888d neu starten für: {what}"
 
-#: src/admin/admin.tsx:1360
+#: src/admin/admin.tsx:1373
 msgid "left out (this server can't use them): {what}"
 msgstr "ausgelassen (dieser Server kann sie nicht verwenden): {what}"
 
-#: src/admin/admin.tsx:1363
+#: src/admin/admin.tsx:1376
 msgid "Not restored: {error}"
 msgstr "Nicht wiederhergestellt: {error}"
 
-#: src/admin/admin.tsx:1371
+#: src/admin/admin.tsx:1384
 msgid "Backup"
 msgstr "Sicherung"
 
-#: src/admin/admin.tsx:1374
+#: src/admin/admin.tsx:1387
 msgid "Download the settings"
 msgstr "Einstellungen herunterladen"
 
-#: src/admin/admin.tsx:1378
+#: src/admin/admin.tsx:1391
 msgid "Restoring…"
 msgstr "Wird wiederhergestellt …"
 
-#: src/admin/admin.tsx:1378
+#: src/admin/admin.tsx:1391
 msgid "Restore from a file"
 msgstr "Aus Datei wiederherstellen"
 
-#: src/admin/admin.tsx:1393
+#: src/admin/admin.tsx:1406
 msgid "One file with this page's configuration, the passwords (as hashes: keep the file private) and the own labels. The card's own settings (network, tunnels, SSH key) are in web888.txt on the card, not here."
 msgstr "Eine Datei mit der Konfiguration dieser Seite, den Passwörtern (als Hashes: halten Sie die Datei vertraulich) und den eigenen Beschriftungen. Die Einstellungen der Karte selbst (Netzwerk, Tunnel, SSH-Schlüssel) stehen in web888.txt auf der Karte, nicht hier."
 
 #. boot loader = the first software the unit runs at power-up (SPL + U-Boot on the SD card)
-#: src/admin/admin.tsx:1429
+#: src/admin/admin.tsx:1442
 msgid ""
 "Write the boot loader to the card now?\n"
 "\n"
@@ -1135,118 +1140,118 @@ msgstr ""
 "\n"
 "Der Empfänger läuft weiter; der neue Bootloader startet beim nächsten Neustart."
 
-#: src/admin/admin.tsx:1439
+#: src/admin/admin.tsx:1452
 msgid "done"
 msgstr "erledigt"
 
-#: src/admin/admin.tsx:1450
+#: src/admin/admin.tsx:1463
 msgid "Boot loader"
 msgstr "Bootloader"
 
-#: src/admin/admin.tsx:1452
+#: src/admin/admin.tsx:1465
 msgid "Not updated from here: {reason}."
 msgstr "Nicht von hier aus aktualisierbar: {reason}."
 
-#: src/admin/admin.tsx:1456
+#: src/admin/admin.tsx:1469
 msgid "On the card"
 msgstr "Auf der Karte"
 
-#: src/admin/admin.tsx:1460
+#: src/admin/admin.tsx:1473
 msgid "this system's (web888-ng {version})"
 msgstr "der dieses Systems (web888-ng {version})"
 
-#: src/admin/admin.tsx:1460
+#: src/admin/admin.tsx:1473
 msgid "this system's"
 msgstr "der dieses Systems"
 
-#: src/admin/admin.tsx:1463
+#: src/admin/admin.tsx:1476
 msgid "another one"
 msgstr "ein anderer"
 
 #. SPL = the first-stage boot loader (secondary program loader); the values are short hashes of the two files
-#: src/admin/admin.tsx:1467 src/admin/admin.tsx:1476
+#: src/admin/admin.tsx:1480 src/admin/admin.tsx:1489
 msgid "SPL {spl}, U-Boot {uboot}"
 msgstr "SPL {spl}, U-Boot {uboot}"
 
-#: src/admin/admin.tsx:1472
+#: src/admin/admin.tsx:1485
 msgid "This system's"
 msgstr "Der dieses Systems"
 
-#: src/admin/admin.tsx:1483
+#: src/admin/admin.tsx:1496
 msgid "Kept"
 msgstr "Aufbewahrt"
 
-#: src/admin/admin.tsx:1484
+#: src/admin/admin.tsx:1497
 msgid "boot.bin.old, u-boot.img.old (the one before)"
 msgstr "boot.bin.old, u-boot.img.old (der vorherige)"
 
-#: src/admin/admin.tsx:1490
+#: src/admin/admin.tsx:1503
 msgid "Not now: {reason}."
 msgstr "Jetzt nicht: {reason}."
 
-#: src/admin/admin.tsx:1493
+#: src/admin/admin.tsx:1506
 msgid "Writing…"
 msgstr "Wird geschrieben …"
 
-#: src/admin/admin.tsx:1493
+#: src/admin/admin.tsx:1506
 msgid "Write it to the card…"
 msgstr "Auf die Karte schreiben …"
 
-#: src/admin/admin.tsx:1497
+#: src/admin/admin.tsx:1510
 msgid "Not needed for the system to run: a newer boot loader comes with some releases (their notes say why). Be prepared to re-image the card if something unexpected happens."
 msgstr "Für den Betrieb des Systems nicht nötig: Manche Versionen bringen einen neueren Bootloader mit (ihre Hinweise sagen, warum). Seien Sie darauf vorbereitet, die Karte neu zu bespielen, falls etwas Unerwartetes passiert."
 
 #. log sources; "System (this boot)" = the system log since the unit last booted; Kernel = the operating system kernel's log
-#: src/admin/admin.tsx:1513
+#: src/admin/admin.tsx:1526
 msgid "System (this boot)"
 msgstr "System (dieser Start)"
 
-#: src/admin/admin.tsx:1514
+#: src/admin/admin.tsx:1527
 msgid "Kernel"
 msgstr "Kernel"
 
-#: src/admin/admin.tsx:1577
+#: src/admin/admin.tsx:1590
 msgid "not on this system"
 msgstr "nicht auf diesem System"
 
-#: src/admin/admin.tsx:1584
+#: src/admin/admin.tsx:1597
 msgid "How many lines"
 msgstr "Anzahl der Zeilen"
 
-#: src/admin/admin.tsx:1586
+#: src/admin/admin.tsx:1599
 msgid "{n} lines"
 msgstr "{n} Zeilen"
 
-#: src/admin/admin.tsx:1589
+#: src/admin/admin.tsx:1602
 msgid "Filter the lines"
 msgstr "Zeilen filtern"
 
-#: src/admin/admin.tsx:1589
+#: src/admin/admin.tsx:1602
 msgid "Filter"
 msgstr "Filter"
 
-#: src/admin/admin.tsx:1591
+#: src/admin/admin.tsx:1604
 msgid "Follow"
 msgstr "Mitlaufen"
 
-#: src/admin/admin.tsx:1594
+#: src/admin/admin.tsx:1607
 msgid "Download"
 msgstr "Herunterladen"
 
-#: src/admin/admin.tsx:1600
+#: src/admin/admin.tsx:1613
 msgid "No line matches the filter."
 msgstr "Keine Zeile passt zum Filter."
 
-#: src/admin/admin.tsx:1600
+#: src/admin/admin.tsx:1613
 msgid "No lines yet."
 msgstr "Noch keine Zeilen."
 
 #. the serial port the GPS receiver talks on
-#: src/admin/admin.tsx:1646 src/admin/clock.tsx:482
+#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482
 msgid "Receiver"
 msgstr "Empfänger"
 
-#: src/admin/admin.tsx:1647
+#: src/admin/admin.tsx:1660
 msgid "Log out"
 msgstr "Abmelden"
 
@@ -2180,707 +2185,707 @@ msgstr "Schließen (Escape)"
 msgid "Kept in this browser."
 msgstr "In diesem Browser gespeichert."
 
-#: src/ctl/controls.tsx:101
+#: src/ctl/controls.tsx:102
 msgid "Frequency to tune, in kHz (7074) or MHz (7.074M); Enter tunes, Escape cancels"
 msgstr "Abzustimmende Frequenz in kHz (7074) oder MHz (7.074M); Enter stimmt ab, Escape bricht ab"
 
-#: src/ctl/controls.tsx:102
+#: src/ctl/controls.tsx:103
 msgid "kHz, or 7.074M"
 msgstr "kHz, oder 7.074M"
 
-#: src/ctl/controls.tsx:124
+#: src/ctl/controls.tsx:125
 msgid "Wheel over a digit to step it, click to type"
 msgstr "Mausrad über einer Ziffer verstellt sie, Klicken zum Eintippen"
 
-#: src/ctl/controls.tsx:125
+#: src/ctl/controls.tsx:126
 msgid "Frequency {f} kHz. Press to type another (key g)"
 msgstr "Frequenz {f} kHz. Drücken, um eine andere einzugeben (Taste g)"
 
-#: src/ctl/controls.tsx:157
+#: src/ctl/controls.tsx:158
 msgid "Tuning step: buttons, arrow keys (shift: x10) and shift+wheel step to its grid; clicks on the waterfall snap to it"
 msgstr "Schrittweite: Schaltflächen, Pfeiltasten (Umschalt: ×10) und Umschalt+Mausrad rasten auf ihr Raster ein; Klicks in den Wasserfall ebenfalls"
 
-#: src/ctl/controls.tsx:158
+#: src/ctl/controls.tsx:159
 msgid "Tune down one step (key ←)"
 msgstr "Einen Schritt tiefer abstimmen (Taste ←)"
 
-#: src/ctl/controls.tsx:160
+#: src/ctl/controls.tsx:161
 msgid "Tuning step"
 msgstr "Schrittweite"
 
-#: src/ctl/controls.tsx:161
+#: src/ctl/controls.tsx:162
 msgid "Tuning step: auto, {step} in this mode"
 msgstr "Abstimmschritt: automatisch, {step} in dieser Betriebsart"
 
 #. tuning step chosen by the mode (a narrow drop-down)
-#: src/ctl/controls.tsx:168
+#: src/ctl/controls.tsx:169
 msgctxt "tuning step"
 msgid "auto"
 msgstr "auto"
 
-#: src/ctl/controls.tsx:172
+#: src/ctl/controls.tsx:173
 msgid "Tune up one step (key →)"
 msgstr "Einen Schritt höher abstimmen (Taste →)"
 
-#: src/ctl/controls.tsx:178
+#: src/ctl/controls.tsx:179
 msgid "AM, envelope detector"
 msgstr "AM, Hüllkurvendemodulator"
 
-#: src/ctl/controls.tsx:179
+#: src/ctl/controls.tsx:180
 msgid "Synchronous AM: locked to the carrier, both sidebands (less distortion in fading)"
 msgstr "Synchron-AM: auf den Träger eingerastet, beide Seitenbänder (weniger Verzerrung bei Schwund)"
 
-#: src/ctl/controls.tsx:180
+#: src/ctl/controls.tsx:181
 msgid "Synchronous AM, lower sideband only (away from interference above)"
 msgstr "Synchron-AM, nur unteres Seitenband (weg von Störungen oberhalb)"
 
-#: src/ctl/controls.tsx:181
+#: src/ctl/controls.tsx:182
 msgid "Synchronous AM, upper sideband only (away from interference below)"
 msgstr "Synchron-AM, nur oberes Seitenband (weg von Störungen unterhalb)"
 
-#: src/ctl/controls.tsx:182
+#: src/ctl/controls.tsx:183
 msgid "Synchronous AM stereo: lower sideband left, upper right"
 msgstr "Synchron-AM Stereo: unteres Seitenband links, oberes rechts"
 
-#: src/ctl/controls.tsx:191
+#: src/ctl/controls.tsx:192
 msgid "{mode} (key {key})"
 msgstr "{mode} (Taste {key})"
 
-#: src/ctl/controls.tsx:198
+#: src/ctl/controls.tsx:199
 msgid "{what}. Click again (or key a) for AM, SAM, SAL, SAR, SAS in turn."
 msgstr "{what}. Erneut klicken (oder Taste a) für AM, SAM, SAL, SAR, SAS der Reihe nach."
 
-#: src/ctl/controls.tsx:205
+#: src/ctl/controls.tsx:206
 msgid "Narrow-band FM (VHF voice; key f)"
 msgstr "Schmalband-FM (UKW-Sprechfunk; Taste f)"
 
-#: src/ctl/controls.tsx:212
+#: src/ctl/controls.tsx:213
 msgid "I/Q: the channel itself, I left and Q right, around the dial (±5 kHz, ±10 kHz at 24 kS/s): for Rec (an I/Q WAV for SDR programs) or the audio spectrum. Sent as PCM. Key i"
 msgstr "I/Q: der Kanal selbst, I links und Q rechts, um die Abstimmfrequenz (±5 kHz, ±10 kHz bei 24 kS/s): für Aufn. (eine I/Q-WAV für SDR-Programme) oder das Audiospektrum. Als PCM übertragen. Taste i"
 
-#: src/ctl/controls.tsx:269 src/sigdesc.ts:663
+#: src/ctl/controls.tsx:270 src/sigdesc.ts:663
 msgid "Width"
 msgstr "Breite"
 
 #. PBT = passband tuning (as on Icom radios); 1 = the lower edge's knob
-#: src/ctl/controls.tsx:280
+#: src/ctl/controls.tsx:281
 msgid "PBT 1"
 msgstr "PBT 1"
 
 #. PBT = passband tuning (as on Icom radios); 1 = the lower edge's knob
-#: src/ctl/controls.tsx:280
+#: src/ctl/controls.tsx:281
 msgid "Twin passband tuning: moves the passband's lower edge (in frequency, as on the waterfall). Double-click: back to 0"
 msgstr "Doppel-PBT: verschiebt die untere Kante des Durchlassbereichs (in der Frequenz, wie im Wasserfall). Doppelklick: zurück auf 0"
 
 #. PBT = passband tuning; 2 = the upper edge's knob
-#: src/ctl/controls.tsx:282
+#: src/ctl/controls.tsx:283
 msgid "PBT 2"
 msgstr "PBT 2"
 
 #. PBT = passband tuning; 2 = the upper edge's knob
-#: src/ctl/controls.tsx:282
+#: src/ctl/controls.tsx:283
 msgid "Twin passband tuning: moves the passband's upper edge (in frequency, as on the waterfall). Double-click: back to 0"
 msgstr "Doppel-PBT: verschiebt die obere Kante des Durchlassbereichs (in der Frequenz, wie im Wasserfall). Doppelklick: zurück auf 0"
 
 #. IF shift: both passband edges moved together
-#: src/ctl/controls.tsx:284
+#: src/ctl/controls.tsx:285
 msgctxt "passband tuning"
 msgid "Shift"
 msgstr "IF-Shift"
 
 #. IF shift: both passband edges moved together
-#: src/ctl/controls.tsx:284
+#: src/ctl/controls.tsx:285
 msgid "Moves both edges together (IF shift). Double-click: back to 0"
 msgstr "Verschiebt beide Kanten gemeinsam (IF-Shift). Doppelklick: zurück auf 0"
 
-#: src/ctl/controls.tsx:287
+#: src/ctl/controls.tsx:288
 msgid "Twin passband tuning back to the preset"
 msgstr "Doppel-PBT zurück auf die Voreinstellung"
 
 #. back to 0 (as Icom's "PBT clear"), not "empty"
-#: src/ctl/controls.tsx:289
+#: src/ctl/controls.tsx:290
 msgctxt "passband tuning"
 msgid "Clear"
 msgstr "Zurücksetzen"
 
-#: src/ctl/controls.tsx:291
+#: src/ctl/controls.tsx:292
 msgid "{lo} to {hi} Hz around the dial"
 msgstr "{lo} bis {hi} Hz um die Abstimmfrequenz"
 
-#: src/ctl/controls.tsx:310
+#: src/ctl/controls.tsx:311
 msgid "Passband: {lo} to {hi} Hz around the dial, twin PBT {a} / {b} Hz"
 msgstr "Durchlassbereich: {lo} bis {hi} Hz um die Abstimmfrequenz, Doppel-PBT {a} / {b} Hz"
 
-#: src/ctl/controls.tsx:311
+#: src/ctl/controls.tsx:312
 msgid "Passband: {lo} to {hi} Hz around the dial"
 msgstr "Durchlassbereich: {lo} bis {hi} Hz um die Abstimmfrequenz"
 
-#: src/ctl/controls.tsx:330
+#: src/ctl/controls.tsx:331
 msgid "The audio stream: {what}, {rate}"
 msgstr "Der Audiostrom: {what}, {rate}"
 
-#: src/ctl/controls.tsx:334
+#: src/ctl/controls.tsx:335
 msgid "Format"
 msgstr "Format"
 
-#: src/ctl/controls.tsx:342
+#: src/ctl/controls.tsx:343
 msgid "Rate"
 msgstr "Abtastrate"
 
-#: src/ctl/controls.tsx:351
+#: src/ctl/controls.tsx:352
 msgid "Audio rate: 12 kS/s (passband to ±5 kHz) or 24 kS/s (to ±10 kHz: broadcast AM, NBFM, I/Q; twice the data)"
 msgstr "Audio-Abtastrate: 12 kS/s (Durchlassbereich bis ±5 kHz) oder 24 kS/s (bis ±10 kHz: AM-Rundfunk, NBFM, I/Q; doppelte Datenmenge)"
 
-#: src/ctl/controls.tsx:362
+#: src/ctl/controls.tsx:363
 msgid "Opus: 24-48 kbit/s, for slow or metered connections. While a decoder reads the audio, μ-law instead (Opus would cost it weak signals)"
 msgstr "Opus: 24–48 kbit/s, für langsame oder volumenbegrenzte Verbindungen. Solange ein Dekoder das Audio liest, stattdessen μ-law (Opus würde ihn schwache Signale kosten)"
 
-#: src/ctl/controls.tsx:364
+#: src/ctl/controls.tsx:365
 msgid "μ-law: 96 kbit/s, as good as PCM for listening and for the decoders"
 msgstr "μ-law: 96 kbit/s, so gut wie PCM zum Hören und für die Dekoder"
 
-#: src/ctl/controls.tsx:365
+#: src/ctl/controls.tsx:366
 msgid "PCM: 192 kbit/s, 16 bits, exactly as the receiver made it"
 msgstr "PCM: 192 kbit/s, 16 Bit, genau wie vom Empfänger erzeugt"
 
-#: src/ctl/controls.tsx:379
+#: src/ctl/controls.tsx:380
 msgid "Opus is paused: I/Q comes as PCM (Opus and μ-law would bend I and Q apart)"
 msgstr "Opus pausiert: I/Q kommt als PCM (Opus und μ-law würden I und Q gegeneinander verzerren)"
 
-#: src/ctl/controls.tsx:380
+#: src/ctl/controls.tsx:381
 msgid "Opus is paused: a decoder reads the audio (μ-law until it closes)"
 msgstr "Opus pausiert: Ein Dekoder liest das Audio (μ-law, bis er geschlossen wird)"
 
-#: src/ctl/controls.tsx:399
+#: src/ctl/controls.tsx:400
 msgid "How the audio comes"
 msgstr "Wie das Audio übertragen wird"
 
-#: src/ctl/controls.tsx:414
+#: src/ctl/controls.tsx:415
 msgid "Automatic gain control (AM: follows the carrier)"
 msgstr "Automatische Verstärkungsregelung (AM: folgt dem Träger)"
 
-#: src/ctl/controls.tsx:418
+#: src/ctl/controls.tsx:419
 msgid "AGC recovery after the carrier fades: fast follows it at once (the noise rises in each fade), medium and slow hold the gain through quick fades; custom: your own hang and decay"
 msgstr "AGC-Erholung nach Trägerschwund: schnell folgt sofort (das Rauschen steigt bei jedem Schwundeinbruch), mittel und langsam halten die Verstärkung über kurze Schwundeinbrüche; benutzerdefiniert: eigene Haltezeit und Abklingrate"
 
-#: src/ctl/controls.tsx:418
+#: src/ctl/controls.tsx:419
 msgid "AGC recovery: fast, medium, slow, or custom (your own hang time and decay)"
 msgstr "AGC-Erholung: schnell, mittel, langsam oder benutzerdefiniert (eigene Haltezeit und Abklingrate)"
 
-#: src/ctl/controls.tsx:428
+#: src/ctl/controls.tsx:429
 msgid "Hang: how long the gain is held after the signal drops"
 msgstr "Haltezeit: wie lange die Verstärkung gehalten wird, nachdem das Signal abfällt"
 
 #. AGC hang = how long the gain is held after the signal drops
-#: src/ctl/controls.tsx:430
+#: src/ctl/controls.tsx:431
 msgctxt "AGC"
 msgid "hang"
 msgstr "Haltezeit"
 
-#: src/ctl/controls.tsx:442
+#: src/ctl/controls.tsx:443
 msgid "Decay: how fast the gain comes back after the hang (dB a second)"
 msgstr "Abklingrate: wie schnell die Verstärkung nach der Haltezeit zurückkehrt (dB je Sekunde)"
 
 #. AGC decay = how fast the gain comes back after the hang time
-#: src/ctl/controls.tsx:444
+#: src/ctl/controls.tsx:445
 msgctxt "AGC"
 msgid "decay"
 msgstr "Abklingrate"
 
-#: src/ctl/controls.tsx:459
+#: src/ctl/controls.tsx:460
 msgid "Maximum AGC gain"
 msgstr "Maximale AGC-Verstärkung"
 
-#: src/ctl/controls.tsx:459
+#: src/ctl/controls.tsx:460
 msgid "Fixed gain"
 msgstr "Feste Verstärkung"
 
 #. slider label: maximum gain of the AGC, or the fixed gain when AGC is off
-#: src/ctl/controls.tsx:461
+#: src/ctl/controls.tsx:462
 msgctxt "AGC"
 msgid "max"
 msgstr "max"
 
 #. slider label: maximum gain of the AGC, or the fixed gain when AGC is off
-#: src/ctl/controls.tsx:461
+#: src/ctl/controls.tsx:462
 msgctxt "AGC"
 msgid "gain"
 msgstr "Verst."
 
-#: src/ctl/controls.tsx:476
+#: src/ctl/controls.tsx:477
 msgid "Pseudo-stereo (headphones): signals placed by pitch, lower to the left and higher to the right (in SSB around the passband's middle pitch); LSB is mirrored to match the waterfall"
 msgstr "Pseudo-Stereo (Kopfhörer): Signale nach Tonhöhe platziert, tiefere links und höhere rechts (in SSB um die mittlere Tonhöhe des Durchlassbereichs); LSB ist passend zum Wasserfall gespiegelt"
 
 #. button: pseudo-stereo, signals spread left and right by their pitch
-#: src/ctl/controls.tsx:479
+#: src/ctl/controls.tsx:480
 msgctxt "pseudo-stereo"
 msgid "Stereo"
 msgstr "Stereo"
 
-#: src/ctl/controls.tsx:482 src/ctl/mobile.tsx:210 src/ctl/mobile.tsx:211
+#: src/ctl/controls.tsx:483 src/ctl/mobile.tsx:210 src/ctl/mobile.tsx:211
 msgid "Mute"
 msgstr "Stumm"
 
 #. Vol = Volume (short, on a button); Muted = the sound is muted
-#: src/ctl/controls.tsx:484
+#: src/ctl/controls.tsx:485
 msgid "Muted"
 msgstr "Stumm"
 
 #. Vol = Volume (short, on a button); Muted = the sound is muted
-#: src/ctl/controls.tsx:484
+#: src/ctl/controls.tsx:485
 msgctxt "volume"
 msgid "Vol"
 msgstr "Lautst."
 
-#: src/ctl/controls.tsx:492 src/ctl/controls.tsx:495
+#: src/ctl/controls.tsx:493 src/ctl/controls.tsx:496
 msgid "Volume"
 msgstr "Lautstärke"
 
 #. short mark on the NN and Gen buttons: experimental (still being trained and tested)
-#: src/ctl/controls.tsx:510
+#: src/ctl/controls.tsx:511
 msgid "exp."
 msgstr "exp."
 
 #. the start of the NN and Gen buttons' titles
-#: src/ctl/controls.tsx:515
+#: src/ctl/controls.tsx:516
 msgid "Experimental:"
 msgstr "Experimentell:"
 
-#: src/ctl/controls.tsx:534
+#: src/ctl/controls.tsx:535
 msgid "Neural noise reduction: for USB, LSB, CW and AM (not SAS) with 12 kHz audio"
 msgstr "Neuronale Rauschunterdrückung: für USB, LSB, CW und AM (nicht SAS) mit 12-kHz-Audio"
 
-#: src/ctl/controls.tsx:536
+#: src/ctl/controls.tsx:537
 msgid "Neural noise reduction for CW, in this browser: keeps the keyed tones, takes away the noise between and around them, never adds sound"
 msgstr "Neuronale Rauschunterdrückung für CW, in diesem Browser: behält die getasteten Töne, entfernt das Rauschen zwischen und um sie, fügt nie Klang hinzu"
 
-#: src/ctl/controls.tsx:538
+#: src/ctl/controls.tsx:539
 msgid "Neural noise reduction for AM broadcasts (speech and music), in this browser: takes away hiss, crackle, buzz and splatter, never adds sound"
 msgstr "Neuronale Rauschunterdrückung für AM-Rundfunk (Sprache und Musik), in diesem Browser: entfernt Rauschen, Knistern, Brummen und Splatter, fügt nie Klang hinzu"
 
-#: src/ctl/controls.tsx:539
+#: src/ctl/controls.tsx:540
 msgid "Neural noise reduction for SSB voice, in this browser: takes away what it hears as noise, never adds sound"
 msgstr "Neuronale Rauschunterdrückung für SSB-Sprache, in diesem Browser: entfernt, was sie als Rauschen hört, fügt nie Klang hinzu"
 
 #. NN = neural (network) noise reduction, a short button label
-#: src/ctl/controls.tsx:542 src/ctl/controls.tsx:705
+#: src/ctl/controls.tsx:543 src/ctl/controls.tsx:706
 msgctxt "filter"
 msgid "NN"
 msgstr "NN"
 
-#: src/ctl/controls.tsx:552
+#: src/ctl/controls.tsx:553
 msgid "Neural noise reduction strength"
 msgstr "Stärke der neuronalen Rauschunterdrückung"
 
-#: src/ctl/controls.tsx:555
+#: src/ctl/controls.tsx:556
 msgid "Neural noise reduction strength {n} %"
 msgstr "Stärke der neuronalen Rauschunterdrückung {n} %"
 
-#: src/ctl/controls.tsx:564
+#: src/ctl/controls.tsx:565
 msgid "Restore (may invent): a generative model rebuilds the voice after the noise reduction; clearer, but now and then it adds sounds or words that weren't said. The decoders never hear it"
 msgstr "Wiederherstellen (kann erfinden): ein generatives Modell baut die Stimme nach der Rauschunterdrückung neu auf; klarer, aber hin und wieder fügt es Laute oder Wörter hinzu, die nicht gesagt wurden. Die Decoder hören es nie"
 
 #. Gen = generative voice restorer, a short button label
-#: src/ctl/controls.tsx:567 src/ctl/controls.tsx:705
+#: src/ctl/controls.tsx:568 src/ctl/controls.tsx:706
 msgctxt "filter"
 msgid "Gen"
 msgstr "Gen"
 
-#: src/ctl/controls.tsx:574
+#: src/ctl/controls.tsx:575
 msgid "Neural noise reduction model"
 msgstr "Modell der neuronalen Rauschunterdrückung"
 
-#: src/ctl/controls.tsx:575
+#: src/ctl/controls.tsx:576
 msgid "Neural noise reduction model (for comparing)"
 msgstr "Modell der neuronalen Rauschunterdrückung (zum Vergleichen)"
 
-#: src/ctl/controls.tsx:578
+#: src/ctl/controls.tsx:579
 msgid "built-in"
 msgstr "eingebaut"
 
-#: src/ctl/controls.tsx:604
+#: src/ctl/controls.tsx:605
 msgid "Noise blanker: removes short impulses (ignition, switching noise)"
 msgstr "Störaustaster: entfernt kurze Impulse (Zündfunken, Schaltstörungen)"
 
-#: src/ctl/controls.tsx:615
+#: src/ctl/controls.tsx:616
 msgid "Blanker sensitivity"
 msgstr "Empfindlichkeit des Störaustasters"
 
-#: src/ctl/controls.tsx:616
+#: src/ctl/controls.tsx:617
 msgid "impulses over {n} x the average"
 msgstr "Impulse über dem {n}-Fachen des Mittelwerts"
 
-#: src/ctl/controls.tsx:618
+#: src/ctl/controls.tsx:619
 msgid "Blanker sensitivity: impulses over {n} x the average"
 msgstr "Empfindlichkeit des Störaustasters: Impulse über dem {n}-Fachen des Mittelwerts"
 
-#: src/ctl/controls.tsx:624
+#: src/ctl/controls.tsx:625
 msgid "Noise reduction: lowers steady background noise"
 msgstr "Rauschminderung: senkt gleichmäßiges Hintergrundrauschen"
 
-#: src/ctl/controls.tsx:635
+#: src/ctl/controls.tsx:636
 msgid "Noise reduction strength"
 msgstr "Stärke der Rauschminderung"
 
-#: src/ctl/controls.tsx:638
+#: src/ctl/controls.tsx:639
 msgid "Noise reduction strength {n} %"
 msgstr "Stärke der Rauschminderung {n} %"
 
-#: src/ctl/controls.tsx:645
+#: src/ctl/controls.tsx:646
 msgid "Automatic notch: removes steady carriers and whistles (heterodynes), leaves speech and CW"
 msgstr "Automatisches Notchfilter: entfernt Dauerträger und Pfeiftöne (Überlagerungspfeifen), lässt Sprache und CW übrig"
 
 #. Notch = automatic notch filter removing steady carriers and whistles
-#: src/ctl/controls.tsx:648 src/ctl/controls.tsx:706
+#: src/ctl/controls.tsx:649 src/ctl/controls.tsx:707
 msgctxt "filter"
 msgid "Notch"
 msgstr "Notch"
 
-#: src/ctl/controls.tsx:650
+#: src/ctl/controls.tsx:651
 msgid "carriers and whistles"
 msgstr "Träger und Pfeiftöne"
 
-#: src/ctl/controls.tsx:663
+#: src/ctl/controls.tsx:664
 msgid "Squelch: mute while the signal is below the threshold (marked on the S-meter)"
 msgstr "Rauschsperre: stummschalten, solange das Signal unter der Schwelle liegt (am S-Meter markiert)"
 
-#: src/ctl/controls.tsx:674 src/ctl/controls.tsx:677 src/ctl/controls.tsx:1023
+#: src/ctl/controls.tsx:675 src/ctl/controls.tsx:678 src/ctl/controls.tsx:1024
 msgid "Squelch threshold"
 msgstr "Schwelle der Rauschsperre"
 
 #. button opening the noise blanker, noise reduction, neural noise reduction and notch
-#: src/ctl/controls.tsx:715
+#: src/ctl/controls.tsx:716
 msgctxt "filter"
 msgid "Noise"
 msgstr "Rauschen"
 
-#: src/ctl/controls.tsx:716
+#: src/ctl/controls.tsx:717
 msgid "Noise blanker, noise reduction, neural noise reduction, notch"
 msgstr "Störaustaster, Rauschminderung, neuronale Rauschminderung, Notch"
 
-#: src/ctl/controls.tsx:740 src/ctl/controls.tsx:740
+#: src/ctl/controls.tsx:741 src/ctl/controls.tsx:741
 msgid "Zoom out (wheel)"
 msgstr "Herauszoomen (Mausrad)"
 
-#: src/ctl/controls.tsx:743
+#: src/ctl/controls.tsx:744
 msgid "Waterfall span"
 msgstr "Darstellungsbreite des Wasserfalls"
 
-#: src/ctl/controls.tsx:746 src/ctl/controls.tsx:746
+#: src/ctl/controls.tsx:747 src/ctl/controls.tsx:747
 msgid "Zoom in (wheel)"
 msgstr "Hineinzoomen (Mausrad)"
 
-#: src/ctl/controls.tsx:749
+#: src/ctl/controls.tsx:750
 msgid "Centre the waterfall on the dial"
 msgstr "Den Wasserfall auf die Abstimmfrequenz zentrieren"
 
 #. button: centre the waterfall on the dial frequency
-#: src/ctl/controls.tsx:751
+#: src/ctl/controls.tsx:752
 msgctxt "waterfall zoom"
 msgid "Centre"
 msgstr "Mitte"
 
-#: src/ctl/controls.tsx:753
+#: src/ctl/controls.tsx:754
 msgid "Whole range"
 msgstr "Gesamter Bereich"
 
 #. button: zoom the waterfall out to the receiver's whole range
-#: src/ctl/controls.tsx:755
+#: src/ctl/controls.tsx:756
 msgctxt "waterfall zoom"
 msgid "Full"
 msgstr "Gesamt"
 
-#: src/ctl/controls.tsx:780
+#: src/ctl/controls.tsx:781
 msgid "Users and background decoders"
 msgstr "Nutzer und Hintergrund-Dekoder"
 
-#: src/ctl/controls.tsx:781
+#: src/ctl/controls.tsx:782
 msgid "Users {n}"
 msgstr "Nutzer {n}"
 
-#: src/ctl/controls.tsx:801
+#: src/ctl/controls.tsx:802
 msgid "user"
 msgstr "Nutzer"
 
-#: src/ctl/controls.tsx:803 src/ctl/map.tsx:670
+#: src/ctl/controls.tsx:804 src/ctl/map.tsx:670
 msgid "mode"
 msgstr "Mode"
 
-#: src/ctl/controls.tsx:808
+#: src/ctl/controls.tsx:809
 msgid "{name} (you)"
 msgstr "{name} (Sie)"
 
-#: src/ctl/controls.tsx:808 src/ctl/controls.tsx:824
+#: src/ctl/controls.tsx:809 src/ctl/controls.tsx:825
 msgid "user {id}"
 msgstr "Nutzer {id}"
 
-#: src/ctl/controls.tsx:812 src/ctl/controls.tsx:825
+#: src/ctl/controls.tsx:813 src/ctl/controls.tsx:826
 msgid "private"
 msgstr "privat"
 
-#: src/ctl/controls.tsx:822 src/ctl/controls.tsx:843
+#: src/ctl/controls.tsx:823 src/ctl/controls.tsx:844
 msgid "Click to tune there"
 msgstr "Klicken zum Abstimmen"
 
-#: src/ctl/controls.tsx:822
+#: src/ctl/controls.tsx:823
 msgid "Click to listen along"
 msgstr "Klicken zum Mithören"
 
-#: src/ctl/controls.tsx:822
+#: src/ctl/controls.tsx:823
 msgid "Their frequency is private"
 msgstr "Die Frequenz ist privat"
 
-#: src/ctl/controls.tsx:822
+#: src/ctl/controls.tsx:823
 msgid "Waiting for a receiver"
 msgstr "Wartet auf einen Empfänger"
 
-#: src/ctl/controls.tsx:828 src/ctl/controls.tsx:846
+#: src/ctl/controls.tsx:829 src/ctl/controls.tsx:847
 msgid "waiting"
 msgstr "wartet"
 
-#: src/ctl/controls.tsx:838
+#: src/ctl/controls.tsx:839
 msgid "background decoders"
 msgstr "Hintergrund-Dekoder"
 
-#: src/ctl/controls.tsx:867
+#: src/ctl/controls.tsx:868
 msgid "Your receiver is ready."
 msgstr "Ihr Empfänger ist bereit."
 
-#: src/ctl/controls.tsx:868
+#: src/ctl/controls.tsx:869
 msgid "Switch to it"
 msgstr "Wechseln"
 
-#: src/ctl/controls.tsx:872
+#: src/ctl/controls.tsx:873
 msgid "Listening along with user {id} (waiting for a receiver of your own, #{pos} in the queue)."
 msgstr "Sie hören bei Nutzer {id} mit (warten auf einen eigenen Empfänger, Platz {pos} in der Warteschlange)."
 
-#: src/ctl/controls.tsx:873 src/ctl/timecode.tsx:74 src/ctl/timecode.tsx:74
+#: src/ctl/controls.tsx:874 src/ctl/timecode.tsx:74 src/ctl/timecode.tsx:74
 msgid "Stop"
 msgstr "Beenden"
 
-#: src/ctl/controls.tsx:881
+#: src/ctl/controls.tsx:882
 msgid "Visitors without the password share one receiver, now in use: you are #{pos} in the queue, waterfall only until then."
 msgid_plural "Visitors without the password share {n} receivers, all in use: you are #{pos} in the queue, waterfall only until then."
 msgstr[0] "Besucher ohne Passwort teilen sich einen Empfänger, der gerade belegt ist: Sie sind auf Platz {pos} der Warteschlange, bis dahin nur Wasserfall."
 msgstr[1] "Besucher ohne Passwort teilen sich {n} Empfänger, alle belegt: Sie sind auf Platz {pos} der Warteschlange, bis dahin nur Wasserfall."
 
-#: src/ctl/controls.tsx:887
+#: src/ctl/controls.tsx:888
 msgid "All receivers are in use: you are #{pos} in the queue, waterfall only until then."
 msgstr "Alle Empfänger sind belegt: Sie sind auf Platz {pos} der Warteschlange, bis dahin nur Wasserfall."
 
-#: src/ctl/controls.tsx:888
+#: src/ctl/controls.tsx:889
 msgid "Click another user's marker (▼) on the scale to listen along."
 msgstr "Klicken Sie auf die Markierung (▼) eines anderen Nutzers auf der Skala, um mitzuhören."
 
-#: src/ctl/controls.tsx:911
+#: src/ctl/controls.tsx:912
 msgid "Choose the colour range by itself, from the noise floor and the strongest signals"
 msgstr "Den Farbbereich selbst wählen, nach dem Grundrauschen und den stärksten Signalen"
 
 #. button: choose the waterfall colour range automatically
-#: src/ctl/controls.tsx:913
+#: src/ctl/controls.tsx:914
 msgctxt "colour range"
 msgid "Auto"
 msgstr "Auto"
 
 #. waterfall colour range slider: floor = the level shown as the darkest colour
-#: src/ctl/controls.tsx:919
+#: src/ctl/controls.tsx:920
 msgctxt "colour range"
 msgid "floor"
 msgstr "Untergrenze"
 
 #. waterfall colour range slider: top = the level shown as the brightest colour
-#: src/ctl/controls.tsx:933
+#: src/ctl/controls.tsx:934
 msgctxt "colour range"
 msgid "top"
 msgstr "Obergrenze"
 
-#: src/ctl/controls.tsx:955 src/ctl/controls.tsx:966
+#: src/ctl/controls.tsx:956 src/ctl/controls.tsx:967
 msgid "Waterfall colour range (dBFS)"
 msgstr "Farbbereich des Wasserfalls (dBFS)"
 
 #. WF = waterfall, a short button label (its colour range)
-#: src/ctl/controls.tsx:965
+#: src/ctl/controls.tsx:966
 msgctxt "waterfall"
 msgid "WF"
 msgstr "WF"
 
 #. WF = waterfall, a short button label (its colour range)
-#: src/ctl/controls.tsx:965
+#: src/ctl/controls.tsx:966
 msgctxt "colour range"
 msgid "auto"
 msgstr "auto"
 
-#: src/ctl/controls.tsx:979
+#: src/ctl/controls.tsx:980
 msgid "Peak hold: the highest level each frequency reached (pink), on the spectrum"
 msgstr "Spitzenwerthaltung: der höchste Pegel, den jede Frequenz erreicht hat (rosa), im Spektrum"
 
 #. Peak = peak hold: the spectrum keeps the highest level each frequency reached
-#: src/ctl/controls.tsx:981
+#: src/ctl/controls.tsx:982
 msgctxt "spectrum"
 msgid "Peak"
 msgstr "Spitze"
 
-#: src/ctl/controls.tsx:984 src/ctl/controls.tsx:984
+#: src/ctl/controls.tsx:985 src/ctl/controls.tsx:985
 msgid "Clear the peaks"
 msgstr "Spitzenwerte löschen"
 
-#: src/ctl/controls.tsx:988
+#: src/ctl/controls.tsx:989
 msgid "Save the spectrum and waterfall as a PNG image (with time marks and the frequency)"
 msgstr "Spektrum und Wasserfall als PNG-Bild speichern (mit Zeitmarken und der Frequenz)"
 
-#: src/ctl/controls.tsx:992 src/ctl/decoders.tsx:55
+#: src/ctl/controls.tsx:993 src/ctl/decoders.tsx:55
 msgid "Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"
 msgstr "Audiospektrum: Spektrum und Wasserfall des Audios in einem Fenster (in IQ beide Seiten der Abstimmfrequenz)"
 
-#: src/ctl/controls.tsx:1005
+#: src/ctl/controls.tsx:1006
 msgid "RF attenuator in: every signal is {db} dB weaker (set by the receiver's owner, against overloads)"
 msgstr "HF-Abschwächer ein: Jedes Signal ist {db} dB schwächer (vom Betreiber des Empfängers gesetzt, gegen Übersteuerung)"
 
-#: src/ctl/controls.tsx:1020 src/ctl/mobile.tsx:97
+#: src/ctl/controls.tsx:1021 src/ctl/mobile.tsx:97
 msgid "Channel power before AGC (dBFS)"
 msgstr "Kanalleistung vor der AGC (dBFS)"
 
-#: src/ctl/controls.tsx:1026
+#: src/ctl/controls.tsx:1027
 msgid "ADC overload"
 msgstr "ADC-Übersteuerung"
 
 #. OVL = overload: the ADC input is too strong
-#: src/ctl/controls.tsx:1028 src/ctl/mobile.tsx:93
+#: src/ctl/controls.tsx:1029 src/ctl/mobile.tsx:93
 msgid "OVL"
 msgstr "OVL"
 
-#: src/ctl/controls.tsx:1030
+#: src/ctl/controls.tsx:1031
 msgid "overloaded"
 msgstr "übersteuert"
 
-#: src/ctl/controls.tsx:1030
+#: src/ctl/controls.tsx:1031
 msgid "no overload"
 msgstr "keine Übersteuerung"
 
-#: src/ctl/controls.tsx:1040
+#: src/ctl/controls.tsx:1041
 msgid "connecting"
 msgstr "Verbindung wird hergestellt"
 
-#: src/ctl/controls.tsx:1041
+#: src/ctl/controls.tsx:1042
 msgid "open"
 msgstr "offen"
 
-#: src/ctl/controls.tsx:1042
+#: src/ctl/controls.tsx:1043
 msgid "closed"
 msgstr "geschlossen"
 
-#: src/ctl/controls.tsx:1043
+#: src/ctl/controls.tsx:1044
 msgid "busy"
 msgstr "belegt"
 
-#: src/ctl/controls.tsx:1044
+#: src/ctl/controls.tsx:1045
 msgid "ended"
 msgstr "beendet"
 
 #. rtt = round-trip time to the receiver, in milliseconds
-#: src/ctl/controls.tsx:1070
+#: src/ctl/controls.tsx:1071
 msgid "rtt {v} ms"
 msgstr "RTT {v} ms"
 
-#: src/ctl/controls.tsx:1074
+#: src/ctl/controls.tsx:1075
 msgid "How the audio comes, and its data rate"
 msgstr "Wie das Audio übertragen wird, und seine Datenrate"
 
-#: src/ctl/controls.tsx:1075
+#: src/ctl/controls.tsx:1076
 msgid "{codec} {v} kbit/s"
 msgstr "{codec} {v} kbit/s"
 
-#: src/ctl/controls.tsx:1079
+#: src/ctl/controls.tsx:1080
 msgid "The waterfall's data rate"
 msgstr "Die Datenrate des Wasserfalls"
 
 #. wf = waterfall
-#: src/ctl/controls.tsx:1081
+#: src/ctl/controls.tsx:1082
 msgid "wf {v} kbit/s"
 msgstr "WF {v} kbit/s"
 
-#: src/ctl/controls.tsx:1085
+#: src/ctl/controls.tsx:1086
 msgid "Audio buffer, underruns, playback trim"
 msgstr "Audiopuffer, Unterläufe, Wiedergabekorrektur"
 
 #. buf = audio buffer; underruns = the buffer ran empty and the sound broke up; ppm = parts per million (playback speed trim)
-#: src/ctl/controls.tsx:1087
+#: src/ctl/controls.tsx:1088
 msgid "buf {fill} ms · {under} underruns · {trim} ppm"
 msgstr "Puffer {fill} ms · {under} Unterläufe · {trim} ppm"
 
-#: src/ctl/controls.tsx:1095
+#: src/ctl/controls.tsx:1096
 msgid "Over plain HTTP the browser allows audio only on the page's own thread, with more buffering. The same page over HTTPS (the unit's own certificate: the browser asks once) plays with less delay."
 msgstr "Über einfaches HTTP erlaubt der Browser Audio nur im eigenen Thread der Seite, mit mehr Pufferung. Dieselbe Seite über HTTPS (mit dem eigenen Zertifikat des Geräts: der Browser fragt einmal) spielt mit weniger Verzögerung."
 
-#: src/ctl/controls.tsx:1096
+#: src/ctl/controls.tsx:1097
 msgid "http audio (+delay):"
 msgstr "HTTP-Audio (+Verzögerung):"
 
-#: src/ctl/controls.tsx:1101
+#: src/ctl/controls.tsx:1102
 msgid "Frames dropped (audio / waterfall), audio gaps"
 msgstr "Verworfene Frames (Audio / Wasserfall), Audiolücken"
 
-#: src/ctl/controls.tsx:1102
+#: src/ctl/controls.tsx:1103
 msgid "drops {audio}/{wf} · gaps {gaps}"
 msgstr "Verluste {audio}/{wf} · Lücken {gaps}"
 
-#: src/ctl/controls.tsx:1109
+#: src/ctl/controls.tsx:1110
 msgid "hardware falling behind"
 msgstr "Hardware kommt nicht hinterher"
 
-#: src/ctl/controls.tsx:1112
+#: src/ctl/controls.tsx:1113
 msgid "clock {v} ppm"
 msgstr "Takt {v} ppm"
 
-#: src/ctl/controls.tsx:1116
+#: src/ctl/controls.tsx:1117
 msgid "The receiver's CPU load (all cores) and temperature"
 msgstr "CPU-Last (alle Kerne) und Temperatur des Empfängers"
 
-#: src/ctl/controls.tsx:1117
+#: src/ctl/controls.tsx:1118
 msgid "cpu {v} %"
 msgstr "CPU {v} %"
 
-#: src/ctl/controls.tsx:1129
+#: src/ctl/controls.tsx:1130
 msgid "You listen as a visitor: {n} of the receivers are open without the password. Log in for any."
 msgstr "Sie hören als Besucher: {n} der Empfänger sind ohne Passwort offen. Melden Sie sich an, um jeden zu nutzen."
 
-#: src/ctl/controls.tsx:1131
+#: src/ctl/controls.tsx:1132
 msgid "visitor: log in"
 msgstr "Besucher: anmelden"
 
-#: src/ctl/controls.tsx:1145
+#: src/ctl/controls.tsx:1146
 msgid "web888-ng {version} is installed: the unit starts it at its next restart (admin page, Update)"
 msgstr "web888-ng {version} ist installiert: das Gerät startet es beim nächsten Neustart (Admin-Seite, Aktualisierung)"
 
-#: src/ctl/controls.tsx:1146
+#: src/ctl/controls.tsx:1147
 msgid "web888-ng {version} is out: the admin can install it on the admin page's Update tab"
 msgstr "web888-ng {version} ist erschienen: der Admin kann es auf der Admin-Seite im Reiter Aktualisierung installieren"
 
 #. short mark next to the version in the status bar: a newer OS release is out (or installed and waiting for a restart)
-#: src/ctl/controls.tsx:1150
+#: src/ctl/controls.tsx:1151
 msgctxt "os update"
 msgid "restart"
 msgstr "Neustart"
 
 #. short mark next to the version in the status bar: a newer OS release is out (or installed and waiting for a restart)
-#: src/ctl/controls.tsx:1150
+#: src/ctl/controls.tsx:1151
 msgctxt "os update"
 msgid "update"
 msgstr "Update"
 
-#: src/ctl/controls.tsx:1161
+#: src/ctl/controls.tsx:1162
 msgid "About this receiver: where it is, its antenna, its limits, privacy, licences"
 msgstr "Über diesen Empfänger: Standort, Antenne, Beschränkungen, Datenschutz, Lizenzen"
 
-#: src/ctl/controls.tsx:1163
+#: src/ctl/controls.tsx:1164
 msgid "info"
 msgstr "Info"
 
-#: src/ctl/controls.tsx:1166
+#: src/ctl/controls.tsx:1167
 msgid "Keys and mouse (key ?)"
 msgstr "Tasten und Maus (Taste ?)"
 
-#: src/ctl/controls.tsx:1167
+#: src/ctl/controls.tsx:1168
 msgid "keys"
 msgstr "Tasten"
 
@@ -5535,43 +5540,43 @@ msgstr "viele Träger zugleich: MT63, das 39-Ton-Modem, OFDM-Daten wie VARA (hie
 msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
 msgstr "3G ALE (MIL-STD-188-141B): 2400-Bd-PSK-Bursts (hier nicht dekodiert)"
 
-#: src/state.ts:168
+#: src/state.ts:169
 msgid "password needed"
 msgstr "Passwort erforderlich"
 
-#: src/state.ts:192
+#: src/state.ts:193
 msgid "login failed ({status})"
 msgstr "Anmeldung fehlgeschlagen ({status})"
 
-#: src/state.ts:744 src/state.ts:2779
+#: src/state.ts:745 src/state.ts:2780
 msgid "nothing was received"
 msgstr "es wurde nichts empfangen"
 
-#: src/state.ts:754
+#: src/state.ts:755
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s verloren (Nullen)"
 
-#: src/state.ts:755
+#: src/state.ts:756
 msgid "{name} ({s} s{lost})"
 msgstr "{name} ({s} s{lost})"
 
-#: src/state.ts:1261
+#: src/state.ts:1262
 msgid "named by the clock"
 msgstr "nach der Uhr benannt"
 
-#: src/state.ts:2779
+#: src/state.ts:2780
 msgid "only silence was heard"
 msgstr "es war nur Stille zu hören"
 
-#: src/state.ts:2789
+#: src/state.ts:2790
 msgid ", {s} s of silence left out"
 msgstr ", {s} s Stille ausgelassen"
 
-#: src/state.ts:2790
+#: src/state.ts:2791
 msgid "; ended when the audio format changed"
 msgstr "; beendet, als sich das Audioformat änderte"
 
-#: src/state.ts:2791
+#: src/state.ts:2792
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

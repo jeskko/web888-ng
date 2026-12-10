@@ -61,10 +61,12 @@ pub struct Shared {
 
 /// Sessions per client address, and the listening time each address
 /// used today (UTC; sessions that ended), for `[limits] per_ip` and
-/// `daily_minutes`.
+/// `daily_minutes`; and the wide IQ streams per address. All by
+/// [`crate::limit_key`] (IPv6: the /64).
 #[derive(Default)]
 pub struct Ips {
     pub count: HashMap<IpAddr, usize>,
+    wide: HashMap<IpAddr, usize>,
     /// The UTC day (days since the epoch) `used` counts.
     day: u64,
     used: HashMap<IpAddr, Duration>,
@@ -109,6 +111,8 @@ pub(crate) enum Refused {
     Blocked,
     /// The address used its `daily_minutes`.
     Daily(u32),
+    /// `[limits] max_sessions` reached.
+    Busy,
 }
 
 impl Refused {
@@ -116,6 +120,7 @@ impl Refused {
         match self {
             Refused::TooMany(n) => format!("too many sessions from your address (at most {n})"),
             Refused::Blocked => "this receiver doesn't accept connections from your address".into(),
+            Refused::Busy => "the receiver is busy: too many sessions, try again later".into(),
             Refused::Daily(m) => {
                 format!(
                     "your address has used today's {m} minutes on this receiver: back at 00:00 UTC"
@@ -401,7 +406,24 @@ impl Shared {
     }
 
     pub(crate) fn clamp_wf(&self, w: WfReq) -> WfReq {
-        clamp_view(&self.radio, w)
+        let mut w = clamp_view(&self.radio, w);
+        // the channelizer's bins end below the band's top (2047 of 30 kHz
+        // end at 61.395 MHz): a view meets at least one, or it would have
+        // nothing to show
+        if let Some(tap) = self.waterfalls.tap() {
+            let c = tap.caps();
+            let half = self.radio.adc_hz / w.decim as f64 / 2.0;
+            let (lo, hi) = (w.center_hz - half, w.center_hz + half);
+            if crate::binview::view_bins(&c, lo, hi).is_empty()
+                && let Some(k) = (0..c.bins).min_by(|&a, &b| {
+                    let d = |k: usize| (c.freq(k) - w.center_hz).abs();
+                    d(a).total_cmp(&d(b))
+                })
+            {
+                w.center_hz = c.freq(k);
+            }
+        }
+        w
     }
 
     fn clamp_hz(&self, hz: f64) -> f64 {
@@ -480,7 +502,7 @@ impl<'a> Admission<'a> {
     /// or used its daily time (`admin`: admins aren't limited, and trusted
     /// addresses only by `blocked`).
     pub(crate) fn new(sh: &'a Shared, ip: IpAddr, admin: bool) -> Result<Self, Refused> {
-        let (limit, trusted, blocked, daily, log) = {
+        let (limit, trusted, blocked, daily, max, log) = {
             let c = sh.live.borrow();
             let l = &c.limits;
             (
@@ -488,6 +510,7 @@ impl<'a> Admission<'a> {
                 l.trusted.iter().any(|n| n.contains(ip)),
                 l.blocked.iter().any(|n| n.contains(ip)),
                 l.daily_minutes,
+                l.max_sessions,
                 c.logs_sessions(),
             )
         };
@@ -505,17 +528,22 @@ impl<'a> Admission<'a> {
             return refused(Refused::Blocked);
         }
         let exempt = admin || trusted;
+        let key = crate::limit_key(ip);
         let mut ips = sh.ips.lock().unwrap();
+        // (counted under the lock: admissions don't race past the cap)
+        if max > 0 && !admin && sh.sessions.load(Ordering::Relaxed) >= max {
+            return refused(Refused::Busy);
+        }
         let mut timeouts = Timeouts::default();
         if daily > 0 && !exempt {
             let full = sh.limit_unit * daily;
-            let used = ips.used(ip, utc_day());
+            let used = ips.used(key, utc_day());
             if used >= full {
                 return refused(Refused::Daily(daily));
             }
             timeouts.daily = Some((full - used, daily));
         }
-        let n = ips.count.entry(ip).or_insert(0);
+        let n = ips.count.entry(key).or_insert(0);
         if limit > 0 && *n >= limit && !exempt {
             return refused(Refused::TooMany(limit));
         }
@@ -566,14 +594,15 @@ impl Drop for Admission<'_> {
             emit(Level::Info, "session", l);
         }
         let mut ips = self.sh.ips.lock().unwrap();
+        let key = crate::limit_key(self.ip);
         if let Some(t) = self.since {
             // (the limit is in `limit_unit`s of real time: tests shorten them)
-            ips.add(self.ip, t.elapsed(), utc_day());
+            ips.add(key, t.elapsed(), utc_day());
         }
-        if let Some(n) = ips.count.get_mut(&self.ip) {
+        if let Some(n) = ips.count.get_mut(&key) {
             *n -= 1;
             if *n == 0 {
-                ips.count.remove(&self.ip);
+                ips.count.remove(&key);
             }
         }
         self.sh.sessions.fetch_sub(1, Ordering::Relaxed);
@@ -669,7 +698,12 @@ async fn send_json(ws: &mut WebSocket, m: &ServerMsg) -> bool {
 /// A message answering a request with this id (none: not an answer).
 async fn send_reply(ws: &mut WebSocket, m: &ServerMsg, id: Option<&serde_json::Value>) -> bool {
     let s = proto::server_text(m, id);
-    ws.send(Message::Text(s.into())).await.is_ok()
+    crate::ws_send(ws, Message::Text(s.into())).await
+}
+
+/// A close frame (within the send timeout; the session ends either way).
+async fn close(ws: &mut WebSocket, code: u16, reason: Utf8Bytes) {
+    let _ = crate::ws_send(ws, Message::Close(Some(CloseFrame { code, reason }))).await;
 }
 
 fn lease_msg(s: LeaseState) -> ServerMsg {
@@ -701,6 +735,38 @@ async fn followed(f: &mut Option<(SessionId, watch::Receiver<UserPub>)>) -> Opti
     }
 }
 
+/// A wide IQ stream's place in its address's count (one an address;
+/// admins aren't limited).
+struct WideSlot<'a> {
+    sh: &'a Shared,
+    key: IpAddr,
+}
+
+impl<'a> WideSlot<'a> {
+    fn take(sh: &'a Shared, ip: IpAddr, unlimited: bool) -> Option<Self> {
+        let key = crate::limit_key(ip);
+        let mut ips = sh.ips.lock().unwrap();
+        let n = ips.wide.entry(key).or_insert(0);
+        if *n >= 1 && !unlimited {
+            return None;
+        }
+        *n += 1;
+        Some(WideSlot { sh, key })
+    }
+}
+
+impl Drop for WideSlot<'_> {
+    fn drop(&mut self) {
+        let mut ips = self.sh.ips.lock().unwrap();
+        if let Some(n) = ips.wide.get_mut(&self.key) {
+            *n -= 1;
+            if *n == 0 {
+                ips.wide.remove(&self.key);
+            }
+        }
+    }
+}
+
 /// A session's state between messages.
 struct Session<'a> {
     sh: &'a Shared,
@@ -713,9 +779,13 @@ struct Session<'a> {
     me: watch::Sender<UserPub>,
     audio: crossbeam_channel::Sender<AudioCmd>,
     sink: WfSink,
-    /// The wide IQ stream (none: off) and where its frames go.
-    wide: Option<crate::wideiq::Stream>,
+    /// The wide IQ stream (none: off), its place in the address's
+    /// count, and where its frames go.
+    wide: Option<(crate::wideiq::Stream, WideSlot<'a>)>,
     wide_out: Out,
+    /// The client's address, and whether limits spare it (admins).
+    ip: IpAddr,
+    unlimited: bool,
     /// `st.listen` for the admin (0: none).
     listen_pub: Arc<AtomicU64>,
     /// New spots, when the client asked for them.
@@ -935,6 +1005,14 @@ impl Session<'_> {
                 self.wide = None;
                 vec![]
             }
+            // a receiver of one's own first: not while waiting for one,
+            // nor as a guest beyond the open channels
+            ClientMsg::Wide { on: true, .. } if self.lease.channel().is_none() => {
+                self.wide = None;
+                vec![ServerMsg::Error {
+                    msg: "wide IQ needs a receiver of your own".into(),
+                }]
+            }
             ClientMsg::Wide {
                 on: true,
                 hz,
@@ -947,6 +1025,11 @@ impl Session<'_> {
                         msg: "wide IQ needs the channelizer's bins".into(),
                     }];
                 };
+                let Some(slot) = WideSlot::take(self.sh, self.ip, self.unlimited) else {
+                    return vec![ServerMsg::Error {
+                        msg: "your address has a wide IQ stream already".into(),
+                    }];
+                };
                 match crate::wideiq::start(
                     tap,
                     hz.unwrap_or(self.st.hz),
@@ -955,7 +1038,7 @@ impl Session<'_> {
                     timestamps == Some(true),
                 ) {
                     Ok(w) => {
-                        self.wide = Some(w);
+                        self.wide = Some((w, slot));
                         vec![]
                     }
                     Err(msg) => vec![ServerMsg::Error { msg }],
@@ -1025,12 +1108,7 @@ pub async fn run(
         Ok(a) => a,
         Err(why) => {
             let _ = send_json(&mut ws, &ServerMsg::Busy { msg: why.msg() }).await;
-            let _ = ws
-                .send(Message::Close(Some(CloseFrame {
-                    code: 1013,
-                    reason: Utf8Bytes::from_static("busy"),
-                })))
-                .await;
+            close(&mut ws, 1013, Utf8Bytes::from_static("busy")).await;
             return;
         }
     };
@@ -1153,6 +1231,8 @@ pub async fn run(
         },
         listen_pub,
         spots: None,
+        ip: peer.ip(),
+        unlimited,
     };
     s.route();
 
@@ -1194,12 +1274,7 @@ pub async fn run(
                             proto::PROTO
                         );
                         let _ = send_reply(&mut ws, &ServerMsg::Error { msg }, reply_to.as_ref()).await;
-                        let _ = ws
-                            .send(Message::Close(Some(CloseFrame {
-                                code: CLOSE_PROTO,
-                                reason: Utf8Bytes::from_static("protocol not supported"),
-                            })))
-                            .await;
+                        close(&mut ws, CLOSE_PROTO, Utf8Bytes::from_static("protocol not supported")).await;
                         break;
                     }
                     Ok(m) => {
@@ -1218,7 +1293,14 @@ pub async fn run(
                 if s.follow.is_none() {
                     s.route();
                 }
-                vec![lease_msg(l)]
+                let mut r = vec![lease_msg(l)];
+                // wide IQ goes with the receiver
+                if s.lease.channel().is_none() && s.wide.take().is_some() {
+                    r.push(ServerMsg::Error {
+                        msg: "wide IQ stopped: the receiver was taken".into(),
+                    });
+                }
+                r
             }
             p = followed(&mut s.follow) => {
                 let mut r = vec![];
@@ -1234,9 +1316,7 @@ pub async fn run(
                     Some(Timeout::Warn(msg)) => vec![ServerMsg::Error { msg }],
                     Some(Timeout::End(code, msg)) => {
                         let _ = send_json(&mut ws, &ServerMsg::Error { msg: msg.clone() }).await;
-                        let _ = ws
-                            .send(Message::Close(Some(CloseFrame { code, reason: msg.into() })))
-                            .await;
+                        close(&mut ws, code, msg.into()).await;
                         break;
                     }
                     None => continue,
@@ -1248,28 +1328,25 @@ pub async fn run(
                     &ServerMsg::Error { msg: "disconnected by the admin".into() },
                 )
                 .await;
-                let _ = ws
-                    .send(Message::Close(Some(CloseFrame {
-                        code: 1008,
-                        reason: Utf8Bytes::from_static("kicked"),
-                    })))
-                    .await;
+                close(&mut ws, 1008, Utf8Bytes::from_static("kicked")).await;
                 break;
             }
+            // frames: a client that stops reading ends within the send
+            // timeout, a kick at once
             Some(f) = audio_rx.recv() => {
-                if ws.send(Message::Binary(f.into())).await.is_err() {
+                if !crate::ws_send_or_kick(&mut ws, Message::Binary(f.into()), &kick).await {
                     break;
                 }
                 continue;
             }
             Some(f) = wf_rx.recv() => {
-                if ws.send(Message::Binary(f.into())).await.is_err() {
+                if !crate::ws_send_or_kick(&mut ws, Message::Binary(f.into()), &kick).await {
                     break;
                 }
                 continue;
             }
             Some(f) = wide_rx.recv() => {
-                if ws.send(Message::Binary(f.into())).await.is_err() {
+                if !crate::ws_send_or_kick(&mut ws, Message::Binary(f.into()), &kick).await {
                     break;
                 }
                 continue;
@@ -1315,7 +1392,8 @@ pub async fn run(
             }
         };
         for r in &replies {
-            if !send_reply(&mut ws, r, reply_to.as_ref()).await {
+            let text = proto::server_text(r, reply_to.as_ref());
+            if !crate::ws_send_or_kick(&mut ws, Message::Text(text.into()), &kick).await {
                 return;
             }
         }
@@ -1332,7 +1410,7 @@ fn clamp_view(r: &RadioInfo, w: WfReq) -> WfReq {
     }
     // the view's edges stay inside the range, not just its centre
     let half = r.adc_hz / (decim as f64) / 2.0;
-    let center_hz = if 2.0 * half >= r.rf_hi - r.rf_lo {
+    let center_hz = if 2.0 * half >= r.rf_hi - r.rf_lo || !w.center_hz.is_finite() {
         (r.rf_lo + r.rf_hi) / 2.0
     } else {
         w.center_hz.clamp(r.rf_lo + half, r.rf_hi - half)

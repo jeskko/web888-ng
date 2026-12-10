@@ -27,9 +27,10 @@ use crate::session::Shared;
 use axum::extract::ws::{Message, WebSocket};
 use std::collections::HashMap;
 use std::net::IpAddr;
-use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use web888_core::leases::Class;
 
 /// The KiwiSDR version web888d answers as: the protocol level it speaks
 /// (clients choose their API by it; 1.329+ has `SET zoom= cf=`).
@@ -47,9 +48,10 @@ pub const KEEPALIVE_NO_AUTH: Duration = Duration::from_secs(20);
 
 /// The SND streams open now, by client address and the timestamp in their
 /// URL, so a W/F stream can join its SND stream (tag its lines with the
-/// audio's sequence, not count as another session).
+/// audio's sequence, not count as another session). One W/F stream joins
+/// each SND stream; further ones are sessions of their own.
 pub struct Registry {
-    snd: Mutex<HashMap<(IpAddr, u64), Arc<AtomicU32>>>,
+    snd: Mutex<HashMap<(IpAddr, u64), Snd>>,
     /// When the server started (`/status` uptime).
     pub started: std::time::Instant,
 }
@@ -63,32 +65,82 @@ impl Default for Registry {
     }
 }
 
-/// An SND stream's place in the registry, removed when dropped.
+/// What a W/F stream joining an SND stream needs of it.
+#[derive(Clone)]
+struct Snd {
+    seq: Arc<AtomicU32>,
+    class: Class,
+    /// A W/F stream has joined.
+    wf: Arc<AtomicBool>,
+    /// Ends (its sender dropped) when the SND stream does.
+    gone: tokio::sync::watch::Receiver<()>,
+}
+
+/// An SND stream's place in the registry, removed when dropped (which
+/// also ends its W/F stream).
 pub(crate) struct SndEntry<'a> {
     reg: &'a Registry,
     key: (IpAddr, u64),
     pub seq: Arc<AtomicU32>,
+    _gone: tokio::sync::watch::Sender<()>,
+}
+
+/// A W/F stream joined to its SND stream; the place is free again when
+/// dropped.
+pub(crate) struct Joined {
+    pub seq: Arc<AtomicU32>,
+    pub class: Class,
+    /// Changes (with an error) when the SND stream ends.
+    pub gone: tokio::sync::watch::Receiver<()>,
+    wf: Arc<AtomicBool>,
+}
+
+impl Drop for Joined {
+    fn drop(&mut self) {
+        self.wf.store(false, Ordering::Relaxed);
+    }
 }
 
 impl Registry {
     /// None if the address already has an SND stream with this timestamp.
-    pub(crate) fn add_snd(&self, ip: IpAddr, ts: u64) -> Option<SndEntry<'_>> {
+    pub(crate) fn add_snd(&self, ip: IpAddr, ts: u64, class: Class) -> Option<SndEntry<'_>> {
         let mut m = self.snd.lock().unwrap();
         if m.contains_key(&(ip, ts)) {
             return None;
         }
         let seq = Arc::new(AtomicU32::new(0));
-        m.insert((ip, ts), seq.clone());
+        let (tx, gone) = tokio::sync::watch::channel(());
+        m.insert(
+            (ip, ts),
+            Snd {
+                seq: seq.clone(),
+                class,
+                wf: Arc::default(),
+                gone,
+            },
+        );
         Some(SndEntry {
             reg: self,
             key: (ip, ts),
             seq,
+            _gone: tx,
         })
     }
 
-    /// The sequence of the SND stream this W/F stream belongs with.
-    pub(crate) fn snd_seq(&self, ip: IpAddr, ts: u64) -> Option<Arc<AtomicU32>> {
-        self.snd.lock().unwrap().get(&(ip, ts)).cloned()
+    /// Join the SND stream this W/F stream belongs with; None if there is
+    /// none, or it has its W/F stream already.
+    pub(crate) fn join_wf(&self, ip: IpAddr, ts: u64) -> Option<Joined> {
+        let m = self.snd.lock().unwrap();
+        let s = m.get(&(ip, ts))?;
+        if s.wf.swap(true, Ordering::Relaxed) {
+            return None;
+        }
+        Some(Joined {
+            seq: s.seq.clone(),
+            class: s.class,
+            gone: s.gone.clone(),
+            wf: s.wf.clone(),
+        })
     }
 
     /// SND streams open.
@@ -101,6 +153,36 @@ impl Drop for SndEntry<'_> {
     fn drop(&mut self) {
         self.reg.snd.lock().unwrap().remove(&self.key);
     }
+}
+
+/// The lease class of a Kiwi stream's login.
+pub(crate) fn class_of((role, guest): (Role, bool)) -> Class {
+    if role == Role::Admin {
+        Class::Admin
+    } else if guest {
+        Class::Guest
+    } else {
+        Class::Web
+    }
+}
+
+/// What a Kiwi stream's upgrade checks first: Kiwi on, a stream URL, and
+/// an Origin the receiver accepts (as `/ws`: programs send none).
+#[cfg(feature = "kiwi")]
+pub(crate) fn upgrade_ok(
+    sh: &Shared,
+    headers: &axum::http::HeaderMap,
+    ts: &str,
+) -> Result<u64, (axum::http::StatusCode, &'static str)> {
+    use axum::http::StatusCode;
+    let c = sh.live.borrow();
+    let Some(ts) = timestamp(ts).filter(|_| c.kiwi.enabled) else {
+        return Err((StatusCode::NOT_FOUND, "not found"));
+    };
+    if !crate::origin_ok(headers, &c.web.allowed_origins) {
+        return Err((StatusCode::FORBIDDEN, "origin not allowed"));
+    }
+    Ok(ts)
 }
 
 /// How Kiwi frequencies map to web888d's: Kiwi's baseband starts at 0 Hz
@@ -189,9 +271,7 @@ pub(crate) fn cfg_json(sh: &Shared) -> serde_json::Value {
 
 /// A binary `MSG` frame; false when the client is gone.
 pub(crate) async fn send_msg(ws: &mut WebSocket, text: &str) -> bool {
-    ws.send(Message::Binary(wire::msg(text).into()))
-        .await
-        .is_ok()
+    crate::ws_send(ws, Message::Binary(wire::msg(text).into())).await
 }
 
 /// A client command as text (Kiwi clients send text frames; some
@@ -232,7 +312,9 @@ pub(crate) async fn check_password(
     }
     let want = if admin { Role::Admin } else { Role::Listener };
     // one check at a time, failures limited per address (as for logins)
-    let _turn = sh.admin.logins.checking.lock().await;
+    let Some(_turn) = sh.admin.logins.turn().await else {
+        return Err(BADP_TRY_AGAIN);
+    };
     if sh.admin.logins.blocked(ip).is_some() {
         return Err(BADP_TRY_AGAIN);
     }
@@ -277,12 +359,11 @@ pub(crate) async fn wait_auth(
             wire::Cmd::Keepalive => {}
             _ if text.starts_with("SET options") => {}
             _ => {
-                let _ = ws
-                    .send(Message::Close(Some(axum::extract::ws::CloseFrame {
-                        code: 1008,
-                        reason: "no auth yet".into(),
-                    })))
-                    .await;
+                let close = Message::Close(Some(axum::extract::ws::CloseFrame {
+                    code: 1008,
+                    reason: "no auth yet".into(),
+                }));
+                let _ = crate::ws_send(ws, close).await;
                 return None;
             }
         }

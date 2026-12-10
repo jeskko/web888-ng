@@ -10,6 +10,7 @@ import { bandOf, type Band } from "./bands.ts";
 import { clamp, formatKhz, PBT_MAX, pbtEdges, setShownOffset, shownOffset, snapFor, stepFor } from "./fmt.ts";
 import { formatHash, parseHash } from "./hash.ts";
 import { Conn, wsUrl, type ConnState } from "./net.ts";
+import { apiUrl } from "./url.ts";
 import type { AudioFrame, AudioReq, Codec, IqFrame, Limits, Mode, RadioInfo, SkimMark, Spot, State, Status, UserMark, WfLine, WfReq } from "./proto.ts";
 import { OpusDec } from "./audio/codec.ts";
 import { NeuralNr, NN_RATE, nnModels, type NnKind, type NnModel } from "./audio/nrnet.ts";
@@ -121,7 +122,7 @@ let pendingHash = parseHash(location.hash);
 
 /** URL of a server path next to the page. */
 export function api(path: string): string {
-  return location.pathname.replace(/[^/]*$/, "") + path;
+  return apiUrl(path);
 }
 
 /** Does the receiver want a password we haven't given? */

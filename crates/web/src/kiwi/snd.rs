@@ -5,14 +5,13 @@
 
 use super::wire::{Cmd, SND_FLAG_LPF, SND_FLAG_NEW_FREQ, SND_FLAG_RESTART, SndEnc, SndSet};
 use super::{Geometry, answer_auth, band_msgs, command, send_config, send_msg, wait_auth};
-use crate::WS_READ_BUFFER;
-use crate::auth::Role;
 use crate::proto;
 use crate::session::{Admission, Shared, Timeout};
 use crate::users::{Name, UserPub};
 use crate::workers::{AudioCmd, AudioJob, Framing, Out, WfSink};
 use axum::extract::ws::{CloseFrame, Message, Utf8Bytes, WebSocket};
 use axum::extract::{ConnectInfo, Path, RawQuery, State, WebSocketUpgrade};
+use axum::http::HeaderMap;
 use axum::response::{IntoResponse, Response};
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -29,13 +28,16 @@ pub(crate) async fn upgrade(
     ConnectInfo(peer): ConnectInfo<SocketAddr>,
     Path(ts): Path<String>,
     RawQuery(q): RawQuery,
+    headers: HeaderMap,
 ) -> Response {
-    let Some(ts) = super::timestamp(&ts).filter(|_| sh.live.borrow().kiwi.enabled) else {
-        return axum::http::StatusCode::NOT_FOUND.into_response();
+    let ts = match super::upgrade_ok(&sh, &headers, &ts) {
+        Ok(ts) => ts,
+        Err(r) => return r.into_response(),
     };
     let camp = q.is_some_and(|q| q.split('&').any(|p| p == "camp"));
-    up.read_buffer_size(WS_READ_BUFFER)
+    crate::ws_upgrade(up)
         .on_upgrade(move |ws| run(ws, sh, peer, ts, camp))
+        .into_response()
 }
 
 /// A Kiwi mode name: web888d's demodulator, the mode others see, and the
@@ -101,12 +103,11 @@ impl Rx {
 }
 
 async fn close(ws: &mut WebSocket, code: u16, reason: &'static str) {
-    let _ = ws
-        .send(Message::Close(Some(CloseFrame {
-            code,
-            reason: Utf8Bytes::from_static(reason),
-        })))
-        .await;
+    let close = Message::Close(Some(CloseFrame {
+        code,
+        reason: Utf8Bytes::from_static(reason),
+    }));
+    let _ = crate::ws_send(ws, close).await;
 }
 
 async fn run(mut ws: WebSocket, sh: Arc<Shared>, peer: SocketAddr, ts: u64, camp: bool) {
@@ -126,16 +127,9 @@ async fn run(mut ws: WebSocket, sh: Arc<Shared>, peer: SocketAddr, ts: u64, camp
         return close(&mut ws, 1000, "no camping").await;
     }
     // a listener like a web user (not under HPSDR's protocol quota)
-    let (role, guest) = role;
-    let class = if role == Role::Admin {
-        Class::Admin
-    } else if guest {
-        Class::Guest
-    } else {
-        Class::Web
-    };
+    let class = super::class_of(role);
     let busy = |sh: &Shared| format!("too_busy={}", sh.channels.channels());
-    let Some(entry) = sh.kiwi.add_snd(ip, ts) else {
+    let Some(entry) = sh.kiwi.add_snd(ip, ts, class) else {
         // the same stream twice
         let _ = answer_auth(&mut ws, &sh, super::BADP_NO_MULTIPLE_CONNS).await;
         return close(&mut ws, 1008, "duplicate").await;
@@ -375,7 +369,7 @@ async fn run(mut ws: WebSocket, sh: Arc<Shared>, peer: SocketAddr, ts: u64, camp
                 publish(&rx, &name, Some(c));
             }
             Some(f) = audio_rx.recv() => {
-                if ws.send(Message::Binary(f.into())).await.is_err() {
+                if !crate::ws_send_or_kick(&mut ws, Message::Binary(f.into()), &kick).await {
                     break;
                 }
             }

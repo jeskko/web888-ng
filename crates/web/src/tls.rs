@@ -53,6 +53,7 @@ pub fn self_signed() -> AnyResult<(String, String)> {
 fn load_or_create(dir: &Path) -> AnyResult<(String, String)> {
     let (cp, kp) = (dir.join("cert.pem"), dir.join("key.pem"));
     if let (Ok(c), Ok(k)) = (std::fs::read_to_string(&cp), std::fs::read_to_string(&kp)) {
+        owner_only(&kp);
         return Ok((c, k));
     }
     let (c, k) = self_signed()?;
@@ -68,7 +69,8 @@ fn load_or_create(dir: &Path) -> AnyResult<(String, String)> {
                 .mode(0o600)
                 .open(&kp)?
                 .write_all(k.as_bytes())
-        });
+        })
+        .map(|()| owner_only(&kp));
     match stored {
         Ok(()) => eprintln!("web: new self-signed certificate in {}", dir.display()),
         Err(e) => eprintln!(
@@ -77,6 +79,20 @@ fn load_or_create(dir: &Path) -> AnyResult<(String, String)> {
         ),
     }
     Ok((c, k))
+}
+
+/// The private key readable by its owner only, also a file that was
+/// there with a wider mode (`mode` applies only when a file is created).
+fn owner_only(path: &Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let Ok(m) = std::fs::metadata(path) else {
+        return;
+    };
+    if m.permissions().mode() & 0o077 != 0
+        && let Err(e) = std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
+    {
+        eprintln!("web: {}: {e}", path.display());
+    }
 }
 
 pub fn acceptor(tls: &Tls) -> AnyResult<Option<TlsAcceptor>> {

@@ -421,6 +421,11 @@ at 144 MHz, 144300 typed tunes 28.3 MHz) and the phone layout
     up, new sessions are refused and a running one ends with a minute's
     notice (close code 4003, no reconnect). Ended sessions count; admins
     and `trusted` addresses aren't limited.
+  * `max_sessions` (default 100, 0: none): sessions in all, web and
+    Kiwi, waiting ones included; beyond it new ones get `busy` (Kiwi:
+    `badp=5`). Admins aren't refused.
+  * Per address means per IPv6 /64 (`per_ip`, `daily_minutes`, the
+    login limit): one subscriber usually has the whole /64.
   * `open_channels`: with a listener password, visitors without it may
     use this many receivers at once (a lease class `guest` below `web`
     with this quota: beyond it they queue); the page connects them

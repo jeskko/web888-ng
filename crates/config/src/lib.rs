@@ -569,6 +569,18 @@ pub struct Syslog {
     pub system: bool,
 }
 
+impl Syslog {
+    /// Whether `server` is one host (and port): no whitespace or control
+    /// characters inside (it goes into netlogd's configuration file).
+    pub fn server_ok(&self) -> bool {
+        !self
+            .server
+            .trim()
+            .chars()
+            .any(|c| c.is_whitespace() || c.is_control())
+    }
+}
+
 impl Default for Syslog {
     fn default() -> Self {
         Syslog {
@@ -705,7 +717,30 @@ pub struct Hpsdr {
     pub board: u8,
     /// Receivers offered (max 7).
     pub receivers: usize,
+    /// Addresses or networks whose packets are answered (discovery
+    /// included); others are dropped unanswered. HPSDR has no login and
+    /// its UDP source addresses can be forged: by default the LAN only
+    /// (private and link-local ranges, loopback).
+    #[schemars(with = "Vec<String>")]
+    pub allow: Vec<IpNet>,
+    /// Clients may set the attenuator. It is the whole receiver's front
+    /// end: web listeners and skimmers hear the change too.
+    pub atten: bool,
 }
+
+/// The networks `[hpsdr] allow` and the like default to: loopback,
+/// IPv4's private ranges and link-local, IPv6's unique-local and
+/// link-local.
+pub const LAN: [&str; 8] = [
+    "127.0.0.0/8",
+    "10.0.0.0/8",
+    "172.16.0.0/12",
+    "192.168.0.0/16",
+    "169.254.0.0/16",
+    "::1",
+    "fc00::/7",
+    "fe80::/10",
+];
 
 impl Default for Hpsdr {
     fn default() -> Self {
@@ -714,6 +749,8 @@ impl Default for Hpsdr {
             listen: "0.0.0.0:1024".into(),
             board: 1,
             receivers: 7,
+            allow: LAN.iter().map(|n| n.parse().expect("LAN")).collect(),
+            atten: false,
         }
     }
 }
@@ -828,6 +865,10 @@ pub struct Limits {
     /// may use at once (they queue for one beyond that; with the password
     /// any). 0: the password is needed to listen at all.
     pub open_channels: usize,
+    /// Sessions in all, web and Kiwi, waiting ones included (0 = no
+    /// limit); beyond it new ones are refused as busy. Admins aren't
+    /// counted against it.
+    pub max_sessions: usize,
 }
 
 impl Default for Limits {
@@ -844,6 +885,7 @@ impl Default for Limits {
             daily_minutes: 0,
             blocked: Vec::new(),
             open_channels: 0,
+            max_sessions: 100,
         }
     }
 }
@@ -1288,7 +1330,21 @@ impl Config {
                 .and_then(|n| n.to_str())
                 .unwrap_or("config")
         ));
-        let mut f = std::fs::File::create(&tmp).map_err(io)?;
+        // owner only: the admin's password hash, token hashes, the MQTT
+        // password (also a temp file left over with a wider mode)
+        let mut f = {
+            use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+            let f = std::fs::OpenOptions::new()
+                .write(true)
+                .create(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&tmp)
+                .map_err(io)?;
+            f.set_permissions(std::fs::Permissions::from_mode(0o600))
+                .map_err(io)?;
+            f
+        };
         f.write_all(self.to_toml().as_bytes()).map_err(io)?;
         f.sync_all().map_err(io)?;
         drop(f);
@@ -1496,6 +1552,15 @@ mod tests {
             .map(|e| e.unwrap().file_name())
             .collect();
         assert_eq!(names, ["web888d.toml"], "no temp file left");
+        // the owner's only (password hashes), also over a wider old file
+        use std::os::unix::fs::PermissionsExt;
+        let mode = |p: &Path| std::fs::metadata(p).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode(&p), 0o600);
+        let tmp = p.with_file_name(".web888d.toml.tmp");
+        std::fs::write(&tmp, "").unwrap();
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o644)).unwrap();
+        c.save(&p).unwrap();
+        assert_eq!(mode(&p), 0o600);
         std::fs::write(&p, "[[[").unwrap();
         assert!(matches!(Config::load(&p), Err(Error::Parse(..))));
         std::fs::remove_dir_all(&dir).unwrap();
@@ -1516,6 +1581,45 @@ mod tests {
         assert_eq!(Config::load(&dir.join("config/web888d.toml")).unwrap(), c);
         assert_eq!(Config::load(&link).unwrap(), c);
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn hpsdr_answers_the_lan_by_default() {
+        let h = Hpsdr::default();
+        let ok = |s: &str| h.allow.iter().any(|n| n.contains(s.parse().unwrap()));
+        for lan in [
+            "127.0.0.1",
+            "10.1.2.3",
+            "172.20.0.1",
+            "192.168.1.9",
+            "169.254.1.1",
+            "::1",
+            "fd00::5",
+            "fe80::1",
+        ] {
+            assert!(ok(lan), "{lan}");
+        }
+        for wan in ["192.0.2.7", "203.0.113.9", "2001:db8::1", "172.32.0.1"] {
+            assert!(!ok(wan), "{wan}");
+        }
+        assert!(!h.atten);
+        assert_eq!(
+            Config::parse(&Config::default().to_toml()).unwrap().hpsdr,
+            h
+        );
+    }
+
+    #[test]
+    fn syslog_servers_are_one_host() {
+        let s = |v: &str| Syslog {
+            server: v.into(),
+            ..Default::default()
+        };
+        assert!(s("").server_ok() && s(" logs.example:514 ").server_ok());
+        assert!(s("[2001:db8::1]:514").server_ok());
+        for bad in ["a b", "logs.example\nProtocol=tcp", "x\ty", "x\u{1b}"] {
+            assert!(!s(bad).server_ok(), "{bad:?}");
+        }
     }
 
     #[test]
@@ -1554,6 +1658,7 @@ mod tests {
         b.web.metrics_allow = vec!["10.0.0.0/8".parse().unwrap()];
         b.web.trusted_proxies = vec!["10.0.0.1".parse().unwrap()];
         b.radio.atten_db = 10.0;
+        b.limits.max_sessions = 5;
         assert_eq!(
             a.changes(&b),
             Changes {
@@ -1561,6 +1666,13 @@ mod tests {
                 restart: vec![]
             }
         );
+        // HPSDR's settings at a restart (its server starts once)
+        let mut h = a.clone();
+        h.hpsdr.atten = true;
+        assert_eq!(a.changes(&h).restart, ["hpsdr"]);
+        let mut h = a.clone();
+        h.hpsdr.allow.clear();
+        assert_eq!(a.changes(&h).restart, ["hpsdr"]);
         b.web.listen = "0.0.0.0:80".into();
         b.radio.backend = Backend::Sim;
         assert_eq!(a.changes(&b).restart, ["radio", "web"]);

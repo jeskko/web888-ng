@@ -263,6 +263,26 @@ async fn sessions_per_address_are_limited() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sessions_in_all_are_limited() {
+    let mut config = web888_config::Config::default();
+    config.limits.max_sessions = 2;
+    config.limits.trusted = vec!["127.0.0.0/8".parse().unwrap()];
+    let (addr, stop, _) = start_with(config).await;
+    let url = format!("ws://{addr}/ws");
+    let mut open = Vec::new();
+    for _ in 0..2 {
+        let (mut ws, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+        let m = json(&ws.next().await.unwrap().unwrap()).unwrap();
+        assert!(matches!(m, ServerMsg::Hello { .. }), "{m:?}");
+        open.push(ws);
+    }
+    // (not per address: trusted addresses count too)
+    let why = refused(addr).await.expect("refused");
+    assert!(why.contains("busy"), "{why}");
+    stop.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn trusted_addresses_are_not_limited() {
     let mut config = web888_config::Config::default();
     config.limits.per_ip = 1;

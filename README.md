@@ -7,7 +7,7 @@ on [web888-ng-os](https://github.com/jeskko/web888-ng-os), the open SD card
 image, with the open driver and bitstreams from
 [web888-ng-hw](https://github.com/jeskko/web888-ng-hw).
 
-Status (see `doc/design.md` §11), release v0.22.0:
+Status (see `doc/design.md` §11), release v0.23.0:
 
 * **Done:** **M1** stock-driver backend and HPSDR, **M2** web UI, **M3**
   multi-user, **M4** skimmers (FT8, FT4, WSPR; PSKReporter, WSPRnet,
@@ -37,6 +37,8 @@ Status (see `doc/design.md` §11), release v0.22.0:
   GPS, GPS-timed IQ from the channelizer's bins ~1 ms earlier (fixed),
   the admin tabs laid out anew (v0.21.0). The system log to a syslog
   server, an opt-in session log, RBU's times fixed (v0.22.0).
+  The ADC clock locked to GPS; security fixes from an audit of the
+  Internet-facing endpoints (v0.23.0).
 * **Mostly done: M6**, bins mode for the channelizer bitstream (30 kHz
   bins and a tuner in the FPGA, `doc/m6-channelizer.md`). It has run a
   Web-888 since 2026-10-29: 32 receivers, the full-band waterfall, FT8
@@ -94,6 +96,9 @@ rc-service sdrd stop      # the driver allows one opener
 
 Then point an HPSDR client (SparkSDR, SDR++ hermes source, Thetis, ...) at
 the unit at 48 kS/s. `rc-service sdrd start` brings the stock server back.
+HPSDR has no login: only `[hpsdr] allow` networks are answered (default:
+loopback and the private and link-local ranges), and a client may set
+the attenuator, everyone's front end, only with `[hpsdr] atten = true`.
 
 ### Configuration
 

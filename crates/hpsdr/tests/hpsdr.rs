@@ -96,6 +96,7 @@ fn two_receivers(r2: u16) {
         },
         max_rx: 7,
         rx_rate: rx_rate(ADC_HZ_HF, r2),
+        atten: false,
     };
     let mut server = Server::new(sock, cfg).unwrap();
     let addr = server.local_addr().unwrap();
@@ -141,8 +142,9 @@ fn two_receivers(r2: u16) {
         }
         last_seq = Some(seq);
         packets += 1;
-        if packets > 20 {
-            // skip the first packets (sent before the tune took effect)
+        if packets > 300 {
+            // skip the first packets: the settings apply at the Start, and
+            // the blocks queued before it (7680 frames) are untuned
             rx0.extend_from_slice(&rx[0]);
             rx1.extend_from_slice(&rx[1]);
         }
@@ -224,6 +226,7 @@ fn host_maps_receivers_and_a_silent_client_is_stopped() {
         },
         max_rx: 7,
         rx_rate: 48_000.0,
+        atten: false,
     };
     // the silence below: a tenth of web888d's timeout
     let timeout = web888_hpsdr::server::CLIENT_TIMEOUT / 10;

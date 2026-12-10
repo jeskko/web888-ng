@@ -356,6 +356,11 @@ impl BinViewJob {
     }
 
     fn zoomed(&self) -> bool {
+        // a view past the last bin (the top of the band) has no bins:
+        // nothing to zoom, nothing to ask for
+        if self.view.is_empty() {
+            return false;
+        }
         // on the engine's jobs a view costs the pool little
         let most = match self.engine {
             Some(zc) if self.fft() <= 1 << zc.max_logn => ENGINE_BINS,
@@ -405,7 +410,7 @@ impl BinViewJob {
             self.tap.want(Vec::new(), fps);
             self.tap.burst(Vec::new(), 0, true);
             let logn = (n.trailing_zeros() as u8).max(zc.min_logn);
-            let points = self.view.len() << (logn - 1);
+            let points = (self.view.len() << (logn - 1)).max(1);
             self.tap.zoom_demand(Some(Demand {
                 runs: runs(&self.caps, &self.view),
                 logn,
@@ -785,7 +790,7 @@ impl BinViewJob {
 /// towards the neighbours' between the bins' centres; the floor without
 /// a power line.
 fn power_fill(db: &mut Vec<f32>, power: Option<&[f32]>, i: usize, keep: usize) {
-    let Some(p) = power else {
+    let Some(p) = power.filter(|p| i < p.len()) else {
         db.extend(std::iter::repeat_n(WF_DB0, keep));
         return;
     };
@@ -1287,6 +1292,47 @@ mod tests {
         let p = peak(&l, 7.4e6);
         assert!((p + 20.0).abs() < 1.0, "{p} dB");
         assert_eq!(e.jobs.last().unwrap().k0, 239);
+    }
+
+    #[test]
+    fn a_view_above_the_last_bin_asks_for_nothing() {
+        // the channelizer's 2047 bins end at 61.395 MHz; a 30 kHz view
+        // centred at 61.44 MHz meets none of them (a divide by zero once)
+        let caps = BinCaps {
+            bins: 2047,
+            bin_hz: 30e3,
+            first_hz: 0.0,
+            ..CAPS
+        };
+        let tap = BinTap::with_zoom(caps, Some(ZoomCaps::ENGINE));
+        let (mut j, mut rx, ctx) = job(&tap, 61.44e6, 30e3);
+        assert!(j.view.is_empty());
+        let t0 = Instant::now();
+        assert!(j.tick(t0, Ctx::default()));
+        j.fit();
+        assert!(j.jobs.is_none() && j.zoom.is_none());
+        assert!(!tap.wants_frames());
+        let mut p = vec![0f32; 2047];
+        p[2046] = 1e-3;
+        tap.send_power(Arc::new(p));
+        assert!(j.tick(t0 + Duration::from_millis(200), Ctx::default()));
+        assert!(rx.try_recv().is_err(), "no line for no bins");
+        // moved back into the band: lines again
+        ctx.send(ViewCmd::Move {
+            center_hz: 61.0e6,
+            span_hz: 30e3,
+        })
+        .unwrap();
+        let mut e = Engine::new();
+        run_jobs(
+            &mut j,
+            &tap,
+            &mut e,
+            t0 + Duration::from_millis(300),
+            300,
+            &[],
+        );
+        assert!(!j.view.is_empty() && j.jobs.is_some());
     }
 
     #[test]

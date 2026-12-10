@@ -48,6 +48,16 @@ const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 /// Most spots held, and the biggest backlog read.
 const KEEP: usize = 10_000;
 const MAX_BODY: usize = 16 << 20;
+/// A whole body (the backlog, a fetched file) within this.
+const BODY_TIMEOUT: Duration = Duration::from_secs(120);
+/// A chunked body's size line at most (a size, maybe extensions).
+const MAX_CHUNK_LINE: usize = 256;
+/// An event stream's line and event at most (a spot is about 1 KiB).
+const MAX_SSE_LINE: usize = 64 << 10;
+const MAX_SSE_DATA: usize = 256 << 10;
+/// Each text of a spot kept, characters at most; references at most.
+const MAX_FIELD: usize = 256;
+const MAX_REFS: usize = 16;
 
 /// A spot as kept here.
 #[derive(Clone, Debug, PartialEq)]
@@ -76,11 +86,17 @@ pub struct DxSpot {
     pub de_pos: Option<(f64, f64)>,
 }
 
+/// A spot's text, at most [`MAX_FIELD`] characters (a server can send
+/// anything; the spots are kept and sent to every listener).
+fn cut(s: &str) -> String {
+    s.chars().take(MAX_FIELD).collect()
+}
+
 impl DxSpot {
     /// From Spothole's JSON spot; none if it lacks a call or a frequency
     /// or is marked QRT.
     pub fn from_json(v: &serde_json::Value) -> Option<DxSpot> {
-        let s = |k: &str| v.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+        let s = |k: &str| cut(v.get(k).and_then(|x| x.as_str()).unwrap_or(""));
         if v.get("qrt").and_then(|q| q.as_bool()) == Some(true) {
             return None;
         }
@@ -102,8 +118,9 @@ impl DxSpot {
                     .filter_map(|r| {
                         let id = r.get("id")?.as_str()?;
                         let act = r.get("activity").and_then(|x| x.as_str()).unwrap_or("");
-                        Some(format!("{act} {id}").trim().to_string())
+                        Some(cut(format!("{act} {id}").trim()))
                     })
+                    .take(MAX_REFS)
                     .collect()
             })
             .unwrap_or_default();
@@ -731,6 +748,9 @@ impl Body {
                             }
                             break l;
                         }
+                        if self.buf.len() > MAX_CHUNK_LINE {
+                            return Err("chunk size line too long".into());
+                        }
                         if !self.fill().await? {
                             return Err("chunked body cut short".into());
                         }
@@ -754,16 +774,21 @@ impl Body {
         }
     }
 
-    /// The whole body, at most `max` bytes.
+    /// The whole body, at most `max` bytes, within [`BODY_TIMEOUT`].
     async fn all(mut self, max: usize) -> Result<Vec<u8>, String> {
-        let mut out = Vec::new();
-        while let Some(c) = self.chunk().await? {
-            out.extend_from_slice(&c);
-            if out.len() > max {
-                return Err("answer too big".into());
+        let read = async {
+            let mut out = Vec::new();
+            while let Some(c) = self.chunk().await? {
+                out.extend_from_slice(&c);
+                if out.len() > max {
+                    return Err("answer too big".into());
+                }
             }
-        }
-        Ok(out)
+            Ok(out)
+        };
+        tokio::time::timeout(BODY_TIMEOUT, read)
+            .await
+            .map_err(|_| "answer too slow".to_string())?
     }
 }
 
@@ -772,11 +797,15 @@ fn find(h: &[u8], n: &[u8]) -> Option<usize> {
 }
 
 /// Server-sent events: the `data` of each event, from the bytes as they
-/// come.
+/// come. A line or an event past [`MAX_SSE_LINE`] / [`MAX_SSE_DATA`] is
+/// dropped (not held without end).
 #[derive(Default)]
 struct Sse {
     line: Vec<u8>,
     data: String,
+    /// The line or event is too long: skipped to its end.
+    skip_line: bool,
+    skip_data: bool,
 }
 
 impl Sse {
@@ -784,19 +813,37 @@ impl Sse {
         let mut out = vec![];
         for &b in bytes {
             if b != b'\n' {
-                self.line.push(b);
+                if self.line.len() < MAX_SSE_LINE {
+                    self.line.push(b);
+                } else {
+                    self.skip_line = true;
+                    self.line.clear();
+                }
                 continue;
             }
             let mut l = std::mem::take(&mut self.line);
+            if std::mem::take(&mut self.skip_line) {
+                self.skip_data = true;
+                continue;
+            }
             if l.last() == Some(&b'\r') {
                 l.pop();
             }
             let l = String::from_utf8_lossy(&l);
             if l.is_empty() {
-                if !self.data.is_empty() {
+                let skip = std::mem::take(&mut self.skip_data);
+                if !self.data.is_empty() && !skip {
                     out.push(std::mem::take(&mut self.data));
                 }
-            } else if let Some(d) = l.strip_prefix("data:") {
+                self.data.clear();
+            } else if !self.skip_data
+                && let Some(d) = l.strip_prefix("data:")
+            {
+                if self.data.len() + d.len() > MAX_SSE_DATA {
+                    self.skip_data = true;
+                    self.data.clear();
+                    continue;
+                }
                 if !self.data.is_empty() {
                     self.data.push('\n');
                 }
@@ -901,6 +948,46 @@ mod tests {
             vec!["{\"a\":1}".to_string()]
         );
         assert_eq!(s.feed(b"data: y\n\n"), vec!["x\ny".to_string()]);
+        // a line or an event past the limits is dropped, the next one kept
+        let long = format!("data: {}\n\n", "x".repeat(MAX_SSE_LINE + 10));
+        assert!(s.feed(long.as_bytes()).is_empty());
+        assert!(s.line.capacity() <= 2 * MAX_SSE_LINE);
+        let line = format!("data: {}\n", "y".repeat(MAX_SSE_LINE / 2));
+        for _ in 0..MAX_SSE_DATA / (MAX_SSE_LINE / 2) + 1 {
+            assert!(s.feed(line.as_bytes()).is_empty());
+        }
+        assert!(s.data.len() <= MAX_SSE_DATA);
+        assert!(s.feed(b"\n").is_empty());
+        assert_eq!(s.feed(b"data: z\n\n"), vec!["z".to_string()]);
+    }
+
+    #[tokio::test]
+    async fn a_chunk_size_line_without_end_is_refused() {
+        let (mut srv, cli) = tokio::io::duplex(1 << 16);
+        srv.write_all(&[b'1'; 4096]).await.unwrap();
+        let mut b = Body {
+            io: Box::new(cli),
+            buf: Vec::new(),
+            framing: Framing::Chunked,
+            left: 0,
+            done: false,
+        };
+        assert_eq!(b.chunk().await, Err("chunk size line too long".into()));
+    }
+
+    #[test]
+    fn spot_texts_are_cut() {
+        let long = "x".repeat(10_000);
+        let refs: Vec<_> = (0..100)
+            .map(|k| json!({"id": format!("{k}{long}"), "activity": "POTA"}))
+            .collect();
+        let s = DxSpot::from_json(&json!({
+            "dx_call": "N0CALL", "freq": 14.074e6, "comment": long, "activity_refs": refs,
+        }))
+        .unwrap();
+        assert_eq!(s.comment.chars().count(), MAX_FIELD);
+        assert_eq!(s.refs.len(), MAX_REFS);
+        assert!(s.refs.iter().all(|r| r.chars().count() <= MAX_FIELD));
     }
 
     #[test]
