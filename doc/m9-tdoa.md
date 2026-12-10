@@ -118,8 +118,23 @@ most ±454 µs):
   geometry. A mark/space phase-difference estimate wanders by ±600
   µs. A narrow signal over a short baseline at night is not usable.
 
-Next: the same by day (NCDXF CW beacons on 14-28 MHz, one hop), and a
-nearer transmitter.
+**By day: NCDXF CW beacons give no lags** (2026-12-10 10:30 UTC, 600 s,
+bins 14100, 18120, 21150 and 24930 kHz; the second unit lost 10 s at
+10:34:50 to a restart; the 10:00 run never started). Few beacons were
+heard (winter midday, most slots at 0-3 dB in 300 Hz; 21.150 best, RR9O,
+4U1UN, VE8AT, 5Z4B, 4S7B at 2-11 dB on both units). Per 10 s slot, the
+IQ correlation is flat over ±40 ms (the carrier correlates at every lag,
+ρ 0.2-0.6) and the keying envelope peaks only a little above its value
+at ±20 ms (RR9O on 18.110: ρ 0.76 at its top, 0.61 and 0.63 at ±20 ms).
+A keyed carrier holds timing only in its edges, a few ms wide, which on
+a 136 km baseline (±454 µs) is no lag at all. CW needs a much longer
+baseline or a known-waveform model of the keying; RTTY and fax already
+failed at night. Script: `ncdxf.py` (per slot: the scheduled beacon,
+ground and one-hop sky lag, IQ and envelope correlation), with the
+recordings in `/data/misc/web888-iq/2026-12-09_tdoa-capture/day2`.
+
+Next: wideband signals by day (AM and DRM broadcasters, SSB), FT8 with
+its known waveform, and a third receiver for a longer baseline.
 
 ## 3. Still to build
 
