@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Audio AGC: a peak follower with fast attack, hang time and a slow,
-//! constant-rate (dB/s) decay.
+//! constant-rate (dB/s) decay, which a short impulse (a click) only
+//! dips for a moment.
+
+use std::collections::VecDeque;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AgcSpec {
@@ -75,6 +78,25 @@ impl AgcSpec {
     }
 }
 
+/// A level that lasted less than this (after the channel filter) is an
+/// impulse, which only the fast detector follows. A click's response
+/// through a sharp channel filter rings for ~10 ms on either side of it.
+const IMPULSE_S: f64 = 0.025;
+/// Peaks are held this long before the duration is measured, and the fast
+/// detector hangs as long: longer than a voice's pitch period (down to
+/// 80 Hz), so neither lets go between the pitch pulses.
+const HOLD_S: f64 = 0.0125;
+/// The fast detector's decay after its hang: a click 50 dB above the
+/// noise costs ~0.14 s of audio instead of the slow detector's hang and
+/// recovery.
+const FAST_DECAY_DB_S: f64 = 400.0;
+
+/// A peak AGC with two detectors. The fast one follows every peak at once
+/// and lets go within ~0.1 s; the slow one, with the spec's hang and
+/// decay, follows only a level that lasted [`IMPULSE_S`]. The gain is set
+/// by the higher of them, so a signal's onset is caught at once, and a
+/// short wideband click in noise no longer holds the gain down for the
+/// hang time and the slow recovery (seconds at 20 dB/s) after it.
 pub struct Agc {
     target: f32,
     min_env: f32,
@@ -82,12 +104,27 @@ pub struct Agc {
     decay: f32,
     hang: u32,
     hang_left: u32,
+    /// The slow detector.
     env: f32,
+    fast: f32,
+    fast_decay: f32,
+    fast_hang: u32,
+    fast_hang_left: u32,
+    /// The input's peak over the last `hold` samples (sample index, value;
+    /// values falling from the front)...
+    maxes: VecDeque<(u64, f32)>,
+    hold: u64,
+    /// ...and the lowest of those over the last `window` (values rising):
+    /// the level that lasted.
+    mins: VecDeque<(u64, f32)>,
+    window: u64,
+    n: u64,
 }
 
 impl Agc {
     pub fn new(spec: AgcSpec, fs: f64) -> Self {
         let min_env = spec.target / 10f32.powf(spec.max_gain_db / 20.0);
+        let hold = ((HOLD_S * fs) as u64).max(1);
         Agc {
             target: spec.target,
             min_env,
@@ -96,27 +133,80 @@ impl Agc {
             hang: (spec.hang_s * fs) as u32,
             hang_left: 0,
             env: min_env,
+            fast: min_env,
+            fast_decay: 10f64.powf(-FAST_DECAY_DB_S / 20.0 / fs) as f32,
+            fast_hang: hold as u32,
+            fast_hang_left: 0,
+            maxes: VecDeque::new(),
+            hold,
+            mins: VecDeque::new(),
+            window: hold + ((IMPULSE_S * fs) as u64).max(1),
+            n: 0,
         }
     }
 
     /// Current gain in dB.
     pub fn gain_db(&self) -> f32 {
-        20.0 * (self.target / self.env).log10()
+        20.0 * (self.target / self.env.max(self.fast)).log10()
+    }
+
+    /// One sample's magnitude in; the gain for it out.
+    #[inline]
+    fn step(&mut self, a: f32) -> f32 {
+        // fast detector: attack, hang, quick decay
+        if a > self.fast {
+            self.fast += self.attack * (a - self.fast);
+            self.fast_hang_left = self.fast_hang;
+        } else if self.fast_hang_left > 0 {
+            self.fast_hang_left -= 1;
+        } else {
+            self.fast = (self.fast * self.fast_decay).max(self.min_env);
+        }
+        // the level that lasted: running max over `hold`, its running min
+        // over `window`
+        let n = self.n;
+        self.n += 1;
+        while self.maxes.back().is_some_and(|&(_, v)| v <= a) {
+            self.maxes.pop_back();
+        }
+        self.maxes.push_back((n, a));
+        while self.maxes.front().is_some_and(|&(k, _)| k + self.hold <= n) {
+            self.maxes.pop_front();
+        }
+        let m = self.maxes.front().map_or(0.0, |&(_, v)| v);
+        while self.mins.back().is_some_and(|&(_, v)| v >= m) {
+            self.mins.pop_back();
+        }
+        self.mins.push_back((n, m));
+        while self
+            .mins
+            .front()
+            .is_some_and(|&(k, _)| k + self.window <= n)
+        {
+            self.mins.pop_front();
+        }
+        let lasted = if self.n >= self.window {
+            self.mins.front().map_or(0.0, |&(_, v)| v)
+        } else {
+            0.0
+        };
+        // slow detector on it: the spec's attack, hang and decay
+        if lasted > self.env {
+            self.env += self.attack * (lasted - self.env);
+            self.hang_left = self.hang;
+        } else if self.hang_left > 0 {
+            self.hang_left -= 1;
+        } else {
+            self.env = (self.env * self.decay).max(self.min_env);
+        }
+        self.target / self.env.max(self.fast)
     }
 
     /// Apply the AGC in place; the output is clipped to +-1.
     pub fn process(&mut self, buf: &mut [f32]) {
         for x in buf {
-            let a = x.abs();
-            if a > self.env {
-                self.env += self.attack * (a - self.env);
-                self.hang_left = self.hang;
-            } else if self.hang_left > 0 {
-                self.hang_left -= 1;
-            } else {
-                self.env = (self.env * self.decay).max(self.min_env);
-            }
-            *x = (*x * self.target / self.env).clamp(-1.0, 1.0);
+            let g = self.step(x.abs());
+            *x = (*x * g).clamp(-1.0, 1.0);
         }
     }
 
@@ -124,16 +214,7 @@ impl Agc {
     /// so both parts get the same gain (and the timing is per pair).
     pub fn process_iq(&mut self, buf: &mut [f32]) {
         for p in buf.as_chunks_mut::<2>().0 {
-            let a = p[0].hypot(p[1]);
-            if a > self.env {
-                self.env += self.attack * (a - self.env);
-                self.hang_left = self.hang;
-            } else if self.hang_left > 0 {
-                self.hang_left -= 1;
-            } else {
-                self.env = (self.env * self.decay).max(self.min_env);
-            }
-            let g = self.target / self.env;
+            let g = self.step(p[0].hypot(p[1]));
             p[0] = (p[0] * g).clamp(-1.0, 1.0);
             p[1] = (p[1] * g).clamp(-1.0, 1.0);
         }
@@ -197,5 +278,48 @@ mod tests {
         let mut x = vec![0.0; 120_000];
         agc.process(&mut x);
         assert!((agc.gain_db() - 40.0).abs() < 1e-3);
+    }
+
+    /// Noise of rms `sigma` (uniform; the AGC follows peaks).
+    fn noise(sigma: f32, secs: f64, seed: &mut u32) -> Vec<f32> {
+        (0..(secs * FS) as usize)
+            .map(|_| {
+                *seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+                sigma * 3f32.sqrt() * (2.0 * (*seed >> 8) as f32 / (1 << 24) as f32 - 1.0)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_click_in_noise_dips_the_gain_only_for_a_moment() {
+        let mut agc = Agc::new(AgcSpec::ssb(), FS);
+        let mut seed = 1;
+        let mut x = noise(1e-4, 2.0, &mut seed);
+        agc.process(&mut x);
+        let before = agc.gain_db();
+        // 2 ms click (filter ringing included) 60 dB above the noise
+        let mut x = noise(1e-4, 0.002, &mut seed);
+        x.iter_mut().for_each(|v| *v += 0.1);
+        agc.process(&mut x);
+        assert!(agc.gain_db() < before - 40.0, "the click itself is caught");
+        let mut x = noise(1e-4, 0.2, &mut seed);
+        agc.process(&mut x);
+        let after = agc.gain_db();
+        assert!((after - before).abs() < 3.0, "{before} -> {after} dB");
+    }
+
+    #[test]
+    fn a_lasting_signal_gets_the_hang() {
+        let mut agc = Agc::new(AgcSpec::ssb(), FS);
+        let mut seed = 1;
+        let mut x = noise(1e-4, 2.0, &mut seed);
+        agc.process(&mut x);
+        // a 60 ms syllable, then noise again
+        let mut x = tone(0.1, 0.06, 0);
+        agc.process(&mut x);
+        let loud = agc.gain_db();
+        let mut x = noise(1e-4, 0.2, &mut seed);
+        agc.process(&mut x);
+        assert!((agc.gain_db() - loud).abs() < 0.5, "held through the gap");
     }
 }

@@ -139,6 +139,11 @@ impl CarrierAgc {
         }
     }
 
+    /// Current gain in dB.
+    pub fn gain_db(&self) -> f32 {
+        20.0 * (self.target / self.level.max(self.min_carrier)).log10()
+    }
+
     /// The gain for carrier level `c` (one call per sample).
     pub fn gain(&mut self, c: f32) -> f32 {
         let c = c.abs();

@@ -289,7 +289,10 @@ fn spec_changes_take_effect() {
     s.hi_hz = 9000.0;
     chain.set_spec(s);
     assert_eq!((chain.spec().lo_hz, chain.spec().hi_hz), (-5000.0, 5000.0));
-    assert!(chain.gain_db() > 90.0, "AGC starts at max gain");
+    assert!(
+        chain.gain_db() > 85.0,
+        "AGC starts at max gain (the carrier AGC's: 0.3 / 1e-5)"
+    );
 }
 
 /// A carrier at F0 with a tone 1500 Hz above and one 1000 Hz below.

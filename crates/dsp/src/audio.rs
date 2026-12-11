@@ -419,8 +419,12 @@ impl AudioChain {
         Some((10.0 * p.max(1e-20).log10()) as f32)
     }
 
-    /// AGC gain in dB (the fixed gain without AGC).
+    /// AGC gain in dB (the fixed gain without AGC; in the AM modes the
+    /// carrier AGC's).
     pub fn gain_db(&self) -> f32 {
+        if let Some(c) = &self.carrier_agc {
+            return c.gain_db();
+        }
         match &self.agc {
             Some(a) => a.gain_db(),
             None => self.spec.gain_db,
