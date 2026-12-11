@@ -121,6 +121,13 @@ pub const CALM: Duration = Duration::from_secs(2);
 /// Calm time after a lost block before a lowering (audio broke: the
 /// level that stopped it holds longer).
 pub const LOSS_CALM: Duration = Duration::from_secs(10);
+/// After a lost block, how long the level the overload started from is
+/// not gone back to (a load too big for it would only overflow again: a
+/// zoomed view's full FFT budget lost blocks every 14 s, 2026-12-11);
+/// doubled for a loss soon after the last hold ended, up to
+/// [`MAX_FLOOR_HOLD`], back to this after a long calm.
+pub const FLOOR_HOLD: Duration = Duration::from_secs(60);
+pub const MAX_FLOOR_HOLD: Duration = Duration::from_secs(600);
 const MAX_SHED: u32 = 8;
 
 #[derive(Default)]
@@ -295,6 +302,14 @@ struct Shedding {
     max: u64,
     last_max: u64,
     lost_seen: u64,
+    /// The level the current overload started from (before its first
+    /// raise).
+    settled: u32,
+    /// After a loss: the lowest level until `floor_until`, and the hold
+    /// the next loss starts from.
+    floor: u32,
+    floor_until: Option<Instant>,
+    hold: Duration,
 }
 
 impl Shedding {
@@ -307,6 +322,10 @@ impl Shedding {
             max: 0,
             last_max: 0,
             lost_seen: 0,
+            settled: 0,
+            floor: 0,
+            floor_until: None,
+            hold: FLOOR_HOLD,
         }
     }
 
@@ -314,11 +333,15 @@ impl Shedding {
     fn observe(&mut self, waiting: u64, lost: u64, now: Instant) -> u32 {
         let lost_new = lost > self.lost_seen;
         self.lost_seen = lost;
+        let since = self.last_raise.map(|t| now.duration_since(t));
+        if (waiting > BEHIND || lost_new) && since.is_none_or(|d| d >= CALM) {
+            // an overload from a settled level
+            self.settled = self.level;
+        }
         if lost_new {
-            self.last_loss = Some(now);
+            self.lost(now);
         }
         self.max = self.max.max(waiting);
-        let since = self.last_raise.map(|t| now.duration_since(t));
         if (waiting > BEHIND || lost_new)
             && self.level < MAX_SHED
             && since.is_none_or(|d| d >= RAISE_GAP)
@@ -331,7 +354,11 @@ impl Shedding {
                 && self
                     .last_loss
                     .is_none_or(|t| now.duration_since(t) >= LOSS_CALM);
-            if self.max <= CAUGHT_UP && self.level > 0 && calm {
+            let floor = match self.floor_until {
+                Some(t) if now < t => self.floor,
+                _ => 0,
+            };
+            if self.max <= CAUGHT_UP && self.level > floor && calm {
                 self.level -= 1;
             }
             self.last_max = self.max;
@@ -339,6 +366,27 @@ impl Shedding {
             self.window = now;
         }
         self.level
+    }
+
+    /// A block lost at `now`: the level the overload started from is too
+    /// low for a while.
+    fn lost(&mut self, now: Instant) {
+        let prev = self.last_loss.replace(now);
+        match self.floor_until {
+            // lost again soon after a hold ended: hold longer
+            Some(t) if now >= t && now.duration_since(t) < self.hold => {
+                self.hold = (self.hold * 2).min(MAX_FLOOR_HOLD);
+            }
+            // nothing lost for long: start over
+            _ if prev.is_none_or(|p| now.duration_since(p) >= 4 * self.hold) => {
+                self.hold = FLOOR_HOLD;
+            }
+            _ => {}
+        }
+        let active = self.floor_until.is_some_and(|t| now < t);
+        let floor = (self.settled + 1).min(MAX_SHED);
+        self.floor = if active { self.floor.max(floor) } else { floor };
+        self.floor_until = Some(now + self.hold);
     }
 }
 
@@ -589,12 +637,87 @@ mod tests {
                 }
             }
         }
-        assert_eq!(lv, vec![3, 2, 1, 0]);
+        // not below the level the overload started from + 1 (a floor)
+        assert_eq!(lv, vec![3, 2, 1]);
         // a busy second (more than CAUGHT_UP waiting) holds the level
         let mut s = Shedding::new(t0);
         s.observe(BEHIND + 1, 0, at(0));
         for ms in (100..6000).step_by(100) {
             assert_eq!(s.observe(CAUGHT_UP + 1, 0, at(ms)), 1);
         }
+    }
+
+    /// Calm from `from` ms to `to`: the level at the end, and when (ms) it
+    /// first reached `goal`.
+    fn calm(
+        s: &mut Shedding,
+        lost: u64,
+        t0: Instant,
+        from: u64,
+        to: u64,
+        goal: u32,
+    ) -> (u32, Option<u64>) {
+        let mut reached = None;
+        let mut l = 0;
+        for ms in (from..to).step_by(100) {
+            l = s.observe(0, lost, t0 + Duration::from_millis(ms));
+            if l == goal && reached.is_none() {
+                reached = Some(ms);
+            }
+        }
+        (l, reached)
+    }
+
+    #[test]
+    fn a_loss_keeps_the_level_that_overflowed_away_a_while() {
+        let t0 = Instant::now();
+        let at = |ms: u64| t0 + Duration::from_millis(ms);
+        let mut s = Shedding::new(t0);
+        // settled at 0, overloaded: up, then a block lost
+        assert_eq!(s.observe(BEHIND + 1, 0, at(0)), 1);
+        assert_eq!(s.observe(BEHIND + 1, 1, at(300)), 2);
+        let hold = FLOOR_HOLD.as_millis() as u64;
+        // down to 1, not 0, until the hold is over
+        let (l, _) = calm(&mut s, 1, t0, 400, 300 + hold - 100, 0);
+        assert_eq!(l, 1);
+        let (l, back) = calm(&mut s, 1, t0, 300 + hold - 100, 300 + hold + 3000, 0);
+        assert_eq!(l, 0);
+        assert!(back.unwrap() >= 300 + hold);
+        // overloaded and lost again soon after: the hold doubles
+        let t = 300 + hold + 5000;
+        s.observe(BEHIND + 1, 2, at(t));
+        let (l, _) = calm(&mut s, 2, t0, t + 100, t + 2 * hold - 1000, 0);
+        assert_eq!(l, 1, "held for twice as long");
+        let (l, _) = calm(&mut s, 2, t0, t + 2 * hold - 1000, t + 2 * hold + 3000, 0);
+        assert_eq!(l, 0);
+    }
+
+    #[test]
+    fn the_floor_follows_the_level_the_overload_started_from() {
+        let t0 = Instant::now();
+        let at = |ms: u64| t0 + Duration::from_millis(ms);
+        let mut s = Shedding::new(t0);
+        // up to 2 and settled there
+        s.observe(BEHIND + 1, 0, at(0));
+        s.observe(BEHIND + 1, 0, at(300));
+        let (l, _) = calm(&mut s, 0, t0, 400, 2400, 99);
+        assert_eq!(l, 2);
+        // from 2: an overload and a loss: the floor is 3
+        s.observe(BEHIND + 1, 1, at(5000));
+        let (l, _) = calm(&mut s, 1, t0, 5100, 40_000, 99);
+        assert_eq!(l, 3);
+    }
+
+    #[test]
+    fn a_long_calm_resets_the_hold() {
+        let t0 = Instant::now();
+        let at = |ms: u64| t0 + Duration::from_millis(ms);
+        let mut s = Shedding::new(t0);
+        s.observe(BEHIND + 1, 1, at(0));
+        s.observe(BEHIND + 1, 2, at(70_000)); // soon after the first hold
+        assert_eq!(s.hold, 2 * FLOOR_HOLD);
+        let late = 70_000 + 5 * 2 * FLOOR_HOLD.as_millis() as u64;
+        s.observe(BEHIND + 1, 3, at(late));
+        assert_eq!(s.hold, FLOOR_HOLD);
     }
 }

@@ -247,10 +247,14 @@ impl WfEngine {
                 break;
             }
         }
-        // keep the newest N samples (narrow-span fallback) and the next FFT's
+        // keep the newest N samples (narrow-span fallback) and the next FFT's;
+        // dropped only N at a time or more, so that a call with a few samples
+        // (a bins frame run) doesn't move the whole buffer each time
         let keep = self.next.min(self.buf.len().saturating_sub(self.n));
-        self.buf.drain(..keep);
-        self.next -= keep;
+        if keep >= self.n {
+            self.buf.drain(..keep);
+            self.next -= keep;
+        }
     }
 
     fn fft_at(&mut self, start: usize) {
@@ -272,6 +276,13 @@ impl WfEngine {
 
     /// Finish the current line. `None` until the first N samples arrived.
     pub fn line(&mut self) -> Option<WfLine> {
+        self.line_part(0, self.spec.bins)
+    }
+
+    /// [`line`](Self::line) with only display bins `first..first + count`
+    /// in `db` (the rest isn't converted to dB); `first_offset_hz` is still
+    /// display bin 0's.
+    pub fn line_part(&mut self, first: usize, count: usize) -> Option<WfLine> {
         let fresh = self.fresh > 0;
         if self.nacc == 0 {
             if self.buf.len() < self.n {
@@ -282,8 +293,10 @@ impl WfEngine {
         let n = self.n;
         let g = n / self.spec.bins;
         let inv = 1.0 / (self.nacc as f32 * g as f32);
+        let first = first.min(self.spec.bins);
+        let end = (first + count).min(self.spec.bins);
         // fftshift while merging: display bin 0 starts at FFT bin n/2
-        let db = (0..self.spec.bins)
+        let db = (first..end)
             .map(|b| {
                 let p: f32 = (0..g)
                     .map(|j| {
@@ -379,6 +392,71 @@ mod tests {
             droop: Droop::None,
             fft_per_bin: 2,
         }
+    }
+
+    /// Noise with a tone, as C32: `n` samples from `k0`.
+    fn noisy(k0: usize, n: usize) -> Vec<C32> {
+        let mut g = Noise(0x9e37_79b9_7f4a_7c15 ^ k0 as u64);
+        (k0..k0 + n)
+            .map(|k| {
+                let (a, b) = g.gauss();
+                let w = 0.3 * k as f64;
+                C32::new(
+                    (0.01 * a + 0.1 * w.cos()) as f32,
+                    (0.01 * b + 0.1 * w.sin()) as f32,
+                )
+            })
+            .collect()
+    }
+
+    #[test]
+    fn small_pushes_give_the_lines_of_one_big_push() {
+        // a bins frame run at a time (a few samples) against all at once:
+        // the buffer is trimmed less often, the FFTs are the same
+        let sp = WfSpec {
+            bins: 4096,
+            fft_per_bin: 1,
+            ..spec(60_000.0, 6)
+        };
+        let mut big = WfEngine::with_fft_size(sp, 4096);
+        let mut small = WfEngine::with_fft_size(sp, 4096);
+        let mut k = 0;
+        let mut lines = 0;
+        for _ in 0..8 {
+            let x = noisy(k, 3000);
+            big.push_c32(x.iter().copied(), true);
+            for c in x.chunks(37) {
+                small.push_c32(c.iter().copied(), true);
+            }
+            k += 3000;
+            let (a, b) = (big.line(), small.line());
+            assert_eq!(a.is_some(), b.is_some());
+            if let (Some(a), Some(b)) = (a, b) {
+                assert_eq!(a.ffts, b.ffts);
+                assert_eq!(a.db, b.db);
+                lines += 1;
+            }
+        }
+        assert!(lines >= 6);
+        assert!(small.buf.len() <= 3 * 4096 + 37, "{}", small.buf.len());
+    }
+
+    #[test]
+    fn a_line_part_is_that_part_of_the_line() {
+        let sp = WfSpec {
+            bins: 2048,
+            fft_per_bin: 1,
+            ..spec(60_000.0, 3)
+        };
+        let mut a = WfEngine::with_fft_size(sp, 2048);
+        let mut b = WfEngine::with_fft_size(sp, 2048);
+        let x = noisy(0, 9000);
+        a.push_c32(x.iter().copied(), true);
+        b.push_c32(x.iter().copied(), true);
+        let (l, p) = (a.line().unwrap(), b.line_part(512, 1024).unwrap());
+        assert_eq!(p.db, l.db[512..1536]);
+        assert_eq!(p.first_offset_hz, l.first_offset_hz);
+        assert_eq!(p.bin_hz, l.bin_hz);
     }
 
     #[test]

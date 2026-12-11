@@ -217,14 +217,27 @@ pub fn same_origin_ok(h: &HeaderMap, tls: bool, proxied: bool) -> bool {
     if !name.eq_ignore_ascii_case(oname) {
         return false;
     }
+    // the scheme the client used: a trusted proxy's X-Forwarded-Proto
+    // (its last), else ours
+    let fproto = proxied
+        .then(|| {
+            h.get_all("x-forwarded-proto")
+                .iter()
+                .filter_map(|v| v.to_str().ok())
+                .flat_map(|v| v.split(','))
+                .next_back()
+                .map(str::trim)
+        })
+        .flatten();
     match port {
         Some(p) => p == oport,
-        // no port: the scheme's, as the client saw it; behind a proxy
-        // that doesn't say (X-Forwarded-Proto), either default port
-        None if proxied && h.get("x-forwarded-proto").is_none() => {
-            matches!(oport, 80 | 443)
-        }
-        None => oport == if tls { 443 } else { 80 },
+        // no port: the scheme's, as the client saw it
+        None => match fproto {
+            Some(s) => default_port(s) == Some(oport),
+            // behind a proxy that doesn't say: either default port
+            None if proxied => matches!(oport, 80 | 443),
+            None => oport == if tls { 443 } else { 80 },
+        },
     }
 }
 
@@ -903,6 +916,11 @@ mod tests {
         ];
         assert!(ok(&fwd, true, true));
         assert!(!ok(&fwd, true, false), "only a trusted proxy's word counts");
+        // TLS at the proxy, plain HTTP behind it: the proxy's scheme counts
+        assert!(ok(&fwd, false, true));
+        let mut plain = fwd;
+        plain[3] = ("origin", "http://rx.example");
+        assert!(!ok(&plain, false, true), "https at the proxy, an http page");
         // a proxy that passes the Host on and says no scheme
         assert!(ok(
             &[("host", "rx.example"), ("origin", "https://rx.example")],

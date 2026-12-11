@@ -618,12 +618,13 @@ impl BinViewJob {
         let mut fresh = false;
         let mut any = power.is_some();
         for e in &mut z.engs {
-            // the margin's lines too: they stay current
-            let l = e.e.line();
+            // the margin's lines too: they stay current; only the part
+            // shown is converted to dB
+            let l = e.e.line_part(j0, keep);
             if let Some(l) = &l
                 && l.fresh
             {
-                e.held = Some((l.db[j0..j0 + keep].to_vec(), now));
+                e.held = Some((l.db.clone(), now));
             }
             let Some(i) = self.view.iter().position(|&b| b == e.bin) else {
                 continue;
@@ -631,7 +632,7 @@ impl BinViewJob {
             any |= l.is_some() || e.held.is_some();
             match (&l, &e.held) {
                 (Some(l), _) if l.fresh => {
-                    db.extend_from_slice(&l.db[j0..j0 + keep]);
+                    db.extend_from_slice(&l.db);
                     fresh = true;
                 }
                 // missing from the frames a while: its last spectrum
