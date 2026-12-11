@@ -166,11 +166,37 @@ Japan: likely a wrong locator or a long path). The common bias of +100 to +200 �
 the units run different builds, or the sky path. Scripts: `ft8tdoa.py`,
 `summ.py` on the workstation.
 
-Next: the wideband capture by day (scheduled 2026-12-11 10:00 UTC, one
-bin at a time, 480 s each: 6180 (DRM Radio SE-TA2), 6090 (Radio Ambience
-in Finland, Channel 292, Mi Amigo), 6150, 8940 (HFDL Shannon and
-Canarias, Shannon VOLMET USB voice) and 11760 kHz); FT8 by day on 20 m;
-a third receiver for a longer baseline.
+**Wideband by day** (2026-12-11 10:00-10:40 UTC, one bin at a time,
+470 s each, 0 gaps: 6180, 6090, 6150, 8940, 11760 kHz). Unit against
+unit, ±4.5 kHz around each AM carrier with the carrier notched (±60 Hz),
+1 s blocks, powers averaged, lags ±5 ms (the floor from |lag| > 1.5 ms):
+
+| signal (site from EiBi) | lag | geometry (one hop) | peak / floor, width |
+|---|---|---|---|
+| AM 11740, 11750, 11770 (China) | −413, −429, −430 µs | −394 to −452 µs | 4.6-7.4, 1.3-2.1 ms |
+| AM 6105, 6160 (East Asia) | −469, −382 µs | about −450 µs | 2.7-2.9, 1.7-2.4 ms |
+| USB 8957 Shannon VOLMET (voice) | +469 µs | +450 µs | 3.1, 2.0 ms |
+| HFDL 8942 Shannon (bursts only, 30 s) | +131 µs | +450 µs | 5.2, 1.0 ms |
+| AM 6095 Radio Ambience (Lappeenranta, also in the 6090/6100 windows) | −24 µs | +55 to +83 µs | 5.7, 170 µs |
+| AM 6150, 6165, 6170 (Europa24, CNR, Voice of Korea by the schedule) | −48, −67, −58 µs | +400 / −450 µs | 2.3-4.0, 200-400 µs |
+
+Distant sky-wave signals land within about 20-40 µs of their geometry,
+on the right side, though their peaks are 1.3-2.4 ms wide. The near
+station (one hop of about 500 km) gives a sharp peak but about 90 µs
+early, the opposite sign of the 40 m FT8 bias. The 6150-6170 peaks near
+−50 µs fit none of the scheduled stations: lightning impulses are in the
+6 MHz bins (in the gaps between stations, 24-32 impulses in 470 s reach
+both units within 1 ms, about 0 by chance; impulses alone correlate at
+−17 to −33 µs, 60-110 × the floor), but blanking them (1.3 % of the time)
+leaves those peaks unchanged; what they are is open. DRM 6195 was only
+2-4 dB above the noise; Canarias HFDL had no bursts at both units.
+Whitening (PHAT) still to do. Scripts: `wbcorr.py`, `split.py`,
+`sferic.py`, `blank.py`, `hfdl.py` on the workstation.
+
+Next: the sferics and the unexplained 6 MHz peaks with a third and fourth
+GPS receiver (public KiwiSDRs) recording at the same time; a calibration
+of the units against each other on a common signal (the chains' delays,
+test plan §6 step 12); FT8 by day on 20 m.
 
 ## 3. Still to build
 
