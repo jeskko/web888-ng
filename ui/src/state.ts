@@ -34,7 +34,7 @@ import { applySeconds, minuteUtc, TC_KEEP, TC_STATIONS, tcLabel, tcPlan, tcTunin
 import { design, stereoSpec } from "./audio/stereo.ts";
 import { IqRecorder, REC_MAX_S, type RecFormat } from "./iqrec.ts";
 import { AREC_MAX_S, AudioRecorder } from "./audiorec.ts";
-import { TuneSync } from "./tunesync.ts";
+import { TuneSync, ViewSync } from "./tunesync.ts";
 import { WHEEL_STEPS } from "./wheel.ts";
 import { isPalette, type Palette } from "./view/colormap.ts";
 import { asMemory, asTuning, cleanMemName, merge, parseMemories, remove, store, type Memory, type Tuning } from "./memories.ts";
@@ -240,6 +240,8 @@ export function connect(): void {
           const first = st.value === null;
           // an answer to an earlier tune must not put the dial back
           s.hz = tunes.settle(s.hz, performance.now());
+          // nor an answer to an earlier view the view (a drag)
+          s.wf = views.settle(s.wf, st.value?.wf, performance.now());
           st.value = s;
           if (first) applyHash();
           saveHash();
@@ -364,6 +366,7 @@ function showNotice(msg: string): void {
 }
 
 const tunes = new TuneSync();
+const views = new ViewSync();
 
 /** Tune our own receiver (this ends listening along). */
 export function tune(hz: number): void {
@@ -2164,7 +2167,10 @@ export function setView(w: WfReq): void {
   }
 }
 function flushView(): void {
-  if (viewPending) link?.send({ type: "wf", ...viewPending });
+  if (viewPending) {
+    views.note(viewPending, performance.now());
+    link?.send({ type: "wf", ...viewPending });
+  }
   viewPending = null;
 }
 

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { BANDS, bandOf } from "../src/bands.ts";
 import { keypadHz, keypadPress } from "../src/keypad.ts";
 import { MODES } from "../src/proto.ts";
-import { TuneSync } from "../src/tunesync.ts";
+import { TuneSync, ViewSync } from "../src/tunesync.ts";
 import { angleDelta, nextWheelStep, takeClicks, WHEEL_STEPS, wheelLabel, wheelTarget } from "../src/wheel.ts";
 
 test("wheel steps", () => {
@@ -94,6 +94,26 @@ test("a late answer to an earlier tune doesn't put the dial back", () => {
   assert.equal(t.settle(7_100_000, 70), 7_100_000);
   // old tunes are forgotten after two seconds
   assert.equal(t.settle(7_075_000, 2_500), 7_075_000);
+});
+
+test("a late answer to an earlier view doesn't put the waterfall back", () => {
+  const v = new ViewSync();
+  const at = (center_hz: number, decim = 4096) => ({ center_hz, decim, bins: 1024, fps: 20 });
+  assert.deepEqual(v.settle(at(7.0e6), at(7.0e6), 0), at(7.0e6)); // nothing sent
+  // a drag: the page shows the newest, the answers come behind it
+  v.note(at(7.001e6), 10);
+  v.note(at(7.002e6), 110);
+  assert.deepEqual(v.settle(at(7.001e6), at(7.0025e6), 150), at(7.0025e6));
+  assert.deepEqual(v.settle(at(7.002e6), at(7.0025e6), 200), at(7.0025e6));
+  // the answer to the newest: as is
+  v.note(at(7.0025e6), 210);
+  assert.deepEqual(v.settle(at(7.0025e6), at(7.0025e6), 260), at(7.0025e6));
+  // the server clamping a view (not one we sent) goes through
+  assert.deepEqual(v.settle(at(61.4e6), at(61.5e6), 300), at(61.4e6));
+  // another zoom with the same centre is another view
+  assert.deepEqual(v.settle(at(7.0e6, 2048), at(7.0025e6), 320), at(7.0e6, 2048));
+  // old views are forgotten after two seconds
+  assert.deepEqual(v.settle(at(7.001e6), at(7.0025e6), 2_500), at(7.001e6));
 });
 
 test("colour range: a bad one doesn't blank the view", async () => {
