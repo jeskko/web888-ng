@@ -5548,35 +5548,35 @@ msgstr "Passwort erforderlich"
 msgid "login failed ({status})"
 msgstr "Anmeldung fehlgeschlagen ({status})"
 
-#: src/state.ts:745 src/state.ts:2780
+#: src/state.ts:748 src/state.ts:2786
 msgid "nothing was received"
 msgstr "es wurde nichts empfangen"
 
-#: src/state.ts:755
+#: src/state.ts:758
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s verloren (Nullen)"
 
-#: src/state.ts:756
+#: src/state.ts:759
 msgid "{name} ({s} s{lost})"
 msgstr "{name} ({s} s{lost})"
 
-#: src/state.ts:1262
+#: src/state.ts:1265
 msgid "named by the clock"
 msgstr "nach der Uhr benannt"
 
-#: src/state.ts:2780
+#: src/state.ts:2786
 msgid "only silence was heard"
 msgstr "es war nur Stille zu hören"
 
-#: src/state.ts:2790
+#: src/state.ts:2796
 msgid ", {s} s of silence left out"
 msgstr ", {s} s Stille ausgelassen"
 
-#: src/state.ts:2791
+#: src/state.ts:2797
 msgid "; ended when the audio format changed"
 msgstr "; beendet, als sich das Audioformat änderte"
 
-#: src/state.ts:2792
+#: src/state.ts:2798
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
