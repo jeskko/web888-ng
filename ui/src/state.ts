@@ -14,7 +14,7 @@ import { apiUrl } from "./url.ts";
 import type { AudioFrame, AudioReq, Codec, IqFrame, Limits, Mode, RadioInfo, SkimMark, Spot, State, Status, UserMark, WfLine, WfReq } from "./proto.ts";
 import { OpusDec } from "./audio/codec.ts";
 import { NeuralNr, NN_RATE, nnModels, type NnKind, type NnModel } from "./audio/nrnet.ts";
-import { AM_MODES, FLAG_GAP, FLAG_OVERLOAD, MODES, NAME_MAX, wfSpan } from "./proto.ts";
+import { AM_MODES, FLAG_GAP, FLAG_I16, FLAG_OVERLOAD, MODES, NAME_MAX, wfSpan } from "./proto.ts";
 import { addSpots, type SpotSource } from "./spots.ts";
 import type { DxMapSpot, Layer, MapPoint } from "./map.ts";
 import { JTTY_KEEP, JTTY_PASSBAND, JttyFeed, toRows, type JttyDecode, type JttyRow } from "./jtty.ts";
@@ -32,7 +32,7 @@ import { BIN_HALF, BIN_STEP, named, newSkim, nextHop, shown, visit, type SkimSho
 import { askPlan, describe as describeSig, type Desc, type SigAn } from "./sigdesc.ts";
 import { applySeconds, minuteUtc, TC_KEEP, TC_STATIONS, tcLabel, tcPlan, tcTuning, type TcMinute, type TcRun } from "./timecode.ts";
 import { design, stereoSpec } from "./audio/stereo.ts";
-import { IqRecorder, REC_MAX_S, type RecFormat } from "./iqrec.ts";
+import { IqRecorder, REC_FORMATS, REC_MAX_S, type RecFormat } from "./iqrec.ts";
 import { AREC_MAX_S, AudioRecorder } from "./audiorec.ts";
 import { TuneSync, ViewSync } from "./tunesync.ts";
 import { WHEEL_STEPS } from "./wheel.ts";
@@ -672,7 +672,8 @@ let wideBits: 8 | 16 = 8;
 
 /** Ask for wide IQ while a skimmer or a recording wants it (again when the
  * dial leaves the bin's middle 30 kHz, but not while recording: the
- * recording keeps its bin), stop when none does. 16-bit while recording. */
+ * recording keeps its bin), stop when none does. 16-bit while recording,
+ * and with the samples' times where the server gives them. */
 function wideSync(): void {
   const others = cwWideNow() || rttyWideNow() || dgpsWideNow() || recorder !== null;
   const want = others || skimWant();
@@ -709,7 +710,8 @@ function wideSync(): void {
     const at = recorder && c !== null && Math.abs(hz - c) <= 15_000 ? c : hz;
     wideAsked = at;
     wideBits = bits;
-    link?.send({ type: "wide", on: true, hz: at, bits });
+    const timed = recorder !== null && serverFeatures.value.includes("timestamps");
+    link?.send({ type: "wide", on: true, hz: at, bits, ...(timed ? { timestamps: true } : {}) });
   }
 }
 
@@ -719,7 +721,7 @@ function wideSync(): void {
 export const iqRec = signal<{ centre: number; rate: number; seconds: number; lost: number; maxS: number } | null>(null);
 /** The last recording's file name, or why it failed. */
 export const iqRecDone = signal("");
-export const iqRecFormat = signal<RecFormat>(load("iqRecFormat") === "wav" ? "wav" : "cs16");
+export const iqRecFormat = signal<RecFormat>(REC_FORMATS.find((f) => f === load("iqRecFormat")) ?? "cs16");
 let recorder: IqRecorder | null = null;
 
 export function setIqRecFormat(f: RecFormat): void {
@@ -748,7 +750,9 @@ export function stopIqRec(keep = true): void {
     iqRecDone.value = t("nothing was received");
     return;
   }
-  const { bytes, name } = r.file(iqRecFormat.value);
+  const rd = radio.value;
+  const hw = `${server.value || "web888d"}${rd ? ` (${rd.backend}, ${rd.variant})` : ""}`;
+  const { bytes, name } = r.file(iqRecFormat.value, timebase.value, hw);
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: "application/octet-stream" }));
   const a = document.createElement("a");
   a.href = url;
@@ -756,12 +760,14 @@ export function stopIqRec(keep = true): void {
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
   const lost = r.lost ? t(", {s} s lost (zeros)", { s: (r.lost / r.rate).toFixed(2) }) : "";
-  iqRecDone.value = t("{name} ({s} s{lost})", { name, s: r.seconds.toFixed(1), lost });
+  const when = r.captures[0]?.time !== undefined && timebase.value ? t(", times from {source}", { source: timebase.value.source }) : "";
+  iqRecDone.value = t("{name} ({s} s{lost}{when})", { name, s: r.seconds.toFixed(1), lost, when });
 }
 
 function recIq(f: IqFrame): void {
   const r = recorder;
-  if (!r || !r.push(f)) return;
+  // the 8-bit stream's last frames before the recording's own came
+  if (!r || !(f.flags & FLAG_I16) || !r.push(f)) return;
   const v = iqRec.value;
   if (!v || r.full || v.centre === 0 || r.seconds - v.seconds >= 0.25 || r.lost !== v.lost)
     iqRec.value = { centre: r.centre, rate: r.rate, seconds: r.seconds, lost: r.lost, maxS: r.maxS };
@@ -2451,7 +2457,10 @@ export const timebase = signal<{ source: string; uncertainty?: number; adc_ppm?:
 
 /** Audio frames with their times: for the decoders that care when a
  * signal came (the time codes, FT8/FT4/WSPR, JS8). */
-export const timedAudio = computed(() => serverFeatures.value.includes("timestamps") && (tcOn.value || digiOn.value || js8On.value));
+export const timedAudio = computed(
+  // an IQ recording: for the timebase messages (its frames carry their own times)
+  () => serverFeatures.value.includes("timestamps") && (tcOn.value || digiOn.value || js8On.value || iqRec.value !== null),
+);
 
 // ask until the session's state says it
 effect(() => {

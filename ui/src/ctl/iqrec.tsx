@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // IQ recording (src/iqrec.ts): the channelizer bin around the dial, saved
-// as a file in this browser. A list to pick the length and the format;
-// while recording the button shows the time and stops (and saves) on a
-// click.
+// as a file in this browser (.sigmf with the samples' antenna times). A
+// list to pick the length and the format; while recording the button
+// shows the time and stops (and saves) on a click.
 
 import { N_, t } from "../i18n.ts";
 import { iqRec, iqRecDone, iqRecFormat, setIqRecFormat, startIqRec, stopIqRec } from "../state.ts";
@@ -19,6 +19,8 @@ const LENGTHS: [number, string][] = [
 const FORMATS: [RecFormat, string, string][] = [
   ["cs16", ".cs16", N_("raw 16-bit I/Q, no header (GNU Radio, numpy)")],
   ["wav", ".wav", N_("stereo 16-bit WAV, I left and Q right (SDR programs)")],
+  // i18n: SigMF = a standard format for recorded signals (https://sigmf.org); keep the name
+  ["sigmf", ".sigmf", N_("SigMF archive: the samples with the time of each at the antenna (GPS when the receiver has a fix), for comparing recordings from several receivers")],
 ];
 
 /** While recording: the time (a click stops and saves) and ✕. */

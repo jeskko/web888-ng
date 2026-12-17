@@ -2137,7 +2137,7 @@ msgstr ""
 msgid "Recording the audio{skipped}: click to stop and save"
 msgstr ""
 
-#: src/ctl/audiorec.tsx:30 src/ctl/audiorec.tsx:30 src/ctl/iqrec.tsx:35 src/ctl/iqrec.tsx:35
+#: src/ctl/audiorec.tsx:30 src/ctl/audiorec.tsx:30 src/ctl/iqrec.tsx:37 src/ctl/iqrec.tsx:37
 msgid "Stop without saving"
 msgstr ""
 
@@ -2154,7 +2154,7 @@ msgstr ""
 msgid "Skip silence (with squelch)"
 msgstr ""
 
-#: src/ctl/audiorec.tsx:66 src/ctl/iqrec.tsx:74
+#: src/ctl/audiorec.tsx:66 src/ctl/iqrec.tsx:76
 #, placeholders
 msgid "Last: {what}"
 msgstr ""
@@ -3734,23 +3734,28 @@ msgstr ""
 msgid "stereo 16-bit WAV, I left and Q right (SDR programs)"
 msgstr ""
 
-#: src/ctl/iqrec.tsx:28
+#. SigMF = a standard format for recorded signals (https://sigmf.org); keep the name
+#: src/ctl/iqrec.tsx:23
+msgid "SigMF archive: the samples with the time of each at the antenna (GPS when the receiver has a fix), for comparing recordings from several receivers"
+msgstr ""
+
+#: src/ctl/iqrec.tsx:30
 #, placeholders
 msgid " of {lo}-{hi} kHz"
 msgstr ""
 
-#: src/ctl/iqrec.tsx:29
+#: src/ctl/iqrec.tsx:31
 #, placeholders
 msgid ", {s} s lost"
 msgstr ""
 
-#: src/ctl/iqrec.tsx:32
+#: src/ctl/iqrec.tsx:34
 #, placeholders
 msgid "Recording the IQ{where}{lost}: click to stop and save"
 msgstr ""
 
 #. channelizer bin = one 60 kHz slice of the spectrum that the receiver's channelizer produces; IQ = complex baseband samples
-#: src/ctl/iqrec.tsx:48
+#: src/ctl/iqrec.tsx:50
 msgid "The channelizer bin around the dial: 60 kHz of IQ (clean within ±21 kHz of its centre), 16-bit, collected in this browser and saved as a file (~0.25 MB a second). The bin stays put while recording."
 msgstr ""
 
@@ -5846,38 +5851,43 @@ msgstr ""
 msgid "login failed ({status})"
 msgstr ""
 
-#: src/state.ts:748 src/state.ts:2786
+#: src/state.ts:750 src/state.ts:2795
 msgid "nothing was received"
 msgstr ""
 
-#: src/state.ts:758
+#: src/state.ts:762
 #, placeholders
 msgid ", {s} s lost (zeros)"
 msgstr ""
 
-#: src/state.ts:759
+#: src/state.ts:763
 #, placeholders
-msgid "{name} ({s} s{lost})"
+msgid ", times from {source}"
 msgstr ""
 
-#: src/state.ts:1265
+#: src/state.ts:764
+#, placeholders
+msgid "{name} ({s} s{lost}{when})"
+msgstr ""
+
+#: src/state.ts:1271
 msgid "named by the clock"
 msgstr ""
 
-#: src/state.ts:2786
+#: src/state.ts:2795
 msgid "only silence was heard"
 msgstr ""
 
-#: src/state.ts:2796
+#: src/state.ts:2805
 #, placeholders
 msgid ", {s} s of silence left out"
 msgstr ""
 
-#: src/state.ts:2797
+#: src/state.ts:2806
 msgid "; ended when the audio format changed"
 msgstr ""
 
-#: src/state.ts:2798
+#: src/state.ts:2807
 #, placeholders
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr ""

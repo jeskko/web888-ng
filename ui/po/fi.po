@@ -2037,7 +2037,7 @@ msgstr ", {time} hiljaisuutta jätetty pois"
 msgid "Recording the audio{skipped}: click to stop and save"
 msgstr "Äänitys käynnissä{skipped}: pysäytä ja tallenna napsauttamalla"
 
-#: src/ctl/audiorec.tsx:30 src/ctl/audiorec.tsx:30 src/ctl/iqrec.tsx:35 src/ctl/iqrec.tsx:35
+#: src/ctl/audiorec.tsx:30 src/ctl/audiorec.tsx:30 src/ctl/iqrec.tsx:37 src/ctl/iqrec.tsx:37
 msgid "Stop without saving"
 msgstr "Pysäytä tallentamatta"
 
@@ -2054,7 +2054,7 @@ msgstr "Jätä pois aika, jolloin ääni on hiljaa (kohinasalpa kiinni): pitkäs
 msgid "Skip silence (with squelch)"
 msgstr "Ohita hiljaisuus (kohinasalvalla)"
 
-#: src/ctl/audiorec.tsx:66 src/ctl/iqrec.tsx:74
+#: src/ctl/audiorec.tsx:66 src/ctl/iqrec.tsx:76
 msgid "Last: {what}"
 msgstr "Viimeisin: {what}"
 
@@ -3571,20 +3571,25 @@ msgstr "raaka 16-bittinen I/Q, ei otsaketta (GNU Radio, numpy)"
 msgid "stereo 16-bit WAV, I left and Q right (SDR programs)"
 msgstr "stereo, 16-bittinen WAV, I vasemmalla ja Q oikealla (SDR-ohjelmat)"
 
-#: src/ctl/iqrec.tsx:28
+#. SigMF = a standard format for recorded signals (https://sigmf.org); keep the name
+#: src/ctl/iqrec.tsx:23
+msgid "SigMF archive: the samples with the time of each at the antenna (GPS when the receiver has a fix), for comparing recordings from several receivers"
+msgstr "SigMF-arkisto: näytteet ja kunkin aika antennilla (GPS, kun vastaanottimella on paikannus), usean vastaanottimen tallenteiden vertailuun"
+
+#: src/ctl/iqrec.tsx:30
 msgid " of {lo}-{hi} kHz"
 msgstr " alueelta {lo}–{hi} kHz"
 
-#: src/ctl/iqrec.tsx:29
+#: src/ctl/iqrec.tsx:31
 msgid ", {s} s lost"
 msgstr ", {s} s menetetty"
 
-#: src/ctl/iqrec.tsx:32
+#: src/ctl/iqrec.tsx:34
 msgid "Recording the IQ{where}{lost}: click to stop and save"
 msgstr "IQ-tallennus käynnissä{where}{lost}: pysäytä ja tallenna napsauttamalla"
 
 #. channelizer bin = one 60 kHz slice of the spectrum that the receiver's channelizer produces; IQ = complex baseband samples
-#: src/ctl/iqrec.tsx:48
+#: src/ctl/iqrec.tsx:50
 msgid "The channelizer bin around the dial: 60 kHz of IQ (clean within ±21 kHz of its centre), 16-bit, collected in this browser and saved as a file (~0.25 MB a second). The bin stays put while recording."
 msgstr "Kanavoijan kanava viritystaajuuden ympäriltä: 60 kHz IQ-dataa (puhdas ±21 kHz:n sisällä keskikohdasta), 16-bittinen, kerätään tähän selaimeen ja tallennetaan tiedostoksi (~0,25 MB sekunnissa). Kanava pysyy paikallaan tallennuksen ajan."
 
@@ -5548,35 +5553,39 @@ msgstr "salasana vaaditaan"
 msgid "login failed ({status})"
 msgstr "kirjautuminen epäonnistui ({status})"
 
-#: src/state.ts:748 src/state.ts:2786
+#: src/state.ts:750 src/state.ts:2795
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
-#: src/state.ts:758
+#: src/state.ts:762
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s menetetty (nollia)"
 
-#: src/state.ts:759
-msgid "{name} ({s} s{lost})"
-msgstr "{name} ({s} s{lost})"
+#: src/state.ts:763
+msgid ", times from {source}"
+msgstr ", ajat: {source}"
 
-#: src/state.ts:1265
+#: src/state.ts:764
+msgid "{name} ({s} s{lost}{when})"
+msgstr "{name} ({s} s{lost}{when})"
+
+#: src/state.ts:1271
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:2786
+#: src/state.ts:2795
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:2796
+#: src/state.ts:2805
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:2797
+#: src/state.ts:2806
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:2798
+#: src/state.ts:2807
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
@@ -5779,3 +5788,6 @@ msgstr "Vesiputous: signaalin voimakkuus taajuuden ja ajan mukaan"
 
 #~ msgid "System"
 #~ msgstr "Järjestelmä"
+
+#~ msgid "{name} ({s} s{lost})"
+#~ msgstr "{name} ({s} s{lost})"

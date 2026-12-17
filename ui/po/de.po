@@ -2037,7 +2037,7 @@ msgstr ", {time} Stille ausgelassen"
 msgid "Recording the audio{skipped}: click to stop and save"
 msgstr "Audioaufnahme{skipped}: Klicken zum Beenden und Speichern"
 
-#: src/ctl/audiorec.tsx:30 src/ctl/audiorec.tsx:30 src/ctl/iqrec.tsx:35 src/ctl/iqrec.tsx:35
+#: src/ctl/audiorec.tsx:30 src/ctl/audiorec.tsx:30 src/ctl/iqrec.tsx:37 src/ctl/iqrec.tsx:37
 msgid "Stop without saving"
 msgstr "Beenden ohne Speichern"
 
@@ -2054,7 +2054,7 @@ msgstr "Die Zeit auslassen, in der das Audio stumm ist (Rauschsperre geschlossen
 msgid "Skip silence (with squelch)"
 msgstr "Stille überspringen (mit Rauschsperre)"
 
-#: src/ctl/audiorec.tsx:66 src/ctl/iqrec.tsx:74
+#: src/ctl/audiorec.tsx:66 src/ctl/iqrec.tsx:76
 msgid "Last: {what}"
 msgstr "Zuletzt: {what}"
 
@@ -3571,20 +3571,25 @@ msgstr "rohes 16-Bit-I/Q, ohne Header (GNU Radio, numpy)"
 msgid "stereo 16-bit WAV, I left and Q right (SDR programs)"
 msgstr "Stereo-16-Bit-WAV, I links und Q rechts (SDR-Programme)"
 
-#: src/ctl/iqrec.tsx:28
+#. SigMF = a standard format for recorded signals (https://sigmf.org); keep the name
+#: src/ctl/iqrec.tsx:23
+msgid "SigMF archive: the samples with the time of each at the antenna (GPS when the receiver has a fix), for comparing recordings from several receivers"
+msgstr "SigMF-Archiv: die Samples mit der Zeit jedes einzelnen an der Antenne (GPS, wenn der Empfänger einen Fix hat), zum Vergleich von Aufnahmen mehrerer Empfänger"
+
+#: src/ctl/iqrec.tsx:30
 msgid " of {lo}-{hi} kHz"
 msgstr " von {lo}–{hi} kHz"
 
-#: src/ctl/iqrec.tsx:29
+#: src/ctl/iqrec.tsx:31
 msgid ", {s} s lost"
 msgstr ", {s} s verloren"
 
-#: src/ctl/iqrec.tsx:32
+#: src/ctl/iqrec.tsx:34
 msgid "Recording the IQ{where}{lost}: click to stop and save"
 msgstr "IQ-Aufnahme{where}{lost}: Klicken zum Beenden und Speichern"
 
 #. channelizer bin = one 60 kHz slice of the spectrum that the receiver's channelizer produces; IQ = complex baseband samples
-#: src/ctl/iqrec.tsx:48
+#: src/ctl/iqrec.tsx:50
 msgid "The channelizer bin around the dial: 60 kHz of IQ (clean within ±21 kHz of its centre), 16-bit, collected in this browser and saved as a file (~0.25 MB a second). The bin stays put while recording."
 msgstr "Der Filterbank-Kanal um die Abstimmfrequenz: 60 kHz IQ (sauber innerhalb ±21 kHz um seine Mitte), 16 Bit, in diesem Browser gesammelt und als Datei gespeichert (~0,25 MB je Sekunde). Der Kanal bleibt während der Aufnahme fest."
 
@@ -5548,35 +5553,39 @@ msgstr "Passwort erforderlich"
 msgid "login failed ({status})"
 msgstr "Anmeldung fehlgeschlagen ({status})"
 
-#: src/state.ts:748 src/state.ts:2786
+#: src/state.ts:750 src/state.ts:2795
 msgid "nothing was received"
 msgstr "es wurde nichts empfangen"
 
-#: src/state.ts:758
+#: src/state.ts:762
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s verloren (Nullen)"
 
-#: src/state.ts:759
-msgid "{name} ({s} s{lost})"
-msgstr "{name} ({s} s{lost})"
+#: src/state.ts:763
+msgid ", times from {source}"
+msgstr ", Zeiten von {source}"
 
-#: src/state.ts:1265
+#: src/state.ts:764
+msgid "{name} ({s} s{lost}{when})"
+msgstr "{name} ({s} s{lost}{when})"
+
+#: src/state.ts:1271
 msgid "named by the clock"
 msgstr "nach der Uhr benannt"
 
-#: src/state.ts:2786
+#: src/state.ts:2795
 msgid "only silence was heard"
 msgstr "es war nur Stille zu hören"
 
-#: src/state.ts:2796
+#: src/state.ts:2805
 msgid ", {s} s of silence left out"
 msgstr ", {s} s Stille ausgelassen"
 
-#: src/state.ts:2797
+#: src/state.ts:2806
 msgid "; ended when the audio format changed"
 msgstr "; beendet, als sich das Audioformat änderte"
 
-#: src/state.ts:2798
+#: src/state.ts:2807
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
@@ -5779,3 +5788,6 @@ msgstr "Wasserfall: Signalstärke über Frequenz und Zeit"
 
 #~ msgid "System"
 #~ msgstr "System"
+
+#~ msgid "{name} ({s} s{lost})"
+#~ msgstr "{name} ({s} s{lost})"

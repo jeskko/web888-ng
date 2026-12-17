@@ -3,7 +3,7 @@
 // and a length, wait for the file; it lands in OUT (the browser's
 // download), and the page's note on it is printed. Needs a server with
 // bins (the channelizer, or --bins N).
-//   CHROME=... [FORMAT=cs16|wav] node iqrec.mjs URL [SECONDS: 10|30|60|120|300]
+//   CHROME=... [FORMAT=cs16|wav|sigmf] node iqrec.mjs URL [SECONDS: 10|30|60|120|300]
 import { readdirSync, statSync } from "node:fs";
 import { resolve } from "node:path";
 import { launch, q, sleep } from "./lib.mjs";
