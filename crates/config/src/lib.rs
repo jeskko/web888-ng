@@ -837,7 +837,8 @@ pub struct Limits {
     /// Sessions per client address (0 = no limit).
     pub per_ip: usize,
     /// Addresses or networks (e.g. "192.0.2.7", "10.0.0.0/8") whose
-    /// sessions `per_ip` doesn't limit: your own network, test machines.
+    /// sessions `per_ip`, `daily_minutes` and the one wide IQ stream per
+    /// address don't limit: your own network, test machines.
     #[schemars(with = "Vec<String>")]
     pub trusted: Vec<IpNet>,
     /// Web session time limit, minutes (0 = none). Admins aren't

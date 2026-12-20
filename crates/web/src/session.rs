@@ -738,8 +738,16 @@ async fn followed(f: &mut Option<(SessionId, watch::Receiver<UserPub>)>) -> Opti
     }
 }
 
+/// Whether a session's wide IQ streams go uncounted for its address:
+/// admins and unlimited tokens, and addresses in `[limits] trusted` (the
+/// owner's own network: several programs and pages at once). The
+/// receiver's own cap (`wideiq::MAX_STREAMS`) still holds.
+pub(crate) fn wide_exempt(limits: &web888_config::Limits, ip: IpAddr, unlimited: bool) -> bool {
+    unlimited || limits.trusted.iter().any(|n| n.contains(ip))
+}
+
 /// A wide IQ stream's place in its address's count (one an address;
-/// admins aren't limited).
+/// [`wide_exempt`] sessions aren't limited).
 struct WideSlot<'a> {
     sh: &'a Shared,
     key: IpAddr,
@@ -1028,7 +1036,9 @@ impl Session<'_> {
                         msg: "wide IQ needs the channelizer's bins".into(),
                     }];
                 };
-                let Some(slot) = WideSlot::take(self.sh, self.ip, self.unlimited) else {
+                // from the live settings: a change to `trusted` counts at once
+                let exempt = wide_exempt(&self.sh.live.borrow().limits, self.ip, self.unlimited);
+                let Some(slot) = WideSlot::take(self.sh, self.ip, exempt) else {
                     return vec![ServerMsg::Error {
                         msg: "your address has a wide IQ stream already".into(),
                     }];
@@ -1434,6 +1444,22 @@ fn clamp_view(r: &RadioInfo, w: WfReq) -> WfReq {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn wide_limit_exemptions() {
+        let l = web888_config::Limits {
+            trusted: vec![
+                "192.168.1.0/24".parse().unwrap(),
+                "2001:db8::/32".parse().unwrap(),
+            ],
+            ..Default::default()
+        };
+        let ip = |s: &str| s.parse::<IpAddr>().unwrap();
+        assert!(wide_exempt(&l, ip("192.168.1.20"), false));
+        assert!(wide_exempt(&l, ip("2001:db8::5"), false));
+        assert!(!wide_exempt(&l, ip("198.51.100.1"), false));
+        assert!(wide_exempt(&l, ip("198.51.100.1"), true));
+    }
 
     #[test]
     fn the_left_line() {

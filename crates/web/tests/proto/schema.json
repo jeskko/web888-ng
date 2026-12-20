@@ -703,7 +703,7 @@
           "default": 4
         },
         "trusted": {
-          "description": "Addresses or networks (e.g. \"192.0.2.7\", \"10.0.0.0/8\") whose\nsessions `per_ip` doesn't limit: your own network, test machines.",
+          "description": "Addresses or networks (e.g. \"192.0.2.7\", \"10.0.0.0/8\") whose\nsessions `per_ip`, `daily_minutes` and the one wide IQ stream per\naddress don't limit: your own network, test machines.",
           "type": "array",
           "items": {
             "type": "string"

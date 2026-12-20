@@ -241,7 +241,8 @@ is set and the request has no login or token that may listen; HTTP 403
 One channelizer bin: 60 kS/s complex, clean within ±21 kHz of its
 centre. At most 4 streams on the receiver at a time (about 1 Mbit/s
 each with 8-bit samples), one per client address (IPv6: its /64;
-admins aren't limited), and only for a session with a receiver of its
+admins, unlimited tokens and `[limits] trusted` addresses aren't
+limited), and only for a session with a receiver of its
 own (not while it waits for one; it stops if the receiver is taken).
 
 | offset | type | |
