@@ -576,6 +576,9 @@ main.tdoa { display: flex; flex-wrap: wrap; gap: 12px; padding: 8px 12px; overfl
 .tdoa-band { position: absolute; top: 0; bottom: 0; background: rgba(90, 160, 255, 0.18); border-left: 1px solid var(--accent); border-right: 1px solid var(--accent); pointer-events: none; }
 .tdoa-results label { color: var(--dim); }
 .tdoa-map { display: block; width: 100%; aspect-ratio: 4 / 3; border: 1px solid var(--line); margin-top: 6px; }
+.tdoa-cal { margin: 6px 0; padding: 6px 8px; border: 1px solid var(--line); }
+.tdoa-cal table { border-collapse: collapse; margin: 4px 0; }
+.tdoa-cal th, .tdoa-cal td { padding: 2px 8px 2px 0; text-align: left; font-variant-numeric: tabular-nums; }
 .tdoa-pairs { display: flex; flex-wrap: wrap; gap: 10px; }
 .tdoa-pair canvas { display: block; border: 1px solid var(--line); }
 main.tdoa .ok { color: var(--ok); }

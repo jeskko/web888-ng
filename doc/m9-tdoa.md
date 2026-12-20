@@ -12,7 +12,8 @@ of its own, connecting to the receivers directly (§2.4). The relay in
 web888d was built and then removed the same day (§1): the browser
 connects to every receiver itself, and plain-HTTP receivers (KiwiSDRs)
 are for the desktop app (web888-desktop), which connects natively.
-KiwiSDRs, their calibration and the signal-aware modes are to do (§3).
+KiwiSDRs (desktop app) and the calibration on RWM are built; the
+signal-aware modes are to do (§3).
 
 ## 1. Decisions
 
@@ -358,9 +359,27 @@ showed the hint.
    and cuts the band to what every receiver covers (`core.ts` `common`):
    the engine's resampler interpolates, it doesn't filter before
    decimating. Tried live with two GPS Kiwis 100 km apart (both clocks
-   GPS, 10 s in 0.35 s). Still: per-Kiwi offsets from a calibration
-   signal, a table of Kiwis that allow TDoA.
-5. **Signal-aware modes:** a known code (DCF77's phase code), pulse
+   GPS, 10 s in 0.35 s). Still: a table of Kiwis that allow TDoA.
+5. **Calibration on RWM** (2026-12-21, `core.ts` `pulseEdge`, `rwmOffset`;
+   the page's "Calibrate on RWM"): every receiver tuned to RWM (4996,
+   9996 or 14996 kHz, AM) waits for its second pulses (minutes 10-19
+   and 40-49 UTC) and folds 30 s of them on the UTC second, from 3 s
+   after the window starts or the retune. The edge is where the
+   amplitude (a centred 1 ms average of an odd sample count, then an
+   11-point average on the 50 µs fold grid) crosses half way from the
+   level 4-1 ms before the steepest rise to the peak 4 ms after it: a
+   clean step reads true at any rate. The first scripts squared the
+   average, which read 0.22 ms late at 60 kS/s and 0.29 ms at 12 kS/s,
+   enough to skew a Kiwi against a unit; at the same rate they agree
+   with this one to 0.02 ms on the 2026-12-20 recordings. A receiver's
+   offset is its edge less the one-hop F-layer delay (`skyDelay`, 250
+   km mirror, hops ≤ 3500 km) less `RWM.edge` = −0.24 ms, where GPS-timed
+   units find it (nine windows, −0.18 to −0.35 ms: the pulse's own rise
+   and the model's error). "Apply" sets the offsets as the receivers'
+   delays. Flagged: no pulses, no position, step under 3 dB, an offset
+   over 1 ms (another path). Kiwis come out near zero, the adapter
+   having taken 1.40 ms off already; units within about 0.1 ms.
+6. **Signal-aware modes:** a known code (DCF77's phase code), pulse
    folding (Loran/Chayka: gating each station), carrier removal for AM.
 
 ## 4. Limits (shown on the page)

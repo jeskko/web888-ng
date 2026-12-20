@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi } from "../src/tdoa/core.ts";
+import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, rwmWindow, skyDelay, pulseEdge, rwmOffset, type Seg } from "../src/tdoa/core.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 const RATE = 60_000;
@@ -170,4 +170,62 @@ test("the receivers' common rate and band", () => {
   assert.deepEqual(common([-21_000, 21_000], rxs), { fs: 60_000, band: [13_200, 21_000] });
   assert.equal(common([-5000, 5000], rxs), null);
   assert.deepEqual(common([-2500, 2500], [{ offset: 0, rate: 60_000 }]), { fs: 60_000, band: [-2500, 2500] });
+});
+
+test("RWM's windows and the sky-wave delay from Taldom", () => {
+  const h = Date.UTC(2026, 11, 20, 12, 0, 0) / 1000;
+  assert.deepEqual(rwmWindow(h + 5 * 60), { on: false, start: h + 600, end: h + 1200 });
+  assert.deepEqual(rwmWindow(h + 600), { on: true, start: h + 600, end: h + 1200 });
+  assert.deepEqual(rwmWindow(h + 1199.5), { on: true, start: h + 600, end: h + 1200 });
+  assert.deepEqual(rwmWindow(h + 1200), { on: false, start: h + 2400, end: h + 3000 });
+  assert.deepEqual(rwmWindow(h + 2450).on, true);
+  assert.deepEqual(rwmWindow(h + 3000), { on: false, start: h + 4200, end: h + 4800 });
+  // the values the Python model gave (µs): one hop, one hop, two hops
+  near(skyDelay(RWM.at, [60.17, 24.94]) * 1e6, 3276.9, 0.5);
+  near(skyDelay(RWM.at, [47.5, 19.04]) * 1e6, 5763.9, 0.5);
+  near(skyDelay(RWM.at, [38.72, -9.14]) * 1e6, 13745.5, 0.5);
+  // a GPS-timed receiver where the model and the pulse put it: no offset
+  const at: [number, number] = [60.17, 24.94];
+  near(rwmOffset({ edge: skyDelay(RWM.at, at) + RWM.edge, stepDb: 20, seconds: 30, spread: 1e-5 }, at), 0, 1e-12);
+});
+
+/** `secs` seconds of a carrier `df` Hz off centre keyed on at each second
+ * plus `edge` s for 0.1 s (a 0.5 ms rise), under noise and a steady
+ * carrier 1613.7 Hz away. */
+function rwmRun(rate: number, df: number, edge: number, secs: number, t0 = 1_800_000_000.3): Seg {
+  const len = Math.round(secs * rate);
+  const iq = new Float32Array(2 * len);
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) >>> 0;
+    return seed / 2 ** 32 - 0.5;
+  };
+  for (let k = 0; k < len; k++) {
+    const t = (t0 % 1) + k / rate; // (whole seconds dropped: their phase is whole turns)
+    const into = t - Math.floor(t) - edge;
+    // a 0.5 ms linear rise centred on the edge
+    const a = 0.05 + 0.95 * Math.min(1, Math.max(0, (into + 0.25e-3) / 0.5e-3)) * (into < 0.1 ? 1 : 0);
+    const ph = 2 * Math.PI * df * t + 0.3;
+    const ph2 = 2 * Math.PI * (df + 1613.7) * t;
+    iq[2 * k] = a * Math.cos(ph) + 0.3 * Math.cos(ph2) + 0.4 * rnd();
+    iq[2 * k + 1] = a * Math.sin(ph) + 0.3 * Math.sin(ph2) + 0.4 * rnd();
+  }
+  return { t0, rate, iq };
+}
+
+test("RWM's pulse edge on the second fold", () => {
+  for (const [rate, df] of [[12_000, 0], [60_000, -7_250]] as const) {
+    const e = pulseEdge([rwmRun(rate, df, 0.004, 20)], df);
+    assert.ok(e, `rate ${rate}`);
+    near(e.edge, 0.004, 25e-6);
+    assert.ok(e.stepDb > 10, `step ${e.stepDb}`);
+    assert.ok(e.seconds >= 17, `seconds ${e.seconds}`);
+    assert.ok(e.spread < 20e-6, `spread ${e.spread}`);
+  }
+  // a run split by a gap still folds on UTC seconds
+  const a = rwmRun(12_000, 0, 0.0055, 9, 1_800_000_000.1);
+  const b = rwmRun(12_000, 0, 0.0055, 9, 1_800_000_010.6);
+  near(pulseEdge([a, b], 0)!.edge, 0.0055, 25e-6);
+  // no pulses: no edge, or nothing like one
+  assert.equal(pulseEdge([rwmRun(12_000, 0, 0.004, 5)], 0), null);
 });

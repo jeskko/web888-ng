@@ -435,3 +435,179 @@ export interface RunReply {
   ms?: number;
   error?: string;
 }
+
+// ---- calibration on RWM ----
+
+/** RWM (Moscow time and frequency station, the Taldom transmitter,
+ * approximately): its carrier is keyed on at every UTC second (0.1 s
+ * pulses) in minutes 10-19 and 40-49. `edge`: where GPS-timed receivers
+ * find the pulse edge (pulseEdge) against skyDelay (two web888 units on
+ * one-hop paths, nine windows on 4996 kHz: -0.18 to -0.35 ms), the
+ * pulse's own rise and the model's error together. */
+export const RWM: { at: LatLon; khz: number[]; edge: number } = { at: [56.733, 37.633], khz: [4996, 9996, 14996], edge: -0.24e-3 };
+
+/** A receiver's offset (s) from RWM's pulse edge: what its times run
+ * late by, to subtract (a receiver's delay). */
+export function rwmOffset(e: Edge, at: LatLon): number {
+  return e.edge - skyDelay(RWM.at, at) - RWM.edge;
+}
+
+/** RWM's second pulses around `t` (UTC s): whether they are on, and the
+ * window they are in or the next one ([start, end) UTC s). */
+export function rwmWindow(t: number): { on: boolean; start: number; end: number } {
+  const half = Math.floor(t / 1800) * 1800;
+  const m = t - half;
+  if (m >= 600 && m < 1200) return { on: true, start: half + 600, end: half + 1200 };
+  const start = m < 600 ? half + 600 : half + 2400;
+  return { on: false, start, end: start + 600 };
+}
+
+/** The group delay (s) of the fewest-hop F-layer path from `a` to `b`
+ * (hops at most 3500 km, a mirror at `h` km): the sky-wave model RWM's
+ * pulses were checked against (to 0.05 ms on a one-hop path). */
+export function skyDelay(a: LatLon, b: LatLon, h = 250): number {
+  const R = 6371;
+  const d = distanceKm(a, b);
+  const hops = Math.max(1, Math.ceil(d / 3500));
+  const th = d / hops / 2 / R;
+  const x = Math.sqrt(R * R + (R + h) ** 2 - 2 * R * (R + h) * Math.cos(th));
+  return (2 * hops * x) / 299_792.458;
+}
+
+/** A pulse edge found on the second fold. */
+export interface Edge {
+  /** The rising edge after the UTC second (s). */
+  edge: number;
+  /** The pulse's step over the level before it (dB). */
+  stepDb: number;
+  /** Seconds folded. */
+  seconds: number;
+  /** The edge's spread (s): five parts' standard deviation over √5. */
+  spread: number;
+}
+
+/** Fold grid points per second. */
+const FOLD = 20_000;
+
+/** The rising edge of a carrier keyed on at every UTC second, `df` Hz
+ * from the runs' centre: its amplitude (a centred 1 ms average, an odd
+ * number of samples) folded on the second, seconds far off the median
+ * level left out; the steepest rise within ±30 ms of the second, and
+ * where it crosses half way from the level 4-1 ms before it to the peak
+ * 4 ms after it. A clean step reads true at any rate (the first scripts
+ * squared the average, which read 0.22-0.29 ms late depending on the
+ * rate); a real pulse's own rise puts receivers about 0.2 ms before the
+ * sky-wave model. Null: too little. */
+export function pulseEdge(segs: Seg[], df: number): Edge | null {
+  const n = FOLD;
+  const rows: Float32Array[] = [];
+  for (const s of segs) {
+    const len = s.iq.length / 2;
+    const m = 2 * Math.round(s.rate / 2000) + 1;
+    // mixed to the carrier, then a centred m-sample average's amplitude
+    const re = new Float32Array(len);
+    const im = new Float32Array(len);
+    const w = -2 * Math.PI * df;
+    for (let k = 0; k < len; k++) {
+      const ph = w * ((s.t0 % 1) + k / s.rate);
+      const c = Math.cos(ph);
+      const d = Math.sin(ph);
+      re[k] = s.iq[2 * k] * c - s.iq[2 * k + 1] * d;
+      im[k] = s.iq[2 * k] * d + s.iq[2 * k + 1] * c;
+    }
+    const p = new Float32Array(len);
+    let sr = 0;
+    let si = 0;
+    const lead = (m - 1) / 2;
+    for (let k = 0; k < len + lead; k++) {
+      if (k < len) {
+        sr += re[k];
+        si += im[k];
+      }
+      if (k - m >= 0 && k - m < len) {
+        sr -= re[k - m];
+        si -= im[k - m];
+      }
+      const at = k - lead;
+      if (at >= 0 && at < len) p[at] = Math.hypot(sr / m, si / m);
+    }
+    // each whole second inside the run (a second's margin), on the grid
+    const t1 = s.t0 + len / s.rate;
+    for (let sec = Math.ceil(s.t0 + 0.5); sec + 0.5 + 1 / s.rate < t1; sec++) {
+      const row = new Float32Array(n);
+      for (let j = 0; j < n; j++) {
+        const pos = (sec - 0.5 + j / n - s.t0) * s.rate;
+        const k = Math.floor(pos);
+        if (k < 0 || k + 1 >= len) {
+          row[j] = p[Math.min(len - 1, Math.max(0, k))];
+          continue;
+        }
+        const f = pos - k;
+        row[j] = p[k] * (1 - f) + p[k + 1] * f;
+      }
+      rows.push(row);
+    }
+  }
+  if (rows.length < 8) return null;
+  const tot = rows.map((r) => r.reduce((a, b) => a + b, 0) / n);
+  const med = [...tot].sort((a, b) => a - b)[Math.floor(tot.length / 2)];
+  const kept = rows.filter((_, k) => med > 0 && tot[k] > 0 && Math.abs(Math.log(tot[k] / med)) < 1);
+  if (kept.length < 8) return null;
+  const smooth = (f: Float32Array) => {
+    const out = new Float32Array(n);
+    let acc = 0;
+    // centred 11-point average
+    for (let j = 0; j < n + 5; j++) {
+      if (j < n) acc += f[j];
+      if (j - 11 >= 0) acc -= f[j - 11];
+      const at = j - 5;
+      if (at >= 0 && at < n) out[at] = acc / 11;
+    }
+    return out;
+  };
+  const mean = (rs: Float32Array[]) => {
+    const f = new Float32Array(n);
+    for (const r of rs) for (let j = 0; j < n; j++) f[j] += r[j] / rs.length;
+    return f;
+  };
+  const ms = (x: number) => Math.round(x * 1e-3 * n);
+  const half = (f: Float32Array, sm: Float32Array, j0: number): { t: number; lo: number; hi: number } | null => {
+    let lo = 0;
+    for (let j = j0 - ms(4); j < j0 - ms(1); j++) lo += f[j] / (ms(4) - ms(1));
+    let hi = -Infinity;
+    for (let j = j0; j < j0 + ms(4); j++) hi = Math.max(hi, sm[j]);
+    if (!(hi > lo)) return null;
+    const h = lo + 0.5 * (hi - lo);
+    for (let j = Math.max(1, j0 - ms(3)); j < j0 + ms(3); j++) {
+      if (sm[j] > h) return { t: (j - 1 + (h - sm[j - 1]) / (sm[j] - sm[j - 1])) / n - 0.5, lo, hi };
+    }
+    return null;
+  };
+  const f = mean(kept);
+  const sm = smooth(f);
+  const c = n / 2;
+  const w = ms(30);
+  let j0 = c - w;
+  let best = -Infinity;
+  for (let j = c - w; j < c + w; j++) {
+    const dv = (sm[j + 1] - sm[j - 1]) / 2;
+    if (dv > best) {
+      best = dv;
+      j0 = j;
+    }
+  }
+  const e = half(f, sm, j0);
+  if (!e) return null;
+  // the spread: the same on five parts
+  const parts: number[] = [];
+  for (let q = 0; q < 5; q++) {
+    const rs = kept.slice(Math.floor((q * kept.length) / 5), Math.floor(((q + 1) * kept.length) / 5));
+    if (!rs.length) continue;
+    const fq = mean(rs);
+    const pq = half(fq, smooth(fq), j0);
+    if (pq) parts.push(pq.t);
+  }
+  const pm = parts.reduce((a, b) => a + b, 0) / Math.max(1, parts.length);
+  const sd = parts.length > 1 ? Math.sqrt(parts.reduce((a, b) => a + (b - pm) ** 2, 0) / parts.length) : NaN;
+  return { edge: e.t, stepDb: 20 * Math.log10(e.hi / Math.max(e.lo, 1e-30)), seconds: kept.length, spread: sd / Math.sqrt(5) };
+}

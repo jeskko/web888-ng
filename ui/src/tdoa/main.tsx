@@ -38,6 +38,12 @@ import {
   type RunReply,
   type RunRequest,
   type RunResult,
+  RWM,
+  rwmWindow,
+  pulseEdge,
+  rwmOffset,
+  skyDelay,
+  type Edge,
 } from "./core.ts";
 import { Rx, type RxConf } from "./rx.ts";
 
@@ -705,6 +711,171 @@ function PairPlot({ p, names, at }: { p: PairResult; names: string[]; at: LatLon
   );
 }
 
+// ---- calibration on RWM ----
+
+/** Seconds of RWM's pulses folded; at least this many after a window starts or a retune. */
+const CAL_S = 30;
+const CAL_MIN_S = 12;
+const CAL_SETTLE_S = 3;
+
+interface CalRow {
+  id: string;
+  name: string;
+  edge: Edge | null;
+  /** The sky-wave model's delay (s), null without a position. */
+  model: number | null;
+  offset: number | null;
+}
+
+interface Cal {
+  khz: number;
+  back: { hz: number; mode: Mode };
+  tuned: number;
+  rows?: CalRow[];
+  /** The UTC span folded. */
+  span?: [number, number];
+}
+
+const cal = signal<Cal | null>(null);
+const calTick = signal(0);
+
+function startCal(khz: number): void {
+  const s = settings.value;
+  const back = cal.value?.back ?? { hz: s.hz, mode: s.mode };
+  cal.value = { khz, back, tuned: Date.now() / 1000 };
+  tuneAll(khz * 1000, "am");
+}
+
+function endCal(): void {
+  const c = cal.value;
+  cal.value = null;
+  if (c) tuneAll(c.back.hz, c.back.mode);
+}
+
+/** The span to fold now: [start, end) UTC, or null while waiting. */
+function calSpan(c: Cal, now: number): [number, number] | null {
+  const w = rwmWindow(now);
+  if (!w.on) return null;
+  const start = Math.max(w.start, c.tuned) + CAL_SETTLE_S;
+  const end = Math.min(start + CAL_S, w.end);
+  return end - start >= CAL_MIN_S ? [start, end] : null;
+}
+
+/** Folds every receiver's pulses once they hold the span. */
+function calStep(): void {
+  const c = cal.value;
+  if (!c || c.rows) return;
+  const span = calSpan(c, Date.now() / 1000);
+  if (!span) return;
+  const on = rxs.value.filter((r) => r.conf.on && r.buf.end !== null);
+  const late = Date.now() / 1000 > span[1] + 3;
+  if (!on.length || (!late && on.some((r) => r.buf.end! < span[1]))) return;
+  const rows = on.map((r): CalRow => {
+    const segs = r.buf.window(span[0], span[1]);
+    const edge = segs.length ? pulseEdge(segs, c.khz * 1000 - r.buf.centre!) : null;
+    const at = posOf(r.conf);
+    return { id: r.conf.id, name: r.conf.name || r.conf.addr || t("this receiver"), edge, model: at ? skyDelay(RWM.at, at) : null, offset: edge && at ? rwmOffset(edge, at) : null };
+  });
+  cal.value = { ...c, rows, span };
+}
+
+function applyCal(rows: CalRow[]): void {
+  const by = new Map(rows.filter((r) => r.offset !== null).map((r) => [r.id, Math.round(r.offset! * 1e6)]));
+  save({ receivers: settings.value.receivers.map((c) => (by.has(c.id) ? { ...c, delayUs: by.get(c.id)! } : c)) });
+}
+
+const hhmm = (t: number) => new Date(t * 1000).toISOString().slice(11, 16);
+
+function Calibrate() {
+  const c = cal.value;
+  const sel = useSignal(RWM.khz[0]);
+  useEffect(() => {
+    if (!c || c.rows) return;
+    const k = window.setInterval(() => {
+      calTick.value++;
+      calStep();
+    }, 1000);
+    return () => clearInterval(k);
+  }, [c]);
+  void calTick.value;
+  if (!c)
+    return (
+      <div class="group">
+        <button onClick={() => startCal(sel.value)} title={t("RWM keys its carrier at every UTC second in minutes 10-19 and 40-49: its pulses' arrival gives each receiver's offset")}>
+          {t("Calibrate on RWM")}
+        </button>
+        <select value={sel.value} onChange={(e) => (sel.value = Number((e.target as HTMLSelectElement).value))}>
+          {RWM.khz.map((k) => (
+            <option key={k} value={k}>
+              {k} kHz
+            </option>
+          ))}
+        </select>
+      </div>
+    );
+  const now = Date.now() / 1000;
+  const span = calSpan(c, now);
+  let line: string;
+  if (c.rows) line = t("RWM's pulses, {a}-{b} UTC:", { a: hhmm(c.span![0]), b: new Date(c.span![1] * 1000).toISOString().slice(11, 19) });
+  else if (span) line = t("Collecting RWM's pulses: {s} of {n} s…", { s: Math.max(0, Math.min(span[1] - span[0], Math.floor(now - span[0]))).toFixed(0), n: (span[1] - span[0]).toFixed(0) });
+  else {
+    const w = rwmWindow(now);
+    const next = w.on ? rwmWindow(w.end).start : w.start;
+    line = t("Waiting for RWM's second pulses at {time} UTC (in {min} min)…", { time: hhmm(next), min: Math.max(1, Math.ceil((next - now) / 60)) });
+  }
+  return (
+    <div class="tdoa-cal">
+      <div class="group">
+        <span>{line}</span>
+        {c.rows && c.rows.some((r) => r.offset !== null) && <button onClick={() => applyCal(c.rows!)}>{t("Apply")}</button>}
+        {c.rows && <button onClick={() => startCal(c.khz)}>{t("Again")}</button>}
+        <button onClick={endCal}>{t("Back to {f} kHz", { f: formatKhz(c.back.hz, true) })}</button>
+      </div>
+      {c.rows && (
+        <table class="small">
+          <thead>
+            <tr>
+              <th>{t("Receiver")}</th>
+              <th>{t("Edge")}</th>
+              <th>{t("Model")}</th>
+              <th>{t("Offset")}</th>
+              <th>{t("Step")}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {c.rows.map((r) => (
+              <tr key={r.id}>
+                <td>{r.name}</td>
+                <td>{r.edge ? `${(r.edge.edge * 1e3).toFixed(3)} ms ±${(r.edge.spread * 1e6).toFixed(0)} µs` : "–"}</td>
+                <td>{r.model !== null ? `${(r.model * 1e3).toFixed(3)} ms` : "–"}</td>
+                <td>{r.offset !== null ? `${(r.offset * 1e6).toFixed(0)} µs` : "–"}</td>
+                <td>{r.edge ? `${r.edge.stepDb.toFixed(1)} dB` : ""}</td>
+                <td class="warn">
+                  {!r.edge
+                    ? t("no pulses found")
+                    : r.model === null
+                      ? t("no position")
+                      : r.edge.stepDb < 3
+                        ? t("weak")
+                        : Math.abs(r.offset!) > 1e-3
+                          ? t("far from the model: another path?")
+                          : ""}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p class="dim small">
+        {t(
+          "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero.",
+        )}
+      </p>
+    </div>
+  );
+}
+
 function Results() {
   const r = result.value;
   const s = settings.value;
@@ -761,6 +932,7 @@ function Results() {
         </label>
         <button onClick={() => (engineNote.value = analyse() ?? "")}>{t("Locate now")}</button>
       </div>
+      <Calibrate />
       <p class="warn">{engineNote.value}</p>
       <MapView />
       {r && (
