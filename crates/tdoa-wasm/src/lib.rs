@@ -52,6 +52,32 @@ fn num(s: &mut String, v: f64) {
     }
 }
 
+/// The page's analysis settings: `band` in Hz from the centre (lo >= hi:
+/// the whole band), the floors from the lags beyond the pairs' distances.
+/// Shared with the desktop app's native engine, so both analyse alike.
+pub fn params(
+    fs: f64,
+    block: f64,
+    margin: f64,
+    band: (f64, f64),
+    notches: Vec<(f64, f64)>,
+    phat: bool,
+) -> Params {
+    Params {
+        fs,
+        margin,
+        floor_beyond: true,
+        corr: CorrParams {
+            block,
+            band: (band.0 < band.1).then_some(band),
+            notches,
+            phat,
+            ..CorrParams::default()
+        },
+        ..Params::default()
+    }
+}
+
 /// Writes one analysis as JSON (and fills `map`).
 pub fn run(
     recs: &[Recording],
@@ -230,19 +256,14 @@ pub extern "C" fn td_run(
 ) -> u32 {
     STATE.with(|st| {
         let st = &mut *st.borrow_mut();
-        let p = Params {
+        let p = params(
             fs,
+            block,
             margin,
-            floor_beyond: true,
-            corr: CorrParams {
-                block,
-                band: (band_lo < band_hi).then_some((band_lo, band_hi)),
-                notches: st.notches.clone(),
-                phat: phat != 0,
-                ..CorrParams::default()
-            },
-            ..Params::default()
-        };
+            (band_lo, band_hi),
+            st.notches.clone(),
+            phat != 0,
+        );
         let area = Area {
             lat0,
             lon0,
