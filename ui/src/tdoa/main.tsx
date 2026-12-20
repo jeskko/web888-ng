@@ -27,7 +27,9 @@ import {
   heatRgba,
   maxLag,
   parsePos,
-  parseTarget,
+  resolveTarget,
+  targetUrl,
+  type PageCtx,
   shift,
   type Box,
   type PairResult,
@@ -76,15 +78,41 @@ function load(): Settings {
     phat: false,
     live: true,
     listen: "self",
-    receivers: [{ id: "self", addr: "", name: t("This receiver"), pos: "", delayUs: 0, on: true }],
+    // filled in by main(): this receiver, or the site's list
+    receivers: [],
   };
   try {
     const s = JSON.parse(localStorage.getItem(STORE) ?? "null") as Partial<Settings> | null;
-    if (s && typeof s === "object") return { ...d, ...s, receivers: Array.isArray(s.receivers) && s.receivers.length ? s.receivers : d.receivers };
+    if (s && typeof s === "object") return { ...d, ...s, receivers: Array.isArray(s.receivers) ? s.receivers : [] };
   } catch {
     // a broken store: the defaults
   }
   return d;
+}
+
+const SELF: RxConf = { id: "self", addr: "", name: "", pos: "", delayUs: 0, on: true };
+
+/** A site's own receivers (`receivers.json` next to the page, on a site
+ * of its own; doc/m9-tdoa.md §2.4): `{"receivers": [{"name", "url",
+ * "pos", "delay_us"}]}`, `pos` "lat, lon" or a locator. */
+async function siteReceivers(): Promise<RxConf[]> {
+  try {
+    const r = await fetch(apiUrl("receivers.json"));
+    if (!r.ok) return [];
+    const j = (await r.json()) as { receivers?: { name?: unknown; url?: unknown; pos?: unknown; delay_us?: unknown }[] };
+    return (j.receivers ?? [])
+      .filter((x) => typeof x.url === "string" && x.url)
+      .map((x, k) => ({
+        id: `site${k}-${String(x.url)}`,
+        addr: String(x.url),
+        name: typeof x.name === "string" ? x.name : String(x.url),
+        pos: typeof x.pos === "string" ? x.pos : "",
+        delayUs: typeof x.delay_us === "number" ? x.delay_us : 0,
+        on: true,
+      }));
+  } catch {
+    return [];
+  }
 }
 
 const settings = signal<Settings>(fromUrl(load()));
@@ -106,6 +134,16 @@ const heatMap = colormap("heat");
 const ownWs = wsUrl(location);
 const rxs = signal<Rx[]>([]);
 const ownLocator = signal<string | null>(null);
+/** Where the page runs (set by main()). */
+const page = signal<PageCtx>({ standalone: false, https: location.protocol === "https:", relay: true });
+/** The site's own receivers (a site of its own only). */
+const siteList = signal<RxConf[]>([]);
+
+/** The WebSocket URL for a receiver from this page, or null. */
+function urlFor(c: RxConf): string | null {
+  const tg = resolveTarget(c.addr, page.value);
+  return tg ? targetUrl(tg, ownWs) : null;
+}
 const result = signal<{ res: RunResult; map: Float32Array; box: Box; nlat: number; nlon: number; at: LatLon[]; names: string[]; ms: number; t: number } | null>(null);
 const engineNote = signal<string>("");
 /** Carriers left out of the last analysis. */
@@ -140,7 +178,7 @@ function syncReceivers(): void {
     r.conf = c;
     if (c.on && r.status.value.conn === "off") {
       r.tune(settings.value.hz, settings.value.mode);
-      r.connect(ownWs);
+      r.connect(urlFor(c));
     } else if (!c.on && r.status.value.conn !== "off") r.disconnect();
     next.push(r);
   }
@@ -276,7 +314,7 @@ function Header() {
           {t("Live map")}
         </button>
       </div>
-      <a href="./">{t("Back to the receiver")}</a>
+      {!page.value.standalone && <a href="./">{t("Back to the receiver")}</a>}
     </header>
   );
 }
@@ -285,6 +323,8 @@ function statusText(r: Rx): { text: string; cls: string } {
   const s = r.status.value;
   if (s.conn === "off") return { text: t("off"), cls: "dim" };
   if (s.conn === "bad") return { text: t("bad address"), cls: "bad" };
+  if (s.refused && s.conn !== "open")
+    return { text: t("not reachable: is {origin} in its [web] allowed_origins?", { origin: location.origin }), cls: "bad" };
   if (s.conn !== "open") return { text: s.why ? `${s.conn}: ${s.why}` : s.conn, cls: "warn" };
   if (s.error && !s.centre) return { text: s.error, cls: "bad" };
   if (s.wide === false) return { text: t("no wide IQ on this receiver"), cls: "bad" };
@@ -307,7 +347,7 @@ function Receivers() {
     syncReceivers();
   };
   const add = () => {
-    if (!parseTarget(addr.value) || !addr.value.trim()) {
+    if (!addr.value.trim() || !resolveTarget(addr.value, page.value)) {
       err.value = t("Address: HOST, HOST:PORT or a ws:// URL");
       return;
     }
@@ -394,7 +434,19 @@ function Receivers() {
               <input type="text" size={20} placeholder={t("lat, lon or locator")} value={pos.value} onInput={(e) => (pos.value = (e.target as HTMLInputElement).value)} />
             </td>
             <td colSpan={2}>
-              <button onClick={add}>{t("Add receiver")}</button> <span class="bad">{err.value}</span>
+              <button onClick={add}>{t("Add receiver")}</button>{" "}
+              {siteList.value.some((x) => !s.receivers.some((c) => c.addr === x.addr)) && (
+                <button
+                  onClick={() => {
+                    save({ receivers: [...s.receivers, ...siteList.value.filter((x) => !s.receivers.some((c) => c.addr === x.addr))] });
+                    syncReceivers();
+                  }}
+                  title={t("Add this site's receivers that aren't in the list")}
+                >
+                  {t("Site's receivers")}
+                </button>
+              )}{" "}
+              <span class="bad">{err.value}</span>
             </td>
             <td />
           </tr>
@@ -755,14 +807,39 @@ function App() {
   );
 }
 
+/** On a web888 receiver: its features; null on a site of its own. */
+async function probe(): Promise<string[] | null> {
+  try {
+    const r = await fetch(apiUrl("api/version"));
+    if (!r.ok) return null;
+    const v = (await r.json()) as { server?: string; features?: string[] };
+    return v.server === "web888d" ? (v.features ?? []) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function main(): Promise<void> {
   await initI18n();
-  try {
-    const r = await fetch(apiUrl("api/info"));
-    if (r.ok) ownLocator.value = ((await r.json()) as { locator?: string }).locator || null;
-  } catch {
-    // no locator: the position is typed
+  const features = await probe();
+  page.value = { standalone: features === null, https: location.protocol === "https:", relay: !!features?.includes("relay") };
+  let rs = settings.value.receivers;
+  if (features) {
+    try {
+      const r = await fetch(apiUrl("api/info"));
+      if (r.ok) ownLocator.value = ((await r.json()) as { locator?: string }).locator || null;
+    } catch {
+      // no locator: the position is typed
+    }
+    if (!rs.length) rs = [{ ...SELF, name: t("This receiver") }];
+  } else {
+    // a site of its own: no "this receiver"; its list the first time
+    siteList.value = await siteReceivers();
+    rs = rs.filter((c) => c.addr.trim() !== "");
+    if (!rs.length && !localStorage.getItem(STORE)) rs = siteList.value;
   }
+  const listen = rs.some((c) => c.id === settings.value.listen) ? settings.value.listen : (rs[0]?.id ?? "");
+  settings.value = { ...settings.value, receivers: rs, listen };
   syncReceivers();
   render(<App />, document.getElementById("app")!);
   window.setInterval(() => {

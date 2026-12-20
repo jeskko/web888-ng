@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && node build.mjs",
     "dev": "node build.mjs --watch",
     "check": "tsc --noEmit",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "tdoa-site": "node scripts/tdoa-site.mjs"
   },
   "dependencies": {
     "@preact/signals": "^2.11.3",

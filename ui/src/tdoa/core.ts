@@ -242,6 +242,45 @@ export function parseTarget(s: string): Target | null {
   return /^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]+)(:\d{1,5})?$/.test(s) ? { kind: "relay", to: s } : null;
 }
 
+/** Where the page runs: on a web888 receiver (`standalone` false; its
+ * relay if it has one) or on a site of its own (no receiver behind it),
+ * over HTTPS or not. */
+export interface PageCtx {
+  standalone: boolean;
+  https: boolean;
+  relay: boolean;
+}
+
+/** How to reach a typed receiver from this page. The browser connects
+ * itself wherever it can: a `wss://`/`ws://` URL as it is; `https://HOST`
+ * as `wss://HOST/ws`; a bare `HOST[:PORT]` with the page's own scheme on
+ * a site of its own. The relay of the receiver serving the page only
+ * where the browser can't (an `http://` receiver from an HTTPS page,
+ * which browsers refuse as mixed content) or for a bare address on a
+ * receiver's own page (the receivers of its local network). Null: not an
+ * address, or "this receiver" on a site that has none. */
+export function resolveTarget(addr: string, ctx: PageCtx): Target | null {
+  const s = addr.trim();
+  const t = parseTarget(s);
+  if (!t) return null;
+  if (t.kind === "self") return ctx.standalone ? null : t;
+  if (t.kind === "direct") return t;
+  const direct = (scheme: "ws" | "wss", hostPort: string, path = "/") =>
+    ({ kind: "direct", url: `${scheme}://${hostPort}${path.replace(/\/?$/, "/")}ws` }) as Target;
+  if (/^https:\/\//i.test(s)) {
+    const u = new URL(s);
+    return direct("wss", u.host, u.pathname);
+  }
+  if (/^http:\/\//i.test(s)) {
+    const u = new URL(s);
+    if (!ctx.https) return direct("ws", u.host, u.pathname);
+    return ctx.relay ? t : null;
+  }
+  // a bare HOST[:PORT]
+  if (ctx.standalone || !ctx.relay) return direct(ctx.https ? "wss" : "ws", t.to);
+  return t;
+}
+
 /** The WebSocket URL for a target, from the page's own `/ws` URL. */
 export function targetUrl(t: Target, ownWs: string): string {
   if (t.kind === "self") return ownWs;

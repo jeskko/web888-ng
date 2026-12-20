@@ -10,7 +10,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/admin/admin.tsx:22 src/tdoa/main.tsx:335
+#: src/admin/admin.tsx:22 src/tdoa/main.tsx:375
 msgid "Status"
 msgstr "Status"
 
@@ -75,7 +75,7 @@ msgstr "Logga in"
 msgid "Plain HTTP: the password crosses the network unencrypted. Use {https}."
 msgstr "Vanlig HTTP: lösenordet går okrypterat över nätverket. Använd {https}."
 
-#: src/admin/admin.tsx:110 src/tdoa/main.tsx:279
+#: src/admin/admin.tsx:110 src/tdoa/main.tsx:317
 msgid "Back to the receiver"
 msgstr "Tillbaka till mottagaren"
 
@@ -161,7 +161,7 @@ msgstr "ADC-överstyrningar"
 msgid "RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps."
 msgstr "RX-block lästa medan ADC:n klippte: starka signaler förvränger varje lyssnares ljud. RF-dämpsatsen hjälper."
 
-#: src/admin/admin.tsx:213 src/tdoa/main.tsx:633
+#: src/admin/admin.tsx:213 src/tdoa/main.tsx:685
 msgid "{n} block"
 msgid_plural "{n} blocks"
 msgstr[0] "{n} block"
@@ -693,7 +693,7 @@ msgstr "Byt ut det"
 msgid "Upload one"
 msgstr "Ladda upp ett"
 
-#: src/admin/admin.tsx:862 src/admin/admin.tsx:947 src/tdoa/main.tsx:378
+#: src/admin/admin.tsx:862 src/admin/admin.tsx:947 src/tdoa/main.tsx:418
 msgid "Remove"
 msgstr "Ta bort"
 
@@ -1629,7 +1629,7 @@ msgid "{ms} ms after the pulse"
 msgstr "{ms} ms efter pulsen"
 
 #. where the GPS says the receiver is
-#: src/admin/clock.tsx:528 src/tdoa/main.tsx:333
+#: src/admin/clock.tsx:528 src/tdoa/main.tsx:373
 msgid "Position"
 msgstr "Position"
 
@@ -1706,7 +1706,7 @@ msgstr "ADC-klockans trimning"
 msgid "none: {why}"
 msgstr "ingen: {why}"
 
-#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961 src/tdoa/main.tsx:286
+#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961 src/tdoa/main.tsx:324
 msgid "off"
 msgstr "av"
 
@@ -3946,7 +3946,7 @@ msgstr "Glob"
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:664
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:716
 msgid "Band"
 msgstr "Band"
 
@@ -3982,7 +3982,7 @@ msgstr "Visade stationer"
 msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
 msgstr "Lokalisera signalen vid inställningen med den här och andra web888-mottagare (tidsskillnad vid ankomst)"
 
-#: src/ctl/map.tsx:617 src/tdoa/main.tsx:246
+#: src/ctl/map.tsx:617 src/tdoa/main.tsx:284
 msgid "TDoA"
 msgstr "TDoA"
 
@@ -4141,7 +4141,7 @@ msgid "now"
 msgstr "nu"
 
 #. what to record: the audio
-#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50 src/tdoa/main.tsx:273
+#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50 src/tdoa/main.tsx:311
 msgid "Audio"
 msgstr "Ljud"
 
@@ -4641,7 +4641,7 @@ msgstr "Den här mottagaren är privat."
 msgid "Password"
 msgstr "Lösenord"
 
-#: src/main.tsx:122 src/tdoa/main.tsx:330 src/tdoa/main.tsx:350
+#: src/main.tsx:122 src/tdoa/main.tsx:370 src/tdoa/main.tsx:390
 msgid "Listen"
 msgstr "Lyssna"
 
@@ -5597,183 +5597,195 @@ msgstr "; avslutad när ljudformatet ändrades"
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
-#: src/tdoa/main.tsx:47
+#: src/tdoa/main.tsx:49
 msgid "the passband"
 msgstr "passbandet"
 
-#: src/tdoa/main.tsx:48
+#: src/tdoa/main.tsx:50
 msgid "±5 kHz"
 msgstr "±5 kHz"
 
-#: src/tdoa/main.tsx:49
+#: src/tdoa/main.tsx:51
 msgid "±10 kHz"
 msgstr "±10 kHz"
 
-#: src/tdoa/main.tsx:50
+#: src/tdoa/main.tsx:52
 msgid "the whole bin"
 msgstr "hela kanalen"
 
-#: src/tdoa/main.tsx:79
-msgid "This receiver"
-msgstr "Den här mottagaren"
-
-#: src/tdoa/main.tsx:195
+#: src/tdoa/main.tsx:233
 msgid "Two receivers with wide IQ, antenna times and positions are needed."
 msgstr "Det behövs två mottagare med bred IQ, antenntider och positioner."
 
-#: src/tdoa/main.tsx:199
+#: src/tdoa/main.tsx:237
 msgid "Collecting the first seconds…"
 msgstr "Samlar de första sekunderna…"
 
-#: src/tdoa/main.tsx:252
+#: src/tdoa/main.tsx:290
 msgid "Frequency (kHz)"
 msgstr "Frekvens (kHz)"
 
-#: src/tdoa/main.tsx:275
+#: src/tdoa/main.tsx:313
 msgid "Recompute the map every few seconds"
 msgstr "Räkna om kartan med några sekunders mellanrum"
 
-#: src/tdoa/main.tsx:276
+#: src/tdoa/main.tsx:314
 msgid "Live map"
 msgstr "Livekarta"
 
-#: src/tdoa/main.tsx:287
+#: src/tdoa/main.tsx:325
 msgid "bad address"
 msgstr "felaktig adress"
 
-#: src/tdoa/main.tsx:290
+#: src/tdoa/main.tsx:327
+msgid "not reachable: is {origin} in its [web] allowed_origins?"
+msgstr "inte nåbar: finns {origin} i dess [web] allowed_origins?"
+
+#: src/tdoa/main.tsx:330
 msgid "no wide IQ on this receiver"
 msgstr "den här mottagaren har ingen bred IQ"
 
-#: src/tdoa/main.tsx:291
+#: src/tdoa/main.tsx:331
 msgid "waiting for a receiver ({n} in line)"
 msgstr "väntar på en mottagare ({n} i kön)"
 
-#: src/tdoa/main.tsx:292
+#: src/tdoa/main.tsx:332
 msgid "starting the wide IQ…"
 msgstr "startar den breda IQ:n…"
 
-#: src/tdoa/main.tsx:293
+#: src/tdoa/main.tsx:333
 msgid "no antenna times (server too old?)"
 msgstr "inga antenntider (för gammal server?)"
 
-#: src/tdoa/main.tsx:296
+#: src/tdoa/main.tsx:336
 msgid "clock"
 msgstr "klocka"
 
-#: src/tdoa/main.tsx:296
+#: src/tdoa/main.tsx:336
 msgid "lost {n}"
 msgstr "förlorade {n}"
 
-#: src/tdoa/main.tsx:311
+#: src/tdoa/main.tsx:351
 msgid "Address: HOST, HOST:PORT or a ws:// URL"
 msgstr "Adress: VÄRD, VÄRD:PORT eller en ws://-URL"
 
-#: src/tdoa/main.tsx:315
+#: src/tdoa/main.tsx:355
 msgid "Position: \"lat, lon\" or a locator"
 msgstr "Position: \"lat, lon\" eller en lokator"
 
-#: src/tdoa/main.tsx:329 src/tdoa/main.tsx:347
+#: src/tdoa/main.tsx:369 src/tdoa/main.tsx:387
 msgid "On"
 msgstr "På"
 
-#: src/tdoa/main.tsx:331 src/tdoa/main.tsx:388
+#: src/tdoa/main.tsx:371 src/tdoa/main.tsx:428
 msgid "Name"
 msgstr "Namn"
 
-#: src/tdoa/main.tsx:332
+#: src/tdoa/main.tsx:372
 msgid "Address"
 msgstr "Adress"
 
-#: src/tdoa/main.tsx:334
+#: src/tdoa/main.tsx:374
 msgid "Delay µs"
 msgstr "Fördröjning µs"
 
-#: src/tdoa/main.tsx:355
+#: src/tdoa/main.tsx:395
 msgid "(this one)"
 msgstr "(den här)"
 
-#: src/tdoa/main.tsx:361 src/tdoa/main.tsx:394
+#: src/tdoa/main.tsx:401 src/tdoa/main.tsx:434
 msgid "lat, lon or locator"
 msgstr "lat, lon eller lokator"
 
-#: src/tdoa/main.tsx:391
+#: src/tdoa/main.tsx:431
 msgid "host:port"
 msgstr "värd:port"
 
-#: src/tdoa/main.tsx:397
+#: src/tdoa/main.tsx:437
 msgid "Add receiver"
 msgstr "Lägg till mottagare"
 
-#: src/tdoa/main.tsx:431
+#: src/tdoa/main.tsx:444
+msgid "Add this site's receivers that aren't in the list"
+msgstr "Lägg till den här webbplatsens mottagare som saknas i listan"
+
+#: src/tdoa/main.tsx:446
+msgid "Site's receivers"
+msgstr "Webbplatsens mottagare"
+
+#: src/tdoa/main.tsx:483
 msgid "bin {f} kHz"
 msgstr "kanal {f} kHz"
 
-#: src/tdoa/main.tsx:433
+#: src/tdoa/main.tsx:485
 msgid "listening"
 msgstr "lyssnar"
 
-#: src/tdoa/main.tsx:566
+#: src/tdoa/main.tsx:618
 msgid "Map of where the signal may come from"
 msgstr "Karta över var signalen kan komma ifrån"
 
-#: src/tdoa/main.tsx:630
+#: src/tdoa/main.tsx:682
 msgid "peak {lag} µs, {x}× the floor, {w} µs wide"
 msgstr "topp {lag} µs, {x}× golvet, {w} µs bred"
 
-#: src/tdoa/main.tsx:631
+#: src/tdoa/main.tsx:683
 msgid "no peak above the floor"
 msgstr "ingen topp över golvet"
 
-#: src/tdoa/main.tsx:637
+#: src/tdoa/main.tsx:689
 msgid "lag (µs) {a} to {b}; shaded: within the receivers' distance (±{m} µs)"
 msgstr "fördröjning (µs) {a} till {b}; skuggat: inom mottagarnas avstånd (±{m} µs)"
 
-#: src/tdoa/main.tsx:654
+#: src/tdoa/main.tsx:706
 msgid "Window"
 msgstr "Fönster"
 
-#: src/tdoa/main.tsx:674
+#: src/tdoa/main.tsx:726
 msgid "Map reach"
 msgstr "Kartans räckvidd"
 
-#: src/tdoa/main.tsx:683
+#: src/tdoa/main.tsx:735
 msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
 msgstr "Fördröjningar som söks utöver mottagarnas avstånd: utrymme för rymdvågsvägar"
 
-#: src/tdoa/main.tsx:684
+#: src/tdoa/main.tsx:736
 msgid "Margin"
 msgstr "Marginal"
 
-#: src/tdoa/main.tsx:693
+#: src/tdoa/main.tsx:745
 msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
 msgstr "Vitat korsspektrum (GCC-PHAT): skarpare toppar för signaler vars effekt ligger på några få frekvenser"
 
-#: src/tdoa/main.tsx:696
+#: src/tdoa/main.tsx:748
 msgid "Locate now"
 msgstr "Lokalisera nu"
 
-#: src/tdoa/main.tsx:703
+#: src/tdoa/main.tsx:755
 msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
 msgstr "{s} s IQ från {n} mottagare, beräknat på {ms} ms, för {age} s sedan."
 
-#: src/tdoa/main.tsx:704
+#: src/tdoa/main.tsx:756
 msgid "{n} steady carrier left out."
 msgid_plural "{n} steady carriers left out."
 msgstr[0] "{n} stadig bärvåg utelämnad."
 msgstr[1] "{n} stadiga bärvågor utelämnade."
 
-#: src/tdoa/main.tsx:708
+#: src/tdoa/main.tsx:760
 msgid "best {lat}, {lon} (reaches {km} km)"
 msgstr "bäst {lat}, {lon} (sträcker sig {km} km)"
 
-#: src/tdoa/main.tsx:720
+#: src/tdoa/main.tsx:772
 msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
 msgstr "Kartan förutsätter vägar längs marken. HF-rymdvågsvägar är längre med ett belopp som jonosfären bestämmer, så en position kan vara tiotals till hundratals km fel; två mottagare ger en kurva, tre en position. En stadig bärvåg har ingen tidsinformation; smala signaler (CW, RTTY) ger breda eller inga toppar över korta baslinjer."
 
-#: src/tdoa/main.tsx:742
+#: src/tdoa/main.tsx:794
 msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr "Inställning {f} kHz. Klicka i ett vattenfall för att ställa in alla mottagare där."
+
+#: src/tdoa/main.tsx:834
+msgid "This receiver"
+msgstr "Den här mottagaren"
 
 #: src/timecode.ts:40
 msgid "Mainflingen, Germany: carrier reduced 0.1 s (0) or 0.2 s (1) each second, none at second 59; CET/CEST"

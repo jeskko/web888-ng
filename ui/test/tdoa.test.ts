@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boxAround, carriers, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame } from "../src/tdoa/core.ts";
+import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame } from "../src/tdoa/core.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 const RATE = 60_000;
@@ -126,4 +126,25 @@ test("steady carriers found in the band", () => {
   near((c[0][0] + c[0][1]) / 2, 5000, 8);
   near((c[1][0] + c[1][1]) / 2, -12000, 8);
   assert.deepEqual(carriers(segs, [0, 4000]), []);
+});
+
+test("how the page reaches a receiver", () => {
+  const site = { standalone: true, https: true, relay: false };
+  const unit = { standalone: false, https: true, relay: true };
+  const lan = { standalone: false, https: false, relay: true };
+  // a site of its own: the browser connects itself
+  assert.deepEqual(resolveTarget("sdr.example.org", site), { kind: "direct", url: "wss://sdr.example.org/ws" });
+  assert.deepEqual(resolveTarget("https://sdr.example.org/", site), { kind: "direct", url: "wss://sdr.example.org/ws" });
+  assert.deepEqual(resolveTarget("https://example.org/rx/", site), { kind: "direct", url: "wss://example.org/rx/ws" });
+  assert.equal(resolveTarget("", site), null);
+  assert.equal(resolveTarget("http://10.0.0.2:8073", site), null); // mixed content, no relay
+  assert.deepEqual(resolveTarget("wss://x.example/ws", site), { kind: "direct", url: "wss://x.example/ws" });
+  // on a receiver: its relay for bare addresses and http:// from HTTPS
+  assert.deepEqual(resolveTarget("", unit), { kind: "self" });
+  assert.deepEqual(resolveTarget("10.0.0.2:8073", unit), { kind: "relay", to: "10.0.0.2:8073" });
+  assert.deepEqual(resolveTarget("http://10.0.0.2:8073", unit), { kind: "relay", to: "10.0.0.2:8073" });
+  assert.deepEqual(resolveTarget("https://sdr.example.org", unit), { kind: "direct", url: "wss://sdr.example.org/ws" });
+  // a plain-HTTP page reaches http:// receivers itself
+  assert.deepEqual(resolveTarget("http://10.0.0.2:8073", lan), { kind: "direct", url: "ws://10.0.0.2:8073/ws" });
+  assert.deepEqual(resolveTarget("10.0.0.2:8073", { ...lan, relay: false }), { kind: "direct", url: "ws://10.0.0.2:8073/ws" });
 });

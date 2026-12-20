@@ -7,8 +7,9 @@ receivers, tune them together with their waterfalls in view, press
 
 Status: the engine is built and tested on recordings (§2); the page
 for web888 receivers, the engine in WebAssembly and the relay are built
-and tried live on both units (§2.3, 2026-12-20); KiwiSDRs, their
-calibration and the signal-aware modes are to do (§3).
+and tried live on both units (§2.3, 2026-12-20), and the page also
+runs as a site of its own, connecting to the receivers directly (§2.4);
+KiwiSDRs, their calibration and the signal-aware modes are to do (§3).
 
 ## 1. Decisions
 
@@ -257,6 +258,78 @@ configuration: `[gps] device = pps = chrony_socket = chrony_refid = ""`,
 `discipline_adc = false`; `[timesync] chrony_socket = ""`; `[timecode]`,
 `[dxspots]`, `[update]`, `[propagation]` off; `[ext_clk] mode = "off"`;
 `--no-hpsdr`.
+
+### 2.4 The page as a site of its own (built 2026-12-20)
+
+The same page can be served by any web server, as a site of its own
+(`https://tdoa.example.org`), with the browser connecting to every
+receiver itself: no receiver serves the page, none connects to
+another, and the receivers need nothing newer than v0.23.0 (wide IQ
+with antenna times, μ-law audio, `timebase`). Since 2026-12-09 the
+design had preferred the page on the units, for the relay; for web888
+receivers with HTTPS names (behind a TLS proxy) a site of its own is
+simpler:
+
+* **Each receiver opts in once:** `[web] allowed_origins =
+  ["https://tdoa.example.org"]`. Without it the receiver refuses the
+  page's sessions (the Origin check, §8.4 of `api.md`), and the page
+  says so: a WebSocket that never opens is shown as "not reachable: is
+  ORIGIN in its [web] allowed_origins?" (the browser doesn't tell a
+  refusal from an unreachable host).
+* **The page finds out where it runs** (`GET api/version` next to it:
+  a web888d or not). On a site of its own there is no "this receiver",
+  and a receiver typed as `HOST`, `HOST:PORT` or `https://HOST/PATH` is
+  opened directly as `wss://HOST/PATH/ws` (`ws://` from a plain-HTTP
+  page). On a receiver's page, bare addresses still go through its
+  relay (the receivers of its local network) and `https://` ones
+  directly (`tdoa/core.ts` `resolveTarget`). An HTTPS page can't open
+  `ws://` (mixed content): `http://` receivers need a page on a receiver
+  with the relay, or a plain-HTTP page.
+* **The site's receivers:** an optional `receivers.json` beside the
+  page, `{"receivers": [{"name", "url", "pos", "delay_us"}]}` (`pos`:
+  "lat, lon" or a locator), is the list a first visit starts with; a
+  button adds those missing later. A visitor's own changes stay in their
+  browser. A position on a public site is published: a locator
+  (4-6 characters) may be enough for HF.
+* **Login cookies:** a receiver with a listener password gets its login
+  cookie (SameSite=Strict) on the page's WebSocket only from the same
+  site (`tdoa.example.org` and `rx.example.org` are one site,
+  `example.org`); from elsewhere it needs open channels.
+* **The wide IQ limit** counts the viewer's own address on each
+  receiver; `[limits] trusted` addresses aren't limited (the owner's).
+
+The files: `pnpm build && node scripts/tdoa-site.mjs OUTDIR` (in `ui/`)
+puts the page (as `index.html`), `tdoa.js`, `tdoa-worker.js`,
+`tdoa.wasm`, `worklet.js`, `style.css`, the map and the translations
+(about 3 MB) and a `receivers.example.json` in OUTDIR. Any static web
+server serves them; behind HAProxy, for example:
+
+```
+# haproxy.cfg (the frontend that terminates TLS)
+acl tdoa hdr(host) -i tdoa.example.org
+use_backend tdoa if tdoa
+backend tdoa
+    server www 10.0.0.5:8080
+```
+
+```
+# nginx on 10.0.0.5
+server {
+    listen 8080;
+    root /srv/tdoa;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self' wss:; worker-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Cache-Control no-cache always;
+}
+```
+
+Tried locally (2026-12-20): the site on one port, a web888d replaying a
+recording (`--backend iq`) on another with the site's origin allowed
+and `127.0.0.1` trusted, `receivers.json` naming it twice: both
+sessions opened directly, two wide streams from one address, the pair's
+peak at 0 µs (562× the floor); from an origin not allowed both rows
+showed the hint.
 
 ## 3. Still to build
 

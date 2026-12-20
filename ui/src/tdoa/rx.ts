@@ -9,7 +9,7 @@ import { signal } from "@preact/signals";
 import { Conn, type ConnState } from "../net.ts";
 import type { AudioFrame, IqFrame, Mode, ServerMsg } from "../proto.ts";
 import { fft } from "../view/afspec.ts";
-import { IqBuffer, parseTarget, targetUrl } from "./core.ts";
+import { IqBuffer } from "./core.ts";
 
 export interface RxConf {
   id: string;
@@ -46,6 +46,8 @@ export interface RxStatus {
   rssi?: number;
   /** The receiver's locator (this receiver's own, from /api/info). */
   locator?: string;
+  /** The connection has never opened: refused or unreachable. */
+  refused?: boolean;
 }
 
 /** Waterfall: FFT length, FFTs averaged per line, dB range shown. */
@@ -63,6 +65,7 @@ export class Rx {
   /** The waterfall's canvas, set by its component. */
   canvas: HTMLCanvasElement | null = null;
   private conn: Conn | null = null;
+  private everOpened = false;
   private want: { hz: number; mode: Mode; lo?: number; hi?: number } | null = null;
   private nextFrame: number | null = null;
   private wideAsked: number | null = null;
@@ -88,22 +91,27 @@ export class Rx {
     this.status.value = { ...this.status.value, ...p };
   }
 
-  connect(ownWs: string): void {
+  /** Connects to `url` (from tdoa/core.ts `resolveTarget`); null: an
+   * address this page can't reach. */
+  connect(url: string | null): void {
     this.disconnect();
-    const t = parseTarget(this.conf.addr);
-    if (!t) {
+    if (!url) {
       this.set({ conn: "bad", why: "address" });
       return;
     }
+    this.everOpened = false;
     this.buf.clear();
     this.nextFrame = null;
     this.wideAsked = null;
     this.granted = false;
     this.wideOk = false;
     this.set({ conn: "connecting", lost: 0, untimed: 0, error: undefined, lease: undefined, clock: undefined });
-    this.conn = new Conn(targetUrl(t, ownWs), {
+    this.conn = new Conn(url, {
       onState: (s, why) => {
-        this.set({ conn: s, why });
+        if (s === "open") this.everOpened = true;
+        // never opened: refused (another site's page not in its
+        // allowed_origins) or unreachable; the browser doesn't say which
+        this.set({ conn: s, why, refused: s === "closed" && !this.everOpened });
         if (s !== "open") {
           this.granted = false;
           this.wideAsked = null;
