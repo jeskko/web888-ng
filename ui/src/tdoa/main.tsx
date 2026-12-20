@@ -28,6 +28,8 @@ import {
   maxLag,
   parsePos,
   resolveTarget,
+  isKiwi,
+  common,
   targetUrl,
   type PageCtx,
   shift,
@@ -135,7 +137,9 @@ const ownWs = wsUrl(location);
 const rxs = signal<Rx[]>([]);
 const ownLocator = signal<string | null>(null);
 /** Where the page runs (set by main()). */
-const page = signal<PageCtx>({ standalone: false, https: location.protocol === "https:" });
+/** In the desktop app (web888-desktop): its install.ts sets this. */
+const native = !!(globalThis as { web888Native?: boolean }).web888Native;
+const page = signal<PageCtx>({ standalone: false, https: location.protocol === "https:", native });
 /** The site's own receivers (a site of its own only). */
 const siteList = signal<RxConf[]>([]);
 
@@ -236,17 +240,22 @@ function analyse(): string | null {
   const use = ready.filter((r) => r.buf.start! <= t0 + s.windowS / 2);
   if (use.length < 2) return t("Collecting the first seconds…");
   const centre = use[0].buf.centre!;
-  const rate = use[0].status.value.rate ?? 60_000;
+  // a KiwiSDR (12 kS/s around the dial) beside web888 units (60 kS/s around a bin)
+  const grid = common(
+    band(s.hz - centre, use[0]),
+    use.map((r) => ({ offset: r.buf.centre! - centre, rate: r.status.value.rate ?? 60_000 })),
+  );
+  if (!grid) return t("The receivers' bands don't overlap at this dial.");
   const at = use.map((r) => posOf(r.conf)!);
   const box = boxAround(at, s.rangeKm);
   const { nlat, nlon } = gridFor(box);
   const req: RunRequest = {
     id: ++reqId,
     receivers: use.map((r, k) => ({ lat: at[k][0], lon: at[k][1], delay: r.conf.delayUs * 1e-6, segs: shift(r.buf.window(t0, end), r.buf.centre! - centre) })),
-    fs: rate,
+    fs: grid.fs,
     block: s.block,
     margin: s.marginUs * 1e-6,
-    band: band(s.hz - centre, use[0]),
+    band: grid.band,
     notches: [],
     phat: s.phat,
     box,
@@ -322,9 +331,14 @@ function Header() {
 function statusText(r: Rx): { text: string; cls: string } {
   const s = r.status.value;
   if (s.conn === "off") return { text: t("off"), cls: "dim" };
-  if (s.conn === "bad") return { text: t("bad address"), cls: "bad" };
+  if (s.conn === "bad")
+    return { text: isKiwi(r.conf.addr) && !native ? t("KiwiSDRs (kiwi://…) need the desktop app (web888-desktop).") : t("bad address"), cls: "bad" };
   if (s.refused && s.conn !== "open")
-    return { text: t("not reachable: is {origin} in its [web] allowed_origins?", { origin: location.origin }), cls: "bad" };
+    return {
+      text: native ? `${t("not reachable")}${s.why ? `: ${s.why}` : ""}` : t("not reachable: is {origin} in its [web] allowed_origins?", { origin: location.origin }),
+      cls: "bad",
+    };
+  if (s.conn === "busy" && s.error) return { text: s.error, cls: "bad" };
   if (s.conn !== "open") return { text: s.why ? `${s.conn}: ${s.why}` : s.conn, cls: "warn" };
   if (s.error && !s.centre) return { text: s.error, cls: "bad" };
   if (s.wide === false) return { text: t("no wide IQ on this receiver"), cls: "bad" };
@@ -348,7 +362,7 @@ function Receivers() {
   };
   const add = () => {
     if (!addr.value.trim() || !resolveTarget(addr.value, page.value)) {
-      err.value = t("Address: HOST, HOST:PORT or a ws:// URL");
+      err.value = isKiwi(addr.value) && !native ? t("KiwiSDRs (kiwi://…) need the desktop app (web888-desktop).") : native ? t("Address: HOST, HOST:PORT, a ws:// URL or kiwi://HOST") : t("Address: HOST, HOST:PORT or a ws:// URL");
       return;
     }
     if (pos.value.trim() && !parsePos(pos.value)) {
@@ -822,7 +836,7 @@ async function probe(): Promise<string[] | null> {
 async function main(): Promise<void> {
   await initI18n();
   const features = await probe();
-  page.value = { standalone: features === null, https: location.protocol === "https:" };
+  page.value = { standalone: features === null, https: location.protocol === "https:", native };
   let rs = settings.value.receivers;
   if (features) {
     try {

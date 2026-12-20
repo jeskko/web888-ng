@@ -349,9 +349,17 @@ showed the hint.
    desktop app instead: only those whose owners allow TDoA, identified
    as TDoA, one connection each (the public proxy blocks an address
    after a few quick ones).
-4. **Other receiver kinds:** KiwiSDR (12 kS/s IQ, GPS stamps per block,
-   its constant delay fitted from a known transmitter in the same
-   capture, or a table by Kiwi mode).
+4. **Other receiver kinds:** KiwiSDR, in the desktop app (2026-12-20,
+   web888-desktop `src-tauri/src/kiwi.rs`): `kiwi://HOST[:PORT]` on the
+   page (only where `PageCtx.native`), an adapter speaking this page's
+   protocol: 12 kS/s IQ ±5 kHz, GPS stamps to UTC less 1.40 ms (the
+   RWM calibrations), stale GPS (> 10 s) untimed, audio demodulated
+   from the IQ. The page takes the highest rate for the engine's grid
+   and cuts the band to what every receiver covers (`core.ts` `common`):
+   the engine's resampler interpolates, it doesn't filter before
+   decimating. Tried live with two GPS Kiwis 100 km apart (both clocks
+   GPS, 10 s in 0.35 s). Still: per-Kiwi offsets from a calibration
+   signal, a table of Kiwis that allow TDoA.
 5. **Signal-aware modes:** a known code (DCF77's phase code), pulse
    folding (Loran/Chayka: gating each station), carrier removal for AM.
 

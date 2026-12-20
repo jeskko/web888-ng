@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame } from "../src/tdoa/core.ts";
+import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi } from "../src/tdoa/core.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 const RATE = 60_000;
@@ -146,4 +146,28 @@ test("how the page reaches a receiver", () => {
   // a plain-HTTP page (or the desktop app) reaches http:// receivers
   assert.deepEqual(resolveTarget("http://10.0.0.2:8073", lan), { kind: "direct", url: "ws://10.0.0.2:8073/ws" });
   assert.deepEqual(resolveTarget("10.0.0.2:8073", lan), { kind: "direct", url: "ws://10.0.0.2:8073/ws" });
+});
+
+test("KiwiSDRs: in the desktop app only", () => {
+  assert.deepEqual(parseTarget("kiwi://kiwi.example.org"), { kind: "direct", url: "kiwi://kiwi.example.org:8073" });
+  assert.deepEqual(parseTarget("KIWI://kiwi.example.org:8074/"), { kind: "direct", url: "kiwi://kiwi.example.org:8074" });
+  assert.equal(parseTarget("kiwi://a b"), null);
+  assert.equal(parseTarget("kiwi:x"), null);
+  const browser = { standalone: true, https: true };
+  const app = { standalone: true, https: false, native: true };
+  assert.equal(resolveTarget("kiwi://kiwi.example.org", browser), null);
+  assert.deepEqual(resolveTarget("kiwi://kiwi.example.org", app), { kind: "direct", url: "kiwi://kiwi.example.org:8073" });
+  assert.ok(isKiwi(" kiwi://x") && !isKiwi("ws://kiwi"));
+});
+
+test("the receivers' common rate and band", () => {
+  // a unit's 60 kS/s bin 18 kHz below the dial, a Kiwi's 12 kS/s at the dial
+  const rxs = [
+    { offset: 0, rate: 60_000 },
+    { offset: 18_000, rate: 12_000 },
+  ];
+  assert.deepEqual(common([16_000, 21_000], rxs), { fs: 60_000, band: [16_000, 21_000] });
+  assert.deepEqual(common([-21_000, 21_000], rxs), { fs: 60_000, band: [13_200, 21_000] });
+  assert.equal(common([-5000, 5000], rxs), null);
+  assert.deepEqual(common([-2500, 2500], [{ offset: 0, rate: 60_000 }]), { fs: 60_000, band: [-2500, 2500] });
 });

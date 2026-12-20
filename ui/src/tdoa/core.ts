@@ -214,8 +214,9 @@ function fftInPlace(re: Float32Array, im: Float32Array): void {
 }
 
 /** What a typed receiver address is: this receiver (""), a bare
- * HOST[:PORT] (http:// URLs taken apart: the scheme is the page's), or a
- * WebSocket URL to open directly. */
+ * HOST[:PORT] (http:// URLs taken apart: the scheme is the page's), a
+ * WebSocket URL to open directly, or a KiwiSDR (`kiwi://HOST[:PORT]`,
+ * opened by the desktop app's adapter, web888-desktop). */
 export type Target = { kind: "self" } | { kind: "host"; to: string } | { kind: "direct"; url: string };
 /** How the page reaches a receiver: its own, or a WebSocket URL. */
 export type Reach = { kind: "self" } | { kind: "direct"; url: string };
@@ -223,6 +224,9 @@ export type Reach = { kind: "self" } | { kind: "direct"; url: string };
 export function parseTarget(s: string): Target | null {
   s = s.trim();
   if (!s) return { kind: "self" };
+  const kiwi = /^kiwi:\/\/(\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]+)(:\d{1,5})?\/?$/i.exec(s);
+  if (kiwi) return { kind: "direct", url: `kiwi://${kiwi[1]}${kiwi[2] ?? ":8073"}` };
+  if (/^kiwi:/i.test(s)) return null;
   if (/^wss?:\/\//i.test(s)) {
     try {
       const u = new URL(s);
@@ -245,11 +249,16 @@ export function parseTarget(s: string): Target | null {
 }
 
 /** Where the page runs: on a web888 receiver (`standalone` false) or on
- * a site of its own (no receiver behind it), over HTTPS or not. */
+ * a site of its own (no receiver behind it), over HTTPS or not, and in
+ * the desktop app (`native`: its sockets, KiwiSDRs too). */
 export interface PageCtx {
   standalone: boolean;
   https: boolean;
+  native?: boolean;
 }
+
+/** A KiwiSDR's address (`kiwi://`). */
+export const isKiwi = (addr: string): boolean => /^\s*kiwi:/i.test(addr);
 
 /** How to reach a typed receiver from this page: the browser always
  * connects itself. A `wss://`/`ws://` URL as it is; `https://HOST` as
@@ -262,7 +271,7 @@ export function resolveTarget(addr: string, ctx: PageCtx): Reach | null {
   const t = parseTarget(s);
   if (!t) return null;
   if (t.kind === "self") return ctx.standalone ? null : t;
-  if (t.kind === "direct") return t;
+  if (t.kind === "direct") return t.url.startsWith("kiwi:") && !ctx.native ? null : t;
   const direct = (scheme: "ws" | "wss", hostPort: string, path = "/"): Reach => ({ kind: "direct", url: `${scheme}://${hostPort}${path.replace(/\/?$/, "/")}ws` });
   if (/^https:\/\//i.test(s)) {
     const u = new URL(s);
@@ -273,6 +282,20 @@ export function resolveTarget(addr: string, ctx: PageCtx): Reach | null {
     return ctx.https ? null : direct("ws", u.host, u.pathname);
   }
   return direct(ctx.https ? "wss" : "ws", t.to);
+}
+
+/** The receivers' common ground for the engine: the grid's rate (the
+ * highest: the engine's interpolation only upsamples cleanly) and the
+ * band (Hz from the common centre) cut to what every receiver covers,
+ * `frac` of its rate either side of its own centre. Null: no common band. */
+export function common(band: [number, number], rxs: { offset: number; rate: number }[], frac = 0.4): { fs: number; band: [number, number] } | null {
+  let [lo, hi] = band;
+  for (const r of rxs) {
+    lo = Math.max(lo, r.offset - frac * r.rate);
+    hi = Math.min(hi, r.offset + frac * r.rate);
+  }
+  if (!(lo < hi)) return null;
+  return { fs: Math.max(...rxs.map((r) => r.rate)), band: [lo, hi] };
 }
 
 /** The WebSocket URL for a target, from the page's own `/ws` URL. */
