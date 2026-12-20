@@ -804,10 +804,6 @@ pub struct Web {
     /// "*": any site. Pages served from this receiver's own address
     /// always may, and programs (which send no Origin) aren't affected.
     pub allowed_origins: Vec<String>,
-    /// Let this receiver's own pages reach other web888 receivers through
-    /// it (`/ws/relay`: the TDoA page). Addresses on the local networks
-    /// only for clients on them, or admins.
-    pub relay: bool,
 }
 
 impl Default for Web {
@@ -826,7 +822,6 @@ impl Default for Web {
             metrics_allow: Vec::new(),
             trusted_proxies: Vec::new(),
             allowed_origins: Vec::new(),
-            relay: true,
         }
     }
 }
@@ -1386,7 +1381,6 @@ impl Config {
             metrics_allow: Vec::new(),
             trusted_proxies: Vec::new(),
             allowed_origins: Vec::new(),
-            relay: false,
             ..w.clone()
         };
         // the time sources: serving NTP to the LAN applies at once
@@ -1434,7 +1428,6 @@ impl Config {
             || a.metrics_allow != b.metrics_allow
             || a.trusted_proxies != b.trusted_proxies
             || a.allowed_origins != b.allowed_origins
-            || a.relay != b.relay
             || self.limits != new.limits
             || self.timesync.serve_lan != new.timesync.serve_lan
             || self.timecode.correct_clock != new.timecode.correct_clock
@@ -1668,7 +1661,6 @@ mod tests {
         b.web.metrics_allow = vec!["10.0.0.0/8".parse().unwrap()];
         b.web.trusted_proxies = vec!["10.0.0.1".parse().unwrap()];
         b.web.allowed_origins = vec!["https://tdoa.example.org".into()];
-        b.web.relay = !a.web.relay;
         b.radio.atten_db = 10.0;
         b.limits.max_sessions = 5;
         assert_eq!(

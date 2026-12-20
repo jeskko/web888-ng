@@ -287,7 +287,6 @@ The machine-readable form is `GET /api/openapi.json` (§8.4).
 | `GET /api/safe` | whether the receiver runs in safe mode | yes |
 | `GET /api/update` | `current` OS version, `newer` (the newer release found by the update check, or null), `installed` (it waits for a reboot) | experimental |
 | `GET /api/auth` | the caller's role and which passwords are set | yes |
-| `GET /ws/relay?to=HOST[:PORT]` | WebSocket: another web888 receiver's `/ws` through this one, messages passed unchanged (the TDoA page, `doc/m9-tdoa.md` §2.3); for this receiver's own pages; `[web] relay` turns it off; local-network addresses only for clients on them or admins, never loopback; 4 per client address, 8 in all; 400 bad `to`, 403 refused, 429 too many, 502 no answer | experimental |
 | `POST /api/login {password, admin}`, `POST /api/logout` | a login cookie (`web888d`, 12 h) | yes |
 
 ### 7.2 Admin
@@ -322,7 +321,7 @@ overload log, update status) can be promoted to stable on request.
   Now: `ids`, `listen`, `share`, `name`, `wfpack`, `agc-custom`,
   `notch`, `squelch`, the codecs (`pcm16`, `mulaw`, `opus`),
   `audio-rates` (more than one), `spots` (skimmers run), `wide` (wide
-  IQ), `timestamps` (§8.5), `relay` (`/ws/relay`, §7.1). They replace the separate booleans over time. A client checks a
+  IQ), `timestamps` (§8.5). They replace the separate booleans over time. A client checks a
   feature before using it, not the version number.
 * **Additions don't change the version**: new optional fields, new
   message types, new binary kinds and flags, new features. Clients

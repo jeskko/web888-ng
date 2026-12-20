@@ -76,14 +76,14 @@ test("shifting a run moves a tone", () => {
 
 test("receiver addresses", () => {
   assert.deepEqual(parseTarget(""), { kind: "self" });
-  assert.deepEqual(parseTarget("sdr.example.org"), { kind: "relay", to: "sdr.example.org" });
-  assert.deepEqual(parseTarget("10.0.0.2:8080/"), { kind: "relay", to: "10.0.0.2:8080" });
-  assert.deepEqual(parseTarget("http://sdr.example.org:8073/"), { kind: "relay", to: "sdr.example.org:8073" });
-  assert.deepEqual(parseTarget("[2001:db8::1]:9000"), { kind: "relay", to: "[2001:db8::1]:9000" });
+  assert.deepEqual(parseTarget("sdr.example.org"), { kind: "host", to: "sdr.example.org" });
+  assert.deepEqual(parseTarget("10.0.0.2:8080/"), { kind: "host", to: "10.0.0.2:8080" });
+  assert.deepEqual(parseTarget("http://sdr.example.org:8073/"), { kind: "host", to: "sdr.example.org:8073" });
+  assert.deepEqual(parseTarget("[2001:db8::1]:9000"), { kind: "host", to: "[2001:db8::1]:9000" });
   assert.deepEqual(parseTarget("ws://sdr.example.org:8073"), { kind: "direct", url: "ws://sdr.example.org:8073/ws" });
   assert.equal(parseTarget("a b"), null);
   assert.equal(parseTarget("x/y"), null);
-  assert.equal(targetUrl({ kind: "relay", to: "h:1" }, "wss://rx.example/ws"), "wss://rx.example/ws/relay?to=h%3A1");
+  assert.equal(targetUrl({ kind: "direct", url: "wss://h:1/ws" }, "wss://rx.example/ws"), "wss://h:1/ws");
   assert.equal(targetUrl({ kind: "self" }, "ws://rx/ws"), "ws://rx/ws");
 });
 
@@ -129,22 +129,21 @@ test("steady carriers found in the band", () => {
 });
 
 test("how the page reaches a receiver", () => {
-  const site = { standalone: true, https: true, relay: false };
-  const unit = { standalone: false, https: true, relay: true };
-  const lan = { standalone: false, https: false, relay: true };
-  // a site of its own: the browser connects itself
+  const site = { standalone: true, https: true };
+  const unit = { standalone: false, https: true };
+  const lan = { standalone: false, https: false };
+  // the browser always connects itself
   assert.deepEqual(resolveTarget("sdr.example.org", site), { kind: "direct", url: "wss://sdr.example.org/ws" });
   assert.deepEqual(resolveTarget("https://sdr.example.org/", site), { kind: "direct", url: "wss://sdr.example.org/ws" });
   assert.deepEqual(resolveTarget("https://example.org/rx/", site), { kind: "direct", url: "wss://example.org/rx/ws" });
   assert.equal(resolveTarget("", site), null);
-  assert.equal(resolveTarget("http://10.0.0.2:8073", site), null); // mixed content, no relay
+  assert.equal(resolveTarget("http://10.0.0.2:8073", site), null); // mixed content
+  assert.equal(resolveTarget("http://10.0.0.2:8073", unit), null);
   assert.deepEqual(resolveTarget("wss://x.example/ws", site), { kind: "direct", url: "wss://x.example/ws" });
-  // on a receiver: its relay for bare addresses and http:// from HTTPS
   assert.deepEqual(resolveTarget("", unit), { kind: "self" });
-  assert.deepEqual(resolveTarget("10.0.0.2:8073", unit), { kind: "relay", to: "10.0.0.2:8073" });
-  assert.deepEqual(resolveTarget("http://10.0.0.2:8073", unit), { kind: "relay", to: "10.0.0.2:8073" });
+  assert.deepEqual(resolveTarget("10.0.0.2:8073", unit), { kind: "direct", url: "wss://10.0.0.2:8073/ws" });
   assert.deepEqual(resolveTarget("https://sdr.example.org", unit), { kind: "direct", url: "wss://sdr.example.org/ws" });
-  // a plain-HTTP page reaches http:// receivers itself
+  // a plain-HTTP page (or the desktop app) reaches http:// receivers
   assert.deepEqual(resolveTarget("http://10.0.0.2:8073", lan), { kind: "direct", url: "ws://10.0.0.2:8073/ws" });
-  assert.deepEqual(resolveTarget("10.0.0.2:8073", { ...lan, relay: false }), { kind: "direct", url: "ws://10.0.0.2:8073/ws" });
+  assert.deepEqual(resolveTarget("10.0.0.2:8073", lan), { kind: "direct", url: "ws://10.0.0.2:8073/ws" });
 });

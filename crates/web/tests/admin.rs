@@ -1540,7 +1540,6 @@ async fn openapi_describes_the_answers() {
         if p.contains('{')
             || [
                 "/ws",
-                "/ws/relay",
                 "/metrics",
                 "/api/info/photo",
                 "/api/admin/backup",

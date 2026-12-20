@@ -362,9 +362,6 @@ impl Shared {
         if self.wide_on() {
             f.push("wide");
         }
-        if self.live.borrow().web.relay {
-            f.push("relay");
-        }
         f.into_iter().map(String::from).collect()
     }
 

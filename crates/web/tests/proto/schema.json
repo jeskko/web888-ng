@@ -69,8 +69,7 @@
         "metrics": false,
         "metrics_allow": [],
         "trusted_proxies": [],
-        "allowed_origins": [],
-        "relay": true
+        "allowed_origins": []
       }
     },
     "limits": {
@@ -664,11 +663,6 @@
             "type": "string"
           },
           "default": []
-        },
-        "relay": {
-          "description": "Let this receiver's own pages reach other web888 receivers through\nit (`/ws/relay`: the TDoA page). Addresses on the local networks\nonly for clients on them, or admins.",
-          "type": "boolean",
-          "default": true
         }
       },
       "additionalProperties": false

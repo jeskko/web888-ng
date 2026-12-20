@@ -6,9 +6,12 @@ receivers, tune them together with their waterfalls in view, press
 **Locate**, and get each pair's correlation and a map.
 
 Status: the engine is built and tested on recordings (§2); the page
-for web888 receivers, the engine in WebAssembly and the relay are built
-and tried live on both units (§2.3, 2026-12-20), and the page also
-runs as a site of its own, connecting to the receivers directly (§2.4);
+for web888 receivers and the engine in WebAssembly are built and tried
+live on both units (§2.3, 2026-12-20), and the page also runs as a site
+of its own, connecting to the receivers directly (§2.4). The relay in
+web888d was built and then removed the same day (§1): the browser
+connects to every receiver itself, and plain-HTTP receivers (KiwiSDRs)
+are for the desktop app (web888-desktop), which connects natively.
 KiwiSDRs, their calibration and the signal-aware modes are to do (§3).
 
 ## 1. Decisions
@@ -28,6 +31,14 @@ KiwiSDRs, their calibration and the signal-aware modes are to do (§3).
   the page ships with the protocol it speaks. The page is written not
   to care where it is served from, so the same build can also be
   published as a static page for receivers that do have certificates.
+* **Revised 2026-12-20: no relay in the receivers.** A receiver that
+  opens connections to other hosts for its visitors is a risk to carry
+  (an outward proxy on every unit), so the relay was removed. The
+  browser connects to each receiver itself (a site of its own, §2.4,
+  for receivers with HTTPS names), and receivers a browser can't reach
+  from an HTTPS page (plain `ws://`: KiwiSDRs, units on a LAN) are for
+  the desktop app (web888-desktop, Tauri), whose WebSockets are native:
+  no mixed-content rule, no Origin.
 * **Receivers to find:** entered by hand at first; a directory belongs
   with the public listing (`feature-gap.md`), whichever form that takes.
 
@@ -204,8 +215,8 @@ test plan §6 step 12); FT8 by day on 20 m.
 ### 2.3 The page (stage 1, built 2026-12-20)
 
 `tdoa.html` on every unit (linked from the map panel with the dial):
-receivers by address (this one, other web888 receivers through this
-one's relay as `HOST[:PORT]`, or a `ws://` URL opened directly), each
+receivers by address (this one, or another as `HOST[:PORT]`, an
+`http(s)://` or a `ws(s)://` URL, opened directly by the browser), each
 with its position ("lat, lon" or a locator; this receiver's own locator
 by default) and a constant delay; one dial and mode for all; per
 receiver a waterfall drawn from its own wide IQ (16-bit, antenna times:
@@ -234,12 +245,9 @@ and how far each reaches.
   the ±452 µs window the units' distance allows, so its median sat on the
   peak and nothing counted. The page searches 1 ms beyond the distance
   by default and takes the floor from there.
-* **The relay** (`/ws/relay?to=HOST[:PORT]`, `crates/web/src/relay.rs`,
-  `[web] relay`, feature `relay`): the unit opens the other receiver's
-  `/ws` as a program and passes the messages unchanged, close codes
-  included. For the unit's own pages and listeners only; `ws://HOST:PORT/ws`
-  only; addresses on local networks only for clients on them, or
-  admins; never loopback; 4 per client address, 8 in all.
+* **The relay** (`/ws/relay`, removed the same day, §1): the unit
+  opened the other receiver's `/ws` as a program and passed the
+  messages on. The first live run below used it.
 * **Cost.** 10 s of two receivers at 60 kS/s: 2.3 s in Chromium on the
   workstation, 20 s: 5 s; the units only pass the streams on.
 
@@ -266,9 +274,9 @@ The same page can be served by any web server, as a site of its own
 receiver itself: no receiver serves the page, none connects to
 another, and the receivers need nothing newer than v0.23.0 (wide IQ
 with antenna times, μ-law audio, `timebase`). Since 2026-12-09 the
-design had preferred the page on the units, for the relay; for web888
-receivers with HTTPS names (behind a TLS proxy) a site of its own is
-simpler:
+design had preferred the page on the units, for a relay (since
+removed, §1); for web888 receivers with HTTPS names (behind a TLS proxy)
+a site of its own is simpler:
 
 * **Each receiver opts in once:** `[web] allowed_origins =
   ["https://tdoa.example.org"]`. Without it the receiver refuses the
@@ -280,11 +288,9 @@ simpler:
   a web888d or not). On a site of its own there is no "this receiver",
   and a receiver typed as `HOST`, `HOST:PORT` or `https://HOST/PATH` is
   opened directly as `wss://HOST/PATH/ws` (`ws://` from a plain-HTTP
-  page). On a receiver's page, bare addresses still go through its
-  relay (the receivers of its local network) and `https://` ones
-  directly (`tdoa/core.ts` `resolveTarget`). An HTTPS page can't open
-  `ws://` (mixed content): `http://` receivers need a page on a receiver
-  with the relay, or a plain-HTTP page.
+  page; the same on a receiver's own page: `tdoa/core.ts`
+  `resolveTarget`). An HTTPS page can't open `ws://` (mixed content):
+  `http://` receivers need a plain-HTTP page or the desktop app.
 * **The site's receivers:** an optional `receivers.json` beside the
   page, `{"receivers": [{"name", "url", "pos", "delay_us"}]}` (`pos`:
   "lat, lon" or a locator), is the list a first visit starts with; a
@@ -336,13 +342,13 @@ showed the hint.
 1. ~~The engine in WebAssembly~~ (built, §2.3).
 2. ~~The page, web888 units only~~ (built, §2.3). Still: a receiver's
    position from the receiver itself (its `/api/info` locator is read
-   for this one only: another's would need the relay to pass JSON too);
+   for this one only: another's needs it in its CORS answer);
    a sky-wave path model for the map (hops, layer height) instead of
    the ground distance.
-3. **The relay in web888d:** built for web888 receivers (§2.3); for
-   KiwiSDRs still to do, only those whose owners allow TDoA,
-   identified as TDoA, one connection each (the public proxy blocks an
-   address after a few quick ones).
+3. ~~The relay in web888d~~ (built, then removed, §1). KiwiSDRs in the
+   desktop app instead: only those whose owners allow TDoA, identified
+   as TDoA, one connection each (the public proxy blocks an address
+   after a few quick ones).
 4. **Other receiver kinds:** KiwiSDR (12 kS/s IQ, GPS stamps per block,
    its constant delay fitted from a known transmitter in the same
    capture, or a table by Kiwi mode).

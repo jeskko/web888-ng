@@ -135,7 +135,7 @@ const ownWs = wsUrl(location);
 const rxs = signal<Rx[]>([]);
 const ownLocator = signal<string | null>(null);
 /** Where the page runs (set by main()). */
-const page = signal<PageCtx>({ standalone: false, https: location.protocol === "https:", relay: true });
+const page = signal<PageCtx>({ standalone: false, https: location.protocol === "https:" });
 /** The site's own receivers (a site of its own only). */
 const siteList = signal<RxConf[]>([]);
 
@@ -822,7 +822,7 @@ async function probe(): Promise<string[] | null> {
 async function main(): Promise<void> {
   await initI18n();
   const features = await probe();
-  page.value = { standalone: features === null, https: location.protocol === "https:", relay: !!features?.includes("relay") };
+  page.value = { standalone: features === null, https: location.protocol === "https:" };
   let rs = settings.value.receivers;
   if (features) {
     try {

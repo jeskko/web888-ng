@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // One receiver of the TDoA page: its session (this receiver's own /ws,
-// another web888 receiver's through the relay, or a WebSocket URL), the
+// another web888 receiver's, or a WebSocket URL), the
 // wide IQ with antenna times (doc/api.md §6.4, §8.5) kept for the
 // engine, its audio handed to the page, and a waterfall drawn from the IQ
 // itself (one stream per receiver, nothing more asked of it).
@@ -13,7 +13,7 @@ import { IqBuffer } from "./core.ts";
 
 export interface RxConf {
   id: string;
-  /** "" this receiver, HOST[:PORT] through the relay, or a ws:// URL. */
+  /** "" this receiver, HOST[:PORT], an http(s):// or a ws(s):// URL. */
   addr: string;
   name: string;
   /** "lat, lon" or a locator; "" this receiver's own locator. */

@@ -24,7 +24,6 @@ pub mod ntpserve;
 pub mod ovl;
 pub mod prop;
 pub mod proto;
-pub mod relay;
 pub mod safe;
 pub mod session;
 pub mod sysstat;
@@ -109,7 +108,6 @@ pub fn router(shared: Arc<Shared>, ui_dir: PathBuf) -> Router {
         .merge(prop::routes())
         .merge(ovl::routes())
         .merge(kiwi::routes())
-        .merge(relay::routes())
         .merge(update::routes())
         .merge(logs::routes())
         .merge(backup::routes())

@@ -35,9 +35,6 @@ blake2 = "0.11.0"
 getrandom = "0.4.3"
 libc.workspace = true
 opus1.workspace = true
-# the relay's client side (the version axum uses)
-tokio-tungstenite = { version = "0.29.0", default-features = false, features = ["connect"] }
-futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
 
 [features]
 default = ["kiwi"]
@@ -45,6 +42,9 @@ default = ["kiwi"]
 kiwi = []
 
 [dev-dependencies]
+futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
+# the version axum uses
+tokio-tungstenite = { version = "0.29.0", default-features = false, features = ["connect"] }
 num-complex.workspace = true
 web888-sim = { path = "../sim" }
 web888-iq.workspace = true

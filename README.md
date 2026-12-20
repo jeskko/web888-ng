@@ -54,8 +54,9 @@ Status (see `doc/design.md` §11), release v0.23.1:
   kiwirecorder and SuperSDR get audio (PCM, ADPCM, IQ) and the
   waterfall.
 * **Started: M9**, TDoA in the browser (`doc/m9-tdoa.md`): the engine
-  (`crates/tdoa`) is built and tested on recordings; the page, the relay
-  and KiwiSDR receivers are to do.
+  (`crates/tdoa`) is built and tested on recordings, and the page for
+  web888 receivers (on a unit or as a site of its own); KiwiSDR
+  receivers are to do (in the desktop app, web888-desktop).
 * **Not done yet:** a JTTY skimmer on the unit. On the A9 the receiver
   runs about four times slower than real time, so it needs to get faster
   first.
