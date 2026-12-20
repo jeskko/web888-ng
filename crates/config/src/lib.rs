@@ -1385,6 +1385,8 @@ impl Config {
             metrics: false,
             metrics_allow: Vec::new(),
             trusted_proxies: Vec::new(),
+            allowed_origins: Vec::new(),
+            relay: false,
             ..w.clone()
         };
         // the time sources: serving NTP to the LAN applies at once
@@ -1431,6 +1433,8 @@ impl Config {
             || a.metrics != b.metrics
             || a.metrics_allow != b.metrics_allow
             || a.trusted_proxies != b.trusted_proxies
+            || a.allowed_origins != b.allowed_origins
+            || a.relay != b.relay
             || self.limits != new.limits
             || self.timesync.serve_lan != new.timesync.serve_lan
             || self.timecode.correct_clock != new.timecode.correct_clock
@@ -1663,6 +1667,8 @@ mod tests {
         b.web.metrics = true;
         b.web.metrics_allow = vec!["10.0.0.0/8".parse().unwrap()];
         b.web.trusted_proxies = vec!["10.0.0.1".parse().unwrap()];
+        b.web.allowed_origins = vec!["https://tdoa.example.org".into()];
+        b.web.relay = !a.web.relay;
         b.radio.atten_db = 10.0;
         b.limits.max_sessions = 5;
         assert_eq!(
