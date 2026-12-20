@@ -860,7 +860,9 @@ function Calibrate() {
                         ? t("weak")
                         : Math.abs(r.offset!) > 1e-3
                           ? t("far from the model: another path?")
-                          : ""}
+                          : r.edge.spread > 100e-6
+                            ? t("unsteady: try again")
+                            : ""}
                 </td>
               </tr>
             ))}
@@ -869,7 +871,7 @@ function Calibrate() {
       )}
       <p class="dim small">
         {t(
-          "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero.",
+          "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero by day; at night the layer is higher and every offset comes out 0.1-0.3 ms later, alike for all, which TDoA doesn't see.",
         )}
       </p>
     </div>

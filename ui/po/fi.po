@@ -3946,7 +3946,7 @@ msgstr "Maapallo"
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:901
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:903
 msgid "Band"
 msgstr "Kaista"
 
@@ -5813,57 +5813,61 @@ msgstr "heikko"
 msgid "far from the model: another path?"
 msgstr "kaukana mallista: toinen reitti?"
 
-#: src/tdoa/main.tsx:871
-msgid "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero."
-msgstr "Poikkeama: kuinka paljon vastaanottimen ajat ovat myöhässä, pulssien saapumisesta verrattuna yhden hypyn ionosfäärimalliin; Käytä asettaa sen kunkin vastaanottimen viiveeksi. Kalibroi kaikki vastaanottimet yhdessä: GPS-ajastettu vastaanotin saa noin 0,1 ms:n päähän nollasta."
+#: src/tdoa/main.tsx:864
+msgid "unsteady: try again"
+msgstr "epävakaa: yritä uudelleen"
 
-#: src/tdoa/main.tsx:891
+#: src/tdoa/main.tsx:873
+msgid "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero by day; at night the layer is higher and every offset comes out 0.1-0.3 ms later, alike for all, which TDoA doesn't see."
+msgstr "Poikkeama: kuinka paljon vastaanottimen ajat ovat myöhässä, pulssien saapumisesta verrattuna yhden hypyn ionosfäärimalliin; Käytä asettaa sen kunkin vastaanottimen viiveeksi. Kalibroi kaikki vastaanottimet yhdessä: GPS-ajastettu vastaanotin saa päivällä noin 0,1 ms:n päähän nollasta; yöllä kerros on korkeammalla ja kaikki poikkeamat ovat 0,1–0,3 ms suurempia, kaikille samoin, mikä ei näy TDoA:ssa."
+
+#: src/tdoa/main.tsx:893
 msgid "Window"
 msgstr "Ikkuna"
 
-#: src/tdoa/main.tsx:911
+#: src/tdoa/main.tsx:913
 msgid "Map reach"
 msgstr "Kartan ulottuvuus"
 
-#: src/tdoa/main.tsx:920
+#: src/tdoa/main.tsx:922
 msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
 msgstr "Viiveet, joita haetaan vastaanotinten etäisyyden yli: tilaa ionosfääriteille"
 
-#: src/tdoa/main.tsx:921
+#: src/tdoa/main.tsx:923
 msgid "Margin"
 msgstr "Marginaali"
 
-#: src/tdoa/main.tsx:930
+#: src/tdoa/main.tsx:932
 msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
 msgstr "Valkaistu ristispektri (GCC-PHAT): terävämmät huiput signaaleille, joiden teho on muutamalla taajuudella"
 
-#: src/tdoa/main.tsx:933
+#: src/tdoa/main.tsx:935
 msgid "Locate now"
 msgstr "Paikanna nyt"
 
-#: src/tdoa/main.tsx:941
+#: src/tdoa/main.tsx:943
 msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
 msgstr "{s} s IQ:ta {n} vastaanottimelta, laskettu {ms} ms:ssa, {age} s sitten."
 
-#: src/tdoa/main.tsx:942
+#: src/tdoa/main.tsx:944
 msgid "{n} steady carrier left out."
 msgid_plural "{n} steady carriers left out."
 msgstr[0] "{n} tasainen kantoaalto jätetty pois."
 msgstr[1] "{n} tasaista kantoaaltoa jätetty pois."
 
-#: src/tdoa/main.tsx:946
+#: src/tdoa/main.tsx:948
 msgid "best {lat}, {lon} (reaches {km} km)"
 msgstr "paras {lat}, {lon} (ulottuu {km} km)"
 
-#: src/tdoa/main.tsx:958
+#: src/tdoa/main.tsx:960
 msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
 msgstr "Kartta olettaa maata pitkin kulkevat tiet. HF-ionosfääritiet ovat ionosfäärin määräämän verran pidempiä, joten paikannus voi olla kymmeniä tai satoja kilometrejä pielessä; kaksi vastaanotinta antaa käyrän, kolme paikan. Tasaisessa kantoaallossa ei ole ajoitusta; kapeat signaalit (CW, RTTY) antavat lyhyillä kantaväleillä leveitä huippuja tai ei lainkaan."
 
-#: src/tdoa/main.tsx:980
+#: src/tdoa/main.tsx:982
 msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr "Viritys {f} kHz. Napsauta vesiputousta virittääksesi kaikki vastaanottimet siihen."
 
-#: src/tdoa/main.tsx:1020
+#: src/tdoa/main.tsx:1022
 msgid "This receiver"
 msgstr "Tämä vastaanotin"
 
@@ -6069,3 +6073,6 @@ msgstr "Vesiputous: signaalin voimakkuus taajuuden ja ajan mukaan"
 
 #~ msgid "{name} ({s} s{lost})"
 #~ msgstr "{name} ({s} s{lost})"
+
+#~ msgid "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero."
+#~ msgstr "Poikkeama: kuinka paljon vastaanottimen ajat ovat myöhässä, pulssien saapumisesta verrattuna yhden hypyn ionosfäärimalliin; Käytä asettaa sen kunkin vastaanottimen viiveeksi. Kalibroi kaikki vastaanottimet yhdessä: GPS-ajastettu vastaanotin saa noin 0,1 ms:n päähän nollasta."

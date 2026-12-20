@@ -3946,7 +3946,7 @@ msgstr "Globus"
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:901
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:903
 msgid "Band"
 msgstr "Band"
 
@@ -5813,57 +5813,61 @@ msgstr "schwach"
 msgid "far from the model: another path?"
 msgstr "weit vom Modell entfernt: ein anderer Pfad?"
 
-#: src/tdoa/main.tsx:871
-msgid "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero."
-msgstr "Versatz: wie spät die Zeiten eines Empfängers laufen, aus der Ankunft der Pulse gegenüber einem Raumwellenmodell mit einem Sprung; Übernehmen setzt ihn als Verzögerung jedes Empfängers. Alle Empfänger zusammen kalibrieren: ein GPS-gestützter Empfänger landet innerhalb von etwa 0,1 ms um null."
+#: src/tdoa/main.tsx:864
+msgid "unsteady: try again"
+msgstr "unstet: noch einmal versuchen"
 
-#: src/tdoa/main.tsx:891
+#: src/tdoa/main.tsx:873
+msgid "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero by day; at night the layer is higher and every offset comes out 0.1-0.3 ms later, alike for all, which TDoA doesn't see."
+msgstr "Versatz: wie spät die Zeiten eines Empfängers laufen, aus der Ankunft der Pulse gegenüber einem Raumwellenmodell mit einem Sprung; Übernehmen setzt ihn als Verzögerung jedes Empfängers. Alle Empfänger zusammen kalibrieren: ein GPS-gestützter Empfänger landet tagsüber innerhalb von etwa 0,1 ms um null; nachts liegt die Schicht höher und jeder Versatz fällt 0,1–0,3 ms größer aus, für alle gleich, was TDoA nicht bemerkt."
+
+#: src/tdoa/main.tsx:893
 msgid "Window"
 msgstr "Fenster"
 
-#: src/tdoa/main.tsx:911
+#: src/tdoa/main.tsx:913
 msgid "Map reach"
 msgstr "Kartenreichweite"
 
-#: src/tdoa/main.tsx:920
+#: src/tdoa/main.tsx:922
 msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
 msgstr "Verzögerungen, die über den Abstand der Empfänger hinaus gesucht werden: Platz für Raumwellenwege"
 
-#: src/tdoa/main.tsx:921
+#: src/tdoa/main.tsx:923
 msgid "Margin"
 msgstr "Spielraum"
 
-#: src/tdoa/main.tsx:930
+#: src/tdoa/main.tsx:932
 msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
 msgstr "Geweißtes Kreuzspektrum (GCC-PHAT): schärfere Spitzen für Signale, deren Leistung auf wenigen Frequenzen liegt"
 
-#: src/tdoa/main.tsx:933
+#: src/tdoa/main.tsx:935
 msgid "Locate now"
 msgstr "Jetzt orten"
 
-#: src/tdoa/main.tsx:941
+#: src/tdoa/main.tsx:943
 msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
 msgstr "{s} s IQ von {n} Empfängern, berechnet in {ms} ms, vor {age} s."
 
-#: src/tdoa/main.tsx:942
+#: src/tdoa/main.tsx:944
 msgid "{n} steady carrier left out."
 msgid_plural "{n} steady carriers left out."
 msgstr[0] "{n} gleichmäßiger Träger ausgelassen."
 msgstr[1] "{n} gleichmäßige Träger ausgelassen."
 
-#: src/tdoa/main.tsx:946
+#: src/tdoa/main.tsx:948
 msgid "best {lat}, {lon} (reaches {km} km)"
 msgstr "am besten {lat}, {lon} (reicht {km} km)"
 
-#: src/tdoa/main.tsx:958
+#: src/tdoa/main.tsx:960
 msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
 msgstr "Die Karte nimmt Wege entlang des Bodens an. KW-Raumwellenwege sind um einen von der Ionosphäre bestimmten Betrag länger, daher kann eine Ortung zehn bis hunderte km danebenliegen; zwei Empfänger ergeben eine Kurve, drei einen Ort. Ein gleichmäßiger Träger enthält keine Zeitinformation; schmale Signale (CW, RTTY) ergeben über kurze Basislinien breite oder keine Spitzen."
 
-#: src/tdoa/main.tsx:980
+#: src/tdoa/main.tsx:982
 msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr "Abstimmung {f} kHz. Ein Klick in einen Wasserfall stimmt alle Empfänger dorthin ab."
 
-#: src/tdoa/main.tsx:1020
+#: src/tdoa/main.tsx:1022
 msgid "This receiver"
 msgstr "Dieser Empfänger"
 
@@ -6069,3 +6073,6 @@ msgstr "Wasserfall: Signalstärke über Frequenz und Zeit"
 
 #~ msgid "{name} ({s} s{lost})"
 #~ msgstr "{name} ({s} s{lost})"
+
+#~ msgid "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero."
+#~ msgstr "Versatz: wie spät die Zeiten eines Empfängers laufen, aus der Ankunft der Pulse gegenüber einem Raumwellenmodell mit einem Sprung; Übernehmen setzt ihn als Verzögerung jedes Empfängers. Alle Empfänger zusammen kalibrieren: ein GPS-gestützter Empfänger landet innerhalb von etwa 0,1 ms um null."
