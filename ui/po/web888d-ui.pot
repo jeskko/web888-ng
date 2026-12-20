@@ -8,7 +8,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: src/admin/admin.tsx:22
+#: src/admin/admin.tsx:22 src/tdoa/main.tsx:335
 msgid "Status"
 msgstr ""
 
@@ -75,7 +75,7 @@ msgstr ""
 msgid "Plain HTTP: the password crosses the network unencrypted. Use {https}."
 msgstr ""
 
-#: src/admin/admin.tsx:110
+#: src/admin/admin.tsx:110 src/tdoa/main.tsx:279
 msgid "Back to the receiver"
 msgstr ""
 
@@ -162,7 +162,7 @@ msgstr ""
 msgid "RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps."
 msgstr ""
 
-#: src/admin/admin.tsx:213
+#: src/admin/admin.tsx:213 src/tdoa/main.tsx:633
 #, placeholders
 msgid "{n} block"
 msgid_plural "{n} blocks"
@@ -418,7 +418,7 @@ msgid "None configured ([[skimmer]] in the config)."
 msgstr ""
 
 #. slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported
-#: src/admin/admin.tsx:532 src/ctl/map.tsx:669
+#: src/admin/admin.tsx:532 src/ctl/map.tsx:677
 msgid "band"
 msgstr ""
 
@@ -729,7 +729,7 @@ msgstr ""
 msgid "Upload one"
 msgstr ""
 
-#: src/admin/admin.tsx:862 src/admin/admin.tsx:947
+#: src/admin/admin.tsx:862 src/admin/admin.tsx:947 src/tdoa/main.tsx:378
 msgid "Remove"
 msgstr ""
 
@@ -1711,7 +1711,7 @@ msgid "{ms} ms after the pulse"
 msgstr ""
 
 #. where the GPS says the receiver is
-#: src/admin/clock.tsx:528
+#: src/admin/clock.tsx:528 src/tdoa/main.tsx:333
 msgid "Position"
 msgstr ""
 
@@ -1794,7 +1794,7 @@ msgstr ""
 msgid "none: {why}"
 msgstr ""
 
-#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961
+#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961 src/tdoa/main.tsx:286
 msgid "off"
 msgstr ""
 
@@ -2098,7 +2098,7 @@ msgstr ""
 msgid "Audio spectrum"
 msgstr ""
 
-#: src/ctl/afspec.tsx:155 src/ctl/afspec.tsx:155 src/ctl/map.tsx:614 src/ctl/map.tsx:614 src/ctl/mobile.tsx:235 src/ctl/sigid.tsx:78 src/ctl/sigid.tsx:78 src/ctl/spots.tsx:82 src/ctl/spots.tsx:82
+#: src/ctl/afspec.tsx:155 src/ctl/afspec.tsx:155 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:235 src/ctl/sigid.tsx:78 src/ctl/sigid.tsx:78 src/ctl/spots.tsx:82 src/ctl/spots.tsx:82
 msgid "Close"
 msgstr ""
 
@@ -2722,7 +2722,7 @@ msgstr ""
 msgid "user"
 msgstr ""
 
-#: src/ctl/controls.tsx:804 src/ctl/map.tsx:670
+#: src/ctl/controls.tsx:804 src/ctl/map.tsx:678
 msgid "mode"
 msgstr ""
 
@@ -4130,7 +4130,7 @@ msgstr ""
 msgid "Mercator"
 msgstr ""
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:664
 msgid "Band"
 msgstr ""
 
@@ -4162,32 +4162,40 @@ msgstr ""
 msgid "Stations shown"
 msgstr ""
 
-#: src/ctl/map.tsx:611 src/ctl/map.tsx:611
+#: src/ctl/map.tsx:615
+msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
+msgstr ""
+
+#: src/ctl/map.tsx:617 src/tdoa/main.tsx:246
+msgid "TDoA"
+msgstr ""
+
+#: src/ctl/map.tsx:619 src/ctl/map.tsx:619
 msgid "Centre on this receiver"
 msgstr ""
 
-#: src/ctl/map.tsx:622
+#: src/ctl/map.tsx:630
 msgid "Map of the stations heard (also as a list below it)"
 msgstr ""
 
-#: src/ctl/map.tsx:635
+#: src/ctl/map.tsx:643
 msgid "Tap it again to tune there."
 msgstr ""
 
-#: src/ctl/map.tsx:639
+#: src/ctl/map.tsx:647
 msgid "This receiver's locator isn't set (admin: station): no lines from it."
 msgstr ""
 
-#: src/ctl/map.tsx:642
+#: src/ctl/map.tsx:650
 msgid "Bands: a click shows only that band"
 msgstr ""
 
-#: src/ctl/map.tsx:663
+#: src/ctl/map.tsx:671
 #, placeholders
 msgid "Stations as a list ({n})"
 msgstr ""
 
-#: src/ctl/map.tsx:668
+#: src/ctl/map.tsx:676
 msgid "call"
 msgstr ""
 
@@ -4325,7 +4333,7 @@ msgid "now"
 msgstr ""
 
 #. what to record: the audio
-#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50
+#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50 src/tdoa/main.tsx:273
 msgid "Audio"
 msgstr ""
 
@@ -4850,7 +4858,7 @@ msgstr ""
 msgid "Password"
 msgstr ""
 
-#: src/main.tsx:122
+#: src/main.tsx:122 src/tdoa/main.tsx:330 src/tdoa/main.tsx:350
 msgid "Listen"
 msgstr ""
 
@@ -5890,6 +5898,193 @@ msgstr ""
 #: src/state.ts:2807
 #, placeholders
 msgid "{name} ({s} s{skipped}{ended})"
+msgstr ""
+
+#: src/tdoa/main.tsx:47
+msgid "the passband"
+msgstr ""
+
+#: src/tdoa/main.tsx:48
+msgid "±5 kHz"
+msgstr ""
+
+#: src/tdoa/main.tsx:49
+msgid "±10 kHz"
+msgstr ""
+
+#: src/tdoa/main.tsx:50
+msgid "the whole bin"
+msgstr ""
+
+#: src/tdoa/main.tsx:79
+msgid "This receiver"
+msgstr ""
+
+#: src/tdoa/main.tsx:195
+msgid "Two receivers with wide IQ, antenna times and positions are needed."
+msgstr ""
+
+#: src/tdoa/main.tsx:199
+msgid "Collecting the first seconds…"
+msgstr ""
+
+#: src/tdoa/main.tsx:252
+msgid "Frequency (kHz)"
+msgstr ""
+
+#: src/tdoa/main.tsx:275
+msgid "Recompute the map every few seconds"
+msgstr ""
+
+#: src/tdoa/main.tsx:276
+msgid "Live map"
+msgstr ""
+
+#: src/tdoa/main.tsx:287
+msgid "bad address"
+msgstr ""
+
+#: src/tdoa/main.tsx:290
+msgid "no wide IQ on this receiver"
+msgstr ""
+
+#: src/tdoa/main.tsx:291
+#, placeholders
+msgid "waiting for a receiver ({n} in line)"
+msgstr ""
+
+#: src/tdoa/main.tsx:292
+msgid "starting the wide IQ…"
+msgstr ""
+
+#: src/tdoa/main.tsx:293
+msgid "no antenna times (server too old?)"
+msgstr ""
+
+#: src/tdoa/main.tsx:296
+msgid "clock"
+msgstr ""
+
+#: src/tdoa/main.tsx:296
+#, placeholders
+msgid "lost {n}"
+msgstr ""
+
+#: src/tdoa/main.tsx:311
+msgid "Address: HOST, HOST:PORT or a ws:// URL"
+msgstr ""
+
+#: src/tdoa/main.tsx:315
+msgid "Position: \"lat, lon\" or a locator"
+msgstr ""
+
+#: src/tdoa/main.tsx:329 src/tdoa/main.tsx:347
+msgid "On"
+msgstr ""
+
+#: src/tdoa/main.tsx:331 src/tdoa/main.tsx:388
+msgid "Name"
+msgstr ""
+
+#: src/tdoa/main.tsx:332
+msgid "Address"
+msgstr ""
+
+#: src/tdoa/main.tsx:334
+msgid "Delay µs"
+msgstr ""
+
+#: src/tdoa/main.tsx:355
+msgid "(this one)"
+msgstr ""
+
+#: src/tdoa/main.tsx:361 src/tdoa/main.tsx:394
+msgid "lat, lon or locator"
+msgstr ""
+
+#: src/tdoa/main.tsx:391
+msgid "host:port"
+msgstr ""
+
+#: src/tdoa/main.tsx:397
+msgid "Add receiver"
+msgstr ""
+
+#: src/tdoa/main.tsx:431
+#, placeholders
+msgid "bin {f} kHz"
+msgstr ""
+
+#: src/tdoa/main.tsx:433
+msgid "listening"
+msgstr ""
+
+#: src/tdoa/main.tsx:566
+msgid "Map of where the signal may come from"
+msgstr ""
+
+#: src/tdoa/main.tsx:630
+#, placeholders
+msgid "peak {lag} µs, {x}× the floor, {w} µs wide"
+msgstr ""
+
+#: src/tdoa/main.tsx:631
+msgid "no peak above the floor"
+msgstr ""
+
+#: src/tdoa/main.tsx:637
+#, placeholders
+msgid "lag (µs) {a} to {b}; shaded: within the receivers' distance (±{m} µs)"
+msgstr ""
+
+#: src/tdoa/main.tsx:654
+msgid "Window"
+msgstr ""
+
+#: src/tdoa/main.tsx:674
+msgid "Map reach"
+msgstr ""
+
+#: src/tdoa/main.tsx:683
+msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
+msgstr ""
+
+#: src/tdoa/main.tsx:684
+msgid "Margin"
+msgstr ""
+
+#: src/tdoa/main.tsx:693
+msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
+msgstr ""
+
+#: src/tdoa/main.tsx:696
+msgid "Locate now"
+msgstr ""
+
+#: src/tdoa/main.tsx:703
+#, placeholders
+msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
+msgstr ""
+
+#: src/tdoa/main.tsx:704
+#, placeholders
+msgid "{n} steady carrier left out."
+msgid_plural "{n} steady carriers left out."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/tdoa/main.tsx:708
+#, placeholders
+msgid "best {lat}, {lon} (reaches {km} km)"
+msgstr ""
+
+#: src/tdoa/main.tsx:720
+msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
+msgstr ""
+
+#: src/tdoa/main.tsx:742
+#, placeholders
+msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr ""
 
 #: src/timecode.ts:40

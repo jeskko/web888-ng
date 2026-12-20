@@ -45,6 +45,10 @@ pub struct Params {
     pub corr: CorrParams,
     /// Only this UTC span (s), else wherever the receivers have data.
     pub span: Option<(f64, f64)>,
+    /// Each pair's floor from the lags beyond its distance over the speed
+    /// ([`corr::correlate_beyond`]); wants a margin about as large as the
+    /// widest pair's distance over the speed.
+    pub floor_beyond: bool,
 }
 
 impl Default for Params {
@@ -55,6 +59,7 @@ impl Default for Params {
             margin: 200e-6,
             corr: CorrParams::default(),
             span: None,
+            floor_beyond: false,
         }
     }
 }
@@ -140,15 +145,16 @@ pub fn analyse(recs: &[Recording], p: &Params) -> Result<Analysis, Error> {
     let mut pairs = Vec::new();
     for a in 0..recs.len() {
         for b in a + 1..recs.len() {
-            let max_lag = geo::distance(&recs[a].at, &recs[b].at) / v + p.margin;
-            pairs.push(corr::correlate(
+            let inner = geo::distance(&recs[a].at, &recs[b].at) / v;
+            pairs.push(corr::correlate_beyond(
                 (a, b),
                 &grid[a].0,
                 &grid[a].1,
                 &grid[b].0,
                 &grid[b].1,
                 p.fs,
-                max_lag,
+                inner + p.margin,
+                p.floor_beyond.then_some(inner),
                 &p.corr,
             ));
         }

@@ -242,6 +242,26 @@ fn fft_len(n: usize) -> usize {
 /// within `±max_lag` s. `ok_a`, `ok_b`: where each has data.
 #[allow(clippy::too_many_arguments)]
 pub fn correlate(
+    ab: (usize, usize),
+    xa: &[C32],
+    ok_a: &[bool],
+    xb: &[C32],
+    ok_b: &[bool],
+    fs: f64,
+    max_lag: f64,
+    p: &CorrParams,
+) -> PairCorr {
+    correlate_beyond(ab, xa, ok_a, xb, ok_b, fs, max_lag, None, p)
+}
+
+/// [`correlate`], with the floor taken from the lags beyond `±inner` s
+/// (the receivers' distance over the speed: where no transmitter on the
+/// ground can put a peak) when at least a quarter of the lags searched lie
+/// there. A sky-wave peak can be wider than the window the geometry
+/// allows (1-2 ms on HF), and the median over the window then sits on
+/// the peak itself, which then never stands out of it.
+#[allow(clippy::too_many_arguments)]
+pub fn correlate_beyond(
     (a, b): (usize, usize),
     xa: &[C32],
     ok_a: &[bool],
@@ -249,6 +269,7 @@ pub fn correlate(
     ok_b: &[bool],
     fs: f64,
     max_lag: f64,
+    inner: Option<f64>,
     p: &CorrParams,
 ) -> PairCorr {
     let n = xa.len().min(xb.len());
@@ -366,6 +387,16 @@ pub fn correlate(
         }
     }
     let mut sorted: Vec<f32> = power[lo..=hi].to_vec();
+    if let Some(g) = inner {
+        let gi = (g / step).ceil() as usize;
+        let outer: Vec<f32> = (lo..=hi)
+            .filter(|&i| i.abs_diff(half) > gi)
+            .map(|i| power[i])
+            .collect();
+        if outer.len() * 4 > hi - lo {
+            sorted = outer;
+        }
+    }
     sorted.sort_by(|x, y| x.total_cmp(y));
     let floor = sorted.get(sorted.len() / 2).copied().unwrap_or(0.0);
     let peaks = detect(
@@ -544,5 +575,58 @@ pub(crate) mod tests {
         let full = correlate((0, 1), &x, &ok, &y, &ok, fs, 1e-3, &CorrParams::default());
         let gap = correlate((0, 1), &x, &ok, &y, &okb, fs, 1e-3, &CorrParams::default());
         assert_eq!(gap.blocks + 1, full.blocks);
+    }
+
+    /// A peak wider than the window the geometry allows (a narrow signal,
+    /// a sky-wave path): the median of the window sits on the peak and it
+    /// never counts; the floor from the lags beyond the window finds it.
+    #[test]
+    fn floor_beyond_a_wide_peak() {
+        let fs = 12_000.0;
+        let n = 12_000 * 10;
+        // 300 Hz of noise: a peak about 3 ms wide
+        let x = bandlimited(n, 5, 0.05);
+        let y = delayed(&x, 2.0);
+        let ok = vec![true; n];
+        let p = CorrParams::default();
+        let (inner, margin) = (0.5e-3, 4e-3);
+        let plain = correlate((0, 1), &x, &ok, &y, &ok, fs, inner + margin, &p);
+        let beyond = correlate_beyond(
+            (0, 1),
+            &x,
+            &ok,
+            &y,
+            &ok,
+            fs,
+            inner + margin,
+            Some(inner),
+            &p,
+        );
+        assert!(
+            beyond.floor < plain.floor,
+            "{} vs {}",
+            beyond.floor,
+            plain.floor
+        );
+        assert!(!beyond.peaks.is_empty());
+        assert!(
+            (beyond.peaks[0].lag - 2.0 / fs).abs() < 40e-6,
+            "{}",
+            beyond.peaks[0].lag
+        );
+        // too little beyond the window: the whole window's median as before
+        let small = correlate_beyond(
+            (0, 1),
+            &x,
+            &ok,
+            &y,
+            &ok,
+            fs,
+            inner + 0.05e-3,
+            Some(inner),
+            &p,
+        );
+        let small_plain = correlate((0, 1), &x, &ok, &y, &ok, fs, inner + 0.05e-3, &p);
+        assert_eq!(small.floor, small_plain.floor);
     }
 }

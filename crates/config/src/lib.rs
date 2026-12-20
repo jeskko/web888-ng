@@ -804,6 +804,10 @@ pub struct Web {
     /// "*": any site. Pages served from this receiver's own address
     /// always may, and programs (which send no Origin) aren't affected.
     pub allowed_origins: Vec<String>,
+    /// Let this receiver's own pages reach other web888 receivers through
+    /// it (`/ws/relay`: the TDoA page). Addresses on the local networks
+    /// only for clients on them, or admins.
+    pub relay: bool,
 }
 
 impl Default for Web {
@@ -822,6 +826,7 @@ impl Default for Web {
             metrics_allow: Vec::new(),
             trusted_proxies: Vec::new(),
             allowed_origins: Vec::new(),
+            relay: true,
         }
     }
 }

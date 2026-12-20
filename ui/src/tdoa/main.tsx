@@ -1,0 +1,776 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// The TDoA page (doc/m9-tdoa.md): web888 receivers tuned together, each
+// with a waterfall from its own wide IQ, any one of them to listen to,
+// and a map of where the signal at the dial may come from, recomputed
+// every few seconds from the last seconds of every receiver's
+// GPS-timed IQ (crates/tdoa-wasm in tdoa/worker.ts).
+
+import { initI18n, t, tn } from "../i18n.ts";
+import { render } from "preact";
+import { signal, useSignal } from "@preact/signals";
+import { useEffect, useRef } from "preact/hooks";
+import { geoAzimuthalEquidistant, geoGraticule, geoPath, type GeoPermissibleObjects } from "d3-geo";
+import { feature } from "topojson-client";
+import type { Topology } from "topojson-specification";
+import { Player } from "../audio/player.ts";
+import { colormap } from "../view/colormap.ts";
+import { distanceKm, gridToLatLon, type LatLon } from "../geo.ts";
+import { formatKhz, parseFreq } from "../fmt.ts";
+import { wsUrl } from "../net.ts";
+import { apiUrl } from "../url.ts";
+import type { Mode } from "../proto.ts";
+import {
+  boxAround,
+  carriers,
+  formatPos,
+  gridFor,
+  heatRgba,
+  maxLag,
+  parsePos,
+  parseTarget,
+  shift,
+  type Box,
+  type PairResult,
+  type RunReply,
+  type RunRequest,
+  type RunResult,
+} from "./core.ts";
+import { Rx, type RxConf } from "./rx.ts";
+
+const STORE = "web888.tdoa";
+
+const MODES: Mode[] = ["usb", "lsb", "am", "cw"];
+const WINDOWS = [5, 10, 20, 30];
+const RANGES = [300, 1000, 2000, 4000, 8000];
+type Band = "pass" | "5k" | "10k" | "bin";
+const BANDS: { id: Band; label: () => string }[] = [
+  { id: "pass", label: () => t("the passband") },
+  { id: "5k", label: () => t("±5 kHz") },
+  { id: "10k", label: () => t("±10 kHz") },
+  { id: "bin", label: () => t("the whole bin") },
+];
+
+interface Settings {
+  hz: number;
+  mode: Mode;
+  windowS: number;
+  rangeKm: number;
+  band: Band;
+  marginUs: number;
+  block: number;
+  phat: boolean;
+  live: boolean;
+  listen: string;
+  receivers: RxConf[];
+}
+
+function load(): Settings {
+  const d: Settings = {
+    hz: 6_070_000,
+    mode: "am",
+    windowS: 10,
+    rangeKm: 2000,
+    band: "pass",
+    marginUs: 1000,
+    block: 1,
+    phat: false,
+    live: true,
+    listen: "self",
+    receivers: [{ id: "self", addr: "", name: t("This receiver"), pos: "", delayUs: 0, on: true }],
+  };
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) ?? "null") as Partial<Settings> | null;
+    if (s && typeof s === "object") return { ...d, ...s, receivers: Array.isArray(s.receivers) && s.receivers.length ? s.receivers : d.receivers };
+  } catch {
+    // a broken store: the defaults
+  }
+  return d;
+}
+
+const settings = signal<Settings>(fromUrl(load()));
+
+/** The dial and mode from the link (the receiver's map opens the page with them). */
+function fromUrl(s: Settings): Settings {
+  const q = new URLSearchParams(location.search);
+  const hz = Number(q.get("hz"));
+  const mode = q.get("mode") as Mode | null;
+  return { ...s, ...(hz > 0 ? { hz } : {}), ...(mode && MODES.includes(mode) ? { mode } : {}) };
+}
+function save(p: Partial<Settings>): void {
+  settings.value = { ...settings.value, ...p };
+  localStorage.setItem(STORE, JSON.stringify(settings.value));
+}
+
+const cmap = colormap("web888");
+const heatMap = colormap("heat");
+const ownWs = wsUrl(location);
+const rxs = signal<Rx[]>([]);
+const ownLocator = signal<string | null>(null);
+const result = signal<{ res: RunResult; map: Float32Array; box: Box; nlat: number; nlon: number; at: LatLon[]; names: string[]; ms: number; t: number } | null>(null);
+const engineNote = signal<string>("");
+/** Carriers left out of the last analysis. */
+const notchCount = signal(0);
+const player = new Player();
+const audioOn = signal(false);
+
+/** Where a receiver is: its typed position, or this receiver's own locator. */
+function posOf(c: RxConf): LatLon | null {
+  if (c.pos.trim()) return parsePos(c.pos);
+  if (c.addr.trim() === "" && ownLocator.value) return gridToLatLon(ownLocator.value);
+  return null;
+}
+
+function syncReceivers(): void {
+  const confs = settings.value.receivers;
+  const old = new Map(rxs.value.map((r) => [r.conf.id, r]));
+  const next: Rx[] = [];
+  for (const c of confs) {
+    let r = old.get(c.id);
+    if (r && r.conf.addr !== c.addr) {
+      r.disconnect();
+      r = undefined;
+    }
+    if (!r) {
+      r = new Rx(c, cmap);
+      r.onAudio = (f, rx) => {
+        if (audioOn.value && settings.value.listen === rx.conf.id && f.pcm.length) player.push(f.pcm, f.rate, f.stereo);
+      };
+    }
+    old.delete(c.id);
+    r.conf = c;
+    if (c.on && r.status.value.conn === "off") {
+      r.tune(settings.value.hz, settings.value.mode);
+      r.connect(ownWs);
+    } else if (!c.on && r.status.value.conn !== "off") r.disconnect();
+    next.push(r);
+  }
+  for (const r of old.values()) r.disconnect();
+  rxs.value = next;
+}
+
+function tuneAll(hz: number, mode = settings.value.mode): void {
+  save({ hz, mode });
+  for (const r of rxs.value) r.tune(hz, mode);
+}
+
+// ---- the engine ----
+
+const worker = new Worker("tdoa-worker.js", { type: "module" });
+let busy = false;
+let reqId = 0;
+let pending: { box: Box; nlat: number; nlon: number; at: LatLon[]; names: string[] } | null = null;
+worker.onmessage = (e: MessageEvent<RunReply>) => {
+  const r = e.data;
+  busy = false;
+  if (r.error) {
+    engineNote.value = r.error;
+    return;
+  }
+  if (!r.result || !pending) return;
+  if (r.result.error) {
+    engineNote.value = r.result.error;
+    return;
+  }
+  engineNote.value = "";
+  result.value = { res: r.result, map: r.map ?? new Float32Array(0), ...pending, ms: r.ms ?? 0, t: Date.now() };
+};
+
+/** The passband to correlate, Hz from the common centre. */
+function band(dialOff: number, rx: Rx | undefined): [number, number] {
+  const b = settings.value.band;
+  if (b === "bin") return [-21_000, 21_000];
+  if (b === "5k") return [dialOff - 5000, dialOff + 5000];
+  if (b === "10k") return [dialOff - 10_000, dialOff + 10_000];
+  const s = rx?.status.value;
+  const lo = s?.lo ?? -2500;
+  const hi = s?.hi ?? 2500;
+  return [dialOff + Math.min(lo, hi), dialOff + Math.max(lo, hi)];
+}
+
+/** Why no analysis now, or null when one was started. */
+function analyse(): string | null {
+  if (busy) return null;
+  const s = settings.value;
+  const ready = rxs.value.filter((r) => r.conf.on && r.buf.end !== null && posOf(r.conf));
+  if (ready.length < 2) return t("Two receivers with wide IQ, antenna times and positions are needed.");
+  const end = Math.min(...ready.map((r) => r.buf.end!)) - 0.2;
+  const t0 = end - s.windowS;
+  const use = ready.filter((r) => r.buf.start! <= t0 + s.windowS / 2);
+  if (use.length < 2) return t("Collecting the first seconds…");
+  const centre = use[0].buf.centre!;
+  const rate = use[0].status.value.rate ?? 60_000;
+  const at = use.map((r) => posOf(r.conf)!);
+  const box = boxAround(at, s.rangeKm);
+  const { nlat, nlon } = gridFor(box);
+  const req: RunRequest = {
+    id: ++reqId,
+    receivers: use.map((r, k) => ({ lat: at[k][0], lon: at[k][1], delay: r.conf.delayUs * 1e-6, segs: shift(r.buf.window(t0, end), r.buf.centre! - centre) })),
+    fs: rate,
+    block: s.block,
+    margin: s.marginUs * 1e-6,
+    band: band(s.hz - centre, use[0]),
+    notches: [],
+    phat: s.phat,
+    box,
+    nlat,
+    nlon,
+  };
+  req.notches = carriers(req.receivers[0].segs, req.band);
+  if (s.mode === "am") {
+    // the dial's own carrier, also when it fades under the threshold
+    const c = s.hz - centre;
+    if (!req.notches.some(([lo, hi]) => lo <= c && c <= hi)) req.notches.push([c - 60, c + 60]);
+  }
+  notchCount.value = req.notches.length;
+  const transfer = req.receivers.flatMap((r) => r.segs.map((x) => x.iq.buffer as ArrayBuffer));
+  pending = { box, nlat, nlon, at, names: use.map((r) => r.conf.name || r.conf.addr) };
+  busy = true;
+  worker.postMessage(req, transfer);
+  return null;
+}
+
+// ---- components ----
+
+function Header() {
+  const s = settings.value;
+  const edit = useSignal(formatKhz(s.hz, true));
+  useEffect(() => {
+    edit.value = formatKhz(s.hz, true);
+  }, [s.hz]);
+  const go = () => {
+    const hz = parseFreq(edit.value);
+    if (hz) tuneAll(hz);
+  };
+  return (
+    <header>
+      <strong>{t("TDoA")}</strong>
+      <div class="group">
+        <input
+          type="text"
+          size={10}
+          value={edit.value}
+          aria-label={t("Frequency (kHz)")}
+          onInput={(e) => (edit.value = (e.target as HTMLInputElement).value)}
+          onKeyDown={(e) => e.key === "Enter" && go()}
+          onBlur={go}
+        />
+        <span class="dim">kHz</span>
+        {MODES.map((m) => (
+          <button key={m} class={s.mode === m ? "on" : ""} aria-pressed={s.mode === m} onClick={() => tuneAll(s.hz, m)}>
+            {m.toUpperCase()}
+          </button>
+        ))}
+      </div>
+      <div class="group">
+        <button
+          class={audioOn.value ? "on" : ""}
+          aria-pressed={audioOn.value}
+          onClick={async () => {
+            if (!audioOn.value) await player.start();
+            audioOn.value = !audioOn.value;
+          }}
+        >
+          {t("Audio")}
+        </button>
+        <button class={s.live ? "on" : ""} aria-pressed={s.live} onClick={() => save({ live: !s.live })} title={t("Recompute the map every few seconds")}>
+          {t("Live map")}
+        </button>
+      </div>
+      <a href="./">{t("Back to the receiver")}</a>
+    </header>
+  );
+}
+
+function statusText(r: Rx): { text: string; cls: string } {
+  const s = r.status.value;
+  if (s.conn === "off") return { text: t("off"), cls: "dim" };
+  if (s.conn === "bad") return { text: t("bad address"), cls: "bad" };
+  if (s.conn !== "open") return { text: s.why ? `${s.conn}: ${s.why}` : s.conn, cls: "warn" };
+  if (s.error && !s.centre) return { text: s.error, cls: "bad" };
+  if (s.wide === false) return { text: t("no wide IQ on this receiver"), cls: "bad" };
+  if (s.lease === false) return { text: t("waiting for a receiver ({n} in line)", { n: s.queue ?? 0 }), cls: "warn" };
+  if (!s.centre) return { text: t("starting the wide IQ…"), cls: "warn" };
+  if (s.untimed && r.buf.end === null) return { text: t("no antenna times (server too old?)"), cls: "bad" };
+  const clock = s.clock ? (s.clock.source === "gps" ? "GPS" : s.clock.source) : "?";
+  const unc = s.clock?.uncertainty !== undefined ? ` ±${s.clock.uncertainty < 1e-3 ? `${(s.clock.uncertainty * 1e6).toFixed(0)} µs` : `${(s.clock.uncertainty * 1e3).toFixed(1)} ms`}` : "";
+  return { text: `${t("clock")} ${clock}${unc}${s.lost ? ` · ${t("lost {n}", { n: s.lost })}` : ""}`, cls: s.clock?.source === "gps" ? "ok" : "warn" };
+}
+
+function Receivers() {
+  const s = settings.value;
+  const addr = useSignal("");
+  const name = useSignal("");
+  const pos = useSignal("");
+  const err = useSignal("");
+  const update = (id: string, p: Partial<RxConf>) => {
+    save({ receivers: s.receivers.map((c) => (c.id === id ? { ...c, ...p } : c)) });
+    syncReceivers();
+  };
+  const add = () => {
+    if (!parseTarget(addr.value) || !addr.value.trim()) {
+      err.value = t("Address: HOST, HOST:PORT or a ws:// URL");
+      return;
+    }
+    if (pos.value.trim() && !parsePos(pos.value)) {
+      err.value = t("Position: \"lat, lon\" or a locator");
+      return;
+    }
+    err.value = "";
+    const id = `rx${Date.now().toString(36)}`;
+    save({ receivers: [...s.receivers, { id, addr: addr.value.trim(), name: name.value.trim() || addr.value.trim(), pos: pos.value.trim(), delayUs: 0, on: true }] });
+    addr.value = name.value = pos.value = "";
+    syncReceivers();
+  };
+  return (
+    <section class="tdoa-rx">
+      <table>
+        <thead>
+          <tr>
+            <th>{t("On")}</th>
+            <th>{t("Listen")}</th>
+            <th>{t("Name")}</th>
+            <th>{t("Address")}</th>
+            <th>{t("Position")}</th>
+            <th>{t("Delay µs")}</th>
+            <th>{t("Status")}</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {rxs.value.map((r) => {
+            const c = r.conf;
+            const st = statusText(r);
+            const p = posOf(c);
+            return (
+              <tr key={c.id}>
+                <td>
+                  <input type="checkbox" checked={c.on} aria-label={t("On")} onChange={(e) => update(c.id, { on: (e.target as HTMLInputElement).checked })} />
+                </td>
+                <td>
+                  <input type="radio" name="listen" checked={s.listen === c.id} aria-label={t("Listen")} onChange={() => save({ listen: c.id })} />
+                </td>
+                <td>
+                  <input type="text" size={10} value={c.name} onChange={(e) => update(c.id, { name: (e.target as HTMLInputElement).value })} />
+                </td>
+                <td class="dim">{c.addr || t("(this one)")}</td>
+                <td>
+                  <input
+                    type="text"
+                    size={20}
+                    value={c.pos}
+                    placeholder={p ? formatPos(p) : t("lat, lon or locator")}
+                    class={c.pos && !parsePos(c.pos) ? "bad" : ""}
+                    onChange={(e) => update(c.id, { pos: (e.target as HTMLInputElement).value })}
+                  />
+                </td>
+                <td>
+                  <input type="text" size={5} value={String(c.delayUs)} onChange={(e) => update(c.id, { delayUs: Number((e.target as HTMLInputElement).value) || 0 })} />
+                </td>
+                <td class={st.cls}>{st.text}</td>
+                <td>
+                  {c.id !== "self" && (
+                    <button
+                      onClick={() => {
+                        save({ receivers: s.receivers.filter((x) => x.id !== c.id) });
+                        syncReceivers();
+                      }}
+                    >
+                      {t("Remove")}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+          <tr>
+            <td colSpan={2} />
+            <td>
+              <input type="text" size={10} placeholder={t("Name")} value={name.value} onInput={(e) => (name.value = (e.target as HTMLInputElement).value)} />
+            </td>
+            <td>
+              <input type="text" size={18} placeholder={t("host:port")} value={addr.value} onInput={(e) => (addr.value = (e.target as HTMLInputElement).value)} />
+            </td>
+            <td>
+              <input type="text" size={20} placeholder={t("lat, lon or locator")} value={pos.value} onInput={(e) => (pos.value = (e.target as HTMLInputElement).value)} />
+            </td>
+            <td colSpan={2}>
+              <button onClick={add}>{t("Add receiver")}</button> <span class="bad">{err.value}</span>
+            </td>
+            <td />
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
+function Waterfall({ r }: { r: Rx }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    r.canvas = ref.current;
+    return () => {
+      if (r.canvas === ref.current) r.canvas = null;
+    };
+  }, [r]);
+  const s = r.status.value;
+  const st = settings.value;
+  const span = s.rate ?? 60_000;
+  const centre = s.centre;
+  const x = (hz: number) => (centre === undefined ? -1 : (100 * (hz - centre + span / 2)) / span);
+  const [b0, b1] = centre === undefined ? [0, 0] : band(st.hz - centre, r);
+  const click = (e: MouseEvent) => {
+    if (centre === undefined) return;
+    const el = e.currentTarget as HTMLElement;
+    const f = (e.offsetX / el.clientWidth - 0.5) * span + centre;
+    tuneAll(Math.round(f / 10) * 10);
+  };
+  return (
+    <div class="tdoa-wf">
+      <div class="tdoa-wf-label">
+        <strong>{r.conf.name || r.conf.addr}</strong>
+        {centre !== undefined && <span class="dim"> {t("bin {f} kHz", { f: formatKhz(centre, true) })}</span>}
+        {s.rssi !== undefined && <span class="dim"> · {s.rssi.toFixed(0)} dBFS</span>}
+        {settings.value.listen === r.conf.id && audioOn.value && <span class="ok"> · {t("listening")}</span>}
+      </div>
+      <div class="tdoa-wf-view" onClick={click}>
+        <canvas ref={ref} width={1024} height={120} />
+        {centre !== undefined && (
+          <>
+            <div class="tdoa-band" style={{ left: `${x(centre + b0)}%`, width: `${x(centre + b1) - x(centre + b0)}%` }} />
+            <div class="tdoa-dial" style={{ left: `${x(st.hz)}%` }} />
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The countries, loaded once. */
+let world: Promise<GeoPermissibleObjects> | null = null;
+function loadWorld(): Promise<GeoPermissibleObjects> {
+  world ??= (async () => {
+    const r = await fetch(apiUrl("map/countries-50m.json"));
+    const topo = (await r.json()) as Topology;
+    return feature(topo, topo.objects.countries as Parameters<typeof feature>[1]) as unknown as GeoPermissibleObjects;
+  })();
+  return world;
+}
+
+function MapView() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const countries = useSignal<GeoPermissibleObjects | null>(null);
+  useEffect(() => {
+    loadWorld().then((w) => (countries.value = w), () => {});
+  }, []);
+  const res = result.value;
+  const confs = settings.value.receivers.filter((c) => c.on);
+  const at = confs.map(posOf).filter((p): p is LatLon => !!p);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const W = c.clientWidth || 640;
+    const H = c.clientHeight || 480;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(W * dpr);
+    c.height = Math.round(H * dpr);
+    const g = c.getContext("2d")!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = "#0b0e16";
+    g.fillRect(0, 0, W, H);
+    const pts = res ? res.at : at;
+    if (!pts.length) return;
+    const box = res ? res.box : boxAround(pts, settings.value.rangeKm);
+    const mid: [number, number] = [(box.lon0 + box.lon1) / 2, (box.lat0 + box.lat1) / 2];
+    const corners = {
+      type: "MultiPoint",
+      coordinates: [
+        [box.lon0, box.lat0],
+        [box.lon1, box.lat0],
+        [box.lon0, box.lat1],
+        [box.lon1, box.lat1],
+        [mid[0], box.lat0],
+        [mid[0], box.lat1],
+        [box.lon0, mid[1]],
+        [box.lon1, mid[1]],
+      ],
+    } as GeoPermissibleObjects;
+    const proj = geoAzimuthalEquidistant().rotate([-mid[0], -mid[1]]).fitExtent([[8, 8], [W - 8, H - 8]], corners);
+    const path = geoPath(proj, g);
+    g.strokeStyle = "#1a2232";
+    g.lineWidth = 1;
+    g.beginPath();
+    path(geoGraticule().step([5, 5])());
+    g.stroke();
+    if (countries.value) {
+      g.fillStyle = "#151c2b";
+      g.strokeStyle = "#2c3850";
+      g.beginPath();
+      path(countries.value);
+      g.fill();
+      g.stroke();
+    }
+    // the heatmap: every pixel's position looked up in the score grid
+    if (res && res.map.length === res.nlat * res.nlon) {
+      const img = heatRgba(res.map, res.nlat, res.nlon, heatMap);
+      const pw = Math.round(W / 2);
+      const ph = Math.round(H / 2);
+      const out = g.createImageData(pw, ph);
+      const { lat0, lat1, lon0, lon1 } = res.box;
+      for (let y = 0; y < ph; y++) {
+        for (let x = 0; x < pw; x++) {
+          const ll = proj.invert!([(x + 0.5) * (W / pw), (y + 0.5) * (H / ph)]);
+          if (!ll) continue;
+          const [lon, lat] = ll;
+          if (lat < lat0 || lat > lat1 || lon < lon0 || lon > lon1) continue;
+          const row = Math.round(((lat1 - lat) / (lat1 - lat0)) * (res.nlat - 1));
+          const col = Math.round(((lon - lon0) / (lon1 - lon0)) * (res.nlon - 1));
+          const i = 4 * (row * res.nlon + col);
+          const o = 4 * (y * pw + x);
+          out.data[o] = img[i];
+          out.data[o + 1] = img[i + 1];
+          out.data[o + 2] = img[i + 2];
+          out.data[o + 3] = img[i + 3];
+        }
+      }
+      const tmp = document.createElement("canvas");
+      tmp.width = pw;
+      tmp.height = ph;
+      tmp.getContext("2d")!.putImageData(out, 0, 0);
+      g.imageSmoothingEnabled = true;
+      g.drawImage(tmp, 0, 0, W, H);
+      // the fixes, with how far each reaches
+      for (const [k, f] of (res.res.fixes ?? []).slice(0, 5).entries()) {
+        const p = proj([f.lon, f.lat]);
+        if (!p) continue;
+        g.strokeStyle = k === 0 ? "#ffffff" : "#9aa7bd";
+        g.lineWidth = k === 0 ? 2 : 1;
+        g.beginPath();
+        g.arc(p[0], p[1], 6, 0, 2 * Math.PI);
+        g.stroke();
+      }
+    }
+    // the receivers
+    g.font = "12px system-ui, sans-serif";
+    const names = res ? res.names : confs.filter((c) => posOf(c)).map((c) => c.name || c.addr);
+    pts.forEach((p, k) => {
+      const q = proj([p[1], p[0]]);
+      if (!q) return;
+      g.fillStyle = "#5aa0ff";
+      g.beginPath();
+      g.arc(q[0], q[1], 4, 0, 2 * Math.PI);
+      g.fill();
+      g.fillStyle = "#d6deeb";
+      g.fillText(names[k] ?? "", q[0] + 6, q[1] - 6);
+    });
+  }, [res, countries.value, at.map((p) => p.join()).join(";"), settings.value.rangeKm]);
+  return <canvas ref={ref} class="tdoa-map" aria-label={t("Map of where the signal may come from")} />;
+}
+
+function PairPlot({ p, names, at }: { p: PairResult; names: string[]; at: LatLon[] }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const lim = maxLag(at[p.a], at[p.b]);
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const W = 320;
+    const H = 90;
+    const dpr = window.devicePixelRatio || 1;
+    c.width = W * dpr;
+    c.height = H * dpr;
+    const g = c.getContext("2d")!;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = "#0b0e16";
+    g.fillRect(0, 0, W, H);
+    const n = p.power.length;
+    if (!n) return;
+    const l0 = p.lag0;
+    const l1 = p.lag0 + p.step * (n - 1);
+    const x = (lag: number) => ((lag - l0) / (l1 - l0)) * W;
+    const top = Math.max(...p.power, 1e-9);
+    // where the geometry allows a transmitter on the ground
+    g.fillStyle = "#131926";
+    g.fillRect(x(-lim), 0, x(lim) - x(-lim), H);
+    g.strokeStyle = "#7b879c";
+    g.setLineDash([3, 3]);
+    g.beginPath();
+    g.moveTo(x(0), 0);
+    g.lineTo(x(0), H);
+    g.stroke();
+    g.setLineDash([]);
+    g.strokeStyle = "#5aa0ff";
+    g.beginPath();
+    p.power.forEach((v, i) => {
+      const y = H - 4 - (v / top) * (H - 14);
+      if (i) g.lineTo((i / (n - 1)) * W, y);
+      else g.moveTo(0, y);
+    });
+    g.stroke();
+    g.strokeStyle = "#ffb347";
+    const fy = H - 4 - (p.floor / top) * (H - 14);
+    g.beginPath();
+    g.moveTo(0, fy);
+    g.lineTo(W, fy);
+    g.stroke();
+    g.fillStyle = "#ffffff";
+    for (const k of p.peaks) {
+      g.beginPath();
+      g.arc(x(k.lag), H - 4 - (k.power / top) * (H - 14), 3, 0, 2 * Math.PI);
+      g.fill();
+    }
+  }, [p]);
+  const best = p.peaks[0];
+  return (
+    <div class="tdoa-pair">
+      <div>
+        <strong>
+          {names[p.a]} → {names[p.b]}
+        </strong>{" "}
+        <span class="dim">
+          {best
+            ? t("peak {lag} µs, {x}× the floor, {w} µs wide", { lag: (best.lag * 1e6).toFixed(0), x: (best.power / Math.max(p.floor, 1e-12)).toFixed(1), w: (best.width * 1e6).toFixed(0) })
+            : t("no peak above the floor")}
+          {" · "}
+          {tn("{n} block", "{n} blocks", p.blocks)}
+        </span>
+      </div>
+      <canvas ref={ref} style={{ width: "320px", height: "90px" }} />
+      <div class="dim small">{t("lag (µs) {a} to {b}; shaded: within the receivers' distance (±{m} µs)", { a: (p.lag0 * 1e6).toFixed(0), b: ((p.lag0 + p.step * (p.power.length - 1)) * 1e6).toFixed(0), m: (lim * 1e6).toFixed(0) })}</div>
+    </div>
+  );
+}
+
+function Results() {
+  const r = result.value;
+  const s = settings.value;
+  const age = useSignal(0);
+  useEffect(() => {
+    const k = window.setInterval(() => (age.value = r ? Math.round((Date.now() - r.t) / 1000) : 0), 1000);
+    return () => clearInterval(k);
+  }, [r]);
+  return (
+    <section class="tdoa-results">
+      <div class="group">
+        <label>
+          {t("Window")}{" "}
+          <select value={s.windowS} onChange={(e) => save({ windowS: Number((e.target as HTMLSelectElement).value) })}>
+            {WINDOWS.map((w) => (
+              <option key={w} value={w}>
+                {w} s
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Band")}{" "}
+          <select value={s.band} onChange={(e) => save({ band: (e.target as HTMLSelectElement).value as Band })}>
+            {BANDS.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.label()}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("Map reach")}{" "}
+          <select value={s.rangeKm} onChange={(e) => save({ rangeKm: Number((e.target as HTMLSelectElement).value) })}>
+            {RANGES.map((k) => (
+              <option key={k} value={k}>
+                {k} km
+              </option>
+            ))}
+          </select>
+        </label>
+        <label title={t("Lags searched beyond the receivers' distance: room for sky-wave paths")}>
+          {t("Margin")}{" "}
+          <select value={s.marginUs} onChange={(e) => save({ marginUs: Number((e.target as HTMLSelectElement).value) })}>
+            {[200, 500, 1000, 2000, 5000].map((m) => (
+              <option key={m} value={m}>
+                {m} µs
+              </option>
+            ))}
+          </select>
+        </label>
+        <label title={t("Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies")}>
+          <input type="checkbox" checked={s.phat} onChange={(e) => save({ phat: (e.target as HTMLInputElement).checked })} /> PHAT
+        </label>
+        <button onClick={() => (engineNote.value = analyse() ?? "")}>{t("Locate now")}</button>
+      </div>
+      <p class="warn">{engineNote.value}</p>
+      <MapView />
+      {r && (
+        <>
+          <p class="dim">
+            {t("{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago.", { s: s.windowS, n: r.names.length, ms: r.ms.toFixed(0), age: age.value })}{" "}
+            {notchCount.value > 0 && tn("{n} steady carrier left out.", "{n} steady carriers left out.", notchCount.value)}{" "}
+            {(r.res.fixes ?? []).slice(0, 3).map((f, k) => (
+              <span key={k}>
+                {k ? "; " : ""}
+                {t("best {lat}, {lon} (reaches {km} km)", { lat: f.lat.toFixed(2), lon: f.lon.toFixed(2), km: f.extent_km.toFixed(0) })}
+              </span>
+            ))}
+          </p>
+          <div class="tdoa-pairs">
+            {(r.res.pairs ?? []).map((p) => (
+              <PairPlot key={`${p.a}-${p.b}`} p={p} names={r.names} at={r.at} />
+            ))}
+          </div>
+        </>
+      )}
+      <p class="dim small">
+        {t(
+          "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines.",
+        )}
+      </p>
+    </section>
+  );
+}
+
+function App() {
+  const s = settings.value;
+  return (
+    <>
+      <Header />
+      <main class="tdoa">
+        <Receivers />
+        <div class="tdoa-left">
+          {rxs.value
+            .filter((r) => r.conf.on)
+            .map((r) => (
+              <Waterfall key={r.conf.id} r={r} />
+            ))}
+          <p class="dim small">
+            {t("Dial {f} kHz. Click a waterfall to tune every receiver there.", { f: formatKhz(s.hz, true) })}{" "}
+            {rxs.value.length > 1 && (() => {
+              const ps = rxs.value.map((r) => posOf(r.conf));
+              const a = ps[0];
+              return a ? ps.slice(1).map((b, k) => (b ? `${rxs.value[k + 1].conf.name}: ${distanceKm(a, b).toFixed(0)} km. ` : "")) : null;
+            })()}
+          </p>
+        </div>
+        <div class="tdoa-right">
+          <Results />
+        </div>
+      </main>
+    </>
+  );
+}
+
+async function main(): Promise<void> {
+  await initI18n();
+  try {
+    const r = await fetch(apiUrl("api/info"));
+    if (r.ok) ownLocator.value = ((await r.json()) as { locator?: string }).locator || null;
+  } catch {
+    // no locator: the position is typed
+  }
+  syncReceivers();
+  render(<App />, document.getElementById("app")!);
+  window.setInterval(() => {
+    if (settings.value.live) {
+      const why = analyse();
+      if (why) engineNote.value = why;
+    }
+  }, 4000);
+}
+
+void main();

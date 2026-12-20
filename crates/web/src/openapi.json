@@ -924,6 +924,47 @@
         }
       }
     },
+    "/ws/relay": {
+      "get": {
+        "summary": "Another web888 receiver's listener protocol, through this one (WebSocket)",
+        "tags": [
+          "public"
+        ],
+        "x-stability": "experimental",
+        "description": "For this receiver's own pages (the TDoA page): opens ws://HOST:PORT/ws on another web888 receiver and passes the messages both ways unchanged (doc/m9-tdoa.md §3). `[web] relay` turns it off. Addresses on local networks only for clients on them, or admins; loopback never. At most 4 per client address and 8 in all.",
+        "parameters": [
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "HOST or HOST:PORT (8073 when no port is given); an IPv6 address in brackets",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "switching protocols"
+          },
+          "400": {
+            "description": "not a HOST[:PORT]"
+          },
+          "401": {
+            "description": "login required"
+          },
+          "403": {
+            "description": "origin not allowed, the relay is off, or an address that can't be relayed to"
+          },
+          "429": {
+            "description": "too many relays"
+          },
+          "502": {
+            "description": "no such host, or it doesn't answer"
+          }
+        }
+      }
+    },
     "/api/version": {
       "get": {
         "summary": "Server, protocol versions and features",

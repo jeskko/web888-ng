@@ -8,7 +8,8 @@
 // with dgps.wasm (DGPS beacons), hfdl-worker.js
 // with hfdl.wasm (HFDL), js8-worker.js with js8.wasm (JS8), img-worker.js with img.wasm (fax, SSTV), sigid-worker.js
 // with sigid.wasm (the signal identifier) and timecode-worker.js with
-// timecode.wasm (time-code stations); opus.wasm (the audio's Opus
+// timecode.wasm (time-code stations), the TDoA page (tdoa.html, tdoa.js,
+// tdoa-worker.js with tdoa.wasm); opus.wasm (the audio's Opus
 // decoder) and nr.wasm (the neural SSB noise reduction), loaded by the
 // page itself; index.html, style.css, and the
 // map's world (map/*.json), and the translations (i18n/*.json from po/).
@@ -25,7 +26,7 @@ const copyStatic = {
   name: "copy-static",
   setup(build) {
     build.onEnd(async () => {
-      for (const f of ["index.html", "style.css"]) await copyFile(`src/${f}`, `${out}/${f}`);
+      for (const f of ["index.html", "tdoa.html", "style.css"]) await copyFile(`src/${f}`, `${out}/${f}`);
       // the translations: po/*.po -> dist/i18n/*.json (po/README.md)
       execFileSync(process.execPath, ["scripts/i18n.mjs", "compile", out], { stdio: "inherit" });
       // the map's world (Natural Earth, public domain, via world-atlas)
@@ -45,6 +46,7 @@ const copyStatic = {
         ["timecode.wasm", "Time-code decoding"],
         ["opus.wasm", "Opus audio (the page falls back to mu-law)"],
         ["nr.wasm", "Neural noise reduction (NN)"],
+        ["tdoa.wasm", "The TDoA page's engine"],
       ]) {
         try {
           await access(`wasm/${f}`);
@@ -61,7 +63,7 @@ const copyStatic = {
 };
 
 const options = {
-  entryPoints: { app: "src/main.tsx", worklet: "src/audio/worklet.ts", "jtty-worker": "src/jtty/worker.ts", "digi-worker": "src/digi/worker.ts", "cw-worker": "src/cw/worker.ts", "rtty-worker": "src/rtty/worker.ts", "psk-worker": "src/psk/worker.ts", "dgps-worker": "src/dgps/worker.ts", "hfdl-worker": "src/hfdl/worker.ts", "js8-worker": "src/js8/worker.ts", "img-worker": "src/img/worker.ts", "sigid-worker": "src/sigid/worker.ts", "timecode-worker": "src/timecode/worker.ts" },
+  entryPoints: { app: "src/main.tsx", worklet: "src/audio/worklet.ts", "jtty-worker": "src/jtty/worker.ts", "digi-worker": "src/digi/worker.ts", "cw-worker": "src/cw/worker.ts", "rtty-worker": "src/rtty/worker.ts", "psk-worker": "src/psk/worker.ts", "dgps-worker": "src/dgps/worker.ts", "hfdl-worker": "src/hfdl/worker.ts", "js8-worker": "src/js8/worker.ts", "img-worker": "src/img/worker.ts", "sigid-worker": "src/sigid/worker.ts", "timecode-worker": "src/timecode/worker.ts", tdoa: "src/tdoa/main.tsx", "tdoa-worker": "src/tdoa/worker.ts" },
   outdir: out,
   bundle: true,
   format: "esm",

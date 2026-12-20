@@ -27,7 +27,7 @@ import { bearing, distanceKm, gridToLatLon, latLonToGrid, subsolar, GridBook, ty
 import { bandColour, bandsOf, browserPoints, dxPoints, heardTimes, hfdlPoints, js8Points, LAYERS, skimmerPoints, type Layer, type MapPoint } from "../map.ts";
 import { utcTime } from "../spots.ts";
 import { rowAction } from "../a11y.ts";
-import { api, digiRows, hfdlMsgs, hfdlStations, js8Msgs, mapDx, mapInfo, mapOpen, mapOpts, pickMapPoint, setMapOpts, showMap, spots, type MapOpts } from "../state.ts";
+import { api, st, digiRows, hfdlMsgs, hfdlStations, js8Msgs, mapDx, mapInfo, mapOpen, mapOpts, pickMapPoint, setMapOpts, showMap, spots, type MapOpts } from "../state.ts";
 
 const AGES = [5, 15, 30, 60, 180];
 /** Lines drawn at most (the newest), and while dragging. */
@@ -608,6 +608,14 @@ export function MapPanel() {
         <span class="dim num" title={t("Stations shown")}>
           {points.length}
         </span>
+        <a
+          href={`tdoa.html${st.value ? `?hz=${st.value.hz}&mode=${st.value.mode}` : ""}`}
+          target="_blank"
+          rel="noopener"
+          title={t("Locate the signal at the dial with this and other web888 receivers (time difference of arrival)")}
+        >
+          {t("TDoA")}
+        </a>
         <button onClick={home} title={t("Centre on this receiver")} aria-label={t("Centre on this receiver")}>
           ⌖
         </button>

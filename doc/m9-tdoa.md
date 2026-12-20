@@ -5,8 +5,10 @@ in the listener's browser: open the TDoA page on any web888 unit, pick
 receivers, tune them together with their waterfalls in view, press
 **Locate**, and get each pair's correlation and a map.
 
-Status: the engine is built and tested on recordings (step 1 below);
-the page, the relay and other receiver kinds are to do.
+Status: the engine is built and tested on recordings (§2); the page
+for web888 receivers, the engine in WebAssembly and the relay are built
+and tried live on both units (§2.3, 2026-12-20); KiwiSDRs, their
+calibration and the signal-aware modes are to do (§3).
 
 ## 1. Decisions
 
@@ -198,24 +200,76 @@ GPS receiver (public KiwiSDRs) recording at the same time; a calibration
 of the units against each other on a common signal (the chains' delays,
 test plan §6 step 12); FT8 by day on 20 m.
 
+### 2.3 The page (stage 1, built 2026-12-20)
+
+`tdoa.html` on every unit (linked from the map panel with the dial):
+receivers by address (this one, other web888 receivers through this
+one's relay as `HOST[:PORT]`, or a `ws://` URL opened directly), each
+with its position ("lat, lon" or a locator; this receiver's own locator
+by default) and a constant delay; one dial and mode for all; per
+receiver a waterfall drawn from its own wide IQ (16-bit, antenna times:
+nothing else is asked of it), its clock as its `timebase` says (GPS and
+the uncertainty, shown in green; anything else in amber) and lost
+samples; audio from the one chosen (μ-law); and every 4 s, or on
+**Locate now**, the last 5-30 s of every receiver's IQ to the engine in
+a Worker (`tdoa-worker.js`, `tdoa.wasm` from `crates/tdoa-wasm`). The
+answer: each pair's correlation (the lags the geometry allows shaded,
+the floor, the peaks), the map as a heatmap on an azimuthal map centred
+on the receivers (each pixel looked up in the engine's grid), the fixes
+and how far each reaches.
+
+* **Runs and rates.** The IQ is kept by antenna time (40 s); a window
+  is cut into runs at lost frames or a jump in time, each with its rate
+  from its frames' times (the ADC clock as the timebase measured it).
+  A receiver on another bin is shifted to the first receiver's centre.
+* **Steady carriers are left out.** Two carriers in the band make the
+  correlation a ripple at their difference frequency, which buries the
+  modulation (the first live try, 6095 kHz AM: a 10 kHz ripple from the
+  carriers at 6090 and 6100 kHz). The page finds lines standing 15 dB
+  above the band's median (8192-point spectra, at most 12) and notches
+  each ±60 Hz (`td_notch`); in AM the dial's carrier always.
+* **The floor from beyond the geometry** (`Params::floor_beyond`,
+  `corr::correlate_beyond`): a sky-wave peak (here 760 µs wide) fills
+  the ±452 µs window the units' distance allows, so its median sat on the
+  peak and nothing counted. The page searches 1 ms beyond the distance
+  by default and takes the floor from there.
+* **The relay** (`/ws/relay?to=HOST[:PORT]`, `crates/web/src/relay.rs`,
+  `[web] relay`, feature `relay`): the unit opens the other receiver's
+  `/ws` as a program and passes the messages unchanged, close codes
+  included. For the unit's own pages and listeners only; `ws://HOST:PORT/ws`
+  only; addresses on local networks only for clients on them, or
+  admins; never loopback; 4 per client address, 8 in all.
+* **Cost.** 10 s of two receivers at 60 kS/s: 2.3 s in Chromium on the
+  workstation, 20 s: 5 s; the units only pass the streams on.
+
+First live run (2026-12-20 20:00 UTC; a throwaway web888d with the
+simulated radio on the second unit, port 28175, relaying both units;
+the workstation's own address already had a wide stream on each unit):
+both clocks GPS ±22 µs, no lost samples; 6095 kHz AM with 20 s
+windows: a peak at +447 µs (4.8× the floor, 760 µs wide) and the
+hyperbola's eastern branch on the map. Which station that was is not
+checked yet.
+
+A test instance on a unit must have every outside effect off: the
+first start, with the defaults, opened the GPS's serial port and set
+the unit's GPS refclock `noselect` in chrony (restored by hand). Its
+configuration: `[gps] device = pps = chrony_socket = chrony_refid = ""`,
+`discipline_adc = false`; `[timesync] chrony_socket = ""`; `[timecode]`,
+`[dxspots]`, `[update]`, `[propagation]` off; `[ext_clk] mode = "off"`;
+`--no-hpsdr`.
+
 ## 3. Still to build
 
-1. **The engine in WebAssembly** (`crates/tdoa-wasm`, plain C ABI like
-   the decoders) in a Worker: recordings in, pairs' correlations and
-   peaks, map and fixes out.
-2. **The page, web888 units only.** Receivers by URL with their
-   positions (a unit's `/api/version` or status could carry its
-   position when the owner allows); per receiver a small waterfall;
-   one tuning for all; **Locate** asks each for IQ with timestamps for
-   N seconds and keeps the common window. Wide IQ (60 kS/s, ±21 kHz)
-   when every receiver is a web888 unit: five times the timing
-   resolution of 12 kS/s audio IQ. Shows each pair's correlation (where
-   a clean peak or mush is plain to see), the map, the fixes with their
-   extents and a note on sky wave.
-3. **The relay in web888d:** the serving unit opens the other
-   receivers' streams (web888 units, then KiwiSDRs) and passes them to
-   the page; its own limits apply (a few at a time, a time limit). For
-   KiwiSDRs only those whose owners allow TDoA, identified as TDoA.
+1. ~~The engine in WebAssembly~~ (built, §2.3).
+2. ~~The page, web888 units only~~ (built, §2.3). Still: a receiver's
+   position from the receiver itself (its `/api/info` locator is read
+   for this one only: another's would need the relay to pass JSON too);
+   a sky-wave path model for the map (hops, layer height) instead of
+   the ground distance.
+3. **The relay in web888d:** built for web888 receivers (§2.3); for
+   KiwiSDRs still to do, only those whose owners allow TDoA,
+   identified as TDoA, one connection each (the public proxy blocks an
+   address after a few quick ones).
 4. **Other receiver kinds:** KiwiSDR (12 kS/s IQ, GPS stamps per block,
    its constant delay fitted from a known transmitter in the same
    capture, or a table by Kiwi mode).
