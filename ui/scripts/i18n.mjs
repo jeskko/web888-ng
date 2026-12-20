@@ -19,8 +19,10 @@
 // before (or at the end of the line) goes to translators as "#.".
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const root = new URL("..", import.meta.url).pathname;
+// a path on every platform (on Windows the URL's pathname is "/D:/...")
+const root = fileURLToPath(new URL("..", import.meta.url));
 const SRC = join(root, "src");
 const PO = join(root, "po");
 const POT = join(PO, "web888d-ui.pot");
