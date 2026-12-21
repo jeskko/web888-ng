@@ -306,7 +306,10 @@ impl Manager {
                     tunes.push(self.grant(id, ch));
                     continue 'serve;
                 }
+                // a skimmer takes nobody's: with both options the user it
+                // took it from would take it back, and so on
                 if self.policy.preempt
+                    && !(self.policy.skimmers_yield && class == Class::Skimmer)
                     && let Some(v) = self.victim(class)
                 {
                     let (ch, _) = self.leases.get_mut(&v).unwrap().granted.take().unwrap();
@@ -519,6 +522,27 @@ mod tests {
         let s2 = take(&mut m, Class::Skimmer, 14.074e6);
         assert!(m.state(s1).unwrap().channel().is_some());
         assert_eq!(m.state(s2), Some(LeaseState::Waiting { position: 1 }));
+    }
+
+    /// With pre-emption too: a skimmer asking while users hold every
+    /// channel waits (it once took one, was taken from again, for ever).
+    #[test]
+    fn yielding_skimmers_dont_preempt() {
+        let both = Policy {
+            preempt: true,
+            ..yielding()
+        };
+        let mut m = Manager::new(1, both);
+        let w = take(&mut m, Class::Web, 7.0e6);
+        let s = take(&mut m, Class::Skimmer, 14.0e6);
+        assert_eq!(m.state(w), Some(Granted { ch: 0 }));
+        assert_eq!(m.state(s), Some(Waiting { position: 1 }));
+        // a user still takes a skimmer's
+        m.release(w);
+        assert_eq!(m.state(s), Some(Granted { ch: 0 }));
+        let w = take(&mut m, Class::Web, 7.0e6);
+        assert_eq!(m.state(w), Some(Granted { ch: 0 }));
+        assert_eq!(m.state(s), Some(Waiting { position: 1 }));
     }
 
     fn take(m: &mut Manager, class: Class, hz: f64) -> LeaseId {
