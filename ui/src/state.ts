@@ -35,6 +35,7 @@ import { design, stereoSpec } from "./audio/stereo.ts";
 import { IqRecorder, REC_FORMATS, REC_MAX_S, type RecFormat } from "./iqrec.ts";
 import { AREC_MAX_S, AudioRecorder } from "./audiorec.ts";
 import { TuneSync, ViewSync } from "./tunesync.ts";
+import { RESUME_ID, resumeMsgs, resumeState } from "./resume.ts";
 import { WHEEL_STEPS } from "./wheel.ts";
 import { isPalette, type Palette } from "./view/colormap.ts";
 import { asMemory, asTuning, cleanMemName, merge, parseMemories, remove, store, type Memory, type Tuning } from "./memories.ts";
@@ -117,6 +118,10 @@ function save(key: string, v: string): void {
 }
 
 let link: Conn | null = null;
+/** The last session's state, until the new one's first (`resume.ts`). */
+let resumeFrom: State | null = null;
+/** Its settings are sent, the state with all of them isn't here yet. */
+let resuming = false;
 /** Hash state to apply once the server said hello. */
 let pendingHash = parseHash(location.hash);
 
@@ -131,21 +136,22 @@ export function api(path: string): string {
 export const guestOpen = signal(0);
 
 /** Whether a login is needed: the receiver has a password and we have
- * no login; visitors may still listen if it leaves receivers open. */
-async function loginNeeded(): Promise<{ need: boolean; open: number }> {
+ * no login; visitors may still listen if it leaves receivers open.
+ * null: no answer (the server isn't there; the connection retries). */
+async function loginNeeded(): Promise<{ need: boolean; open: number } | null> {
   try {
     const r = await fetch(api("api/auth"));
     const a = (await r.json()) as { role: string | null; listener_password: boolean; open_channels?: number };
     return { need: a.listener_password && a.role === null, open: a.open_channels ?? 0 };
   } catch {
-    return { need: false, open: 0 }; // the server isn't there: the connection retries
+    return null;
   }
 }
 
 /** Ask for the password first if the receiver has one (unless it leaves
  * receivers open to visitors), then connect. */
 export async function start(): Promise<void> {
-  const { need, open } = await loginNeeded();
+  const { need, open } = (await loginNeeded()) ?? { need: false, open: 0 };
   guestOpen.value = need ? open : 0;
   if (need && open === 0) askLogin();
   else connect();
@@ -201,8 +207,10 @@ export function connect(): void {
       if (!(s === "busy" && !why)) connNote.value = why ?? "";
       // refused: the password changed, or the login expired
       if (s === "closed" && !opened) {
-        void loginNeeded().then((need) => {
-          if (need) {
+        void loginNeeded().then((a) => {
+          if (!a) return;
+          guestOpen.value = a.need ? a.open : 0;
+          if (a.need && a.open === 0) {
             link?.stop();
             askLogin();
           }
@@ -212,6 +220,8 @@ export function connect(): void {
     onMessage(m) {
       switch (m.type) {
         case "hello":
+          resumeFrom = st.value;
+          resuming = false;
           batch(() => {
             setShownOffset(m.radio.freq_offset_hz ?? 0);
             radio.value = m.radio;
@@ -236,7 +246,24 @@ export function connect(): void {
           }
           break;
         case "state": {
-          const { type: _, ...s } = m;
+          const { type: _, id, ...s } = m;
+          const r = radio.value;
+          if (resumeFrom && r) {
+            // a new session: on with the settings of the one before
+            const back = resumeState(resumeFrom, s, r);
+            resumeFrom = null;
+            resuming = true;
+            const now = performance.now();
+            tunes.note(back.hz, now);
+            views.note(back.wf, now);
+            for (const msg of resumeMsgs(back)) link?.send(msg);
+            st.value = back;
+            saveHash();
+            break;
+          }
+          // the answers on the way to them: half the old settings
+          if (resuming && id !== RESUME_ID) break;
+          resuming = false;
           const first = st.value === null;
           // an answer to an earlier tune must not put the dial back
           s.hz = tunes.settle(s.hz, performance.now());
@@ -276,6 +303,7 @@ export function connect(): void {
           timebase.value = { source: m.source, uncertainty: m.uncertainty, adc_ppm: m.adc_ppm };
           break;
         case "error":
+          if (m.id === RESUME_ID) resuming = false;
           console.warn("web888d:", m.msg);
           showNotice(m.msg);
           break;

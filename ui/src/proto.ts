@@ -195,7 +195,8 @@ export type ServerMsg =
       /** What the server can do (protocol 3; `doc/api.md` §8.1). */
       features?: string[];
     }
-  | ({ type: "state" } & State)
+  /** `id`: the request it answers, when that had one. */
+  | ({ type: "state"; id?: string | number } & State)
   | { type: "lease"; granted: boolean; position: number }
   | { type: "users"; users: UserMark[] }
   | { type: "skimmers"; skimmers: SkimMark[] }
@@ -204,7 +205,7 @@ export type ServerMsg =
   | { type: "pong"; t: number }
   | { type: "timebase"; source: string; uncertainty?: number; adc_ppm?: number }
   | { type: "busy"; msg: string }
-  | { type: "error"; msg: string };
+  | { type: "error"; msg: string; id?: string | number };
 
 export type ClientMsg =
   | { type: "hello"; proto: number; codecs: string[] }

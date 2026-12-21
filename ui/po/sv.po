@@ -5553,47 +5553,47 @@ msgstr "många bärvågor samtidigt: MT63, 39-tonsmodemet, OFDM-data som VARA (a
 msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
 msgstr "3G ALE (MIL-STD-188-141B): 2400 Bd PSK-skurar (avkodas inte här)"
 
-#: src/state.ts:169
+#: src/state.ts:175
 msgid "password needed"
 msgstr "lösenord krävs"
 
-#: src/state.ts:193
+#: src/state.ts:199
 msgid "login failed ({status})"
 msgstr "inloggningen misslyckades ({status})"
 
-#: src/state.ts:750 src/state.ts:2795
+#: src/state.ts:778 src/state.ts:2823
 msgid "nothing was received"
 msgstr "inget togs emot"
 
-#: src/state.ts:762
+#: src/state.ts:790
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s förlorade (nollor)"
 
-#: src/state.ts:763
+#: src/state.ts:791
 msgid ", times from {source}"
 msgstr ", tider från {source}"
 
-#: src/state.ts:764
+#: src/state.ts:792
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1271
+#: src/state.ts:1299
 msgid "named by the clock"
 msgstr "namngiven efter klockan"
 
-#: src/state.ts:2795
+#: src/state.ts:2823
 msgid "only silence was heard"
 msgstr "bara tystnad hördes"
 
-#: src/state.ts:2805
+#: src/state.ts:2833
 msgid ", {s} s of silence left out"
 msgstr ", {s} s tystnad utelämnad"
 
-#: src/state.ts:2806
+#: src/state.ts:2834
 msgid "; ended when the audio format changed"
 msgstr "; avslutad när ljudformatet ändrades"
 
-#: src/state.ts:2807
+#: src/state.ts:2835
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

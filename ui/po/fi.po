@@ -5553,47 +5553,47 @@ msgstr "monta kantoaaltoa yhtä aikaa: MT63, 39-kantoaaltoinen modeemi, OFDM-dat
 msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
 msgstr "3G ALE (MIL-STD-188-141B): 2400 Bd:n PSK-purskeet (ei dekoodata täällä)"
 
-#: src/state.ts:169
+#: src/state.ts:175
 msgid "password needed"
 msgstr "salasana vaaditaan"
 
-#: src/state.ts:193
+#: src/state.ts:199
 msgid "login failed ({status})"
 msgstr "kirjautuminen epäonnistui ({status})"
 
-#: src/state.ts:750 src/state.ts:2795
+#: src/state.ts:778 src/state.ts:2823
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
-#: src/state.ts:762
+#: src/state.ts:790
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s menetetty (nollia)"
 
-#: src/state.ts:763
+#: src/state.ts:791
 msgid ", times from {source}"
 msgstr ", ajat: {source}"
 
-#: src/state.ts:764
+#: src/state.ts:792
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1271
+#: src/state.ts:1299
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:2795
+#: src/state.ts:2823
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:2805
+#: src/state.ts:2833
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:2806
+#: src/state.ts:2834
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:2807
+#: src/state.ts:2835
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

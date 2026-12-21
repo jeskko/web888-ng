@@ -96,7 +96,8 @@ export class Conn {
     this.ws = null;
   }
 
-  send(m: ClientMsg): void {
+  /** `id`: comes back in the answers (doc/api.md). */
+  send(m: ClientMsg & { id?: string }): void {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
   }
 }

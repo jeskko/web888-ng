@@ -5850,52 +5850,52 @@ msgstr ""
 msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
 msgstr ""
 
-#: src/state.ts:169
+#: src/state.ts:175
 msgid "password needed"
 msgstr ""
 
-#: src/state.ts:193
+#: src/state.ts:199
 #, placeholders
 msgid "login failed ({status})"
 msgstr ""
 
-#: src/state.ts:750 src/state.ts:2795
+#: src/state.ts:778 src/state.ts:2823
 msgid "nothing was received"
 msgstr ""
 
-#: src/state.ts:762
+#: src/state.ts:790
 #, placeholders
 msgid ", {s} s lost (zeros)"
 msgstr ""
 
-#: src/state.ts:763
+#: src/state.ts:791
 #, placeholders
 msgid ", times from {source}"
 msgstr ""
 
-#: src/state.ts:764
+#: src/state.ts:792
 #, placeholders
 msgid "{name} ({s} s{lost}{when})"
 msgstr ""
 
-#: src/state.ts:1271
+#: src/state.ts:1299
 msgid "named by the clock"
 msgstr ""
 
-#: src/state.ts:2795
+#: src/state.ts:2823
 msgid "only silence was heard"
 msgstr ""
 
-#: src/state.ts:2805
+#: src/state.ts:2833
 #, placeholders
 msgid ", {s} s of silence left out"
 msgstr ""
 
-#: src/state.ts:2806
+#: src/state.ts:2834
 msgid "; ended when the audio format changed"
 msgstr ""
 
-#: src/state.ts:2807
+#: src/state.ts:2835
 #, placeholders
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr ""
