@@ -18,7 +18,9 @@
 //! receiver. Any panic in it is caught and reported as an error for that
 //! path.
 
+mod sky;
 use serde::Serialize;
+pub use sky::{SkyMode, sky_modes};
 use std::collections::BTreeMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 

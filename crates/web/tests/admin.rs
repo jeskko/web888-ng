@@ -1552,6 +1552,7 @@ async fn openapi_describes_the_answers() {
         let url = match p.as_str() {
             "/api/markers" => format!("{p}?lo=7000000&hi=7300000"),
             "/api/bandplan" => format!("{p}?region=1"),
+            "/api/propagation/modes" => format!("{p}?from=56.73,37.63&to=60.17,24.94&mhz=4.996"),
             _ => p.clone(),
         };
         let r = http(addr, "GET", &url, Some(&token), None).await;

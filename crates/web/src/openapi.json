@@ -890,6 +890,85 @@
       },
       "Any": {
         "description": "JSON; the admin page's shape (unstable)"
+      },
+      "SkyModes": {
+        "type": "object",
+        "required": [
+          "year",
+          "month",
+          "hour",
+          "ssn",
+          "ssn_source",
+          "hours"
+        ],
+        "properties": {
+          "year": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer"
+          },
+          "hour": {
+            "type": "integer",
+            "description": "the UTC hour of t"
+          },
+          "ssn": {
+            "type": "number"
+          },
+          "ssn_source": {
+            "type": "string",
+            "enum": [
+              "config",
+              "noaa",
+              "builtin"
+            ]
+          },
+          "hours": {
+            "type": "array",
+            "description": "UTC hours 0 to 23, each its modes least lossy first",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "hops",
+                  "layer",
+                  "elev_deg",
+                  "delay_ms",
+                  "vheight_km",
+                  "loss_db"
+                ],
+                "properties": {
+                  "hops": {
+                    "type": "integer"
+                  },
+                  "layer": {
+                    "type": "string",
+                    "enum": [
+                      "E",
+                      "F1",
+                      "F2",
+                      "Es"
+                    ]
+                  },
+                  "elev_deg": {
+                    "type": "number"
+                  },
+                  "delay_ms": {
+                    "type": "number"
+                  },
+                  "vheight_km": {
+                    "type": "number"
+                  },
+                  "loss_db": {
+                    "type": "number",
+                    "description": "median path loss with isotropes"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   },
@@ -1260,6 +1339,77 @@
           },
           "401": {
             "description": "a listener password is set and the request may not read"
+          }
+        }
+      }
+    },
+    "/api/propagation/modes": {
+      "get": {
+        "summary": "One path's sky-wave modes for each hour of this month (VOACAP's every mode), for the TDoA page's calibration; a CORS answer for [web] allowed_origins",
+        "tags": [
+          "public"
+        ],
+        "x-stability": "experimental",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "the transmitter: LAT,LON (degrees)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "the receiver: LAT,LON (degrees)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mhz",
+            "in": "query",
+            "required": true,
+            "description": "2 to 30",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "t",
+            "in": "query",
+            "required": false,
+            "description": "the time (UTC seconds) whose month to take; now if left out",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkyModes"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "a bad position or frequency"
+          },
+          "401": {
+            "description": "a listener password is set and the request may not read"
+          },
+          "403": {
+            "description": "the page's origin is not allowed"
+          },
+          "422": {
+            "description": "the engine had no answer"
           }
         }
       }

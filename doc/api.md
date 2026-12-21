@@ -283,6 +283,7 @@ The machine-readable form is `GET /api/openapi.json` (§8.4).
 | `GET /api/info` | name, location, station, description, privacy, the visitor rules | yes |
 | `GET /api/info/photo`, `/api/info/licences` | the photo; the third-party licences | yes |
 | `GET /api/propagation` | the VOACAP forecast and its inputs | experimental |
+| `GET /api/propagation/modes?from=LAT,LON&to=LAT,LON&mhz=F[&t=UNIX]` | one path's sky-wave modes (VOACAP) for each hour of `t`'s month: `{year, month, hour, ssn, ssn_source, hours}`, `hours[h]` the modes at h UTC, least lossy first (`hops`, `layer`, `elev_deg`, `delay_ms`, `vheight_km`, `loss_db`); a CORS answer for `[web] allowed_origins` | experimental |
 | `GET /api/map/info`, `/api/map/dx` | the receiver's locator; live DX spots with places | experimental |
 | `GET /api/safe` | whether the receiver runs in safe mode | yes |
 | `GET /api/update` | `current` OS version, `newer` (the newer release found by the update check, or null), `installed` (it waits for a reboot) | experimental |

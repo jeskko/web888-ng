@@ -15,11 +15,16 @@
 //!
 //! `GET /api/propagation`: the forecast and where its inputs came from
 //! (needs a login where `/ws` does).
+//!
+//! `GET /api/propagation/modes?from=LAT,LON&to=LAT,LON&mhz=F[&t=UNIX]`:
+//! one path's sky-wave modes for each hour of the month (`web888_prop::
+//! sky_modes`), for the TDoA page's calibration; for the pages of
+//! `[web] allowed_origins` too (a CORS answer).
 
 use crate::admin;
 use crate::session::Shared;
 use axum::Router;
-use axum::extract::State;
+use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::get;
@@ -83,7 +88,9 @@ fn unix_now() -> f64 {
 }
 
 pub fn routes() -> Router<Arc<Shared>> {
-    Router::new().route("/api/propagation", get(forecast))
+    Router::new()
+        .route("/api/propagation", get(forecast))
+        .route("/api/propagation/modes", get(modes))
 }
 
 async fn forecast(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response {
@@ -108,6 +115,131 @@ async fn forecast(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response
         "forecast": s.forecast,
     }))
     .into_response()
+}
+
+#[derive(serde::Deserialize)]
+struct ModesQuery {
+    from: String,
+    to: String,
+    mhz: f64,
+    t: Option<f64>,
+}
+
+fn lat_lon(s: &str) -> Option<(f64, f64)> {
+    let (a, b) = s.split_once(',')?;
+    let (lat, lon) = (a.trim().parse::<f64>().ok()?, b.trim().parse::<f64>().ok()?);
+    ((-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon)).then_some((lat, lon))
+}
+
+/// Paths' modes already computed, by their rounded ends, frequency
+/// (kHz), month and sunspot number.
+type ModesKey = ((i32, i32), (i32, i32), i64, i32, u32, i32);
+
+fn modes_cache() -> &'static Mutex<BTreeMap<ModesKey, Value>> {
+    static C: OnceLock<Mutex<BTreeMap<ModesKey, Value>>> = OnceLock::new();
+    C.get_or_init(Mutex::default)
+}
+
+async fn modes(
+    State(sh): State<Arc<Shared>>,
+    headers: HeaderMap,
+    Query(q): Query<ModesQuery>,
+) -> Response {
+    let allowed = sh.live.borrow().web.allowed_origins.clone();
+    if !crate::origin_ok(&headers, &allowed) {
+        return (StatusCode::FORBIDDEN, "origin not allowed").into_response();
+    }
+    // an allowed page elsewhere may read the answer
+    let cors: Option<axum::http::HeaderValue> = headers.get(axum::http::header::ORIGIN).cloned();
+    let with_cors = |r: Response| {
+        let mut r = r;
+        if let Some(o) = &cors {
+            r.headers_mut()
+                .insert(axum::http::header::ACCESS_CONTROL_ALLOW_ORIGIN, o.clone());
+            r.headers_mut().insert(
+                axum::http::header::VARY,
+                axum::http::HeaderValue::from_static("Origin"),
+            );
+        }
+        r
+    };
+    if !admin::may_read(&sh, &headers) {
+        return with_cors((StatusCode::UNAUTHORIZED, "login required").into_response());
+    }
+    let (Some(from), Some(to)) = (lat_lon(&q.from), lat_lon(&q.to)) else {
+        return with_cors((StatusCode::BAD_REQUEST, "from and to: LAT,LON").into_response());
+    };
+    if !(2.0..=30.0).contains(&q.mhz) {
+        return with_cors((StatusCode::BAD_REQUEST, "mhz: 2 to 30").into_response());
+    }
+    let u = web888_skim::utc::utc(q.t.unwrap_or_else(unix_now));
+    let p = sh.live.borrow().propagation.clone();
+    let (ssn, source) = {
+        let s = lock();
+        let fetched = s.ssn.as_ref().filter(|_| p.fetch).map(|(t, at)| (t, *at));
+        prop::pick_ssn(
+            p.ssn.map(|n| n.clamp(0.0, 300.0)),
+            fetched,
+            u.year as i32,
+            u.month,
+        )
+    };
+    let r = |x: f64| (x * 100.0).round() as i32;
+    let key: ModesKey = (
+        (r(from.0), r(from.1)),
+        (r(to.0), r(to.1)),
+        (q.mhz * 1000.0).round() as i64,
+        u.year as i32,
+        u.month,
+        ssn.round() as i32,
+    );
+    let cached = modes_cache()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&key)
+        .cloned();
+    let hours = match cached {
+        Some(v) => v,
+        None => {
+            let (year, month, mhz) = (u.year as u32, u.month, q.mhz);
+            let got = tokio::task::spawn_blocking(move || {
+                prop::sky_modes(from, to, mhz, year, month, ssn)
+            })
+            .await;
+            match got {
+                Ok(Ok(h)) => {
+                    let v = serde_json::to_value(h).unwrap_or(Value::Null);
+                    let mut c = modes_cache().lock().unwrap_or_else(|e| e.into_inner());
+                    if c.len() >= 256 {
+                        c.clear();
+                    }
+                    c.insert(key, v.clone());
+                    v
+                }
+                Ok(Err(e)) => {
+                    return with_cors((StatusCode::UNPROCESSABLE_ENTITY, e).into_response());
+                }
+                Err(_) => {
+                    return with_cors(
+                        (StatusCode::INTERNAL_SERVER_ERROR, "the engine failed").into_response(),
+                    );
+                }
+            }
+        }
+    };
+    let source = match source {
+        prop::SsnSource::Config => "config",
+        prop::SsnSource::Noaa { .. } => "noaa",
+        prop::SsnSource::Builtin => "builtin",
+    };
+    with_cors(
+        Json(json!({
+            "year": u.year, "month": u.month, "hour": u.hour,
+            "ssn": ssn, "ssn_source": source,
+            "hours": hours,
+        }))
+        .into_response(),
+    )
 }
 
 /// The sunspot table cached on disk: `{"fetched": t, "months": {...}}`.
