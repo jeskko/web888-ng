@@ -600,11 +600,12 @@ impl Station {
         }
     }
 
-    /// Seconds whose symbols stay the same all day (the date, year,
-    /// zone): voted over the last minutes.
+    /// Seconds whose symbols stay the same all day (the date and year):
+    /// voted over the last minutes of the same day.
     fn date_seconds(self) -> &'static [std::ops::RangeInclusive<usize>] {
         match self {
-            Station::Dcf77 | Station::Tdf => &[17..=18, 36..=58],
+            // the day and weekday; the month, year and parity
+            Station::Dcf77 | Station::Tdf => &[36..=44, 45..=58],
             Station::Msf => &[17..=38, 54..=56],
             Station::Wwvb => &[22..=33, 45..=53],
             Station::Jjy => &[22..=33, 41..=48, 50..=52],
@@ -614,6 +615,54 @@ impl Station {
             Station::Bpm | Station::Rwm => &[],
             Station::Rbu | Station::Dcf39 | Station::Hga22 | Station::Dcf49 => &[],
         }
+    }
+
+    /// The bits (second, weight) of the hour and the minute; none for
+    /// BPC (its own frames) and the stations that don't send them so.
+    fn clock_bits(self) -> Option<(&'static Bits, &'static Bits)> {
+        Some(match self {
+            Station::Dcf77 | Station::Tdf => (
+                &[(29, 1), (30, 2), (31, 4), (32, 8), (33, 10), (34, 20)],
+                &[
+                    (21, 1),
+                    (22, 2),
+                    (23, 4),
+                    (24, 8),
+                    (25, 10),
+                    (26, 20),
+                    (27, 40),
+                ],
+            ),
+            Station::Msf => (
+                &[(39, 20), (40, 10), (41, 8), (42, 4), (43, 2), (44, 1)],
+                &[
+                    (45, 40),
+                    (46, 20),
+                    (47, 10),
+                    (48, 8),
+                    (49, 4),
+                    (50, 2),
+                    (51, 1),
+                ],
+            ),
+            Station::Wwvb | Station::Jjy => (
+                &[(12, 20), (13, 10), (15, 8), (16, 4), (17, 2), (18, 1)],
+                &[(1, 40), (2, 20), (3, 10), (5, 8), (6, 4), (7, 2), (8, 1)],
+            ),
+            Station::Wwv => (
+                &[(20, 1), (21, 2), (22, 4), (23, 8), (25, 10), (26, 20)],
+                &[
+                    (10, 1),
+                    (11, 2),
+                    (12, 4),
+                    (13, 8),
+                    (15, 10),
+                    (16, 20),
+                    (17, 40),
+                ],
+            ),
+            _ => return None,
+        })
     }
 
     /// The share of time keyed down (for the levels' percentiles).
@@ -642,6 +691,12 @@ impl Station {
     }
 }
 
+/// A number's bits: (second, weight).
+type Bits = [(usize, u32)];
+
+/// The minutes the date is voted over.
+const VOTED: i64 = 10;
+
 /// A decoded minute.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Minute {
@@ -655,7 +710,8 @@ pub struct Minute {
     /// Parity and range checks passed (the date voted over the last
     /// minutes, see [`Station::date_seconds`]).
     pub ok: bool,
-    /// Its time of day agrees with an earlier minute that passed.
+    /// Its time agrees with more of the last 20 minutes' that passed than
+    /// it contradicts (at least one).
     pub confirmed: bool,
     /// Announcements and corrections (DUT1, summer time, leap second).
     pub notes: Vec<String>,
@@ -1256,30 +1312,10 @@ impl Receiver {
 
     fn minute(&mut self, frame: Vec<Second>, next_t: f64) -> Option<Minute> {
         self.frames.push_back(frame.clone());
-        while self.frames.len() > 10 {
+        while self.frames.len() > VOTED as usize {
             self.frames.pop_front();
         }
-        let mut voted = frame;
-        for r in self.station.date_seconds() {
-            for i in r.clone() {
-                let mut count: Vec<(char, usize)> = Vec::new();
-                for f in &self.frames {
-                    let c = f[i].sym;
-                    if c == '?' {
-                        continue;
-                    }
-                    match count.iter_mut().find(|x| x.0 == c) {
-                        Some(x) => x.1 += 1,
-                        None => count.push((c, 1)),
-                    }
-                }
-                if let Some(&(c, k)) = count.iter().max_by_key(|x| x.1)
-                    && 2 * k > count.iter().map(|x| x.1).sum::<usize>()
-                {
-                    voted[i].sym = c;
-                }
-            }
-        }
+        let voted = vote(self.station, &self.frames, frame);
         let mut m = decode(self.station, &voted, next_t)?;
         let raw: String = self
             .frames
@@ -1296,12 +1332,22 @@ impl Receiver {
             }
         }
         if m.ok {
-            m.confirmed = self.passed.iter().any(|&(t, u)| {
-                let k = ((m.t - t) / 60.0).round();
-                k >= 1.0
-                    && ((m.t - t) - 60.0 * k).abs() < 0.5
-                    && (!m.named || m.utc - u == 60 * k as i64)
-            });
+            // a wrong minute now and then finds another as wrong within
+            // the 20 minutes: the right ones outnumber it
+            let (mut same, mut other) = (0, 0);
+            for &(t, u) in &self.passed {
+                match whole_minutes(m.t - t) {
+                    Some(k) if k >= 1 => {
+                        if !m.named || m.utc - u == 60 * k {
+                            same += 1;
+                        } else {
+                            other += 1;
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            m.confirmed = same > other;
             self.passed.push((m.t, m.utc));
             self.passed.retain(|p| m.t - p.0 < 1200.0);
         }
@@ -1360,7 +1406,94 @@ impl Receiver {
 
 // ------------------------------------------------------------- decoding
 
-/// Days from 1970-01-01 to a civil date (proleptic Gregorian).
+/// `dt` seconds as whole minutes, when they are (within half a second).
+fn whole_minutes(dt: f64) -> Option<i64> {
+    let k = (dt / 60.0).round();
+    ((dt - 60.0 * k).abs() < 0.5).then_some(k as i64)
+}
+
+/// The minute of the station's own day a frame says, unless a second of it
+/// is unread.
+fn minute_of_day(station: Station, frame: &[Second]) -> Option<i64> {
+    if station == Station::Bpc {
+        // sent three times: the earliest read, so that a misread one can
+        // only shorten the vote
+        return (0..3)
+            .filter_map(|f| bpc_clock(&bpc_digits(&frame[20 * f..20 * f + 20])?[..10], f))
+            .map(|(h, m)| 60 * h + m)
+            .min();
+    }
+    let (hour, minute) = station.clock_bits()?;
+    let read = |bits: &Bits| {
+        bits.iter().try_fold(0, |a, &(i, w)| {
+            // MSF's symbols are A + 2 B, the time in A
+            let v = frame.get(i)?.sym.to_digit(4)?;
+            Some(a + i64::from((v & 1) * w))
+        })
+    };
+    Some(60 * read(hour)? + read(minute)?)
+}
+
+/// `frame` with its date voted over the frames before it (`frames`, itself
+/// the last): those of its own day only, by the time it says, since the
+/// date changes at midnight.
+fn vote(
+    station: Station,
+    frames: &std::collections::VecDeque<Vec<Second>>,
+    frame: Vec<Second>,
+) -> Vec<Second> {
+    let mut voted = frame;
+    // no time read: it won't pass either way
+    let Some(now) = minute_of_day(station, &voted) else {
+        return voted;
+    };
+    let t = voted[0].t;
+    let same_day: Vec<&Vec<Second>> = frames
+        .iter()
+        .filter(|f| {
+            whole_minutes(t - f[0].t).is_some_and(|k| (0..=now.min(VOTED + 2)).contains(&k))
+        })
+        .collect();
+    let majority = |i: usize| -> Option<char> {
+        let mut count: Vec<(char, usize)> = Vec::new();
+        for f in &same_day {
+            let c = f[i].sym;
+            if c == '?' {
+                continue;
+            }
+            match count.iter_mut().find(|x| x.0 == c) {
+                Some(x) => x.1 += 1,
+                None => count.push((c, 1)),
+            }
+        }
+        let all = count.iter().map(|x| x.1).sum::<usize>();
+        let &(c, k) = count.iter().max_by_key(|x| x.1)?;
+        (2 * k > all).then_some(c)
+    };
+    for r in station.date_seconds() {
+        for i in r.clone() {
+            if let Some(c) = majority(i) {
+                voted[i].sym = c;
+            }
+        }
+    }
+    // DCF77's and TDF's zone (17: summer time, 18: not) changes within a
+    // day: read from the minute itself. One of the two unread comes from
+    // the vote, and must still differ from the one read.
+    if matches!(station, Station::Dcf77 | Station::Tdf) {
+        for (i, other) in [(17, 18), (18, 17)] {
+            if voted[i].sym == '?'
+                && voted[other].sym != '?'
+                && let Some(c) = majority(i)
+            {
+                voted[i].sym = c;
+                break;
+            }
+        }
+    }
+    voted
+}
+
 /// Great-circle distance (km) between two points (lat, lon °).
 pub fn distance_km(a: (f64, f64), b: (f64, f64)) -> f64 {
     let r = |d: f64| d.to_radians();
@@ -1369,6 +1502,7 @@ pub fn distance_km(a: (f64, f64), b: (f64, f64)) -> f64 {
     6371.0 * c.clamp(-1.0, 1.0).acos()
 }
 
+/// Days from 1970-01-01 to a civil date (proleptic Gregorian).
 pub fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let y = if m <= 2 { y - 1 } else { y };
     let era = y.div_euclid(400);
@@ -1471,7 +1605,10 @@ fn decode(station: Station, frame: &[Second], next_t: f64) -> Option<Minute> {
         });
     }
     let b = bits_of(frame, station);
+    let clock = minute_of_day(station, frame);
     let mut notes = Vec::new();
+    // the day of the week sent, Sunday 0 (WWVB and WWV: none)
+    let mut weekday = None;
     let (mut ok, t, y, mo, d, h, mi, zone, zname): (bool, f64, i64, i64, i64, i64, i64, i64, &str);
     match station {
         // their own receivers decode them
@@ -1490,32 +1627,21 @@ fn decode(station: Station, frame: &[Second], next_t: f64) -> Option<Minute> {
             let g = first.unwrap_or_default();
             t = frame[0].t;
             (y, mo, d, h, mi) = (2000 + g.year, g.month, g.day, g.hour, g.minute);
+            weekday = Some(g.weekday);
             (zone, zname) = (station.zone(), "CST");
         }
         Station::Dcf77 | Station::Tdf => {
             let b = b?;
             // the time of the minute that follows
             t = next_t;
-            mi = num(
-                &b,
-                &[
-                    (21, 1),
-                    (22, 2),
-                    (23, 4),
-                    (24, 8),
-                    (25, 10),
-                    (26, 20),
-                    (27, 40),
-                ],
-            ) as i64;
-            h = num(
-                &b,
-                &[(29, 1), (30, 2), (31, 4), (32, 8), (33, 10), (34, 20)],
-            ) as i64;
+            (h, mi) = (clock? / 60, clock? % 60);
             d = num(
                 &b,
                 &[(36, 1), (37, 2), (38, 4), (39, 8), (40, 10), (41, 20)],
             ) as i64;
+            // Monday 1 .. Sunday 7
+            let wd = num(&b, &[(42, 1), (43, 2), (44, 4)]) as i64;
+            weekday = Some(if wd == 7 { 0 } else { wd });
             mo = num(&b, &[(45, 1), (46, 2), (47, 4), (48, 8), (49, 10)]) as i64;
             y = 2000
                 + num(
@@ -1570,19 +1696,8 @@ fn decode(station: Station, frame: &[Second], next_t: f64) -> Option<Minute> {
                 ) as i64;
             mo = num(a, &[(25, 10), (26, 8), (27, 4), (28, 2), (29, 1)]) as i64;
             d = num(a, &[(30, 20), (31, 10), (32, 8), (33, 4), (34, 2), (35, 1)]) as i64;
-            h = num(a, &[(39, 20), (40, 10), (41, 8), (42, 4), (43, 2), (44, 1)]) as i64;
-            mi = num(
-                a,
-                &[
-                    (45, 40),
-                    (46, 20),
-                    (47, 10),
-                    (48, 8),
-                    (49, 4),
-                    (50, 2),
-                    (51, 1),
-                ],
-            ) as i64;
+            (h, mi) = (clock? / 60, clock? % 60);
+            weekday = Some(num(a, &[(36, 4), (37, 2), (38, 1)]) as i64);
             let odd = |r: std::ops::RangeInclusive<usize>, p: usize| (parity(a, r) ^ bb[p]) == 1;
             ok = a[52..60] == [0, 1, 1, 1, 1, 1, 1, 0]
                 && odd(17..=24, 54)
@@ -1607,14 +1722,7 @@ fn decode(station: Station, frame: &[Second], next_t: f64) -> Option<Minute> {
         Station::Wwvb | Station::Jjy => {
             let b = b?;
             t = frame[0].t;
-            mi = num(
-                &b,
-                &[(1, 40), (2, 20), (3, 10), (5, 8), (6, 4), (7, 2), (8, 1)],
-            ) as i64;
-            h = num(
-                &b,
-                &[(12, 20), (13, 10), (15, 8), (16, 4), (17, 2), (18, 1)],
-            ) as i64;
+            (h, mi) = (clock? / 60, clock? % 60);
             let doy = num(
                 &b,
                 &[
@@ -1684,6 +1792,7 @@ fn decode(station: Station, frame: &[Second], next_t: f64) -> Option<Minute> {
                 ok = markers_ok(frame, &marks, 'M')
                     && parity(&b, 12..=18) == b[36]
                     && parity(&b, 1..=8) == b[37];
+                weekday = Some(num(&b, &[(50, 4), (51, 2), (52, 1)]) as i64);
                 if b[53] == 1 {
                     notes.push(
                         if b[54] == 1 {
@@ -1703,22 +1812,7 @@ fn decode(station: Station, frame: &[Second], next_t: f64) -> Option<Minute> {
         Station::Wwv => {
             let b = b?;
             t = frame[0].t;
-            mi = num(
-                &b,
-                &[
-                    (10, 1),
-                    (11, 2),
-                    (12, 4),
-                    (13, 8),
-                    (15, 10),
-                    (16, 20),
-                    (17, 40),
-                ],
-            ) as i64;
-            h = num(
-                &b,
-                &[(20, 1), (21, 2), (22, 4), (23, 8), (25, 10), (26, 20)],
-            ) as i64;
+            (h, mi) = (clock? / 60, clock? % 60);
             let doy = num(
                 &b,
                 &[
@@ -1775,7 +1869,9 @@ fn decode(station: Station, frame: &[Second], next_t: f64) -> Option<Minute> {
         }
     }
     ok &= mi < 60 && h < 24 && (1..=12).contains(&mo) && (1..=31).contains(&d);
-    let local_s = days_from_civil(y, mo.clamp(1, 12), d.clamp(1, 31)) * 86_400 + h * 3600 + mi * 60;
+    let days = days_from_civil(y, mo.clamp(1, 12), d.clamp(1, 31));
+    ok &= weekday.is_none_or(|w| w == (days + 4).rem_euclid(7));
+    let local_s = days * 86_400 + h * 3600 + mi * 60;
     let utc = local_s - zone;
     let local = format!("{y:04}-{mo:02}-{d:02} {h:02}:{mi:02} {zname}");
     Some(Minute {
@@ -1800,6 +1896,23 @@ struct BpcFrame {
     day: i64,
     hour: i64,
     minute: i64,
+    weekday: i64,
+}
+
+/// The digits of a BPC frame's seconds 1-19, unread ones none.
+fn bpc_digits(s: &[Second]) -> Option<Vec<Option<u32>>> {
+    (s.len() >= 20 && s[0].sym == 'M').then(|| s[1..20].iter().map(|x| x.sym.to_digit(4)).collect())
+}
+
+/// The hour and minute of BPC's frame `f` from its seconds 1-10, when
+/// they pass their checks.
+fn bpc_clock(v: &[Option<u32>], f: usize) -> Option<(i64, i64)> {
+    let v: Vec<u32> = v.iter().copied().collect::<Option<_>>()?;
+    let odd = v[..9].iter().map(|x| x.count_ones()).sum::<u32>() & 1;
+    let hour12 = i64::from(4 * v[2] + v[3]);
+    let ok = v[0] as usize == f && v[1] == 0 && v[9] & 1 == odd && hour12 < 12;
+    let minute = i64::from(16 * v[4] + 4 * v[5] + v[6]);
+    ok.then_some((hour12 + 12 * i64::from(v[9] >> 1), minute))
 }
 
 /// BPC's frame `f` (0-2: seconds 0, 20, 40 of the minute) from its 20
@@ -1811,33 +1924,22 @@ struct BpcFrame {
 /// 16-18 the year in the century; 19 the parity of 11-18's bits. Each
 /// symbol is a base-4 digit, most significant first.
 fn bpc_frame(s: &[Second], f: usize) -> Option<BpcFrame> {
-    if s.len() < 20 || s[0].sym != 'M' {
-        return None;
-    }
-    let v: Vec<u32> = s[1..20]
-        .iter()
-        .map(|x| x.sym.to_digit(4))
-        .collect::<Option<_>>()?;
+    let v = bpc_digits(s)?;
+    let (hour, minute) = bpc_clock(&v[..10], f)?;
+    let v: Vec<u32> = v.into_iter().collect::<Option<_>>()?;
     // v[k] is second k + 1
     let n = |r: std::ops::Range<usize>| r.fold(0i64, |a, k| a * 4 + i64::from(v[k - 1]));
-    let bits =
-        |r: std::ops::RangeInclusive<usize>| -> u32 { r.map(|k| v[k - 1].count_ones()).sum() };
-    let ok = v[0] as usize == f
-        && v[1] == 0
-        && v[9] & 1 == bits(1..=9) & 1
-        && v[18] & 1 == bits(11..=18) & 1
-        // the year's 64 (P4's high bit): not seen yet
-        && v[18] >> 1 == 0
-        && n(8..10) < 7;
-    let hour12 = n(3..5);
+    let odd = v[10..18].iter().map(|x| x.count_ones()).sum::<u32>() & 1;
     let fr = BpcFrame {
         year: n(16..19),
         month: n(14..16),
         day: n(11..14),
-        hour: hour12 + 12 * i64::from(v[9] >> 1),
-        minute: n(5..8),
+        hour,
+        minute,
+        weekday: n(8..10),
     };
-    (ok && hour12 < 12).then_some(fr)
+    // the year's 64 (P4's high bit): not seen yet
+    (v[18] == odd && fr.weekday < 7).then_some(fr)
 }
 
 // ------------------------------------------------------------- synthesis
@@ -1930,6 +2032,17 @@ fn level(station: Station, s: char, t: f64) -> f32 {
     }
 }
 
+/// Whether summer time holds in Europe at `utc`: from the last Sunday of
+/// March to that of October, 01:00 UTC.
+fn eu_summer(utc: i64) -> bool {
+    let (y, _, _) = civil_from_days(utc.div_euclid(86_400));
+    let change = |month: i64| {
+        let last = days_from_civil(y, month, 31);
+        (last - (last + 4).rem_euclid(7)) * 86_400 + 3600
+    };
+    (change(3)..change(10)).contains(&utc)
+}
+
 /// The 60 symbols a station sends in the minute starting at `utc`.
 pub fn encode(station: Station, utc: i64) -> Vec<char> {
     let mut b = [0u8; 60];
@@ -1958,9 +2071,11 @@ pub fn encode(station: Station, utc: i64) -> Vec<char> {
         // its own encoder: rbu::encode; EFR: none
         Station::Rbu | Station::Dcf39 | Station::Hga22 | Station::Dcf49 => {}
         Station::Dcf77 | Station::Tdf => {
-            // the next minute, CET (no summer time in tests)
-            let (y, m, d, h, mi, _, wd) = civil(utc + 60 + 3600);
-            b[18] = 1;
+            // the next minute, CET or CEST
+            let summer = eu_summer(utc + 60);
+            let (y, m, d, h, mi, _, wd) = civil(utc + 60 + 3600 * (1 + i64::from(summer)));
+            b[17] = u8::from(summer);
+            b[18] = u8::from(!summer);
             b[20] = 1;
             set(
                 &mut b,
@@ -2014,7 +2129,9 @@ pub fn encode(station: Station, utc: i64) -> Vec<char> {
             syms[59] = 'M';
         }
         Station::Msf => {
-            let (y, m, d, h, mi, _, wd) = civil(utc + 60);
+            let summer = eu_summer(utc + 60);
+            let (y, m, d, h, mi, _, wd) = civil(utc + 60 + 3600 * i64::from(summer));
+            bb[58] = u8::from(summer);
             set(
                 &mut b,
                 y - 2000,

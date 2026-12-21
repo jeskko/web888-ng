@@ -293,7 +293,8 @@ The machine-readable form is `GET /api/openapi.json` (§8.4).
 ### 7.2 Admin
 
 `/api/admin/...` with an admin login: `sessions` (list, kick, ban),
-`leases`, `config` (get, validate, put; `schema`), `password`, `stats`,
+`leases`, `config` (get, validate, put; `schema`; `[web]` settings the
+pages couldn't start with are refused), `password`, `stats`,
 `restart`, `atten`, `adc`, `skimmers`, `ovl` (the overload log), `logs`,
 `markers` (own labels as CSV), `info/photo`, `backup`, `restore`,
 `update` (status, check, install, reboot), `bootloader`, `safe/leave`.
@@ -495,7 +496,7 @@ own oscillators meanwhile:
 **Time-code stations on the unit.** **Built (measuring):** with
 `[timecode] enabled`, web888d watches the bin nearest `centre_hz` (60 kHz:
 MSF, RBU, DCF77) and reports each station's minute: carrier level and
-SNR, keying depth, decoded or not and confirmed by the minute before or
+SNR, keying depth, decoded or not and confirmed by the minutes before or
 not (the checks alone pass some wrong times: on the unit, about one DCF77 minute
 in 40 came out hours off), how late a confirmed minute's start is by the
 timebase, the ADC clock's error from the carrier's frequency
@@ -660,7 +661,9 @@ air-gapped receiver's system clock follows the stations too
   wider (the LF-only trial of 2026-11-20: ±1.5 s within two hours);
 * once a minute, at second 10, the samples since the last time are
   combined, one per source: an offset of 0.5 s or more needs two
-  sources agreeing within 20 ms (a wrong decode doesn't set the clock),
+  sources agreeing within 20 ms (a wrong decode doesn't set the clock;
+  for whole hours, as a misread date or zone gives, two that don't send
+  the same code: DCF77 and TDF count as one, and so do the EFR stations),
   with two or more a source beyond 4 of its errors (at least 3 ms) from
   their median is left out, the rest are weighted by their errors;
 * a station's error is its scatter over its last 15 minutes together

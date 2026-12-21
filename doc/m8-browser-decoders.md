@@ -438,9 +438,13 @@ hears, or tunes one (USB with the carrier at 1 kHz; AM on WWV).
 * **Minutes**: until locked, every alignment of the last seconds whose
   minute passes all checks (parities, markers, ranges); then counted (a
   stray marker-like second doesn't move it), dropped after two failed
-  minutes. The date fields are voted over the last ten minutes (two errors
-  in DCF77's date pass its one parity bit); a minute is confirmed when its
-  time of day agrees with an earlier passing one. The panel shows the
+  minutes. The date fields are voted over the last ten minutes of the same
+  day by the station's own clock (two errors in DCF77's date pass its one
+  parity bit; the date changes at the station's midnight), and must fit
+  the day of the week where one is sent. DCF77's and TDF's zone bits are
+  the minute's own: they change within a day. A minute is confirmed when
+  it agrees with more of the last 20 minutes' passing ones than it
+  contradicts. The panel shows the
   station's time, UTC, the checks, and when the minute began by the
   server's clock less what it says (the path from the station, the
   receiver and the server's clock).

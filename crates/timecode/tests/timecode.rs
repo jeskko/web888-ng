@@ -75,6 +75,82 @@ fn every_station_decodes() {
     }
 }
 
+/// The minutes of `minutes` minutes from `start`: their UTC's error (s),
+/// whether they passed and are confirmed, and the station's own words.
+fn errors(
+    station: Station,
+    start: i64,
+    minutes: usize,
+    sigma: f64,
+) -> Vec<(i64, bool, bool, String)> {
+    let x = audio(station, start, minutes, 1000.0, 0.0, sigma, 11);
+    let mut rx = Receiver::new(station, FS, 1000.0, 0.0);
+    let mut out = Vec::new();
+    for c in x.chunks(12_000) {
+        rx.push(c);
+        for e in rx.poll() {
+            if let Event::Minute(m) = e {
+                let err = m.utc - start - m.t.round() as i64;
+                out.push((err, m.ok, m.confirmed, m.local));
+            }
+        }
+    }
+    out
+}
+
+/// The date changes at the station's midnight (here New Year's, the year
+/// too): the vote over the last minutes doesn't carry the old one over.
+#[test]
+fn midnight_changes_the_date() {
+    let new_year = days_from_civil(2027, 1, 1) * 86_400;
+    for (st, zone) in [
+        (Station::Dcf77, 3600),
+        (Station::Msf, 0),
+        (Station::Wwvb, 0),
+        (Station::Jjy, 9 * 3600),
+        (Station::Bpc, 8 * 3600),
+        (Station::Wwv, 0),
+    ] {
+        let mins = errors(st, new_year - zone - 12 * 60, 24, 0.3);
+        assert!(
+            mins.iter().filter(|m| m.1 && m.2).count() >= 18,
+            "{st:?}: {mins:?}"
+        );
+        assert!(
+            mins.iter().all(|m| m.0 == 0 || !m.1),
+            "{st:?}: {:?}",
+            mins.iter().filter(|m| m.0 != 0).collect::<Vec<_>>()
+        );
+        assert!(mins.iter().any(|m| m.3.starts_with("2026-12-31 23:5")));
+        assert!(mins.iter().any(|m| m.3.starts_with("2027-01-01 00:0")));
+    }
+}
+
+/// Summer time begins and ends at 01:00 UTC: the zone is the minute's own.
+#[test]
+fn summer_time_changes_the_zone() {
+    for (day, before, after) in [
+        (
+            days_from_civil(2027, 3, 28),
+            "2027-03-28 01:5",
+            "2027-03-28 03:0",
+        ),
+        (
+            days_from_civil(2027, 10, 31),
+            "2027-10-31 02:5",
+            "2027-10-31 02:0",
+        ),
+    ] {
+        let mins = errors(Station::Dcf77, day * 86_400 + 48 * 60, 24, 0.3);
+        assert!(mins.iter().filter(|m| m.1 && m.2).count() >= 18, "{mins:?}");
+        assert!(mins.iter().all(|m| m.0 == 0 || !m.1), "{mins:?}");
+        assert!(mins.iter().any(|m| m.3.starts_with(before)), "{mins:?}");
+        assert!(mins.iter().any(|m| m.3.starts_with(after)), "{mins:?}");
+        let mins = errors(Station::Msf, day * 86_400 + 48 * 60, 24, 0.3);
+        assert!(mins.iter().all(|m| m.0 == 0 || !m.1), "{mins:?}");
+    }
+}
+
 #[test]
 fn dcf77_in_noise() {
     // ~15 dB in 25 Hz: two of the three whole minutes pass their checks

@@ -15,7 +15,8 @@
 //! * offsets of half a second or more (the clock far off, as after a
 //!   start without network: no battery-backed clock) only when two
 //!   sources agree within [`AGREE_S`]: a wrong decode doesn't set the
-//!   clock;
+//!   clock; for whole hours (a date or zone misread) two that don't send
+//!   the same code ([`family`]);
 //! * with two sources or more, one beyond [`OUTLIER_SIGMAS`] of its error
 //!   (at least [`OUTLIER_MIN_S`]) from their median is left out;
 //! * the rest weighted by their errors (inverse variance);
@@ -42,6 +43,8 @@ use web888_config::Timesync;
 pub const AGREE_S: f64 = 0.02;
 /// Large: needs [`AGREE_S`] (s).
 pub const LARGE_S: f64 = 0.5;
+/// This near whole hours, an offset looks like a date or zone misread (s).
+const WHOLE_HOURS_S: f64 = 1.0;
 /// A source this many of its errors from the median is left out...
 pub const OUTLIER_SIGMAS: f64 = 4.0;
 /// ... but never for less than this (s).
@@ -353,6 +356,22 @@ impl Hub {
     }
 }
 
+/// The sources whose code is the same, so that a fault in reading it (its
+/// date at midnight, its zone) would show in all of them at once.
+fn family(source: &str) -> &str {
+    match source {
+        "DCF77" | "TDF" => "DCF77",
+        "DCF39" | "HGA22" | "DCF49" => "DCF39",
+        s => s,
+    }
+}
+
+/// Whether an offset is one or more whole hours.
+fn whole_hours(offset: f64) -> bool {
+    let h = (offset / 3600.0).round();
+    h != 0.0 && (offset - 3600.0 * h).abs() < WHOLE_HOURS_S
+}
+
 /// The indices of the samples (source, offset, error) to use.
 fn select(v: &[(String, f64, f64)]) -> Vec<usize> {
     let mut idx: Vec<usize> = (0..v.len()).collect();
@@ -370,9 +389,11 @@ fn select(v: &[(String, f64, f64)]) -> Vec<usize> {
     let cand = idx.clone();
     idx.retain(|&i| {
         v[i].1.abs() < LARGE_S
-            || cand
-                .iter()
-                .any(|&j| j != i && (v[j].1 - v[i].1).abs() <= AGREE_S)
+            || cand.iter().any(|&j| {
+                j != i
+                    && (v[j].1 - v[i].1).abs() <= AGREE_S
+                    && !(whole_hours(v[i].1) && family(&v[i].0) == family(&v[j].0))
+            })
     });
     idx
 }
@@ -438,6 +459,22 @@ mod tests {
         assert!((o - 3.0).abs() < 0.001);
         // a small one alone is fine
         assert!(h.combine(&[s("RBU", 0.002, 0.0003)]).is_some());
+    }
+
+    /// A day off: DCF77 and TDF send the same code, so they aren't two.
+    #[test]
+    fn whole_hours_need_two_codes() {
+        for off in [-86_400.0, 3600.0] {
+            let mut h = hub();
+            let (dcf, tdf) = (s("DCF77", off, 0.002), s("TDF", off + 0.003, 0.002));
+            assert_eq!(h.combine(&[dcf.clone(), tdf.clone()]), None, "{off}");
+            // an MSF or RBU saying so too: the clock is wrong
+            let r = h.combine(&[dcf, tdf, s("RBU", off + 0.001, 0.0003)]);
+            assert!((r.unwrap().0 - off).abs() < 0.002, "{off}");
+        }
+        // any other large offset: as before
+        let r = hub().combine(&[s("DCF77", 1234.5, 0.002), s("TDF", 1234.503, 0.002)]);
+        assert!(r.is_some());
     }
 
     #[test]
