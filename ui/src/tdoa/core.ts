@@ -436,35 +436,112 @@ export interface RunReply {
   error?: string;
 }
 
-// ---- calibration on RWM ----
+// ---- calibration on time stations ----
 
-/** RWM (Moscow time and frequency station, the Taldom transmitter,
- * approximately): its carrier is keyed on at every UTC second (0.1 s
- * pulses) in minutes 10-19 and 40-49. `edge`: where GPS-timed receivers
- * find the pulse edge (pulseEdge) against skyDelay (two web888 units on
- * one-hop paths, nine windows on 4996 kHz: -0.18 to -0.35 ms), the
- * pulse's own rise and the model's error together. */
-export const RWM: { at: LatLon; khz: number[]; edge: number } = { at: [56.733, 37.633], khz: [4996, 9996, 14996], edge: -0.24e-3 };
-
-/** A receiver's offset (s) from RWM's pulse edge: what its times run
- * late by, to subtract (a receiver's delay). */
-export function rwmOffset(e: Edge, at: LatLon): number {
-  return e.edge - skyDelay(RWM.at, at) - RWM.edge;
+/** A time station whose seconds are marked (doc/m9-tdoa.md §3.5). */
+export interface CalStation {
+  id: string;
+  name: string;
+  at: LatLon;
+  khz: number[];
+  marker: Marker;
+  /** Where a receiver on time finds the marker's edge against the path
+   * model (s): the station's own advance, its marker's rise and the
+   * model's error together. */
+  edge: number;
+  /** Whether minute `m` of the hour (UTC) carries the marks. */
+  minute: (m: number) => boolean;
+  /** Seconds of the minute without a mark, or with another one. */
+  skip?: (sec: number) => boolean;
+  /** What the edge constant rests on. */
+  basis: string;
 }
 
-/** RWM's second pulses around `t` (UTC s): whether they are on, and the
- * window they are in or the next one ([start, end) UTC s). */
-export function rwmWindow(t: number): { on: boolean; start: number; end: number } {
-  const half = Math.floor(t / 1800) * 1800;
-  const m = t - half;
-  if (m >= 600 && m < 1200) return { on: true, start: half + 600, end: half + 1200 };
-  const start = m < 600 ? half + 600 : half + 2400;
-  return { on: false, start, end: start + 600 };
+/** The stations, west to east. */
+export const CAL_STATIONS: CalStation[] = [
+  {
+    // WWVH: Kekaha, Kauai; a 5 ms 1200 Hz tick (6 cycles) at each second
+    id: "wwvh",
+    name: "WWVH",
+    at: [21.9886, -159.7636],
+    khz: [2500, 5000, 10000, 15000],
+    marker: { kind: "tick", tone: 1200, len: 0.005 },
+    edge: 0,
+    minute: () => true,
+    skip: (s) => s === 0 || s === 29 || s === 59,
+    basis: "the tick starts on the second; not yet seen folded (New Zealand's Kiwis, 7300 km, scattered by ms)",
+  },
+  {
+    // WWV: Fort Collins; a 5 ms 1000 Hz tick at each second but 29 and
+    // 59 (second 0: the minute's 0.8 s tone)
+    id: "wwv",
+    name: "WWV",
+    at: [40.6806, -105.0403],
+    khz: [2500, 5000, 10000, 15000, 20000],
+    marker: { kind: "tick", tone: 1000, len: 0.005 },
+    edge: 0,
+    minute: () => true,
+    skip: (s) => s === 0 || s === 29 || s === 59,
+    basis: "the tick starts on the second; GPS Kiwis at 700 and 1500 km (2026-11-22, 10 MHz): +2.1 and +1.5 ms, the Kiwis' own lateness and the layer",
+  },
+  {
+    // RWM: Taldom; the carrier keyed on 0.1 s at each second
+    id: "rwm",
+    name: "RWM",
+    at: [56.733, 37.633],
+    khz: [4996, 9996, 14996],
+    marker: { kind: "carrier" },
+    edge: -0.24e-3,
+    minute: (m) => (m >= 10 && m < 20) || (m >= 40 && m < 50),
+    skip: (s) => s === 0,
+    basis: "two GPS-timed web888 units on one-hop paths, nine windows on 4996 kHz (2026-12-20): -0.18 to -0.35 ms",
+  },
+  {
+    // BPM: Pucheng; a 10 ms 1000 Hz tick at each second, sent 20 ms
+    // before UTC's; UT1's ticks (100 ms) or the call sign in the other
+    // minutes
+    id: "bpm",
+    name: "BPM",
+    at: [34.948, 109.543],
+    khz: [2500, 5000, 10000, 15000],
+    marker: { kind: "tick", tone: 1000, len: 0.01 },
+    edge: -20e-3,
+    minute: (m) => m % 15 < 10,
+    skip: (s) => s === 0,
+    basis: "sent 20 ms early; GPS Kiwis in Hiroshima and Taiwan (2026-11-22, 10 MHz): -17.75 and -17.82 ms (+2.2 ms over the advance, as WWV's +2.1: the Kiwis' lateness and the layer); UTC ticks seen in minutes 39 and 45-47, none in 40-44, the rest of the schedule as published",
+  },
+];
+
+export const RWM = CAL_STATIONS.find((s) => s.id === "rwm")!;
+
+/** A receiver's offset (s) from a station's edge: what its times run
+ * late by, to subtract (a receiver's delay). */
+export function calOffset(st: CalStation, e: Edge, at: LatLon): number {
+  return e.edge - skyDelay(st.at, at) - st.edge;
+}
+
+/** The station's marks around `t` (UTC s): whether they are on, and the
+ * run of marked minutes they are in or the next one ([start, end) UTC
+ * s; a station marking every minute: the hour around `t`). */
+export function calWindow(st: CalStation, t: number): { on: boolean; start: number; end: number } {
+  const m0 = Math.floor(t / 60);
+  const on = (m: number) => st.minute(((m % 60) + 60) % 60);
+  let k = m0;
+  if (!on(k)) {
+    for (let i = 0; i < 60 && !on(k); i++) k++;
+    if (!on(k)) return { on: false, start: Infinity, end: Infinity };
+  }
+  let a = k;
+  for (let i = 0; i < 60 && on(a - 1); i++) a--;
+  let b = k + 1;
+  for (let i = 0; i < 60 && on(b); i++) b++;
+  return { on: k === m0, start: a * 60, end: b * 60 };
 }
 
 /** The group delay (s) of the fewest-hop F-layer path from `a` to `b`
- * (hops at most 3500 km, a mirror at `h` km): the sky-wave model RWM's
- * pulses were checked against (to 0.05 ms on a one-hop path). */
+ * (hops at most 3500 km, a mirror at `h` km): the sky-wave model the
+ * stations' pulses are measured against (RWM's to 0.05 ms on a one-hop
+ * path by day; a night's or a short path's layer is higher). */
 export function skyDelay(a: LatLon, b: LatLon, h = 250): number {
   const R = 6371;
   const d = distanceKm(a, b);
@@ -489,57 +566,82 @@ export interface Edge {
 /** Fold grid points per second. */
 const FOLD = 20_000;
 
-/** The rising edge of a carrier keyed on at every UTC second, `df` Hz
- * from the runs' centre: its amplitude (a centred 1 ms average, an odd
- * number of samples) folded on the second, seconds far off the median
- * level left out; the steepest rise within ±30 ms of the second, and
- * where it crosses half way from the level 4-1 ms before it to the peak
- * 4 ms after it. A clean step reads true at any rate (the first scripts
- * squared the average, which read 0.22-0.29 ms late depending on the
- * rate); a real pulse's own rise puts receivers about 0.2 ms before the
- * sky-wave model. Null: too little. */
-export function pulseEdge(segs: Seg[], df: number): Edge | null {
+/** What marks each second: the carrier keyed on (RWM), or a tone burst
+ * `len` s long (AM: its two sidebands `tone` Hz either side of the
+ * carrier; WWV, WWVH, BPM). */
+export type Marker = { kind: "carrier" } | { kind: "tick"; tone: number; len: number };
+
+/** The rising edge of each second's marker, `df` Hz from the runs'
+ * centre, folded on the UTC second (seconds `skip` says, by their
+ * number in the minute, left out; seconds far off the median level too).
+ *
+ * The level: for a carrier, its amplitude through a centred 1 ms average
+ * (an odd sample count); for a tick, the sum of its sidebands' amplitudes
+ * through a centred average of the tick's length (the matched filter:
+ * nulls every 1/len Hz off the tone, the carrier and WWVH's 1200 Hz
+ * among them for a 5 ms 1000 Hz tick), as power: the noise only adds
+ * to it, where its amplitude would be biased most at the floor (on a
+ * 5 ms rise that read 0.16 ms late at a 20 dB step). Either way a clean
+ * marker's start is where the amplitude crosses half way (a tick's: a
+ * quarter of the way up in power from the floor, taken as noise; its
+ * peak from the fold itself, the 11-point average lowering a point),
+ * its rise as long as the average. WWV's and WWVH's ticks within ~10
+ * ms of each other disturb each other's edges. Then an 11-point average on the fold, the steepest rise
+ * within ±30 ms of `around`, and where it crosses half way from the
+ * level before the rise to the peak after it (`around`: the search's
+ * centre, s after the second, the expected arrival). A clean step reads true
+ * at any rate (the first scripts squared the average, which read
+ * 0.22-0.29 ms late depending on the rate); a real pulse's own rise puts
+ * receivers about 0.2 ms before the sky-wave model for RWM. Null: too
+ * little. */
+export function pulseEdge(segs: Seg[], df: number, marker: Marker = { kind: "carrier" }, skip?: (sec: number) => boolean, around = 0): Edge | null {
   const n = FOLD;
   const rows: Float32Array[] = [];
+  const rise = marker.kind === "carrier" ? 1e-3 : marker.len;
+  // a tick's level as power (noise only adds to it) and its half
+  // amplitude a quarter of the way up from the floor (all noise there);
+  // a carrier's as amplitude (its floor is the carrier left on)
+  const tick = marker.kind === "tick";
+  const frac = tick ? 0.25 : 0.5;
   for (const s of segs) {
     const len = s.iq.length / 2;
-    const m = 2 * Math.round(s.rate / 2000) + 1;
-    // mixed to the carrier, then a centred m-sample average's amplitude
-    const re = new Float32Array(len);
-    const im = new Float32Array(len);
-    const w = -2 * Math.PI * df;
-    for (let k = 0; k < len; k++) {
-      const ph = w * ((s.t0 % 1) + k / s.rate);
-      const c = Math.cos(ph);
-      const d = Math.sin(ph);
-      re[k] = s.iq[2 * k] * c - s.iq[2 * k + 1] * d;
-      im[k] = s.iq[2 * k] * d + s.iq[2 * k + 1] * c;
-    }
+    const m = marker.kind === "carrier" ? 2 * Math.round(s.rate / 2000) + 1 : Math.max(1, Math.round(marker.len * s.rate));
+    const shifts = marker.kind === "carrier" ? [df] : [df + marker.tone, df - marker.tone];
+    // the level: sample k of `p` is the average over k-m+1..k, centred
+    // on k - (m-1)/2
     const p = new Float32Array(len);
-    let sr = 0;
-    let si = 0;
-    const lead = (m - 1) / 2;
-    for (let k = 0; k < len + lead; k++) {
-      if (k < len) {
+    for (const f of shifts) {
+      const w = -2 * Math.PI * f;
+      let sr = 0;
+      let si = 0;
+      const re = new Float32Array(len);
+      const im = new Float32Array(len);
+      for (let k = 0; k < len; k++) {
+        const ph = w * ((s.t0 % 1) + k / s.rate);
+        const c = Math.cos(ph);
+        const d = Math.sin(ph);
+        re[k] = s.iq[2 * k] * c - s.iq[2 * k + 1] * d;
+        im[k] = s.iq[2 * k] * d + s.iq[2 * k + 1] * c;
         sr += re[k];
         si += im[k];
+        if (k >= m) {
+          sr -= re[k - m];
+          si -= im[k - m];
+        }
+        p[k] += tick ? (sr / m) ** 2 + (si / m) ** 2 : Math.hypot(sr / m, si / m);
       }
-      if (k - m >= 0 && k - m < len) {
-        sr -= re[k - m];
-        si -= im[k - m];
-      }
-      const at = k - lead;
-      if (at >= 0 && at < len) p[at] = Math.hypot(sr / m, si / m);
     }
-    // each whole second inside the run (a second's margin), on the grid
+    const lead = (m - 1) / 2;
+    // each whole second inside the run (half a second either side)
     const t1 = s.t0 + len / s.rate;
-    for (let sec = Math.ceil(s.t0 + 0.5); sec + 0.5 + 1 / s.rate < t1; sec++) {
+    for (let sec = Math.ceil(s.t0 + 0.5); sec + 0.5 + (lead + 1) / s.rate < t1; sec++) {
+      if (skip?.(((sec % 60) + 60) % 60)) continue;
       const row = new Float32Array(n);
       for (let j = 0; j < n; j++) {
-        const pos = (sec - 0.5 + j / n - s.t0) * s.rate;
+        const pos = (sec - 0.5 + j / n - s.t0) * s.rate + lead;
         const k = Math.floor(pos);
-        if (k < 0 || k + 1 >= len) {
-          row[j] = p[Math.min(len - 1, Math.max(0, k))];
+        if (k < m - 1 || k + 1 >= len) {
+          row[j] = p[Math.min(len - 1, Math.max(m - 1, k))];
           continue;
         }
         const f = pos - k;
@@ -571,21 +673,23 @@ export function pulseEdge(segs: Seg[], df: number): Edge | null {
     return f;
   };
   const ms = (x: number) => Math.round(x * 1e-3 * n);
+  const R = ms(rise * 1e3);
   const half = (f: Float32Array, sm: Float32Array, j0: number): { t: number; lo: number; hi: number } | null => {
     let lo = 0;
-    for (let j = j0 - ms(4); j < j0 - ms(1); j++) lo += f[j] / (ms(4) - ms(1));
+    for (let j = j0 - R - ms(3); j < j0 - R; j++) lo += f[j] / ms(3);
     let hi = -Infinity;
-    for (let j = j0; j < j0 + ms(4); j++) hi = Math.max(hi, sm[j]);
+    // (a tick's peak is a point, which the average lowers: the fold's own)
+    for (let j = j0; j < j0 + R + ms(3); j++) hi = Math.max(hi, tick ? f[j] : sm[j]);
     if (!(hi > lo)) return null;
-    const h = lo + 0.5 * (hi - lo);
-    for (let j = Math.max(1, j0 - ms(3)); j < j0 + ms(3); j++) {
+    const h = lo + frac * (hi - lo);
+    for (let j = Math.max(1, j0 - R - ms(2)); j < j0 + R + ms(2); j++) {
       if (sm[j] > h) return { t: (j - 1 + (h - sm[j - 1]) / (sm[j] - sm[j - 1])) / n - 0.5, lo, hi };
     }
     return null;
   };
   const f = mean(kept);
   const sm = smooth(f);
-  const c = n / 2;
+  const c = n / 2 + Math.round(Math.max(-0.4, Math.min(0.4, around)) * n);
   const w = ms(30);
   let j0 = c - w;
   let best = -Infinity;
@@ -609,5 +713,5 @@ export function pulseEdge(segs: Seg[], df: number): Edge | null {
   }
   const pm = parts.reduce((a, b) => a + b, 0) / Math.max(1, parts.length);
   const sd = parts.length > 1 ? Math.sqrt(parts.reduce((a, b) => a + (b - pm) ** 2, 0) / parts.length) : NaN;
-  return { edge: e.t, stepDb: 20 * Math.log10(e.hi / Math.max(e.lo, 1e-30)), seconds: kept.length, spread: sd / Math.sqrt(5) };
+  return { edge: e.t, stepDb: (tick ? 10 : 20) * Math.log10(e.hi / Math.max(e.lo, 1e-30)), seconds: kept.length, spread: sd / Math.sqrt(5) };
 }

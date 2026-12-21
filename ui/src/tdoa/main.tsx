@@ -38,11 +38,12 @@ import {
   type RunReply,
   type RunRequest,
   type RunResult,
-  RWM,
-  rwmWindow,
+  CAL_STATIONS,
+  calWindow,
   pulseEdge,
-  rwmOffset,
+  calOffset,
   skyDelay,
+  type CalStation,
   type Edge,
 } from "./core.ts";
 import { Rx, type RxConf } from "./rx.ts";
@@ -350,7 +351,7 @@ function statusText(r: Rx): { text: string; cls: string } {
   if (s.wide === false) return { text: t("no wide IQ on this receiver"), cls: "bad" };
   if (s.lease === false) return { text: t("waiting for a receiver ({n} in line)", { n: s.queue ?? 0 }), cls: "warn" };
   if (!s.centre) return { text: t("starting the wide IQ…"), cls: "warn" };
-  if (s.untimed && r.buf.end === null) return { text: t("no antenna times (server too old?)"), cls: "bad" };
+  if (s.untimed && r.buf.end === null) return { text: isKiwi(r.conf.addr) ? t("no GPS times from this KiwiSDR") : t("no antenna times (server too old?)"), cls: "bad" };
   const clock = s.clock ? (s.clock.source === "gps" ? "GPS" : s.clock.source) : "?";
   const unc = s.clock?.uncertainty !== undefined ? ` ±${s.clock.uncertainty < 1e-3 ? `${(s.clock.uncertainty * 1e6).toFixed(0)} µs` : `${(s.clock.uncertainty * 1e3).toFixed(1)} ms`}` : "";
   return { text: `${t("clock")} ${clock}${unc}${s.lost ? ` · ${t("lost {n}", { n: s.lost })}` : ""}`, cls: s.clock?.source === "gps" ? "ok" : "warn" };
@@ -711,9 +712,9 @@ function PairPlot({ p, names, at }: { p: PairResult; names: string[]; at: LatLon
   );
 }
 
-// ---- calibration on RWM ----
+// ---- calibration on a time station ----
 
-/** Seconds of RWM's pulses folded; at least this many after a window starts or a retune. */
+/** Seconds of a station's marks folded; at least this many after its marks start or a retune. */
 const CAL_S = 30;
 const CAL_MIN_S = 12;
 const CAL_SETTLE_S = 3;
@@ -725,9 +726,12 @@ interface CalRow {
   /** The sky-wave model's delay (s), null without a position. */
   model: number | null;
   offset: number | null;
+  /** Whether it held timed IQ over the span. */
+  timed: boolean;
 }
 
 interface Cal {
+  st: CalStation;
   khz: number;
   back: { hz: number; mode: Mode };
   tuned: number;
@@ -739,10 +743,10 @@ interface Cal {
 const cal = signal<Cal | null>(null);
 const calTick = signal(0);
 
-function startCal(khz: number): void {
+function startCal(st: CalStation, khz: number): void {
   const s = settings.value;
   const back = cal.value?.back ?? { hz: s.hz, mode: s.mode };
-  cal.value = { khz, back, tuned: Date.now() / 1000 };
+  cal.value = { st, khz, back, tuned: Date.now() / 1000 };
   tuneAll(khz * 1000, "am");
 }
 
@@ -754,27 +758,30 @@ function endCal(): void {
 
 /** The span to fold now: [start, end) UTC, or null while waiting. */
 function calSpan(c: Cal, now: number): [number, number] | null {
-  const w = rwmWindow(now);
+  const w = calWindow(c.st, now);
   if (!w.on) return null;
   const start = Math.max(w.start, c.tuned) + CAL_SETTLE_S;
   const end = Math.min(start + CAL_S, w.end);
   return end - start >= CAL_MIN_S ? [start, end] : null;
 }
 
-/** Folds every receiver's pulses once they hold the span. */
+/** Folds every receiver's marks once they hold the span. */
 function calStep(): void {
   const c = cal.value;
   if (!c || c.rows) return;
   const span = calSpan(c, Date.now() / 1000);
   if (!span) return;
-  const on = rxs.value.filter((r) => r.conf.on && r.buf.end !== null);
   const late = Date.now() / 1000 > span[1] + 3;
+  // every receiver once the span is over (those without times too: a row
+  // saying so), else wait for those with times to hold it
+  const on = rxs.value.filter((r) => r.conf.on && (late || r.buf.end !== null));
   if (!on.length || (!late && on.some((r) => r.buf.end! < span[1]))) return;
   const rows = on.map((r): CalRow => {
-    const segs = r.buf.window(span[0], span[1]);
-    const edge = segs.length ? pulseEdge(segs, c.khz * 1000 - r.buf.centre!) : null;
     const at = posOf(r.conf);
-    return { id: r.conf.id, name: r.conf.name || r.conf.addr || t("this receiver"), edge, model: at ? skyDelay(RWM.at, at) : null, offset: edge && at ? rwmOffset(edge, at) : null };
+    const model = at ? skyDelay(c.st.at, at) : null;
+    const segs = r.buf.window(span[0], span[1]);
+    const edge = segs.length && r.buf.centre !== null ? pulseEdge(segs, c.khz * 1000 - r.buf.centre!, c.st.marker, c.st.skip, (model ?? 0) + c.st.edge) : null;
+    return { id: r.conf.id, name: r.conf.name || r.conf.addr || t("this receiver"), edge, model, offset: edge && at ? calOffset(c.st, edge, at) : null, timed: segs.length > 0 };
   });
   cal.value = { ...c, rows, span };
 }
@@ -786,9 +793,16 @@ function applyCal(rows: CalRow[]): void {
 
 const hhmm = (t: number) => new Date(t * 1000).toISOString().slice(11, 16);
 
+/** The stations by their distance from the receivers (the first with a position), with it. */
+function calChoices(): { st: CalStation; km: number | null }[] {
+  const at = rxs.value.map((r) => posOf(r.conf)).find((p) => p) ?? null;
+  return CAL_STATIONS.map((st) => ({ st, km: at ? distanceKm(at, st.at) : null })).sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
+}
+
 function Calibrate() {
   const c = cal.value;
-  const sel = useSignal(RWM.khz[0]);
+  const choices = calChoices();
+  const sel = useSignal("");
   useEffect(() => {
     if (!c || c.rows) return;
     const k = window.setInterval(() => {
@@ -798,37 +812,47 @@ function Calibrate() {
     return () => clearInterval(k);
   }, [c]);
   void calTick.value;
-  if (!c)
+  if (!c) {
+    const key = sel.value || `${choices[0].st.id}:${choices[0].st.khz[choices[0].st.khz.length > 2 ? 1 : 0]}`;
+    const [id, khz] = key.split(":");
+    const st = CAL_STATIONS.find((x) => x.id === id)!;
     return (
       <div class="group">
-        <button onClick={() => startCal(sel.value)} title={t("RWM keys its carrier at every UTC second in minutes 10-19 and 40-49: its pulses' arrival gives each receiver's offset")}>
-          {t("Calibrate on RWM")}
+        <button
+          onClick={() => startCal(st, Number(khz))}
+          title={t("A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early)")}
+        >
+          {t("Calibrate on")}
         </button>
-        <select value={sel.value} onChange={(e) => (sel.value = Number((e.target as HTMLSelectElement).value))}>
-          {RWM.khz.map((k) => (
-            <option key={k} value={k}>
-              {k} kHz
-            </option>
-          ))}
+        <select value={key} onChange={(e) => (sel.value = (e.target as HTMLSelectElement).value)}>
+          {choices.map(({ st, km }) =>
+            st.khz.map((k) => (
+              <option key={`${st.id}:${k}`} value={`${st.id}:${k}`}>
+                {st.name} {k} kHz{km !== null ? ` (${Math.round(km).toLocaleString()} km)` : ""}
+              </option>
+            )),
+          )}
         </select>
       </div>
     );
+  }
   const now = Date.now() / 1000;
   const span = calSpan(c, now);
+  const st = c.st.name;
   let line: string;
-  if (c.rows) line = t("RWM's pulses, {a}-{b} UTC:", { a: hhmm(c.span![0]), b: new Date(c.span![1] * 1000).toISOString().slice(11, 19) });
-  else if (span) line = t("Collecting RWM's pulses: {s} of {n} s…", { s: Math.max(0, Math.min(span[1] - span[0], Math.floor(now - span[0]))).toFixed(0), n: (span[1] - span[0]).toFixed(0) });
+  if (c.rows) line = t("{station}'s marks, {a}-{b} UTC:", { station: st, a: hhmm(c.span![0]), b: new Date(c.span![1] * 1000).toISOString().slice(11, 19) });
+  else if (span) line = t("Collecting {station}'s marks: {s} of {n} s…", { station: st, s: Math.max(0, Math.min(span[1] - span[0], Math.floor(now - span[0]))).toFixed(0), n: (span[1] - span[0]).toFixed(0) });
   else {
-    const w = rwmWindow(now);
-    const next = w.on ? rwmWindow(w.end).start : w.start;
-    line = t("Waiting for RWM's second pulses at {time} UTC (in {min} min)…", { time: hhmm(next), min: Math.max(1, Math.ceil((next - now) / 60)) });
+    const w = calWindow(c.st, now);
+    const next = w.on ? calWindow(c.st, w.end).start : w.start;
+    line = t("Waiting for {station}'s second marks at {time} UTC (in {min} min)…", { station: st, time: hhmm(next), min: Math.max(1, Math.ceil((next - now) / 60)) });
   }
   return (
     <div class="tdoa-cal">
       <div class="group">
         <span>{line}</span>
         {c.rows && c.rows.some((r) => r.offset !== null) && <button onClick={() => applyCal(c.rows!)}>{t("Apply")}</button>}
-        {c.rows && <button onClick={() => startCal(c.khz)}>{t("Again")}</button>}
+        {c.rows && <button onClick={() => startCal(c.st, c.khz)}>{t("Again")}</button>}
         <button onClick={endCal}>{t("Back to {f} kHz", { f: formatKhz(c.back.hz, true) })}</button>
       </div>
       {c.rows && (
@@ -852,17 +876,19 @@ function Calibrate() {
                 <td>{r.offset !== null ? `${(r.offset * 1e6).toFixed(0)} µs` : "–"}</td>
                 <td>{r.edge ? `${r.edge.stepDb.toFixed(1)} dB` : ""}</td>
                 <td class="warn">
-                  {!r.edge
-                    ? t("no pulses found")
-                    : r.model === null
-                      ? t("no position")
-                      : r.edge.stepDb < 3
-                        ? t("weak")
-                        : Math.abs(r.offset!) > 1e-3
-                          ? t("far from the model: another path?")
-                          : r.edge.spread > 100e-6
-                            ? t("unsteady: try again")
-                            : ""}
+                  {!r.timed
+                    ? t("no timed IQ")
+                    : !r.edge
+                      ? t("no pulses found")
+                      : r.model === null
+                        ? t("no position")
+                        : r.edge.stepDb < 3
+                          ? t("weak")
+                          : Math.abs(r.offset!) > 1e-3
+                            ? t("far from the model: another path?")
+                            : r.edge.spread > 100e-6
+                              ? t("unsteady: try again")
+                              : ""}
                 </td>
               </tr>
             ))}
@@ -871,7 +897,7 @@ function Calibrate() {
       )}
       <p class="dim small">
         {t(
-          "Offset: how late a receiver's times run, from where the pulses arrive against a one-hop sky-wave model; Apply sets it as each receiver's delay. Calibrate every receiver together: a GPS-timed receiver comes out within about 0.1 ms of zero by day; at night the layer is higher and every offset comes out 0.1-0.3 ms later, alike for all, which TDoA doesn't see.",
+          "Offset: how late a receiver's times run, from where the marks arrive against a sky-wave model (a 250 km layer, hops up to 3500 km); Apply sets it as each receiver's delay. Calibrate every receiver together: the layer's height moves every offset alike (by night and on short paths it is higher: 0.1-0.7 ms later), which TDoA doesn't see.",
         )}
       </p>
     </div>

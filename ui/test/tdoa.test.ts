@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, rwmWindow, skyDelay, pulseEdge, rwmOffset, type Seg } from "../src/tdoa/core.ts";
+import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, CAL_STATIONS, calWindow, skyDelay, pulseEdge, calOffset, type Seg } from "../src/tdoa/core.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 const RATE = 60_000;
@@ -174,19 +174,19 @@ test("the receivers' common rate and band", () => {
 
 test("RWM's windows and the sky-wave delay from Taldom", () => {
   const h = Date.UTC(2026, 11, 20, 12, 0, 0) / 1000;
-  assert.deepEqual(rwmWindow(h + 5 * 60), { on: false, start: h + 600, end: h + 1200 });
-  assert.deepEqual(rwmWindow(h + 600), { on: true, start: h + 600, end: h + 1200 });
-  assert.deepEqual(rwmWindow(h + 1199.5), { on: true, start: h + 600, end: h + 1200 });
-  assert.deepEqual(rwmWindow(h + 1200), { on: false, start: h + 2400, end: h + 3000 });
-  assert.deepEqual(rwmWindow(h + 2450).on, true);
-  assert.deepEqual(rwmWindow(h + 3000), { on: false, start: h + 4200, end: h + 4800 });
+  assert.deepEqual(calWindow(RWM, h + 5 * 60), { on: false, start: h + 600, end: h + 1200 });
+  assert.deepEqual(calWindow(RWM, h + 600), { on: true, start: h + 600, end: h + 1200 });
+  assert.deepEqual(calWindow(RWM, h + 1199.5), { on: true, start: h + 600, end: h + 1200 });
+  assert.deepEqual(calWindow(RWM, h + 1200), { on: false, start: h + 2400, end: h + 3000 });
+  assert.deepEqual(calWindow(RWM, h + 2450).on, true);
+  assert.deepEqual(calWindow(RWM, h + 3000), { on: false, start: h + 4200, end: h + 4800 });
   // the values the Python model gave (µs): one hop, one hop, two hops
   near(skyDelay(RWM.at, [60.17, 24.94]) * 1e6, 3276.9, 0.5);
   near(skyDelay(RWM.at, [47.5, 19.04]) * 1e6, 5763.9, 0.5);
   near(skyDelay(RWM.at, [38.72, -9.14]) * 1e6, 13745.5, 0.5);
   // a GPS-timed receiver where the model and the pulse put it: no offset
   const at: [number, number] = [60.17, 24.94];
-  near(rwmOffset({ edge: skyDelay(RWM.at, at) + RWM.edge, stepDb: 20, seconds: 30, spread: 1e-5 }, at), 0, 1e-12);
+  near(calOffset(RWM, { edge: skyDelay(RWM.at, at) + RWM.edge, stepDb: 20, seconds: 30, spread: 1e-5 }, at), 0, 1e-12);
 });
 
 /** `secs` seconds of a carrier `df` Hz off centre keyed on at each second
@@ -228,4 +228,63 @@ test("RWM's pulse edge on the second fold", () => {
   near(pulseEdge([a, b], 0)!.edge, 0.0055, 25e-6);
   // no pulses: no edge, or nothing like one
   assert.equal(pulseEdge([rwmRun(12_000, 0, 0.004, 5)], 0), null);
+});
+
+test("the stations' marked minutes", () => {
+  const h = Date.UTC(2026, 11, 20, 12, 0, 0) / 1000;
+  const bpm = CAL_STATIONS.find((s) => s.id === "bpm")!;
+  const wwv = CAL_STATIONS.find((s) => s.id === "wwv")!;
+  assert.deepEqual(calWindow(bpm, h + 39 * 60 + 5), { on: true, start: h + 30 * 60, end: h + 40 * 60 });
+  assert.deepEqual(calWindow(bpm, h + 42 * 60), { on: false, start: h + 45 * 60, end: h + 55 * 60 });
+  assert.deepEqual(calWindow(bpm, h + 57 * 60), { on: false, start: h + 60 * 60, end: h + 70 * 60 });
+  const w = calWindow(wwv, h + 17);
+  assert.ok(w.on && w.start < h && w.end > h + 60);
+});
+
+/** `secs` seconds of an AM carrier `df` Hz off centre whose tone bursts
+ * (`tone` Hz, `len` s) start at each second plus `at` s, under noise. */
+function ticks(rate: number, df: number, bursts: { tone: number; len: number; at: number }[], secs: number, t0 = 1_800_000_000.7): Seg {
+  const len = Math.round(secs * rate);
+  const iq = new Float32Array(2 * len);
+  let seed = 11;
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) >>> 0;
+    return seed / 2 ** 32 - 0.5;
+  };
+  for (let k = 0; k < len; k++) {
+    const t = (t0 % 1) + k / rate;
+    const sec = t - Math.floor(t);
+    let a = 1;
+    for (const b of bursts) {
+      const into = sec - b.at;
+      if (into >= 0 && into < b.len) a += 0.5 * Math.sin(2 * Math.PI * b.tone * into);
+    }
+    const ph = 2 * Math.PI * df * t + 1;
+    iq[2 * k] = a * Math.cos(ph) + 0.2 * rnd();
+    iq[2 * k + 1] = a * Math.sin(ph) + 0.2 * rnd();
+  }
+  return { t0, rate, iq };
+}
+
+test("ticks on the second fold: WWV's and WWVH's apart, BPM's early", () => {
+  const wwv = CAL_STATIONS.find((s) => s.id === "wwv")!;
+  const wwvh = CAL_STATIONS.find((s) => s.id === "wwvh")!;
+  const bpm = CAL_STATIONS.find((s) => s.id === "bpm")!;
+  // both on one dial, 14 ms apart: each tick read on its own tone
+  // (within ~10 ms of each other they disturb each other's edges)
+  for (const [rate, df] of [[12_000, 0], [60_000, 4_000]] as const) {
+    const run = ticks(rate, df, [{ tone: 1000, len: 0.005, at: 0.0062 }, { tone: 1200, len: 0.005, at: 0.0202 }], 20);
+    const a = pulseEdge([run], df, wwv.marker, wwv.skip, 0.006)!;
+    const b = pulseEdge([run], df, wwvh.marker, wwvh.skip, 0.02)!;
+    near(a.edge, 0.0062, 30e-6);
+    near(b.edge, 0.0202, 30e-6);
+    assert.ok(a.stepDb > 10 && b.stepDb > 10, `${a.stepDb} ${b.stepDb}`);
+  }
+  // BPM: 20 ms early, then a 7 ms path
+  const run = ticks(12_000, 0, [{ tone: 1000, len: 0.01, at: 0.987 }], 20);
+  const e = pulseEdge([run], 0, bpm.marker, bpm.skip, 0.007 + bpm.edge)!;
+  near(e.edge, -0.013, 30e-6);
+  // a receiver 7.27 ms away reading it 0.5 ms late: that offset
+  const far: [number, number] = [34.36, 132.35];
+  near(calOffset(bpm, { ...e, edge: bpm.edge + skyDelay(bpm.at, far) + 0.0005 }, far), 0.0005, 1e-12);
 });
