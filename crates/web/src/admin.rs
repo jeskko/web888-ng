@@ -443,6 +443,16 @@ fn parse(v: Value) -> Result<Config, Fail> {
     Ok(c)
 }
 
+/// Refuse `[web]` settings web888d couldn't start its pages with
+/// ([`crate::webcheck`]).
+pub(crate) async fn check_web(sh: &Shared, c: &Config, file: &Config) -> Result<(), String> {
+    let (new, file) = (c.web.clone(), file.web.clone());
+    let running = sh.live.borrow().web.clone();
+    tokio::task::spawn_blocking(move || crate::webcheck::check(&new, &file, &running))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// What saving `file` would change in the running server.
 pub(crate) fn changes_json(sh: &Shared, file: &Config) -> Value {
     let mut new = file.clone();
@@ -460,6 +470,11 @@ async fn config_validate(
 ) -> Response {
     match parse(v) {
         Ok(mut c) => {
+            // a file that can't be read: nothing to compare with
+            let file = file_config(&sh).unwrap_or_default();
+            if let Err(e) = check_web(&sh, &c, &file).await {
+                return Fail::new(StatusCode::BAD_REQUEST, e).into_response();
+            }
             c.auth = sh.live.borrow().auth.clone();
             Json(changes_json(&sh, &c)).into_response()
         }
@@ -492,6 +507,9 @@ async fn config_put(_: AdminOnly, State(sh): State<Arc<Shared>>, Json(v): Json<V
         Ok(f) => f,
         Err(r) => return r.into_response(),
     };
+    if let Err(e) = check_web(&sh, &c, &file).await {
+        return Fail::new(StatusCode::BAD_REQUEST, e).into_response();
+    }
     c.auth = file.auth;
     let changes = changes_json(&sh, &c);
     match save(&sh, &c) {

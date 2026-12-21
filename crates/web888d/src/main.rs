@@ -206,6 +206,7 @@ impl ServeArgs {
             c.report.pskreporter = false;
             c.report.wsprnet = false;
             c.dxspots.enabled = false;
+            web888_web::webcheck::rescue(&mut c.web);
         }
         let r = &mut c.radio;
         if !self.safe {
@@ -278,6 +279,21 @@ impl ServeArgs {
         }
         self.apply(&mut c);
         Ok(c)
+    }
+
+    /// The configuration to start with: [`Self::effective`]; in safe mode
+    /// the defaults when the file can't be read (no admin password then,
+    /// so no admin page; the banner and the way in over SSH remain).
+    fn starting(&self) -> AnyResult<Config> {
+        match self.effective() {
+            Err(e) if self.safe => {
+                eprintln!("safe mode: {e}: starting with the defaults");
+                let mut c = Config::default();
+                self.apply(&mut c);
+                Ok(c)
+            }
+            r => r,
+        }
     }
 }
 
@@ -1044,13 +1060,21 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
     raise_nofile(8192);
     exit_when_a_worker_dies();
     if !a.print_config {
-        first_password(
+        let r = first_password(
             std::path::Path::new(FIRST_PASSWORD),
             &a.config,
-            &a.effective()?.web.state_dir,
-        )?;
+            &a.starting()?.web.state_dir,
+        );
+        match r {
+            Err(e) if a.safe => eprintln!("safe mode: the first admin password: {e}"),
+            r => r?,
+        }
     }
-    let cfg = a.effective()?;
+    let cfg = if a.print_config {
+        a.effective()?
+    } else {
+        a.starting()?
+    };
     if a.safe {
         web888_web::safe::enter(&web888_web::safe::default_file());
         let why = web888_web::safe::state()
@@ -1231,15 +1255,17 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
             limit_unit: Duration::from_secs(60),
             kiwi: Default::default(),
         });
-        let tls = match w.tls {
-            TlsMode::Off => web888_web::Tls::Off,
-            TlsMode::Files => web888_web::Tls::Files {
-                cert: w.tls_cert.clone().ok_or("tls = \"files\" needs tls_cert")?,
-                key: w.tls_key.clone().ok_or("tls = \"files\" needs tls_key")?,
-            },
-            TlsMode::SelfSigned => web888_web::Tls::SelfSigned(w.state_dir.clone()),
-        };
-        let acceptor = web888_web::tls::acceptor(&tls).map_err(|e| format!("tls: {e}"))?;
+        let acceptor = web888_web::Tls::from_config(w)
+            .map_err(Into::into)
+            .and_then(|t| web888_web::tls::acceptor(&t));
+        let acceptor = match acceptor {
+            Err(e) if a.safe => {
+                eprintln!("safe mode: tls: {e}: using a self-signed certificate");
+                web888_web::tls::acceptor(&web888_web::Tls::SelfSigned(w.state_dir.clone()))
+            }
+            r => r,
+        }
+        .map_err(|e| format!("tls: {e}"))?;
         // One worker: two (one per core) spent ~2 % of both cores parking
         // and waking each other; blocking work (password hashing, RAUC,
         // logs) goes to the blocking pool either way.
@@ -1248,9 +1274,18 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
             .thread_name("web")
             .enable_all()
             .build()?;
-        let listener = rt
-            .block_on(tokio::net::TcpListener::bind(&w.listen))
-            .map_err(|e| format!("bind {}: {e}", w.listen))?;
+        let bind = |at: &str| {
+            rt.block_on(tokio::net::TcpListener::bind(at))
+                .map_err(|e| format!("bind {at}: {e}"))
+        };
+        let listener = match bind(&w.listen) {
+            Err(e) if a.safe => {
+                let to = web888_web::webcheck::FALLBACK;
+                eprintln!("safe mode: {e}: using {to}");
+                bind(to)
+            }
+            r => r,
+        }?;
         eprintln!(
             "web: {}://{} (UI from {})",
             if acceptor.is_some() { "https" } else { "http" },

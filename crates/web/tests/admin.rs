@@ -427,11 +427,29 @@ async fn admin_api() {
         400
     );
     let mut restart = file.clone();
-    restart["web"]["listen"] = json!("0.0.0.0:80");
+    restart["web"]["listen"] = json!("127.0.0.1:8073");
     let v = me("POST", "/api/admin/config/validate", Some(restart))
         .await
         .json();
     assert_eq!(v["restart"], json!(["web"]));
+    // what the pages couldn't start with is refused, the file as it was
+    let before = std::fs::read_to_string(&path).unwrap();
+    for (key, value) in [
+        ("listen", json!("0.0.0.0")),
+        ("listen", json!("192.0.2.1:8073")),
+        ("tls", json!("files")),
+    ] {
+        let mut out = file.clone();
+        out["web"][key] = value;
+        for (method, url) in [
+            ("POST", "/api/admin/config/validate"),
+            ("PUT", "/api/admin/config"),
+        ] {
+            let r = me(method, url, Some(out.clone())).await;
+            assert_eq!(r.status, 400, "{key} {method}: {}", r.body);
+        }
+    }
+    assert_eq!(std::fs::read_to_string(&path).unwrap(), before);
 
     // metrics: off, then switched on by saving the config
     assert_eq!(http(addr, "GET", "/metrics", None, None).await.status, 404);
@@ -1091,7 +1109,7 @@ async fn settings_backup_and_restore() {
         "POST",
         "/api/admin/restore",
         Some(&admin),
-        Some(saved),
+        Some(saved.clone()),
     )
     .await;
     assert_eq!(r.status, 200, "{}", r.body);
@@ -1101,6 +1119,20 @@ async fn settings_backup_and_restore() {
     assert!(back.auth.admin_hash.is_some());
     let labels = std::fs::read_to_string(dir.join(&back.markers.file)).unwrap();
     assert!(labels.contains("FT8 here"), "{labels}");
+    // from a unit with an address this one doesn't have: its own stays
+    let mut far = saved;
+    let text = far["config"].as_str().unwrap();
+    let mut c: Config = Config::parse(text).unwrap();
+    c.web.listen = "192.0.2.1:8073".into();
+    c.kiwi.smeter_offset_db = -3.0;
+    far["config"] = json!(c.to_toml());
+    let r = http(addr, "POST", "/api/admin/restore", Some(&admin), Some(far)).await;
+    assert_eq!(r.status, 200, "{}", r.body);
+    let w = r.json()["warnings"].to_string();
+    assert!(w.contains("web.listen") && w.contains("kept"), "{w}");
+    let back = Config::load(&path).unwrap();
+    assert_eq!(back.web.listen, Config::default().web.listen);
+    assert_eq!(back.kiwi.smeter_offset_db, -3.0);
     // the login still works (the same hash)
     assert_eq!(
         http(addr, "GET", "/api/admin/backup", Some(&admin), None)

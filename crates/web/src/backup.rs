@@ -167,13 +167,27 @@ async fn restore(
         }
     };
     let Checked {
-        config: c,
+        config: mut c,
         labels,
-        warnings,
+        mut warnings,
     } = match check(&b) {
         Ok(x) => x,
         Err(e) => return Fail::new(StatusCode::BAD_REQUEST, e).into_response(),
     };
+    // another unit's address or certificate: this one's stay, or its
+    // pages would be gone after the restart
+    let here = admin::file_config(&sh).unwrap_or_default();
+    if let Err(e) = admin::check_web(&sh, &c, &here).await {
+        warnings.push(format!(
+            "{e}: this receiver's own [web] address, certificate and UI files kept"
+        ));
+        let (w, h) = (&mut c.web, here.web);
+        w.listen = h.listen;
+        w.tls = h.tls;
+        w.tls_cert = h.tls_cert;
+        w.tls_key = h.tls_key;
+        w.ui_dir = h.ui_dir;
+    }
     let changes = admin::changes_json(&sh, &c);
     // the labels first: their file is where the restored configuration
     // says

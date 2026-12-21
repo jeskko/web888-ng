@@ -32,6 +32,7 @@ pub mod timesync;
 pub mod tls;
 pub mod update;
 pub mod users;
+pub mod webcheck;
 pub mod wfpack;
 pub mod wfsvc;
 pub mod wideaudio;

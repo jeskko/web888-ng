@@ -9,6 +9,7 @@ use tokio_rustls::TlsAcceptor;
 use tokio_rustls::rustls::ServerConfig;
 use tokio_rustls::rustls::pki_types::pem::PemObject;
 use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use web888_config::TlsMode;
 
 #[derive(Clone, Debug)]
 pub enum Tls {
@@ -20,6 +21,24 @@ pub enum Tls {
         cert: PathBuf,
         key: PathBuf,
     },
+}
+
+impl Tls {
+    pub fn from_config(w: &web888_config::Web) -> Result<Tls, String> {
+        Ok(match w.tls {
+            TlsMode::Off => Tls::Off,
+            TlsMode::SelfSigned => Tls::SelfSigned(w.state_dir.clone()),
+            TlsMode::Files => {
+                let file = |p: &Option<PathBuf>, key: &str| {
+                    p.clone().ok_or(format!("tls = \"files\" needs {key}"))
+                };
+                Tls::Files {
+                    cert: file(&w.tls_cert, "tls_cert")?,
+                    key: file(&w.tls_key, "tls_key")?,
+                }
+            }
+        })
+    }
 }
 
 type AnyResult<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
@@ -47,14 +66,23 @@ pub fn self_signed() -> AnyResult<(String, String)> {
     Ok((cert.pem(), key.serialize_pem()))
 }
 
-/// Read the stored self-signed pair, or make and store one. If the
+/// Read the stored self-signed pair, or make and store one (also when the
+/// stored one can't be used: cut short by a power loss, say). If the
 /// directory isn't writable, the new pair lives only in memory (and
 /// browsers ask again after each restart).
 fn load_or_create(dir: &Path) -> AnyResult<(String, String)> {
     let (cp, kp) = (dir.join("cert.pem"), dir.join("key.pem"));
     if let (Ok(c), Ok(k)) = (std::fs::read_to_string(&cp), std::fs::read_to_string(&kp)) {
-        owner_only(&kp);
-        return Ok((c, k));
+        match server_config(&c, &k) {
+            Ok(_) => {
+                owner_only(&kp);
+                return Ok((c, k));
+            }
+            Err(e) => eprintln!(
+                "web: the self-signed certificate in {} can't be used ({e}): making a new one",
+                dir.display()
+            ),
+        }
     }
     let (c, k) = self_signed()?;
     let stored = std::fs::create_dir_all(dir)
@@ -104,6 +132,13 @@ pub fn acceptor(tls: &Tls) -> AnyResult<Option<TlsAcceptor>> {
             std::fs::read_to_string(key).map_err(|e| format!("{}: {e}", key.display()))?,
         ),
     };
+    Ok(Some(TlsAcceptor::from(Arc::new(server_config(
+        &cert, &key,
+    )?))))
+}
+
+/// A certificate (chain) and its key (PEM), when they load and match.
+fn server_config(cert: &str, key: &str) -> AnyResult<ServerConfig> {
     let certs = CertificateDer::pem_slice_iter(cert.as_bytes()).collect::<Result<Vec<_>, _>>()?;
     let key = PrivateKeyDer::from_pem_slice(key.as_bytes())?;
     let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
@@ -113,7 +148,7 @@ pub fn acceptor(tls: &Tls) -> AnyResult<Option<TlsAcceptor>> {
         .with_single_cert(certs, key)?;
     // WebSockets need HTTP/1.1 (hyper has no RFC 8441 extended CONNECT here)
     cfg.alpn_protocols = vec![b"http/1.1".to_vec()];
-    Ok(Some(TlsAcceptor::from(Arc::new(cfg))))
+    Ok(cfg)
 }
 
 #[cfg(test)]
@@ -128,6 +163,19 @@ mod tests {
         let b = load_or_create(&dir).unwrap();
         assert_eq!(a, b);
         assert!(acceptor(&Tls::SelfSigned(dir.clone())).unwrap().is_some());
+        // a damaged one, or a key that isn't its own, is replaced
+        for (cert, key) in [
+            (&a.0[..100], &a.1[..]),
+            (&a.0, ""),
+            (&a.0, &self_signed().unwrap().1),
+        ] {
+            std::fs::write(dir.join("cert.pem"), cert).unwrap();
+            std::fs::write(dir.join("key.pem"), key).unwrap();
+            assert!(acceptor(&Tls::SelfSigned(dir.clone())).unwrap().is_some());
+            let new = load_or_create(&dir).unwrap();
+            assert_ne!(new, a);
+            assert_eq!(new, load_or_create(&dir).unwrap());
+        }
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
