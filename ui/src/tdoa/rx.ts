@@ -9,7 +9,7 @@ import { signal } from "@preact/signals";
 import { Conn, type ConnState } from "../net.ts";
 import type { AudioFrame, IqFrame, Mode, ServerMsg } from "../proto.ts";
 import { fft } from "../view/afspec.ts";
-import { IqBuffer } from "./core.ts";
+import { IqBuffer, type Antenna } from "./core.ts";
 
 export interface RxConf {
   id: string;
@@ -21,6 +21,8 @@ export interface RxConf {
   /** The receiver's constant delay (µs), subtracted from its times. */
   delayUs: number;
   on: boolean;
+  /** Its antenna, for the calibration's sky-wave modes; "" unknown. */
+  ant?: Antenna;
 }
 
 export interface RxStatus {

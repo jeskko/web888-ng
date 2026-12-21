@@ -293,8 +293,9 @@ a site of its own is simpler:
   `resolveTarget`). An HTTPS page can't open `ws://` (mixed content):
   `http://` receivers need a plain-HTTP page or the desktop app.
 * **The site's receivers:** an optional `receivers.json` beside the
-  page, `{"receivers": [{"name", "url", "pos", "delay_us"}]}` (`pos`:
-  "lat, lon" or a locator), is the list a first visit starts with; a
+  page, `{"receivers": [{"name", "url", "pos", "delay_us", "antenna"}]}`
+  (`pos`: "lat, lon" or a locator; `antenna` optional, "v", "h5",
+  "h10" or "h20"), is the list a first visit starts with; a
   button adds those missing later. A visitor's own changes stay in their
   browser. A position on a public site is published: a locator
   (4-6 characters) may be enough for HF.
@@ -404,7 +405,25 @@ showed the hint.
    English Kiwis at night ±5-25 µs a fold but 0.17 ms from fold to fold.
    WWV/WWVH ticks within ~10 ms of each other disturb each other.
    To do: DCF77/MSF constants by day (on GPS units), the tick stations'
-   against a unit, a layer height from ionosonde data (below).
+   against a unit.
+
+   **Modes and antennas** (2026-12-21): the table shows each path's
+   strongest sky-wave mode at the receiver's antenna (hops, layer,
+   elevation; VOACAP from the CCIR maps of the month, `GET
+   /api/propagation/modes` on a web888d, natively in the desktop app but
+   on Windows) and the antenna's gain toward it, a second mode within 6
+   dB beside it. The antenna is set per receiver (unknown, vertical, a
+   horizontal wire at 5, 10 or 20 m; `"antenna": "v"`, `"h10"`, … in
+   `receivers.json`), its pattern from the reflection in average ground
+   (εr 13, σ 5 mS/m). For information only: as the offsets' model
+   VOACAP did no better than the mirror (the units' nine RWM windows:
+   sd 59 µs on the mirror, 84 µs on VOACAP, whose evening layer rise
+   the edges don't show; WWV and BPM Kiwis within 0.1 ms of the mirror),
+   and where one mode carries the power the antenna doesn't move the
+   edge. It matters where modes compete (an E-layer hop beside an F2
+   one: 0.25 ms apart), and for what a receiver hears: on 3.6-7 MHz a
+   vertical is 10-15 dB over a wire at 8-12 m at 5-10°, the wire 4-6
+   dB over the vertical overhead.
 6. **Signal-aware modes:** a known code (DCF77's phase code), pulse
    folding (Loran/Chayka: gating each station), carrier removal for AM.
 

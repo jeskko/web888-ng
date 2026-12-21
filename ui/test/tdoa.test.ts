@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, CAL_STATIONS, calWindow, skyDelay, pathDelay, pulseEdge, calOffset, type Seg } from "../src/tdoa/core.ts";
+import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, CAL_STATIONS, calWindow, skyDelay, pathDelay, pulseEdge, calOffset, type Seg, antennaGainDb, strongestMode, modesAt, modeName, type SkyMode } from "../src/tdoa/core.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 const RATE = 60_000;
@@ -319,4 +319,35 @@ test("LF drops on the second fold, on the ground wave's path", () => {
   // the ground wave: 1000 km at c
   const at: [number, number] = [50.0156, 23.0];
   near(pathDelay(dcf, at), (1000 * 1000) / 299_792_458, 15e-6);
+});
+
+test("antenna gains over average ground", () => {
+  // against a direct evaluation of the same formulas
+  for (const [a, e, f, g] of [
+    ["v", 10, 5e6, -0.765],
+    ["v", 45, 14.1e6, 0.344],
+    ["h10", 10, 5e6, -8.203],
+    ["h10", 80, 5e6, 3.712],
+    ["h5", 20, 7.1e6, -5.305],
+    ["h20", 15, 14.1e6, 5.447],
+  ] as const)
+    near(antennaGainDb(a, e, f)!, g, 0.01);
+  assert.equal(antennaGainDb("", 10, 5e6), null);
+  // a vertical favours the low angle, a low wire the high one
+  assert.ok(antennaGainDb("v", 8, 5e6)! > antennaGainDb("h10", 8, 5e6)! + 5);
+  assert.ok(antennaGainDb("h10", 70, 5e6)! > antennaGainDb("v", 70, 5e6)! + 3);
+});
+
+test("the strongest mode at the antenna", () => {
+  const low: SkyMode = { hops: 1, layer: "F2", elev_deg: 8, delay_ms: 7.2, vheight_km: 300, loss_db: 130 };
+  const high: SkyMode = { hops: 2, layer: "F2", elev_deg: 70, delay_ms: 8, vheight_km: 300, loss_db: 133 };
+  assert.equal(strongestMode([low, high], "", 5e6)!.mode, low);
+  assert.equal(strongestMode([low, high], "", 5e6)!.next, high);
+  assert.equal(strongestMode([low, high], "h10", 5e6)!.mode, high);
+  assert.equal(strongestMode([low, high], "v", 5e6)!.next, null);
+  assert.equal(strongestMode([], "v", 5e6), null);
+  assert.equal(modeName(low), "1F2 8°");
+  const hours = Array.from({ length: 24 }, (_, h) => [{ ...low, delay_ms: h }]);
+  assert.equal(modesAt(hours, 16.6 * 3600)[0].delay_ms, 17);
+  assert.equal(modesAt(hours, 23.7 * 3600)[0].delay_ms, 0);
 });

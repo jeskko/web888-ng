@@ -585,6 +585,83 @@ export function skyDelay(a: LatLon, b: LatLon, h = 250): number {
   return (2 * hops * x) / 299_792.458;
 }
 
+// ---- sky-wave modes and receiving antennas ----
+
+/** One sky-wave mode of a path at an hour (`/api/propagation/modes`,
+ * VOACAP from the CCIR maps). */
+export interface SkyMode {
+  hops: number;
+  layer: string;
+  elev_deg: number;
+  delay_ms: number;
+  vheight_km: number;
+  /** The path's median loss (dB) between isotropic antennas. */
+  loss_db: number;
+}
+
+/** A receiver's antenna, for its gain at a mode's elevation: unknown, a
+ * ground-mounted vertical, or a horizontal wire at 5, 10 or 20 m. */
+export type Antenna = "" | "v" | "h5" | "h10" | "h20";
+export const ANTENNAS: Antenna[] = ["", "v", "h5", "h10", "h20"];
+
+type C = [number, number];
+const cadd = (a: C, b: C): C => [a[0] + b[0], a[1] + b[1]];
+const csub = (a: C, b: C): C => [a[0] - b[0], a[1] - b[1]];
+const cmul = (a: C, b: C): C => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+const cdiv = (a: C, b: C): C => {
+  const d = b[0] * b[0] + b[1] * b[1];
+  return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d];
+};
+const csqrt = (a: C): C => {
+  const r = Math.hypot(a[0], a[1]);
+  return [Math.sqrt((r + a[0]) / 2), (a[1] < 0 ? -1 : 1) * Math.sqrt(Math.max(0, (r - a[0]) / 2))];
+};
+const cabs = (a: C) => Math.hypot(a[0], a[1]);
+
+/** The antenna's gain (dB, against the same antenna in free space)
+ * toward `elevDeg` on `hz`, from its reflection in average ground (εr
+ * 13, σ 5 mS/m): a vertical's field cos θ·|1 + Γv|, a horizontal wire's
+ * |1 + Γh·e^(−j2kh sin θ)| broadside. Null: the antenna unknown. */
+export function antennaGainDb(ant: Antenna, elevDeg: number, hz: number): number | null {
+  if (!ant) return null;
+  const lam = 299_792_458 / hz;
+  const th = (Math.max(elevDeg, 0.1) * Math.PI) / 180;
+  const s = Math.sin(th);
+  const c = Math.cos(th);
+  const ec: C = [13, -60 * 0.005 * lam];
+  const r = csqrt(csub(ec, [c * c, 0]));
+  let field: number;
+  if (ant === "v") {
+    const es = cmul(ec, [s, 0]);
+    field = c * cabs(cadd([1, 0], cdiv(csub(es, r), cadd(es, r))));
+  } else {
+    const h = Number(ant.slice(1));
+    const g = cdiv(csub([s, 0], r), cadd([s, 0], r));
+    const ph = (-4 * Math.PI * h * s) / lam;
+    field = cabs(cadd([1, 0], cmul(g, [Math.cos(ph), Math.sin(ph)])));
+  }
+  return 20 * Math.log10(Math.max(field, 1e-6));
+}
+
+/** The modes at the UTC hour nearest `t` (s) from a path's 24 hours. */
+export function modesAt(hours: SkyMode[][], t: number): SkyMode[] {
+  return hours[Math.round((((t / 3600) % 24) + 24) % 24) % 24] ?? [];
+}
+
+/** The strongest mode at the antenna (the least loss less its gain), its
+ * gain there, and the next mode if it comes within 6 dB (the two
+ * compete: the edge may take either's delay). Null: no mode. */
+export function strongestMode(modes: SkyMode[], ant: Antenna, hz: number): { mode: SkyMode; gain: number | null; next: SkyMode | null } | null {
+  const level = (m: SkyMode) => -m.loss_db + (antennaGainDb(ant, m.elev_deg, hz) ?? 0);
+  const v = [...modes].sort((a, b) => level(b) - level(a));
+  if (!v.length) return null;
+  const next = v.length > 1 && level(v[0]) - level(v[1]) < 6 ? v[1] : null;
+  return { mode: v[0], gain: antennaGainDb(ant, v[0].elev_deg, hz), next };
+}
+
+/** A mode as "1F2 22°". */
+export const modeName = (m: SkyMode): string => `${m.hops}${m.layer} ${Math.round(m.elev_deg)}°`;
+
 /** A pulse edge found on the second fold. */
 export interface Edge {
   /** The rising edge after the UTC second (s). */

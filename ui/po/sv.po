@@ -10,7 +10,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/admin/admin.tsx:22 src/tdoa/main.tsx:396
+#: src/admin/admin.tsx:22 src/tdoa/main.tsx:404
 msgid "Status"
 msgstr "Status"
 
@@ -75,7 +75,7 @@ msgstr "Logga in"
 msgid "Plain HTTP: the password crosses the network unencrypted. Use {https}."
 msgstr "Vanlig HTTP: lösenordet går okrypterat över nätverket. Använd {https}."
 
-#: src/admin/admin.tsx:110 src/tdoa/main.tsx:333
+#: src/admin/admin.tsx:110 src/tdoa/main.tsx:340
 msgid "Back to the receiver"
 msgstr "Tillbaka till mottagaren"
 
@@ -161,7 +161,7 @@ msgstr "ADC-överstyrningar"
 msgid "RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps."
 msgstr "RX-block lästa medan ADC:n klippte: starka signaler förvränger varje lyssnares ljud. RF-dämpsatsen hjälper."
 
-#: src/admin/admin.tsx:213 src/tdoa/main.tsx:706
+#: src/admin/admin.tsx:213 src/tdoa/main.tsx:728
 msgid "{n} block"
 msgid_plural "{n} blocks"
 msgstr[0] "{n} block"
@@ -362,7 +362,7 @@ msgstr "De senaste {n} (UTC)."
 msgid "Peak sample now: {level}."
 msgstr "Högsta sampel nu: {level}."
 
-#: src/admin/admin.tsx:487
+#: src/admin/admin.tsx:487 src/tdoa/main.tsx:874
 msgid "unknown"
 msgstr "okänd"
 
@@ -693,7 +693,7 @@ msgstr "Byt ut det"
 msgid "Upload one"
 msgstr "Ladda upp ett"
 
-#: src/admin/admin.tsx:862 src/admin/admin.tsx:947 src/tdoa/main.tsx:439
+#: src/admin/admin.tsx:862 src/admin/admin.tsx:947 src/tdoa/main.tsx:461
 msgid "Remove"
 msgstr "Ta bort"
 
@@ -729,7 +729,7 @@ msgstr "Nytt lösenord"
 msgid "New password again"
 msgstr "Nytt lösenord igen"
 
-#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:856
+#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:978
 msgid "Again"
 msgstr "Igen"
 
@@ -1247,7 +1247,7 @@ msgid "No lines yet."
 msgstr "Inga rader ännu."
 
 #. the serial port the GPS receiver talks on
-#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482 src/tdoa/main.tsx:863
+#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482 src/tdoa/main.tsx:985
 msgid "Receiver"
 msgstr "Mottagare"
 
@@ -1311,7 +1311,7 @@ msgid "stratum {n}"
 msgstr "stratum {n}"
 
 #. how far the system clock is from the reference now, and which way
-#: src/admin/clock.tsx:234 src/tdoa/main.tsx:866
+#: src/admin/clock.tsx:234 src/tdoa/main.tsx:990
 msgid "Offset"
 msgstr "Avvikelse"
 
@@ -1589,7 +1589,7 @@ msgid "(set from 9600 at start)"
 msgstr "(ändrad från 9600 vid start)"
 
 #. the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT
-#: src/admin/clock.tsx:500 src/ctl/info.tsx:74
+#: src/admin/clock.tsx:500 src/ctl/info.tsx:74 src/tdoa/main.tsx:403 src/tdoa/main.tsx:441 src/tdoa/main.tsx:989
 msgid "Antenna"
 msgstr "Antenn"
 
@@ -1629,7 +1629,7 @@ msgid "{ms} ms after the pulse"
 msgstr "{ms} ms efter pulsen"
 
 #. where the GPS says the receiver is
-#: src/admin/clock.tsx:528 src/tdoa/main.tsx:394
+#: src/admin/clock.tsx:528 src/tdoa/main.tsx:401
 msgid "Position"
 msgstr "Position"
 
@@ -1706,7 +1706,7 @@ msgstr "ADC-klockans trimning"
 msgid "none: {why}"
 msgstr "ingen: {why}"
 
-#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961 src/tdoa/main.tsx:340
+#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961 src/tdoa/main.tsx:347
 msgid "off"
 msgstr "av"
 
@@ -3946,7 +3946,7 @@ msgstr "Glob"
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:932
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:1057
 msgid "Band"
 msgstr "Band"
 
@@ -3982,7 +3982,7 @@ msgstr "Visade stationer"
 msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
 msgstr "Lokalisera signalen vid inställningen med den här och andra web888-mottagare (tidsskillnad vid ankomst)"
 
-#: src/ctl/map.tsx:617 src/tdoa/main.tsx:300
+#: src/ctl/map.tsx:617 src/tdoa/main.tsx:307
 msgid "TDoA"
 msgstr "TDoA"
 
@@ -4141,7 +4141,7 @@ msgid "now"
 msgstr "nu"
 
 #. what to record: the audio
-#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50 src/tdoa/main.tsx:327
+#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50 src/tdoa/main.tsx:334
 msgid "Audio"
 msgstr "Ljud"
 
@@ -4641,7 +4641,7 @@ msgstr "Den här mottagaren är privat."
 msgid "Password"
 msgstr "Lösenord"
 
-#: src/main.tsx:122 src/tdoa/main.tsx:391 src/tdoa/main.tsx:411
+#: src/main.tsx:122 src/tdoa/main.tsx:398 src/tdoa/main.tsx:419
 msgid "Listen"
 msgstr "Lyssna"
 
@@ -5597,289 +5597,329 @@ msgstr "; avslutad när ljudformatet ändrades"
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
-#: src/tdoa/main.tsx:58
+#: src/tdoa/main.tsx:64
 msgid "the passband"
 msgstr "passbandet"
 
-#: src/tdoa/main.tsx:59
+#: src/tdoa/main.tsx:65
 msgid "±5 kHz"
 msgstr "±5 kHz"
 
-#: src/tdoa/main.tsx:60
+#: src/tdoa/main.tsx:66
 msgid "±10 kHz"
 msgstr "±10 kHz"
 
-#: src/tdoa/main.tsx:61
+#: src/tdoa/main.tsx:67
 msgid "the whole bin"
 msgstr "hela kanalen"
 
-#: src/tdoa/main.tsx:244
+#: src/tdoa/main.tsx:251
 msgid "Two receivers with wide IQ, antenna times and positions are needed."
 msgstr "Det behövs två mottagare med bred IQ, antenntider och positioner."
 
-#: src/tdoa/main.tsx:248
+#: src/tdoa/main.tsx:255
 msgid "Collecting the first seconds…"
 msgstr "Samlar de första sekunderna…"
 
-#: src/tdoa/main.tsx:255
+#: src/tdoa/main.tsx:262
 msgid "The receivers' bands don't overlap at this dial."
 msgstr "Mottagarnas band överlappar inte vid den här frekvensen."
 
-#: src/tdoa/main.tsx:306
+#: src/tdoa/main.tsx:313
 msgid "Frequency (kHz)"
 msgstr "Frekvens (kHz)"
 
-#: src/tdoa/main.tsx:329
+#: src/tdoa/main.tsx:336
 msgid "Recompute the map every few seconds"
 msgstr "Räkna om kartan med några sekunders mellanrum"
 
-#: src/tdoa/main.tsx:330
+#: src/tdoa/main.tsx:337
 msgid "Live map"
 msgstr "Livekarta"
 
-#: src/tdoa/main.tsx:342 src/tdoa/main.tsx:372
+#: src/tdoa/main.tsx:349 src/tdoa/main.tsx:379
 msgid "KiwiSDRs (kiwi://…) need the desktop app (web888-desktop)."
 msgstr "KiwiSDR-mottagare (kiwi://…) kräver skrivbordsappen (web888-desktop)."
 
-#: src/tdoa/main.tsx:342
+#: src/tdoa/main.tsx:349
 msgid "bad address"
 msgstr "felaktig adress"
 
-#: src/tdoa/main.tsx:345
+#: src/tdoa/main.tsx:352
 msgid "not reachable"
 msgstr "går inte att nå"
 
-#: src/tdoa/main.tsx:345
+#: src/tdoa/main.tsx:352
 msgid "not reachable: is {origin} in its [web] allowed_origins?"
 msgstr "inte nåbar: finns {origin} i dess [web] allowed_origins?"
 
-#: src/tdoa/main.tsx:351
+#: src/tdoa/main.tsx:358
 msgid "no wide IQ on this receiver"
 msgstr "den här mottagaren har ingen bred IQ"
 
-#: src/tdoa/main.tsx:352
+#: src/tdoa/main.tsx:359
 msgid "waiting for a receiver ({n} in line)"
 msgstr "väntar på en mottagare ({n} i kön)"
 
-#: src/tdoa/main.tsx:353
+#: src/tdoa/main.tsx:360
 msgid "starting the wide IQ…"
 msgstr "startar den breda IQ:n…"
 
-#: src/tdoa/main.tsx:354
+#: src/tdoa/main.tsx:361
 msgid "no GPS times from this KiwiSDR"
 msgstr "ingen GPS-tid från denna KiwiSDR"
 
-#: src/tdoa/main.tsx:354
+#: src/tdoa/main.tsx:361
 msgid "no antenna times (server too old?)"
 msgstr "inga antenntider (för gammal server?)"
 
-#: src/tdoa/main.tsx:357
+#: src/tdoa/main.tsx:364
 msgid "clock"
 msgstr "klocka"
 
-#: src/tdoa/main.tsx:357
+#: src/tdoa/main.tsx:364
 msgid "lost {n}"
 msgstr "förlorade {n}"
 
-#: src/tdoa/main.tsx:372
+#: src/tdoa/main.tsx:379
 msgid "Address: HOST, HOST:PORT, a ws:// URL or kiwi://HOST"
 msgstr "Adress: HOST, HOST:PORT, en ws://-adress eller kiwi://HOST"
 
-#: src/tdoa/main.tsx:372
+#: src/tdoa/main.tsx:379
 msgid "Address: HOST, HOST:PORT or a ws:// URL"
 msgstr "Adress: VÄRD, VÄRD:PORT eller en ws://-URL"
 
-#: src/tdoa/main.tsx:376
+#: src/tdoa/main.tsx:383
 msgid "Position: \"lat, lon\" or a locator"
 msgstr "Position: \"lat, lon\" eller en lokator"
 
-#: src/tdoa/main.tsx:390 src/tdoa/main.tsx:408
+#: src/tdoa/main.tsx:397 src/tdoa/main.tsx:416
 msgid "On"
 msgstr "På"
 
-#: src/tdoa/main.tsx:392 src/tdoa/main.tsx:449
+#: src/tdoa/main.tsx:399 src/tdoa/main.tsx:471
 msgid "Name"
 msgstr "Namn"
 
-#: src/tdoa/main.tsx:393
+#: src/tdoa/main.tsx:400
 msgid "Address"
 msgstr "Adress"
 
-#: src/tdoa/main.tsx:395
+#: src/tdoa/main.tsx:402
 msgid "Delay µs"
 msgstr "Fördröjning µs"
 
-#: src/tdoa/main.tsx:416
+#: src/tdoa/main.tsx:424
 msgid "(this one)"
 msgstr "(den här)"
 
-#: src/tdoa/main.tsx:422 src/tdoa/main.tsx:455
+#: src/tdoa/main.tsx:430 src/tdoa/main.tsx:477
 msgid "lat, lon or locator"
 msgstr "lat, lon eller lokator"
 
-#: src/tdoa/main.tsx:452
+#: src/tdoa/main.tsx:442
+msgid "The receiving antenna: its gain at each sky-wave mode's elevation angle, in the calibration"
+msgstr "Mottagarantennen: dess förstärkning vid varje rymdvågsmods elevationsvinkel, i kalibreringen"
+
+#: src/tdoa/main.tsx:474
 msgid "host:port"
 msgstr "värd:port"
 
-#: src/tdoa/main.tsx:458
+#: src/tdoa/main.tsx:480
 msgid "Add receiver"
 msgstr "Lägg till mottagare"
 
-#: src/tdoa/main.tsx:465
+#: src/tdoa/main.tsx:487
 msgid "Add this site's receivers that aren't in the list"
 msgstr "Lägg till den här webbplatsens mottagare som saknas i listan"
 
-#: src/tdoa/main.tsx:467
+#: src/tdoa/main.tsx:489
 msgid "Site's receivers"
 msgstr "Webbplatsens mottagare"
 
-#: src/tdoa/main.tsx:504
+#: src/tdoa/main.tsx:526
 msgid "bin {f} kHz"
 msgstr "kanal {f} kHz"
 
-#: src/tdoa/main.tsx:506
+#: src/tdoa/main.tsx:528
 msgid "listening"
 msgstr "lyssnar"
 
-#: src/tdoa/main.tsx:639
+#: src/tdoa/main.tsx:661
 msgid "Map of where the signal may come from"
 msgstr "Karta över var signalen kan komma ifrån"
 
-#: src/tdoa/main.tsx:703
+#: src/tdoa/main.tsx:725
 msgid "peak {lag} µs, {x}× the floor, {w} µs wide"
 msgstr "topp {lag} µs, {x}× golvet, {w} µs bred"
 
-#: src/tdoa/main.tsx:704
+#: src/tdoa/main.tsx:726
 msgid "no peak above the floor"
 msgstr "ingen topp över golvet"
 
-#: src/tdoa/main.tsx:710
+#: src/tdoa/main.tsx:732
 msgid "lag (µs) {a} to {b}; shaded: within the receivers' distance (±{m} µs)"
 msgstr "fördröjning (µs) {a} till {b}; skuggat: inom mottagarnas avstånd (±{m} µs)"
 
-#: src/tdoa/main.tsx:785
+#: src/tdoa/main.tsx:810
 msgid "this receiver"
 msgstr "den här mottagaren"
 
-#: src/tdoa/main.tsx:824
+#: src/tdoa/main.tsx:875
+msgid "vertical"
+msgstr "vertikal"
+
+#: src/tdoa/main.tsx:876
+msgid "wire at {m} m"
+msgstr "tråd på {m} m"
+
+#: src/tdoa/main.tsx:900
+msgid "no sky-wave mode"
+msgstr "ingen rymdvågsmod"
+
+#: src/tdoa/main.tsx:905
+msgid "VOACAP: {d} ms, the layer at {h} km, loss {l} dB"
+msgstr "VOACAP: {d} ms, skiktet på {h} km, dämpning {l} dB"
+
+#: src/tdoa/main.tsx:908
+msgid "also {mode} within 6 dB ({d} ms)"
+msgstr "även {mode} inom 6 dB ({d} ms)"
+
+#: src/tdoa/main.tsx:912
+msgid "Set the receiver's antenna in the receivers' table"
+msgstr "Ange mottagarens antenn i mottagartabellen"
+
+#: src/tdoa/main.tsx:946
 msgid "A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early), DCF77's and MSF's carrier drops (ground wave: by day; at night the sky wave moves them)"
 msgstr "En tidssignalstations sekundmarkeringar, mottagna av alla mottagare samtidigt, ger varje mottagares avvikelse: RWM:s bärvågspulser (minut 10–19 och 40–49), WWV:s och WWVH:s tick, BPM:s (sänds 20 ms i förväg), DCF77:s och MSF:s bärvågssänkningar (markvåg: dagtid; på natten flyttar rymdvågen dem)"
 
-#: src/tdoa/main.tsx:826
+#: src/tdoa/main.tsx:948
 msgid "Calibrate on"
 msgstr "Kalibrera mot"
 
-#: src/tdoa/main.tsx:844
+#: src/tdoa/main.tsx:966
 msgid "{station}'s marks, {a}-{b} UTC:"
 msgstr "{station}:s markeringar, {a}–{b} UTC:"
 
-#: src/tdoa/main.tsx:845
+#: src/tdoa/main.tsx:967
 msgid "Collecting {station}'s marks: {s} of {n} s…"
 msgstr "Samlar {station}:s markeringar: {s} av {n} s…"
 
-#: src/tdoa/main.tsx:849
+#: src/tdoa/main.tsx:971
 msgid "Waiting for {station}'s second marks at {time} UTC (in {min} min)…"
 msgstr "Väntar på {station}:s sekundmarkeringar kl. {time} UTC (om {min} min)…"
 
-#: src/tdoa/main.tsx:855
+#: src/tdoa/main.tsx:977
 msgid "Apply"
 msgstr "Använd"
 
-#: src/tdoa/main.tsx:857
+#: src/tdoa/main.tsx:979
 msgid "Back to {f} kHz"
 msgstr "Tillbaka till {f} kHz"
 
-#: src/tdoa/main.tsx:864
+#: src/tdoa/main.tsx:986
 msgid "Edge"
 msgstr "Flank"
 
-#: src/tdoa/main.tsx:865
+#: src/tdoa/main.tsx:987
 msgid "Model"
 msgstr "Modell"
 
-#: src/tdoa/main.tsx:867
+#: src/tdoa/main.tsx:988
+msgid "The strongest sky-wave mode at the receiver's antenna (VOACAP, the hour's median ionosphere): hops, layer, elevation angle"
+msgstr "Den starkaste rymdvågsmoden vid mottagarens antenn (VOACAP, timmens medianjonosfär): hopp, skikt, elevationsvinkel"
+
+#: src/tdoa/main.tsx:988
+msgid "Path mode"
+msgstr "Utbredningsmod"
+
+#: src/tdoa/main.tsx:989
+msgid "The receiver's antenna toward that mode, over average ground (dB against free space)"
+msgstr "Mottagarens antenn mot den moden, över genomsnittlig mark (dB mot fritt rum)"
+
+#: src/tdoa/main.tsx:991
 msgid "Step"
 msgstr "Steg"
 
-#: src/tdoa/main.tsx:881
+#: src/tdoa/main.tsx:1006
 msgid "no timed IQ"
 msgstr "ingen tidsatt IQ"
 
-#: src/tdoa/main.tsx:884
+#: src/tdoa/main.tsx:1009
 msgid "too little IQ ({s} s): the link dropped?"
 msgstr "för lite IQ ({s} s): bröts länken?"
 
-#: src/tdoa/main.tsx:885
+#: src/tdoa/main.tsx:1010
 msgid "no pulses found"
 msgstr "inga pulser hittades"
 
-#: src/tdoa/main.tsx:887
+#: src/tdoa/main.tsx:1012
 msgid "no position"
 msgstr "ingen position"
 
-#: src/tdoa/main.tsx:889
+#: src/tdoa/main.tsx:1014
 msgid "weak"
 msgstr "svag"
 
-#: src/tdoa/main.tsx:891
+#: src/tdoa/main.tsx:1016
 msgid "far from the model: another path?"
 msgstr "långt från modellen: en annan väg?"
 
-#: src/tdoa/main.tsx:893
+#: src/tdoa/main.tsx:1018
 msgid "unsteady: try again"
 msgstr "ostadig: försök igen"
 
-#: src/tdoa/main.tsx:902
+#: src/tdoa/main.tsx:1027
 msgid "Offset: how late a receiver's times run, from where the marks arrive against a sky-wave model (a 250 km layer, hops up to 3500 km); Apply sets it as each receiver's delay. Calibrate every receiver together: the layer's height moves every offset alike (by night and on short paths it is higher: 0.1-0.7 ms later), which TDoA doesn't see."
 msgstr "Avvikelse: hur sent en mottagares tider går, utifrån när markeringarna anländer jämfört med en rymdvågsmodell (ett skikt på 250 km, hopp upp till 3500 km); Använd sätter den som varje mottagares fördröjning. Kalibrera alla mottagare samtidigt: skiktets höjd flyttar alla avvikelser lika (på natten och på korta vägar ligger det högre: 0,1–0,7 ms senare), vilket TDoA inte märker."
 
-#: src/tdoa/main.tsx:922
+#: src/tdoa/main.tsx:1047
 msgid "Window"
 msgstr "Fönster"
 
-#: src/tdoa/main.tsx:942
+#: src/tdoa/main.tsx:1067
 msgid "Map reach"
 msgstr "Kartans räckvidd"
 
-#: src/tdoa/main.tsx:951
+#: src/tdoa/main.tsx:1076
 msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
 msgstr "Fördröjningar som söks utöver mottagarnas avstånd: utrymme för rymdvågsvägar"
 
-#: src/tdoa/main.tsx:952
+#: src/tdoa/main.tsx:1077
 msgid "Margin"
 msgstr "Marginal"
 
-#: src/tdoa/main.tsx:961
+#: src/tdoa/main.tsx:1086
 msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
 msgstr "Vitat korsspektrum (GCC-PHAT): skarpare toppar för signaler vars effekt ligger på några få frekvenser"
 
-#: src/tdoa/main.tsx:964
+#: src/tdoa/main.tsx:1089
 msgid "Locate now"
 msgstr "Lokalisera nu"
 
-#: src/tdoa/main.tsx:972
+#: src/tdoa/main.tsx:1097
 msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
 msgstr "{s} s IQ från {n} mottagare, beräknat på {ms} ms, för {age} s sedan."
 
-#: src/tdoa/main.tsx:973
+#: src/tdoa/main.tsx:1098
 msgid "{n} steady carrier left out."
 msgid_plural "{n} steady carriers left out."
 msgstr[0] "{n} stadig bärvåg utelämnad."
 msgstr[1] "{n} stadiga bärvågor utelämnade."
 
-#: src/tdoa/main.tsx:977
+#: src/tdoa/main.tsx:1102
 msgid "best {lat}, {lon} (reaches {km} km)"
 msgstr "bäst {lat}, {lon} (sträcker sig {km} km)"
 
-#: src/tdoa/main.tsx:989
+#: src/tdoa/main.tsx:1114
 msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
 msgstr "Kartan förutsätter vägar längs marken. HF-rymdvågsvägar är längre med ett belopp som jonosfären bestämmer, så en position kan vara tiotals till hundratals km fel; två mottagare ger en kurva, tre en position. En stadig bärvåg har ingen tidsinformation; smala signaler (CW, RTTY) ger breda eller inga toppar över korta baslinjer."
 
-#: src/tdoa/main.tsx:1011
+#: src/tdoa/main.tsx:1136
 msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr "Inställning {f} kHz. Klicka i ett vattenfall för att ställa in alla mottagare där."
 
-#: src/tdoa/main.tsx:1051
+#: src/tdoa/main.tsx:1176
 msgid "This receiver"
 msgstr "Den här mottagaren"
 

@@ -45,6 +45,12 @@ import {
   pathDelay,
   type CalStation,
   type Edge,
+  ANTENNAS,
+  type Antenna,
+  type SkyMode,
+  modesAt,
+  modeName,
+  strongestMode,
 } from "./core.ts";
 import { Rx, type RxConf } from "./rx.ts";
 
@@ -108,7 +114,7 @@ async function siteReceivers(): Promise<RxConf[]> {
   try {
     const r = await fetch(apiUrl("receivers.json"));
     if (!r.ok) return [];
-    const j = (await r.json()) as { receivers?: { name?: unknown; url?: unknown; pos?: unknown; delay_us?: unknown }[] };
+    const j = (await r.json()) as { receivers?: { name?: unknown; url?: unknown; pos?: unknown; delay_us?: unknown; antenna?: unknown }[] };
     return (j.receivers ?? [])
       .filter((x) => typeof x.url === "string" && x.url)
       .map((x, k) => ({
@@ -117,6 +123,7 @@ async function siteReceivers(): Promise<RxConf[]> {
         name: typeof x.name === "string" ? x.name : String(x.url),
         pos: typeof x.pos === "string" ? x.pos : "",
         delayUs: typeof x.delay_us === "number" ? x.delay_us : 0,
+        ant: ANTENNAS.includes(x.antenna as Antenna) ? (x.antenna as Antenna) : "",
         on: true,
       }));
   } catch {
@@ -393,6 +400,7 @@ function Receivers() {
             <th>{t("Address")}</th>
             <th>{t("Position")}</th>
             <th>{t("Delay µs")}</th>
+            <th>{t("Antenna")}</th>
             <th>{t("Status")}</th>
             <th />
           </tr>
@@ -426,6 +434,20 @@ function Receivers() {
                 </td>
                 <td>
                   <input type="text" size={5} value={String(c.delayUs)} onChange={(e) => update(c.id, { delayUs: Number((e.target as HTMLInputElement).value) || 0 })} />
+                </td>
+                <td>
+                  <select
+                    value={c.ant ?? ""}
+                    aria-label={t("Antenna")}
+                    title={t("The receiving antenna: its gain at each sky-wave mode's elevation angle, in the calibration")}
+                    onChange={(e) => update(c.id, { ant: (e.target as HTMLSelectElement).value as Antenna })}
+                  >
+                    {ANTENNAS.map((a) => (
+                      <option key={a} value={a}>
+                        {antennaLabel(a)}
+                      </option>
+                    ))}
+                  </select>
                 </td>
                 <td class={st.cls}>{st.text}</td>
                 <td>
@@ -729,6 +751,9 @@ interface CalRow {
   /** Whether it held timed IQ over the span, and how many seconds. */
   timed: boolean;
   held: number;
+  /** The path's sky-wave modes at the span (VOACAP); null if they
+   * can't be had here; absent while asked. */
+  modes?: SkyMode[] | null;
 }
 
 interface Cal {
@@ -785,11 +810,108 @@ function calStep(): void {
     return { id: r.conf.id, name: r.conf.name || r.conf.addr || t("this receiver"), edge, model, offset: edge && at ? calOffset(c.st, edge, at) : null, timed: segs.length > 0, held: segs.reduce((a, g) => a + g.iq.length / 2 / g.rate, 0) };
   });
   cal.value = { ...c, rows, span };
+  fillModes(cal.value);
 }
 
 function applyCal(rows: CalRow[]): void {
   const by = new Map(rows.filter((r) => r.offset !== null).map((r) => [r.id, Math.round(r.offset! * 1e6)]));
   save({ receivers: settings.value.receivers.map((c) => (by.has(c.id) ? { ...c, delayUs: by.get(c.id)! } : c)) });
+}
+
+/** The page's source of sky-wave modes (after the app's own): this
+ * receiver's web888d, else a site's first https:// receiver's. */
+function modesUrl(): string | null {
+  if (!page.value.standalone) return apiUrl("api/propagation/modes");
+  const r = rxs.value.find((x) => /^https:\/\//i.test(x.conf.addr.trim()));
+  return r ? `${r.conf.addr.trim().replace(/\/+$/, "")}/api/propagation/modes` : null;
+}
+
+type ModesFn = (from: LatLon, to: LatLon, mhz: number, t: number) => Promise<SkyMode[][]>;
+const skyCache = new Map<string, Promise<SkyMode[][] | null>>();
+
+/** A path's modes for each UTC hour of `t`'s month, or null. */
+function skyModes(from: LatLon, to: LatLon, mhz: number, t: number): Promise<SkyMode[][] | null> {
+  const ll = (p: LatLon) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`;
+  const key = `${ll(from)}|${ll(to)}|${mhz}|${new Date(t * 1000).toISOString().slice(0, 7)}`;
+  let p = skyCache.get(key);
+  if (!p) {
+    const app = (globalThis as { web888SkyModes?: ModesFn }).web888SkyModes;
+    const url = modesUrl();
+    const got: Promise<SkyMode[][]> = app
+      ? app(from, to, mhz, t)
+      : url
+        ? fetch(`${url}?from=${ll(from)}&to=${ll(to)}&mhz=${mhz}&t=${Math.round(t)}`)
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+            .then((j: { hours: SkyMode[][] }) => j.hours)
+        : Promise.reject(new Error("no source"));
+    p = got.catch(() => {
+      skyCache.delete(key);
+      return null;
+    });
+    skyCache.set(key, p);
+  }
+  return p;
+}
+
+/** Asks for each row's modes; fills them in as they come. */
+function fillModes(c: Cal): void {
+  const span = c.span!;
+  const mid = (span[0] + span[1]) / 2;
+  const sky = !c.st.ground && c.khz >= 2000 && c.khz <= 30000;
+  const set = (id: string, modes: SkyMode[] | null) => {
+    const cur = cal.value;
+    if (cur?.rows && cur.span === span) cal.value = { ...cur, rows: cur.rows.map((r) => (r.id === id ? { ...r, modes } : r)) };
+  };
+  for (const r of c.rows!) {
+    const conf = rxs.value.find((x) => x.conf.id === r.id)?.conf;
+    const at = conf ? posOf(conf) : null;
+    if (!sky || !at) set(r.id, null);
+    else void skyModes(c.st.at, at, c.khz / 1000, mid).then((h) => set(r.id, h ? modesAt(h, mid) : null));
+  }
+}
+
+function antennaLabel(a: Antenna): string {
+  if (a === "") return t("unknown");
+  if (a === "v") return t("vertical");
+  return t("wire at {m} m", { m: a.slice(1) });
+}
+
+/** A calibration row's mode and its antenna's gain toward it. */
+function ModeCells({ row, hz }: { row: CalRow; hz: number }) {
+  if (row.modes === undefined)
+    return (
+      <>
+        <td class="dim">…</td>
+        <td />
+      </>
+    );
+  if (row.modes === null)
+    return (
+      <>
+        <td>–</td>
+        <td />
+      </>
+    );
+  const ant = rxs.value.find((x) => x.conf.id === row.id)?.conf.ant ?? "";
+  const s = strongestMode(row.modes, ant, hz);
+  if (!s)
+    return (
+      <>
+        <td class="warn">{t("no sky-wave mode")}</td>
+        <td />
+      </>
+    );
+  const m = s.mode;
+  const about = t("VOACAP: {d} ms, the layer at {h} km, loss {l} dB", { d: m.delay_ms.toFixed(3), h: Math.round(m.vheight_km), l: Math.round(m.loss_db) });
+  return (
+    <>
+      <td title={s.next ? `${about}; ${t("also {mode} within 6 dB ({d} ms)", { mode: modeName(s.next), d: s.next.delay_ms.toFixed(3) })}` : about}>
+        {modeName(m)}
+        {s.next && <span class="dim"> / {modeName(s.next)}</span>}
+      </td>
+      <td title={s.gain === null ? t("Set the receiver's antenna in the receivers' table") : undefined}>{s.gain === null ? "?" : `${s.gain >= 0 ? "+" : ""}${s.gain.toFixed(1)} dB`}</td>
+    </>
+  );
 }
 
 const hhmm = (t: number) => new Date(t * 1000).toISOString().slice(11, 16);
@@ -863,6 +985,8 @@ function Calibrate() {
               <th>{t("Receiver")}</th>
               <th>{t("Edge")}</th>
               <th>{t("Model")}</th>
+              <th title={t("The strongest sky-wave mode at the receiver's antenna (VOACAP, the hour's median ionosphere): hops, layer, elevation angle")}>{t("Path mode")}</th>
+              <th title={t("The receiver's antenna toward that mode, over average ground (dB against free space)")}>{t("Antenna")}</th>
               <th>{t("Offset")}</th>
               <th>{t("Step")}</th>
               <th />
@@ -874,6 +998,7 @@ function Calibrate() {
                 <td>{r.name}</td>
                 <td>{r.edge ? `${(r.edge.edge * 1e3).toFixed(3)} ms ±${(r.edge.spread * 1e6).toFixed(0)} µs` : "–"}</td>
                 <td>{r.model !== null ? `${(r.model * 1e3).toFixed(3)} ms` : "–"}</td>
+                <ModeCells row={r} hz={c.khz * 1000} />
                 <td>{r.offset !== null ? `${(r.offset * 1e6).toFixed(0)} µs` : "–"}</td>
                 <td>{r.edge ? `${r.edge.stepDb.toFixed(1)} dB` : ""}</td>
                 <td class="warn">
