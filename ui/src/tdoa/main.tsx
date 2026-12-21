@@ -42,7 +42,7 @@ import {
   calWindow,
   pulseEdge,
   calOffset,
-  skyDelay,
+  pathDelay,
   type CalStation,
   type Edge,
 } from "./core.ts";
@@ -726,8 +726,9 @@ interface CalRow {
   /** The sky-wave model's delay (s), null without a position. */
   model: number | null;
   offset: number | null;
-  /** Whether it held timed IQ over the span. */
+  /** Whether it held timed IQ over the span, and how many seconds. */
   timed: boolean;
+  held: number;
 }
 
 interface Cal {
@@ -778,10 +779,10 @@ function calStep(): void {
   if (!on.length || (!late && on.some((r) => r.buf.end! < span[1]))) return;
   const rows = on.map((r): CalRow => {
     const at = posOf(r.conf);
-    const model = at ? skyDelay(c.st.at, at) : null;
+    const model = at ? pathDelay(c.st, at) : null;
     const segs = r.buf.window(span[0], span[1]);
     const edge = segs.length && r.buf.centre !== null ? pulseEdge(segs, c.khz * 1000 - r.buf.centre!, c.st.marker, c.st.skip, (model ?? 0) + c.st.edge) : null;
-    return { id: r.conf.id, name: r.conf.name || r.conf.addr || t("this receiver"), edge, model, offset: edge && at ? calOffset(c.st, edge, at) : null, timed: segs.length > 0 };
+    return { id: r.conf.id, name: r.conf.name || r.conf.addr || t("this receiver"), edge, model, offset: edge && at ? calOffset(c.st, edge, at) : null, timed: segs.length > 0, held: segs.reduce((a, g) => a + g.iq.length / 2 / g.rate, 0) };
   });
   cal.value = { ...c, rows, span };
 }
@@ -820,7 +821,7 @@ function Calibrate() {
       <div class="group">
         <button
           onClick={() => startCal(st, Number(khz))}
-          title={t("A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early)")}
+          title={t("A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early), DCF77's and MSF's carrier drops (ground wave: by day; at night the sky wave moves them)")}
         >
           {t("Calibrate on")}
         </button>
@@ -879,7 +880,9 @@ function Calibrate() {
                   {!r.timed
                     ? t("no timed IQ")
                     : !r.edge
-                      ? t("no pulses found")
+                      ? r.held < 12
+                        ? t("too little IQ ({s} s): the link dropped?", { s: r.held.toFixed(0) })
+                        : t("no pulses found")
                       : r.model === null
                         ? t("no position")
                         : r.edge.stepDb < 3

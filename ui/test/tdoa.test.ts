@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, CAL_STATIONS, calWindow, skyDelay, pulseEdge, calOffset, type Seg } from "../src/tdoa/core.ts";
+import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, CAL_STATIONS, calWindow, skyDelay, pathDelay, pulseEdge, calOffset, type Seg } from "../src/tdoa/core.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 const RATE = 60_000;
@@ -287,4 +287,36 @@ test("ticks on the second fold: WWV's and WWVH's apart, BPM's early", () => {
   // a receiver 7.27 ms away reading it 0.5 ms late: that offset
   const far: [number, number] = [34.36, 132.35];
   near(calOffset(bpm, { ...e, edge: bpm.edge + skyDelay(bpm.at, far) + 0.0005 }, far), 0.0005, 1e-12);
+});
+
+test("LF drops on the second fold, on the ground wave's path", () => {
+  const dcf = CAL_STATIONS.find((s) => s.id === "dcf77")!;
+  const msf = CAL_STATIONS.find((s) => s.id === "msf")!;
+  for (const [st, low] of [[dcf, 0.15], [msf, 0]] as const)
+    for (const [rate, df] of [[12_000, 0], [60_000, -2_500]] as const) {
+      const len = 20 * rate;
+      const t0 = 1_800_000_000.4;
+      const iq = new Float32Array(2 * len);
+      let seed = 5;
+      const rnd = () => {
+        seed = (seed * 1103515245 + 12345) >>> 0;
+        return seed / 2 ** 32 - 0.5;
+      };
+      for (let k = 0; k < len; k++) {
+        const t = (t0 % 1) + k / rate;
+        const into = t - Math.floor(t) - 0.0023;
+        // a 0.5 ms linear fall centred on the edge, low for 0.1 s
+        const a = into < 0.1 ? 1 - (1 - low) * Math.min(1, Math.max(0, (into + 0.25e-3) / 0.5e-3)) : 1;
+        const ph = 2 * Math.PI * df * t;
+        iq[2 * k] = a * Math.cos(ph) + 0.05 * rnd();
+        iq[2 * k + 1] = a * Math.sin(ph) + 0.05 * rnd();
+      }
+      const e = pulseEdge([{ t0, rate, iq }], df, st.marker, st.skip, 0.002)!;
+      assert.ok(e, `${st.name} ${rate}`);
+      near(e.edge, 0.0023, 25e-6);
+      assert.ok(e.stepDb > 10, `${st.name} step ${e.stepDb}`);
+    }
+  // the ground wave: 1000 km at c
+  const at: [number, number] = [50.0156, 23.0];
+  near(pathDelay(dcf, at), (1000 * 1000) / 299_792_458, 15e-6);
 });

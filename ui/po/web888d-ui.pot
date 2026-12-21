@@ -766,7 +766,7 @@ msgstr ""
 msgid "New password again"
 msgstr ""
 
-#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:855
+#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:856
 msgid "Again"
 msgstr ""
 
@@ -1308,7 +1308,7 @@ msgid "No lines yet."
 msgstr ""
 
 #. the serial port the GPS receiver talks on
-#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482 src/tdoa/main.tsx:862
+#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482 src/tdoa/main.tsx:863
 msgid "Receiver"
 msgstr ""
 
@@ -1373,7 +1373,7 @@ msgid "stratum {n}"
 msgstr ""
 
 #. how far the system clock is from the reference now, and which way
-#: src/admin/clock.tsx:234 src/tdoa/main.tsx:865
+#: src/admin/clock.tsx:234 src/tdoa/main.tsx:866
 msgid "Offset"
 msgstr ""
 
@@ -4130,7 +4130,7 @@ msgstr ""
 msgid "Mercator"
 msgstr ""
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:929
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:932
 msgid "Band"
 msgstr ""
 
@@ -6066,133 +6066,138 @@ msgstr ""
 msgid "lag (µs) {a} to {b}; shaded: within the receivers' distance (±{m} µs)"
 msgstr ""
 
-#: src/tdoa/main.tsx:784
+#: src/tdoa/main.tsx:785
 msgid "this receiver"
 msgstr ""
 
-#: src/tdoa/main.tsx:823
-msgid "A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early)"
+#: src/tdoa/main.tsx:824
+msgid "A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early), DCF77's and MSF's carrier drops (ground wave: by day; at night the sky wave moves them)"
 msgstr ""
 
-#: src/tdoa/main.tsx:825
+#: src/tdoa/main.tsx:826
 msgid "Calibrate on"
-msgstr ""
-
-#: src/tdoa/main.tsx:843
-#, placeholders
-msgid "{station}'s marks, {a}-{b} UTC:"
 msgstr ""
 
 #: src/tdoa/main.tsx:844
 #, placeholders
+msgid "{station}'s marks, {a}-{b} UTC:"
+msgstr ""
+
+#: src/tdoa/main.tsx:845
+#, placeholders
 msgid "Collecting {station}'s marks: {s} of {n} s…"
 msgstr ""
 
-#: src/tdoa/main.tsx:848
+#: src/tdoa/main.tsx:849
 #, placeholders
 msgid "Waiting for {station}'s second marks at {time} UTC (in {min} min)…"
 msgstr ""
 
-#: src/tdoa/main.tsx:854
+#: src/tdoa/main.tsx:855
 msgid "Apply"
 msgstr ""
 
-#: src/tdoa/main.tsx:856
+#: src/tdoa/main.tsx:857
 #, placeholders
 msgid "Back to {f} kHz"
 msgstr ""
 
-#: src/tdoa/main.tsx:863
+#: src/tdoa/main.tsx:864
 msgid "Edge"
 msgstr ""
 
-#: src/tdoa/main.tsx:864
+#: src/tdoa/main.tsx:865
 msgid "Model"
 msgstr ""
 
-#: src/tdoa/main.tsx:866
+#: src/tdoa/main.tsx:867
 msgid "Step"
 msgstr ""
 
-#: src/tdoa/main.tsx:880
+#: src/tdoa/main.tsx:881
 msgid "no timed IQ"
 msgstr ""
 
-#: src/tdoa/main.tsx:882
+#: src/tdoa/main.tsx:884
+#, placeholders
+msgid "too little IQ ({s} s): the link dropped?"
+msgstr ""
+
+#: src/tdoa/main.tsx:885
 msgid "no pulses found"
 msgstr ""
 
-#: src/tdoa/main.tsx:884
+#: src/tdoa/main.tsx:887
 msgid "no position"
 msgstr ""
 
-#: src/tdoa/main.tsx:886
+#: src/tdoa/main.tsx:889
 msgid "weak"
 msgstr ""
 
-#: src/tdoa/main.tsx:888
+#: src/tdoa/main.tsx:891
 msgid "far from the model: another path?"
 msgstr ""
 
-#: src/tdoa/main.tsx:890
+#: src/tdoa/main.tsx:893
 msgid "unsteady: try again"
 msgstr ""
 
-#: src/tdoa/main.tsx:899
+#: src/tdoa/main.tsx:902
 msgid "Offset: how late a receiver's times run, from where the marks arrive against a sky-wave model (a 250 km layer, hops up to 3500 km); Apply sets it as each receiver's delay. Calibrate every receiver together: the layer's height moves every offset alike (by night and on short paths it is higher: 0.1-0.7 ms later), which TDoA doesn't see."
 msgstr ""
 
-#: src/tdoa/main.tsx:919
+#: src/tdoa/main.tsx:922
 msgid "Window"
 msgstr ""
 
-#: src/tdoa/main.tsx:939
+#: src/tdoa/main.tsx:942
 msgid "Map reach"
 msgstr ""
 
-#: src/tdoa/main.tsx:948
+#: src/tdoa/main.tsx:951
 msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
 msgstr ""
 
-#: src/tdoa/main.tsx:949
+#: src/tdoa/main.tsx:952
 msgid "Margin"
 msgstr ""
 
-#: src/tdoa/main.tsx:958
+#: src/tdoa/main.tsx:961
 msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
 msgstr ""
 
-#: src/tdoa/main.tsx:961
+#: src/tdoa/main.tsx:964
 msgid "Locate now"
 msgstr ""
 
-#: src/tdoa/main.tsx:969
+#: src/tdoa/main.tsx:972
 #, placeholders
 msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
 msgstr ""
 
-#: src/tdoa/main.tsx:970
+#: src/tdoa/main.tsx:973
 #, placeholders
 msgid "{n} steady carrier left out."
 msgid_plural "{n} steady carriers left out."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/tdoa/main.tsx:974
+#: src/tdoa/main.tsx:977
 #, placeholders
 msgid "best {lat}, {lon} (reaches {km} km)"
 msgstr ""
 
-#: src/tdoa/main.tsx:986
+#: src/tdoa/main.tsx:989
 msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
 msgstr ""
 
-#: src/tdoa/main.tsx:1008
+#: src/tdoa/main.tsx:1011
 #, placeholders
 msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr ""
 
-#: src/tdoa/main.tsx:1048
+#: src/tdoa/main.tsx:1051
 msgid "This receiver"
 msgstr ""
 

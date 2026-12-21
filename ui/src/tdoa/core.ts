@@ -455,6 +455,8 @@ export interface CalStation {
   skip?: (sec: number) => boolean;
   /** What the edge constant rests on. */
   basis: string;
+  /** Ground wave (LF): the path is the distance at c, not the sky wave's. */
+  ground?: boolean;
 }
 
 /** The stations, west to east. */
@@ -483,6 +485,32 @@ export const CAL_STATIONS: CalStation[] = [
     minute: () => true,
     skip: (s) => s === 0 || s === 29 || s === 59,
     basis: "the tick starts on the second; GPS Kiwis at 700 and 1500 km (2026-11-22, 10 MHz): +2.1 and +1.5 ms, the Kiwis' own lateness and the layer",
+  },
+  {
+    // MSF: Anthorn; the carrier off 0.1-0.5 s from each second's start
+    id: "msf",
+    name: "MSF",
+    at: [54.9116, -3.2785],
+    khz: [60],
+    marker: { kind: "drop", fall: 0.005 },
+    edge: 0,
+    minute: () => true,
+    ground: true,
+    basis: "not yet measured: at night one Kiwi 176 km away moved 0.17 ms in two minutes (the sky wave); measure by day",
+  },
+  {
+    // DCF77: Mainflingen; the carrier lowered to 15 % for 0.1 or 0.2 s
+    // from each second's start but 59
+    id: "dcf77",
+    name: "DCF77",
+    at: [50.0156, 9.0108],
+    khz: [77.5],
+    marker: { kind: "drop", fall: 0.005 },
+    edge: 0,
+    minute: () => true,
+    skip: (s) => s === 59,
+    ground: true,
+    basis: "not yet measured: night tests on four GPS Kiwis (2026-12-21 00:14-00:19, 111-1000 km) +0.04 to +0.23 ms, the sky wave mixing in; measure by day",
   },
   {
     // RWM: Taldom; the carrier keyed on 0.1 s at each second
@@ -517,7 +545,13 @@ export const RWM = CAL_STATIONS.find((s) => s.id === "rwm")!;
 /** A receiver's offset (s) from a station's edge: what its times run
  * late by, to subtract (a receiver's delay). */
 export function calOffset(st: CalStation, e: Edge, at: LatLon): number {
-  return e.edge - skyDelay(st.at, at) - st.edge;
+  return e.edge - pathDelay(st, at) - st.edge;
+}
+
+/** The model's delay (s) from a station to `at`: its ground wave at c, or
+ * the sky wave's ([`skyDelay`]). */
+export function pathDelay(st: CalStation, at: LatLon): number {
+  return st.ground ? (distanceKm(st.at, at) * 1000) / 299_792_458 : skyDelay(st.at, at);
 }
 
 /** The station's marks around `t` (UTC s): whether they are on, and the
@@ -566,10 +600,11 @@ export interface Edge {
 /** Fold grid points per second. */
 const FOLD = 20_000;
 
-/** What marks each second: the carrier keyed on (RWM), or a tone burst
+/** What marks each second: the carrier keyed on (RWM), a tone burst
  * `len` s long (AM: its two sidebands `tone` Hz either side of the
- * carrier; WWV, WWVH, BPM). */
-export type Marker = { kind: "carrier" } | { kind: "tick"; tone: number; len: number };
+ * carrier; WWV, WWVH, BPM), or the carrier lowered, falling over about
+ * `fall` s (the LF stations' narrow antennas: DCF77, MSF). */
+export type Marker = { kind: "carrier" } | { kind: "tick"; tone: number; len: number } | { kind: "drop"; fall: number };
 
 /** The rising edge of each second's marker, `df` Hz from the runs'
  * centre, folded on the UTC second (seconds `skip` says, by their
@@ -597,7 +632,7 @@ export type Marker = { kind: "carrier" } | { kind: "tick"; tone: number; len: nu
 export function pulseEdge(segs: Seg[], df: number, marker: Marker = { kind: "carrier" }, skip?: (sec: number) => boolean, around = 0): Edge | null {
   const n = FOLD;
   const rows: Float32Array[] = [];
-  const rise = marker.kind === "carrier" ? 1e-3 : marker.len;
+  const rise = marker.kind === "carrier" ? 1e-3 : marker.kind === "drop" ? marker.fall : marker.len;
   // a tick's level as power (noise only adds to it) and its half
   // amplitude a quarter of the way up from the floor (all noise there);
   // a carrier's as amplitude (its floor is the carrier left on)
@@ -605,8 +640,8 @@ export function pulseEdge(segs: Seg[], df: number, marker: Marker = { kind: "car
   const frac = tick ? 0.25 : 0.5;
   for (const s of segs) {
     const len = s.iq.length / 2;
-    const m = marker.kind === "carrier" ? 2 * Math.round(s.rate / 2000) + 1 : Math.max(1, Math.round(marker.len * s.rate));
-    const shifts = marker.kind === "carrier" ? [df] : [df + marker.tone, df - marker.tone];
+    const m = marker.kind === "tick" ? Math.max(1, Math.round(marker.len * s.rate)) : 2 * Math.round(s.rate / 2000) + 1;
+    const shifts = marker.kind === "tick" ? [df + marker.tone, df - marker.tone] : [df];
     // the level: sample k of `p` is the average over k-m+1..k, centred
     // on k - (m-1)/2
     const p = new Float32Array(len);
@@ -687,6 +722,9 @@ export function pulseEdge(segs: Seg[], df: number, marker: Marker = { kind: "car
     }
     return null;
   };
+  // a drop: its level turned over, its fall read as a rise
+  const drop = marker.kind === "drop";
+  if (drop) for (const r of kept) for (let j = 0; j < n; j++) r[j] = -r[j];
   const f = mean(kept);
   const sm = smooth(f);
   const c = n / 2 + Math.round(Math.max(-0.4, Math.min(0.4, around)) * n);
@@ -713,5 +751,5 @@ export function pulseEdge(segs: Seg[], df: number, marker: Marker = { kind: "car
   }
   const pm = parts.reduce((a, b) => a + b, 0) / Math.max(1, parts.length);
   const sd = parts.length > 1 ? Math.sqrt(parts.reduce((a, b) => a + (b - pm) ** 2, 0) / parts.length) : NaN;
-  return { edge: e.t, stepDb: (tick ? 10 : 20) * Math.log10(e.hi / Math.max(e.lo, 1e-30)), seconds: kept.length, spread: sd / Math.sqrt(5) };
+  return { edge: e.t, stepDb: (tick ? 10 : 20) * Math.log10(drop ? Math.abs(e.lo) / Math.max(Math.abs(e.hi), 1e-30) : e.hi / Math.max(e.lo, 1e-30)), seconds: kept.length, spread: sd / Math.sqrt(5) };
 }

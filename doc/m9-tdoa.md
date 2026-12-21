@@ -379,6 +379,32 @@ showed the hint.
    delays. Flagged: no pulses, no position, step under 3 dB, an offset
    over 1 ms (another path). Kiwis come out near zero, the adapter
    having taken 1.40 ms off already; units within about 0.1 ms.
+
+   **More stations** (2026-12-21, `core.ts` `CAL_STATIONS`): each with
+   its position, frequencies, marked minutes, marker and edge constant
+   (and what the constant rests on); the page offers them by distance.
+
+   | station | marker | constant | where it works |
+   |---|---|---|---|
+   | RWM | carrier on, 1 ms | −0.24 ms (units) | Europe, by day; at night the layer is higher (+0.1-0.3 ms, common) and paths jump |
+   | WWV, WWVH | 5 ms tick, 1000 / 1200 Hz | 0 (on the second) | North America, the Pacific; not Europe (8000 km, three hops: tried live, nothing) |
+   | BPM | 10 ms tick, 1000 Hz | −20 ms (sent early) | East Asia, minutes 0-9, 15-24, 30-39, 45-54 |
+   | DCF77, MSF | carrier drop, ~5 ms fall | 0, not yet measured | ground wave by day; at night the sky wave moves the edge |
+
+   Ticks go through a matched filter of the tick's length on both
+   sidebands (nulls every 1/len Hz: the carrier, and WWVH's 1200 Hz in
+   WWV's filter), as power with the floor taken as noise (amplitude's
+   noise bias read 0.16 ms late on a 5 ms rise), the peak from the fold
+   (the smoothing lowers a point by ~5 %). Drops are carrier amplitude
+   turned over. The search is centred on the expected arrival (the model
+   plus the constant: BPM's lands near −13 ms, WWVH's in New Zealand at
+   +25 ms). Recorded GPS Kiwis (2026-11-22): WWV ±2-9 µs a minute; BPM in
+   Hiroshima and Taiwan within 0.07 ms. Live through the app: Taiwan on
+   BPM −321/−338 µs, Alberta on WWV −300 µs; DCF77/MSF on German and
+   English Kiwis at night ±5-25 µs a fold but 0.17 ms from fold to fold.
+   WWV/WWVH ticks within ~10 ms of each other disturb each other.
+   To do: DCF77/MSF constants by day (on GPS units), the tick stations'
+   against a unit, a layer height from ionosonde data (below).
 6. **Signal-aware modes:** a known code (DCF77's phase code), pulse
    folding (Loran/Chayka: gating each station), carrier removal for AM.
 
