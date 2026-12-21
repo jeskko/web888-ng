@@ -390,7 +390,7 @@ showed the hint.
    | RWM | carrier on, 1 ms | −0.24 ms (units) | Europe, by day; at night the layer is higher (+0.1-0.3 ms, common) and paths jump |
    | WWV, WWVH | 5 ms tick, 1000 / 1200 Hz | 0 (on the second) | North America, the Pacific; not Europe (8000 km, three hops: tried live, nothing) |
    | BPM | 10 ms tick, 1000 Hz | −20 ms (sent early) | East Asia, minutes 0-9, 15-24, 30-39, 45-54 |
-   | DCF77, MSF | carrier drop, ~5 ms fall | 0, not yet measured | ground wave by day; at night the sky wave moves the edge |
+   | DCF77, MSF | carrier drop, ~5 ms fall | +0.21 / +0.30 ms (GPS Kiwis at 111 / 130 km by day) | ground wave by day, within some 500 km; at night the sky wave moves the edge |
 
    Ticks go through a matched filter of the tick's length on both
    sidebands (nulls every 1/len Hz: the carrier, and WWVH's 1200 Hz in
@@ -404,8 +404,12 @@ showed the hint.
    BPM −321/−338 µs, Alberta on WWV −300 µs; DCF77/MSF on German and
    English Kiwis at night ±5-25 µs a fold but 0.17 ms from fold to fold.
    WWV/WWVH ticks within ~10 ms of each other disturb each other.
-   To do: DCF77/MSF constants by day (on GPS units), the tick stations'
-   against a unit.
+   DCF77/MSF by day (2026-12-21 10:30-10:50): the nearest GPS Kiwis
+   steady to ±20 µs over three folds (ZTL +0.19-0.24 ms, WRHNET
+   +0.30 ms), those farther off moving 0.1-0.2 ms; the units, 1900-2000
+   km away, too weak by day (steps of 1-6 dB). The constants rest on the
+   Kiwis' 1.40 ms, so they are as good as that (about 0.1 ms).
+   To do: the tick stations' constants against a unit.
 
    **Modes and antennas** (2026-12-21): the table shows each path's
    strongest sky-wave mode at the receiver's antenna (hops, layer,

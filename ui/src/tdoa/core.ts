@@ -493,10 +493,10 @@ export const CAL_STATIONS: CalStation[] = [
     at: [54.9116, -3.2785],
     khz: [60],
     marker: { kind: "drop", fall: 0.005 },
-    edge: 0,
+    edge: 0.3e-3,
     minute: () => true,
     ground: true,
-    basis: "not yet measured: at night one Kiwi 176 km away moved 0.17 ms in two minutes (the sky wave); measure by day",
+    basis: "GPS Kiwis on the ground wave by day (2026-12-21 10:34-10:50, three folds): 130 km +0.305/+0.299 ms (±2 us), 300 km +0.21 to +0.29 ms; at night the sky wave moves it 0.2-0.7 ms",
   },
   {
     // DCF77: Mainflingen; the carrier lowered to 15 % for 0.1 or 0.2 s
@@ -506,11 +506,11 @@ export const CAL_STATIONS: CalStation[] = [
     at: [50.0156, 9.0108],
     khz: [77.5],
     marker: { kind: "drop", fall: 0.005 },
-    edge: 0,
+    edge: 0.21e-3,
     minute: () => true,
     skip: (s) => s === 59,
     ground: true,
-    basis: "not yet measured: night tests on four GPS Kiwis (2026-12-21 00:14-00:19, 111-1000 km) +0.04 to +0.23 ms, the sky wave mixing in; measure by day",
+    basis: "GPS Kiwis on the ground wave by day (2026-12-21 10:32-10:50, three folds): 111 km +0.19 to +0.24 ms (±13-23 us; +0.23 at night too), 750 km +0.08 to -0.08 ms (moving: the sky wave mixing in); the web888 units at 1900-2000 km too weak by day",
   },
   {
     // RWM: Taldom; the carrier keyed on 0.1 s at each second
