@@ -153,6 +153,23 @@ impl Pfb {
         self.power_frames > 0 || self.zoom_on
     }
 
+    /// Waits until the FPGA uses the last selection. It switches the mask's
+    /// banks at a frame's start (every 16.7 us), and a mask written before
+    /// that goes partly into the bank in use: a selection that is neither,
+    /// whose frames can't be read, until the next one.
+    ///
+    /// Without a switch (the ADC's clock is gone, or a driver without the
+    /// status) it goes on after 1 ms, 60 frames.
+    fn selection_in_use(&self, dev: &mut impl Device) {
+        let end = Instant::now() + Duration::from_millis(1);
+        while let Ok(s) = dev.pfb_status()
+            && s.generation != self.generation as u32
+            && Instant::now() < end
+        {
+            std::hint::spin_loop();
+        }
+    }
+
     /// `PFB_START`'s line length for `streams`: the lines wanted, the
     /// fewest lines when only the engine needs the ring.
     fn start_frames(&self, streams: u32) -> u32 {
@@ -676,6 +693,7 @@ impl<D: Device> BinRadio for ZynqsdrRadio<D> {
         for &b in &sel {
             mask[b / 32] |= 1 << (b % 32);
         }
+        p.selection_in_use(&mut self.dev);
         // 1..=15, never the one in use: a new one switches the banks
         let generation = p.generation % 15 + 1;
         self.dev

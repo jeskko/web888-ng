@@ -28,6 +28,11 @@ struct FakePfb {
     mask: [u32; 64],
     generation: u32,
     masks: Vec<(u32, Vec<usize>)>,
+    /// Status reads until a new selection is in use (none: never), and
+    /// those left; masks written before that.
+    switch_after: Option<u32>,
+    switching: Option<u32>,
+    torn: u32,
     starts: Vec<(u32, u32)>,
     streams: u32,
     frame: u32,
@@ -52,6 +57,9 @@ impl FakePfb {
             mask: [0; 64],
             generation: 0,
             masks: vec![],
+            switch_after: Some(0),
+            switching: Some(0),
+            torn: 0,
             starts: vec![],
             streams: 0,
             frame: 0,
@@ -179,6 +187,8 @@ impl Device for FakePfb {
         Ok(None)
     }
     fn pfb_set_mask(&mut self, generation: u32, mask: &[u32; 64]) -> io::Result<()> {
+        self.torn += (self.switching != Some(0)) as u32;
+        self.switching = self.switch_after;
         self.mask = *mask;
         self.generation = generation;
         let bins = (0..2048)
@@ -186,6 +196,14 @@ impl Device for FakePfb {
             .collect();
         self.masks.push((generation, bins));
         Ok(())
+    }
+    fn pfb_status(&mut self) -> io::Result<PfbStatus> {
+        let old = self.switching != Some(0);
+        self.switching = self.switching.map(|n| n.saturating_sub(1));
+        Ok(PfbStatus {
+            generation: self.generation - old as u32,
+            ..Default::default()
+        })
     }
     fn pfb_start(&mut self, streams: u32, power_frames: u32) -> io::Result<()> {
         self.starts.push((streams, power_frames));
@@ -361,6 +379,25 @@ fn odd_nyquist_zones_are_refused() {
         ZynqsdrRadio::new(d, cfg),
         Err(Error::InvalidParam(_))
     ));
+}
+
+#[test]
+fn a_selection_waits_for_the_last_ones_switch() {
+    let mut r = radio();
+    // the FPGA switches at the next frame: a mask written before goes
+    // into the bank in use
+    r.device().switch_after = Some(3);
+    for k in 1..20 {
+        r.set_bins(&[5, 300 + k]).unwrap();
+    }
+    assert_eq!((r.device().masks.len(), r.device().torn), (19, 0));
+    // no frames, no switch: it doesn't wait for ever
+    r.device().switch_after = None;
+    r.set_bins(&[5]).unwrap();
+    let t = std::time::Instant::now();
+    r.set_bins(&[6]).unwrap();
+    assert!(t.elapsed() < std::time::Duration::from_millis(200));
+    assert_eq!(r.device().masks.len(), 21);
 }
 
 #[test]
