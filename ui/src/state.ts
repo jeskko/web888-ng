@@ -35,6 +35,7 @@ import { design, stereoSpec } from "./audio/stereo.ts";
 import { IqRecorder, REC_FORMATS, REC_MAX_S, type RecFormat } from "./iqrec.ts";
 import { AREC_MAX_S, AudioRecorder } from "./audiorec.ts";
 import { TuneSync, ViewSync } from "./tunesync.ts";
+import { retire } from "./rows.ts";
 import { RESUME_ID, resumeMsgs, resumeState } from "./resume.ts";
 import { WHEEL_STEPS } from "./wheel.ts";
 import { isPalette, type Palette } from "./view/colormap.ts";
@@ -627,7 +628,7 @@ function cwAudio(f: AudioFrame): void {
     cwGen++;
     const { mode, hz, pitch } = s;
     cwRf = (a) => rfOf(mode, hz, pitch, a);
-    cwSignals.value = cwSignals.value.filter((x) => !x.active);
+    cwSignals.value = retire(cwSignals.value.filter((x) => !x.active));
     cwBand = "";
     cwWorker.postMessage({ wide: null });
   }
@@ -822,7 +823,7 @@ function cwIq(f: IqFrame, iq: Float32Array): void {
     cwGen++;
     const c = f.centre;
     cwRf = (a) => c + a;
-    cwSignals.value = cwSignals.value.filter((x) => !x.active);
+    cwSignals.value = retire(cwSignals.value.filter((x) => !x.active));
     cwWorker.postMessage({ wide: { rate: f.rate, lo: -WIDE_HALF, hi: WIDE_HALF } });
   }
   cwWorker.postMessage({ iq, gen: cwGen }, [iq.buffer]);
@@ -837,7 +838,7 @@ function rttyIq(f: IqFrame, iq: Float32Array): void {
     rttyGen++;
     const c = f.centre;
     rttyRf = (a) => c + a;
-    rttySignals.value = rttySignals.value.filter((x) => !x.active);
+    rttySignals.value = retire(rttySignals.value.filter((x) => !x.active));
     rttyWorker.postMessage({ wide: { rate: f.rate, lo: -WIDE_HALF, hi: WIDE_HALF } });
   }
   rttyWorker.postMessage({ iq, gen: rttyGen }, [iq.buffer]);
@@ -880,7 +881,7 @@ function rttyAudio(f: AudioFrame): void {
     rttyGen++;
     const { mode, hz, pitch } = s;
     rttyRf = (a) => rfOf(mode, hz, pitch, a);
-    rttySignals.value = rttySignals.value.filter((x) => !x.active);
+    rttySignals.value = retire(rttySignals.value.filter((x) => !x.active));
     rttyBand = "";
     rttyWorker.postMessage({ wide: null });
   }
@@ -1102,7 +1103,7 @@ function pskAudio(f: AudioFrame): void {
     pskGen++;
     const { mode, hz, pitch } = s;
     pskRf = (a) => rfOf(mode, hz, pitch, a);
-    pskSignals.value = pskSignals.value.filter((x) => !x.active);
+    pskSignals.value = retire(pskSignals.value.filter((x) => !x.active));
     pskBand = "";
     pskWorker.postMessage({ reset: true });
   }
@@ -1181,7 +1182,7 @@ function dgpsAudio(f: AudioFrame): void {
     dgpsGen++;
     const { mode, hz, pitch } = s;
     dgpsRf = (a) => rfOf(mode, hz, pitch, a);
-    dgpsBeacons.value = dgpsBeacons.value.map((x) => ({ ...x, active: false }));
+    dgpsBeacons.value = retire(dgpsBeacons.value).map((x) => ({ ...x, active: false }));
     dgpsBand = "";
     dgpsWorker.postMessage({ wide: null });
   }
@@ -1223,7 +1224,7 @@ function dgpsIq(f: IqFrame, iq: Float32Array): void {
     dgpsGen++;
     const c = f.centre;
     dgpsRf = (a) => c + a;
-    dgpsBeacons.value = dgpsBeacons.value.map((x) => ({ ...x, active: false }));
+    dgpsBeacons.value = retire(dgpsBeacons.value).map((x) => ({ ...x, active: false }));
     dgpsWorker.postMessage({ wide: { rate: f.rate, lo: -WIDE_HALF, hi: WIDE_HALF } });
   }
   dgpsWorker.postMessage({ iq, gen: dgpsGen }, [iq.buffer]);

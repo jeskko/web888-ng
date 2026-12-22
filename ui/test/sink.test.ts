@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { PcmSink, type SinkStats } from "../src/audio/sink.ts";
+import { TAPS } from "../src/audio/stereo.ts";
 
 const IN = 12000;
 const OUT = 48000;
@@ -50,4 +51,20 @@ test("stereo frames go to their ears; mono is copied by the filters", () => {
   assert.ok(Math.abs(out[0][512] - 0.5) < 1e-6);
   assert.ok(Math.abs(out[1][512] + 0.25) < 1e-6);
   assert.deepEqual(out[2], out[0], "a third channel copies the left");
+});
+
+test("filters set before the first audio, or kept over a new rate, are used", () => {
+  const s = new PcmSink(OUT, 50, () => {});
+  // left as it is, right silent
+  const left = new Float32Array(TAPS);
+  left[0] = 1;
+  s.message({ stereo: { left, right: new Float32Array(TAPS) } });
+  for (const rate of [IN, 2 * IN]) {
+    s.message({ rate });
+    s.message(new Float32Array(rate / 2).fill(0.5));
+    const out = [new Float32Array(8192), new Float32Array(8192)];
+    s.render(out);
+    assert.ok(Math.abs(out[0][8000]) > 0.4, `left at ${rate}`);
+    assert.ok(Math.abs(out[1][8000]) < 1e-6, `right at ${rate}`);
+  }
 });

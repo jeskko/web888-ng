@@ -30,6 +30,7 @@ import {
   resolveTarget,
   isKiwi,
   common,
+  current,
   targetUrl,
   type PageCtx,
   shift,
@@ -247,7 +248,10 @@ function band(dialOff: number, rx: Rx | undefined): [number, number] {
 function analyse(): string | null {
   if (busy) return null;
   const s = settings.value;
-  const ready = rxs.value.filter((r) => r.conf.on && r.buf.end !== null && posOf(r.conf));
+  const ready = current(
+    rxs.value.filter((r) => r.conf.on && r.buf.end !== null && posOf(r.conf)),
+    (r) => r.buf.end!,
+  );
   if (ready.length < 2) return t("Two receivers with wide IQ, antenna times and positions are needed.");
   const end = Math.min(...ready.map((r) => r.buf.end!)) - 0.2;
   const t0 = end - s.windowS;

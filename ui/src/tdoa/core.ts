@@ -27,6 +27,16 @@ export interface Seg {
 /** A frame whose time is off from its sample count by more than this (s) starts a new run. */
 const JUMP_S = 0.002;
 
+/** A receiver this far (s) behind the newest has stopped. */
+export const LAG_S = 6;
+
+/** The receivers whose IQ still comes, by the end of what each has: one
+ * that stopped would hold the common window at its last sample. */
+export function current<T>(rs: T[], end: (r: T) => number): T[] {
+  const newest = Math.max(...rs.map(end));
+  return rs.filter((r) => end(r) >= newest - LAG_S);
+}
+
 /** A receiver's wide IQ of the last `keepS` seconds, by antenna time. */
 export class IqBuffer {
   frames: TimedFrame[] = [];

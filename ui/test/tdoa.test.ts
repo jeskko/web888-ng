@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boxAround, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, CAL_STATIONS, calWindow, skyDelay, pathDelay, pulseEdge, calOffset, type Seg, antennaGainDb, strongestMode, modesAt, modeName, type SkyMode } from "../src/tdoa/core.ts";
+import { boxAround, current, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, CAL_STATIONS, calWindow, skyDelay, pathDelay, pulseEdge, calOffset, type Seg, antennaGainDb, strongestMode, modesAt, modeName, type SkyMode } from "../src/tdoa/core.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 const RATE = 60_000;
@@ -350,4 +350,12 @@ test("the strongest mode at the antenna", () => {
   const hours = Array.from({ length: 24 }, (_, h) => [{ ...low, delay_ms: h }]);
   assert.equal(modesAt(hours, 16.6 * 3600)[0].delay_ms, 17);
   assert.equal(modesAt(hours, 23.7 * 3600)[0].delay_ms, 0);
+});
+
+test("a receiver that stopped doesn't hold the others back", () => {
+  const end = (r: { end: number }) => r.end;
+  const [a, b, c] = [{ end: 1000 }, { end: 998.5 }, { end: 960 }];
+  assert.deepEqual(current([a, b, c], end), [a, b]);
+  assert.deepEqual(current([c], end), [c]);
+  assert.deepEqual(current([], end), []);
 });

@@ -119,6 +119,9 @@ export function AfPanel() {
     };
     const stop = tapAudio((f) => {
       pending.push(...an.push(f.pcm, f.rate, f.stereo, st.value?.mode === "iq"));
+      // a hidden tab draws no frames: no more than the panel can show
+      const most = ring?.height ?? 1;
+      if (pending.length > 2 * most) pending = pending.slice(-most);
     });
     let raf = 0;
     const frame = () => {

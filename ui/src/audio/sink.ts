@@ -23,6 +23,8 @@ export class PcmSink {
   private rs: Resampler | null = null;
   private rsR: Resampler | null = null;
   private fir = new StereoFir();
+  /** The filters asked for, also before the first audio says its rate. */
+  private taps: { left: Float32Array; right: Float32Array } | null = null;
   private playing = false;
   private untilStats = 0;
   readonly outRate: number;
@@ -52,11 +54,13 @@ export class PcmSink {
       this.rs.push(d.left);
       this.rsR.push(d.right);
     } else if ("stereo" in d) {
+      this.taps = d.stereo;
       this.fir.setTaps(d.stereo);
     } else if (this.rs?.inRate !== d.rate) {
       this.rs = new Resampler(d.rate, this.outRate, this.targetMs);
       this.rsR = new Resampler(d.rate, this.outRate, this.targetMs);
       this.fir = new StereoFir();
+      this.fir.setTaps(this.taps);
     }
   }
 
