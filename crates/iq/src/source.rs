@@ -138,10 +138,16 @@ pub struct Feed {
     stop: Arc<AtomicBool>,
 }
 
-/// Samples per chunk: ~8.5 ms at 7.68 MS/s.
+/// Samples per chunk at most: ~8.5 ms at 7.68 MS/s.
 const CHUNK: usize = 1 << 16;
-/// Queued chunks: ~140 ms at 7.68 MS/s.
+/// Queued chunks: ~140 ms.
 const QUEUE: usize = 16;
+
+/// Samples per chunk: 8.5 ms at slower rates too. A chunk goes to the
+/// receivers' ring at once, which holds ~100 ms.
+fn chunk(rate: f64) -> usize {
+    ((rate * CHUNK as f64 / 7.68e6) as usize).clamp(1, CHUNK)
+}
 
 impl Feed {
     pub fn spawn(mut src: Box<dyn IqSource>, rate: f64) -> Feed {
@@ -156,7 +162,7 @@ impl Feed {
                 let t0 = Instant::now();
                 let mut sent = 0u64;
                 while !s.load(Ordering::Relaxed) {
-                    let mut buf = vec![Complex32::default(); CHUNK];
+                    let mut buf = vec![Complex32::default(); chunk(rate)];
                     let n = match src.read(&mut buf) {
                         Ok(0) => break,
                         Ok(n) => n,
@@ -295,6 +301,17 @@ mod soapy {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A chunk must fit the receivers' ring many times over: at 480 kS/s
+    /// one of 65536 samples lapped it, and a sixth of the samples was lost.
+    #[test]
+    fn chunks_are_short_at_every_rate() {
+        for div in [8, 16, 32, 64, 128, 256] {
+            let rate = 122.88e6 / div as f64;
+            let ms = 1e3 * chunk(rate) as f64 / rate;
+            assert!((4.0..9.0).contains(&ms), "{rate}: {ms} ms");
+        }
+    }
 
     #[test]
     fn formats_decode_to_unit_scale() {
