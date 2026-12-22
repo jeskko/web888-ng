@@ -229,15 +229,18 @@ fn power_ok(dbm: i32) -> bool {
 
 /// Unpack the message in the first 50 bits of `dat`, as wsprd's `unpk_`:
 /// None for what wsprd doesn't print. Types 1 and 2 go into the table.
+/// (wsprd wants a valid locator of every type; types 2 and 3 have a part of
+/// the prefix or the callsign's hash in its place, and it loses those of
+/// 32400 and up: 1.1 % of the hashes.)
 pub fn unpack(dat: &[u8], table: &mut HashTable) -> Option<Message> {
     let (n1, n2) = unpack50(dat);
     let call6 = unpack_call(n1)?;
-    let grid = unpack_grid(n2)?;
     let callsign = cstr(&call6);
     let ntype = (n2 & 127) as i32 - 64;
     if (0..=62).contains(&ntype) {
         let nu = ntype % 10;
         if nu == 0 || nu == 3 || nu == 7 {
+            let grid = unpack_grid(n2)?;
             table.save(&callsign, Some(&grid));
             Some(Message {
                 text: format!("{callsign} {grid} {ntype:2}"),
@@ -460,6 +463,51 @@ mod tests {
         assert_eq!(m.call.as_deref(), Some("K1ABC"));
         let m = unpack(&d, &mut HashTable::default()).unwrap();
         assert_eq!(m.text, "<...> FN42AX 37");
+    }
+
+    #[test]
+    fn hashes_and_prefixes_above_the_locators() {
+        // a hash of 32400 or more isn't a locator (one call in 89)
+        let call = (0..26 * 26)
+            .map(|i| {
+                format!(
+                    "K1A{}{}",
+                    (65 + i / 26) as u8 as char,
+                    (65 + i % 26) as u8 as char
+                )
+            })
+            .find(|c| call_hash(c) >= 32400)
+            .unwrap();
+        let mut t = HashTable::default();
+        unpack(&pack(&format!("{call} FN42 37")).unwrap(), &mut t).unwrap();
+        let m = unpack(&pack(&format!("<{call}> FN42AX 37")).unwrap(), &mut t).unwrap();
+        assert_eq!(m.text, format!("<{call}> FN42AX 37"));
+        // type 2, a prefix's code of 32767 (0 to 32767: one more dBm)
+        let n1 = pack_call("K1ABC").unwrap();
+        let n2 = 32767 << 7 | (37 + 1 + 64);
+        let d = [
+            n1 >> 20,
+            n1 >> 12,
+            n1 >> 4,
+            (n1 & 15) << 4 | n2 >> 18,
+            n2 >> 10,
+            n2 >> 2,
+            (n2 & 3) << 6,
+        ];
+        let m = unpack(&d.map(|x| x as u8), &mut t).unwrap();
+        assert_eq!(m.text, "NYM/K1ABC 37");
+        // a locator that isn't one still isn't a type 1 message
+        let n2 = 32400 << 7 | (37 + 64);
+        let d = [
+            n1 >> 20,
+            n1 >> 12,
+            n1 >> 4,
+            (n1 & 15) << 4 | n2 >> 18,
+            n2 >> 10,
+            n2 >> 2,
+            (n2 & 3) << 6,
+        ];
+        assert_eq!(unpack(&d.map(|x| x as u8), &mut t), None);
     }
 
     fn symbols(s: &str) -> String {
