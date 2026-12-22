@@ -222,6 +222,47 @@ fn skimmer_two_signals_in_audio() {
 }
 
 /// Noise and a steady carrier: nothing.
+/// A strong station: its own text from the start, in a CW and an SSB
+/// passband, and no other signals out of its key clicks. The AGC lifts the
+/// noise before its first mark (as when one tunes there) and in its pauses to
+/// the station's own level, on every line: they all looked keyed, took all
+/// the places, and the station got none.
+#[test]
+fn skimmer_strong_station_after_loud_noise() {
+    for (lo, hi) in [(375.0, 825.0), (225.0, 2875.0)] {
+        for seed in 1..=3 {
+            let mut rng = Rng::new(seed);
+            let mut ch = Channel::new(600.0);
+            ch.snr_db = Some(27.0);
+            let text = "CQ CQ DE N0CALL N0CALL K ".repeat(3);
+            let mut x = synth::audio(&text, &Keying::new(22.0), &ch, AUDIO_RATE, 0.3, &mut rng);
+            let s = AUDIO_RATE as usize;
+            for a in [0, 18 * s] {
+                for v in &mut x[a..a + 3 * s / 10] {
+                    *v = (0.12 * rng.normal()) as f32;
+                }
+            }
+            let mut sk = Skimmer::new(lo, hi);
+            let (mut first, mut own, mut other) = (f64::INFINITY, String::new(), String::new());
+            for b in x.chunks(1200) {
+                sk.push(b);
+                for e in sk.poll() {
+                    if (e.hz - 600.0).abs() < 10.0 {
+                        first = first.min(sk.now());
+                        own += &e.text;
+                    } else {
+                        other += &e.text;
+                    }
+                }
+            }
+            assert!(first < 7.0, "{lo}-{hi} #{seed}: first text at {first} s");
+            let calls = own.matches("N0CALL").count();
+            assert!(calls >= 4, "{lo}-{hi} #{seed}: {own}");
+            assert!(other.len() < 20, "{lo}-{hi} #{seed}: others: {other}");
+        }
+    }
+}
+
 #[test]
 fn skimmer_quiet_on_noise_and_carriers() {
     let mut rng = Rng::new(8);

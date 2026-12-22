@@ -8,9 +8,10 @@
 //!   carrier is a line whose 99th percentile level (a pile-up caller is
 //!   keyed a few % of the time) is 15 dB over the band's local floor,
 //!   whose 20th percentile is back near it, and which is on 3-90 % of the
-//!   time. The carriers are the peaks of a second, 1024-point spectrogram
-//!   (11.7 Hz lines), so that callers in a pile-up ~20 Hz apart are two
-//!   signals.
+//!   time. What rises on every line at once (noise the AGC lifts, static)
+//!   is taken out first. The carriers are the peaks of a second, 1024-point
+//!   spectrogram (11.7 Hz lines), so that callers in a pile-up ~20 Hz apart
+//!   are two signals.
 //! * Each signal's carrier is searched for only near where it was found:
 //!   a louder neighbour inside its channel (±210 Hz) doesn't take it over.
 //! * A new signal's channel is run over the last 8 s of audio first, so a
@@ -311,14 +312,13 @@ impl Skimmer {
         let df = self.rate / self.nf as f64;
         let (mut hi, mut lo, mut med) = (vec![0f32; nb], vec![0f32; nb], vec![0f32; nb]);
         let mut cols: Vec<Vec<f32>> = vec![Vec::with_capacity(nt); nb];
+        let g = evened(&self.frames);
         for t in 0..nt {
-            let (a, b, c) = (
-                &self.frames[t.saturating_sub(1)],
-                &self.frames[t],
-                &self.frames[(t + 1).min(nt - 1)],
-            );
+            let (p, n) = (t.saturating_sub(1), (t + 1).min(nt - 1));
+            let (a, b, c) = (&self.frames[p], &self.frames[t], &self.frames[n]);
             for k in 0..nb {
-                cols[k].push(10.0 * ((a[k] + b[k] + c[k]) / 3.0 + 1e-20).log10());
+                let v = a[k] * g[p] + b[k] * g[t] + c[k] * g[n];
+                cols[k].push(10.0 * (v / 3.0 + 1e-20).log10());
             }
         }
         for k in 0..nb {
@@ -344,7 +344,8 @@ impl Skimmer {
             .collect();
         // the carriers: peaks (over ±1 line) of the fine spectrogram's
         // keyed level, checked against the short one's line for keying
-        let (hif, dff) = self.fine_hi();
+        let gf = evened(&self.fine);
+        let (hif, dff) = self.fine_hi(&gf);
         let nbf = hif.len();
         let mut out = Vec::new();
         for kf in 1..nbf.saturating_sub(1) {
@@ -373,7 +374,8 @@ impl Skimmer {
         let col = |kf: usize| -> Vec<f32> {
             self.fine
                 .iter()
-                .map(|f| 10.0 * (f[kf] + 1e-20).log10())
+                .zip(&gf)
+                .map(|(f, g)| 10.0 * (f[kf] * g + 1e-20).log10())
                 .collect()
         };
         let mut kept: Vec<(f64, f32, Vec<f32>)> = Vec::new();
@@ -391,7 +393,7 @@ impl Skimmer {
 
     /// The fine spectrogram's keyed level (`hi_pct`) per line over its local
     /// floor (dB), and its line spacing.
-    fn fine_hi(&self) -> (Vec<f32>, f64) {
+    fn fine_hi(&self, g: &[f32]) -> (Vec<f32>, f64) {
         let dff = self.rate / (2 * self.nf) as f64;
         let (nt, nb) = (self.fine.len(), self.nbf);
         if nt < 20 || nb < 3 {
@@ -401,7 +403,8 @@ impl Skimmer {
         let mut col = Vec::with_capacity(nt);
         for k in 0..nb {
             col.clear();
-            col.extend(self.fine.iter().map(|f| 10.0 * (f[k] + 1e-20).log10()));
+            let lines = self.fine.iter().zip(g);
+            col.extend(lines.map(|(f, g)| 10.0 * (f[k] * g + 1e-20).log10()));
             col.sort_by(|a, b| a.total_cmp(b));
             med[k] = dsp::percentile_sorted(&col, 50.0);
             hi[k] = dsp::percentile_sorted(&col, self.hi_pct);
@@ -642,6 +645,23 @@ fn hann(n: usize) -> Vec<f32> {
     (0..n)
         .map(|i| (0.5 - 0.5 * (2.0 * std::f64::consts::PI * i as f64 / n as f64).cos()) as f32)
         .collect()
+}
+
+/// Per frame, the gain that takes out what rose on every line at once: noise
+/// the AGC lifts in a station's pauses (or before its first mark, when one
+/// tunes there), a crash of static. Else that is every line's loudest, and
+/// all of them look keyed.
+fn evened(frames: &VecDeque<Vec<f32>>) -> Vec<f32> {
+    let quiet: Vec<f32> = frames
+        .iter()
+        .map(|f| {
+            let mut v = f.clone();
+            let k = v.len() / 4;
+            *v.select_nth_unstable_by(k, f32::total_cmp).1 + 1e-20
+        })
+        .collect();
+    let usual = 2.0 * dsp::median(&quiet);
+    quiet.iter().map(|q| (usual / q).min(1.0)).collect()
 }
 
 /// Pearson correlation.
