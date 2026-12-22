@@ -47,6 +47,39 @@ pub const CLEAN_HZ: f64 = 21_000.0;
 
 static ACTIVE: AtomicUsize = AtomicUsize::new(0);
 
+/// A stream's place among [`MAX_STREAMS`], given back once: when its
+/// [`Stream`] is dropped (a changed stream's successor starts at once,
+/// before the old thread has noticed) or its thread ends by itself.
+struct Place {
+    of: &'static AtomicUsize,
+    held: AtomicBool,
+}
+
+impl Place {
+    fn take(of: &'static AtomicUsize) -> Option<Arc<Self>> {
+        if of.fetch_add(1, Ordering::SeqCst) >= MAX_STREAMS {
+            of.fetch_sub(1, Ordering::SeqCst);
+            return None;
+        }
+        Some(Arc::new(Place {
+            of,
+            held: AtomicBool::new(true),
+        }))
+    }
+
+    fn give_back(&self) {
+        if self.held.swap(false, Ordering::SeqCst) {
+            self.of.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        self.give_back();
+    }
+}
+
 /// The bin whose centre is nearest `hz`.
 pub fn nearest_bin(caps: &BinCaps, hz: f64) -> usize {
     (0..caps.bins)
@@ -113,24 +146,25 @@ pub fn iq_frame(
 /// A running stream; dropping it stops it.
 pub struct Stream {
     stop: Arc<AtomicBool>,
+    place: Arc<Place>,
     pub centre_hz: f64,
 }
 
 impl Drop for Stream {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
+        self.place.give_back();
     }
 }
 
 /// Start streaming the bin nearest `hz` to `out` (`i16`: 16-bit samples;
 /// `timed`: frames carry their time).
 pub fn start(tap: &BinTap, hz: f64, out: Out, i16: bool, timed: bool) -> Result<Stream, String> {
-    if ACTIVE.fetch_add(1, Ordering::SeqCst) >= MAX_STREAMS {
-        ACTIVE.fetch_sub(1, Ordering::SeqCst);
+    let Some(place) = Place::take(&ACTIVE) else {
         return Err(format!(
             "wide IQ: {MAX_STREAMS} streams already (try later)"
         ));
-    }
+    };
     let caps = tap.caps();
     let bin = nearest_bin(&caps, hz);
     let centre = caps.freq(bin);
@@ -140,10 +174,12 @@ pub fn start(tap: &BinTap, hz: f64, out: Out, i16: bool, timed: bool) -> Result<
     handle.want(vec![bin], 0.0);
     let st = stop.clone();
     let tap = tap.clone();
-    let spawned = std::thread::Builder::new()
+    let running = place.clone();
+    std::thread::Builder::new()
         .name("wide-iq".into())
         .spawn(move || {
             let _handle = handle; // unsubscribes when the thread ends
+            let _place = running;
             let mut buf: Vec<Iq32> = Vec::with_capacity(BLOCK);
             let mut buf_frame = 0u64;
             let mut next: Option<u64> = None;
@@ -182,7 +218,7 @@ pub fn start(tap: &BinTap, hz: f64, out: Out, i16: bool, timed: bool) -> Result<
                             };
                             let f = iq_frame(flags, seq, buf_frame, centre, rate, &buf, i16, utc);
                             if !out.send(f) {
-                                return ACTIVE.fetch_sub(1, Ordering::SeqCst);
+                                return;
                             }
                             seq = seq.wrapping_add(1);
                             buf.clear();
@@ -191,14 +227,11 @@ pub fn start(tap: &BinTap, hz: f64, out: Out, i16: bool, timed: bool) -> Result<
                     next = Some(f.end());
                 }
             }
-            ACTIVE.fetch_sub(1, Ordering::SeqCst)
-        });
-    if let Err(e) = spawned {
-        ACTIVE.fetch_sub(1, Ordering::SeqCst);
-        return Err(format!("wide IQ: {e}"));
-    }
+        })
+        .map_err(|e| format!("wide IQ: {e}"))?;
     Ok(Stream {
         stop,
+        place,
         centre_hz: centre,
     })
 }
@@ -206,6 +239,24 @@ pub fn start(tap: &BinTap, hz: f64, out: Out, i16: bool, timed: bool) -> Result<
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// With every place taken, a stream dropped makes room at once, also
+    /// while its thread still runs; the thread's end doesn't count twice.
+    #[test]
+    fn a_dropped_stream_makes_room() {
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let mut v: Vec<_> = (0..MAX_STREAMS).map(|_| Place::take(&N).unwrap()).collect();
+        assert!(Place::take(&N).is_none());
+        let threads = v[0].clone();
+        v[0].give_back();
+        v[0] = Place::take(&N).expect("room");
+        drop(threads);
+        assert_eq!(N.load(Ordering::SeqCst), MAX_STREAMS);
+        assert!(Place::take(&N).is_none());
+        // one whose thread ended by itself (the session gone)
+        v.clear();
+        assert_eq!(N.load(Ordering::SeqCst), 0);
+    }
 
     #[test]
     fn frame_layout() {

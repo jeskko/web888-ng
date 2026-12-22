@@ -335,6 +335,12 @@ impl SndEnc {
         snd_samples(channels, self.compression)
     }
 
+    /// A packet not sent (the queue is full): the client sees the gap in
+    /// the sequence, its ADPCM decoder stays in step with ours.
+    pub fn skip(&mut self) {
+        self.seq.fetch_add(1, Ordering::Relaxed);
+    }
+
     /// One packet of `pcm` (`channels` interleaved, full scale 1.0); IQ
     /// carries `gps` (none: no GPS time).
     pub fn encode(
@@ -600,6 +606,27 @@ mod tests {
         assert_eq!(url_decode(&e), s);
         assert_eq!(url_decode("100%"), "100%");
         assert_eq!(url_decode("%zz"), "%zz");
+    }
+
+    /// A packet dropped before it was encoded: the next one decodes as if
+    /// it hadn't been there, and its number tells the client.
+    #[test]
+    fn a_skipped_packet_leaves_the_encoder_alone() {
+        let x: Vec<f32> = (0..1024).map(|k| 0.8 * (k as f32 * 0.4).sin()).collect();
+        let packets = |skip: bool| {
+            let mut e = SndEnc::new(Arc::default(), 0.0);
+            let a = e.encode(false, false, -73.0, &x[..512], 1, None);
+            if skip {
+                e.skip();
+            }
+            (a, e.encode(false, false, -73.0, &x[512..], 1, None))
+        };
+        let ((a0, b0), (a1, b1)) = (packets(false), packets(true));
+        assert_ne!(a0[3] & SND_FLAG_COMPRESSED, 0);
+        assert_eq!(a0, a1);
+        assert_eq!(b0[SND_HEADER..], b1[SND_HEADER..]);
+        let seq = |p: &[u8]| u32::from_le_bytes(p[4..8].try_into().unwrap());
+        assert_eq!((seq(&b0), seq(&b1)), (2, 3));
     }
 
     #[test]

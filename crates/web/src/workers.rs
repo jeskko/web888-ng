@@ -43,15 +43,32 @@ pub struct Out {
 }
 
 impl Out {
+    /// A place in the queue for a frame yet to be made: `Err(true)` when
+    /// the queue is full (counted as a drop), `Err(false)` when the
+    /// session is gone.
+    fn reserve(&self) -> Result<tokio::sync::mpsc::Permit<'_, Vec<u8>>, bool> {
+        self.tx.try_reserve().map_err(|e| match e {
+            TrySendError::Full(()) => {
+                self.dropped();
+                true
+            }
+            TrySendError::Closed(()) => false,
+        })
+    }
+
+    fn dropped(&self) {
+        self.drops.fetch_add(1, Ordering::Relaxed);
+        if let Some(t) = self.total {
+            t.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
     /// False when the session is gone.
     pub(crate) fn send(&self, frame: Vec<u8>) -> bool {
         match self.tx.try_send(frame) {
             Ok(()) => true,
             Err(TrySendError::Full(_)) => {
-                self.drops.fetch_add(1, Ordering::Relaxed);
-                if let Some(t) = self.total {
-                    t.fetch_add(1, Ordering::Relaxed);
-                }
+                self.dropped();
                 true
             }
             Err(TrySendError::Closed(_)) => false,
@@ -549,6 +566,20 @@ impl Job for AudioJob {
                 let j = t.outputs - ((self.pcm.len() - used) / chans.max(1)) as i64;
                 t.utc(j, &self.chain)
             });
+            // no room: not encoded, or the encoder (the Kiwi's ADPCM,
+            // Opus) would be ahead of the client's decoder from here on
+            let room = match self.out.reserve() {
+                Ok(p) => p,
+                Err(false) => return false,
+                Err(true) => {
+                    if let Framing::Kiwi(e) = &mut self.framing {
+                        e.skip();
+                    }
+                    self.seq = self.seq.wrapping_add(1);
+                    used += len;
+                    continue;
+                }
+            };
             let f = match &mut self.framing {
                 Framing::Web(e) => e.frame(
                     self.flags | stereo,
@@ -576,9 +607,7 @@ impl Job for AudioJob {
                 (Some(t), Framing::Web(_)) => proto::timed(f, t),
                 _ => f,
             };
-            if !self.out.send(f) {
-                return false;
-            }
+            room.send(f);
             self.flags = 0;
             self.seq = self.seq.wrapping_add(1);
             used += len;
@@ -815,6 +844,24 @@ impl Job for ViewJob {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_full_queue_is_known_before_encoding() {
+        let (tx, mut rx) = tokio::sync::mpsc::channel(1);
+        let out = Out {
+            tx,
+            drops: Arc::default(),
+            total: None,
+        };
+        out.reserve().unwrap().send(vec![1]);
+        assert_eq!(out.reserve().err(), Some(true));
+        assert_eq!(out.drops.load(Ordering::Relaxed), 1);
+        assert_eq!(rx.try_recv().unwrap(), [1]);
+        assert!(out.reserve().is_ok());
+        drop(rx);
+        assert_eq!(out.reserve().err(), Some(false));
+        assert_eq!(out.drops.load(Ordering::Relaxed), 1);
+    }
 
     #[test]
     fn shedding_halves_the_budget_then_the_rate() {
