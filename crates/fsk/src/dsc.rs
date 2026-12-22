@@ -430,19 +430,43 @@ fn eos_name(c: u8) -> &'static str {
     }
 }
 
+/// The hemispheres of a quadrant digit.
+fn quadrant(q: &str) -> Option<(char, char)> {
+    Some(match q {
+        "0" => ('N', 'E'),
+        "1" => ('N', 'W'),
+        "2" => ('S', 'E'),
+        "3" => ('S', 'W'),
+        _ => return None,
+    })
+}
+
+/// The address of a call to an area (M.493-16 §5.3), ten digits: the
+/// quadrant, latitude (dd) and longitude (ddd) of the rectangle's
+/// north-west corner, its sides to the south and to the east (dd each),
+/// all in whole degrees.
+fn area(cs: &[u8]) -> String {
+    let d = digits(cs);
+    match d.get(..1).and_then(quadrant) {
+        Some((ns, ew)) if d.len() == 10 => format!(
+            "area from {}°{ns} {}°{ew}, {}° south, {}° east",
+            &d[1..3],
+            &d[3..6],
+            &d[6..8],
+            &d[8..10]
+        ),
+        _ => format!("area {d}?"),
+    }
+}
+
 /// Ten position digits: quadrant, latitude (dd mm), longitude (ddd mm).
 fn position(cs: &[u8]) -> String {
     let d = digits(cs);
     if d.len() < 10 || d.starts_with("9999999999") {
         return "no position".into();
     }
-    let q = &d[..1];
-    let (ns, ew) = match q {
-        "0" => ('N', 'E'),
-        "1" => ('N', 'W'),
-        "2" => ('S', 'E'),
-        "3" => ('S', 'W'),
-        _ => return format!("position {d}?"),
+    let Some((ns, ew)) = quadrant(&d[..1]) else {
+        return format!("position {d}?");
     };
     format!(
         "{}°{}'{ns} {}°{}'{ew}",
@@ -534,7 +558,7 @@ impl Call {
                     && let Some(v) = take(body, &mut i, 5)
                 {
                     parts.push(if f == 102 {
-                        format!("area {}", position(&v))
+                        area(&v)
                     } else {
                         format!("to {}", mmsi(&v))
                     });
@@ -618,6 +642,22 @@ mod tests {
         let mut b = encode(77);
         b[3] ^= 1;
         assert_eq!(decode(&b), None);
+    }
+
+    #[test]
+    fn area_address_is_a_corner_and_two_sides() {
+        // NW quadrant, 58° N 012° W, 10° to the south, 25° to the east
+        assert_eq!(
+            area(&[15, 80, 12, 10, 25]),
+            "area from 58°N 012°W, 10° south, 25° east"
+        );
+        assert_eq!(
+            area(&[23, 41, 51, 5, 8]),
+            "area from 34°S 151°E, 05° south, 08° east"
+        );
+        assert_eq!(area(&[95, 80, 12, 10, 25]), "area 9580121025?");
+        // a character that is no pair of digits
+        assert_eq!(area(&[15, 80, 112, 10, 25]), "area 15801121025?");
     }
 
     fn individual() -> Vec<u8> {
