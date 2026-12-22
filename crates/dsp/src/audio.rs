@@ -269,7 +269,7 @@ impl AudioChain {
             agc: spec.agc.map(|a| Agc::new(a, fs)),
             carrier_agc: Self::carrier_agc(&spec),
             gain: Self::gain(&spec),
-            nb: spec.nb.map(NoiseBlanker::new),
+            nb: spec.nb.map(|k| NoiseBlanker::new(k, rx_rate)),
             nr: (spec.nr > 0.0).then(|| NoiseReduction::at(spec.nr, fs)),
             nr_r: (spec.nr > 0.0).then(|| NoiseReduction::at(spec.nr, fs)),
             notch: spec.notch.then(|| AutoNotch::at(fs)),
@@ -315,12 +315,15 @@ impl AudioChain {
     }
 
     /// How late the audio comes out against the input (s): the filters'
-    /// group delays and the notch's and NR's frames. Output sample `j`
+    /// group delays, the blanker's delay line, the notch's and NR's frames. Output sample `j`
     /// counts as input sample `j * input_rate / rate`, this much earlier.
     pub fn delay_s(&self) -> f64 {
         let fs = self.spec.rate;
         let mut d =
             (self.decim.taps() as f64 - 1.0) / 2.0 / self.rx_rate + self.filter.delay() as f64 / fs;
+        if self.nb.is_some() {
+            d += NoiseBlanker::DELAY as f64 / self.rx_rate;
+        }
         if self.notch.is_some() {
             d += AutoNotch::DELAY as f64 / 12_000.0;
         }
@@ -378,7 +381,7 @@ impl AudioChain {
         match (spec.nb, &mut self.nb) {
             (None, _) => self.nb = None,
             (Some(k), Some(nb)) => nb.set_threshold(k),
-            (Some(k), None) => self.nb = Some(NoiseBlanker::new(k)),
+            (Some(k), None) => self.nb = Some(NoiseBlanker::new(k, self.rx_rate)),
         }
         for nr in [&mut self.nr, &mut self.nr_r] {
             match (spec.nr > 0.0, nr.as_mut()) {

@@ -12,17 +12,23 @@
 use crate::C32;
 use std::collections::VecDeque;
 
-/// Samples blanked before and after a detection, and the ramp length
-/// (at 48 kS/s: 83 us, 83 us, 42 us).
+/// Samples blanked before and after a detection, and the ramp length.
+/// In samples at every rate: a pulse arrives as the response of the
+/// filter that made the rate, some samples long whatever the rate. (At
+/// 12 kS/s behind the tuner's filter, 1 instead of 4 loses up to 7 dB of
+/// SNR on strong pulses, and 3 or 2 gain about 0.5 dB on weak ones.)
 const PRE: usize = 4;
 const POST: usize = 4;
 const RAMP: usize = 2;
-/// Running mean time constant (samples): ~10 ms at 48 kS/s.
-const MEAN_N: f32 = 480.0;
+/// Running mean time constant (s). It's also about how long the start of
+/// a strong signal is taken for a pulse.
+const MEAN_S: f64 = 0.01;
 
 pub struct NoiseBlanker {
     threshold: f32,
     mean: f32,
+    /// The mean's step a sample.
+    k: f32,
     delay: VecDeque<C32>,
     /// Samples still to blank (counted at the output).
     left: usize,
@@ -30,11 +36,16 @@ pub struct NoiseBlanker {
 }
 
 impl NoiseBlanker {
-    /// `threshold`: impulse level relative to the mean magnitude.
-    pub fn new(threshold: f32) -> Self {
+    /// How late the samples come out.
+    pub const DELAY: usize = PRE;
+
+    /// `threshold`: impulse level relative to the mean magnitude; `fs`:
+    /// the samples' rate.
+    pub fn new(threshold: f32, fs: f64) -> Self {
         NoiseBlanker {
             threshold: threshold.max(1.0),
             mean: 0.0,
+            k: (1.0 / (MEAN_S * fs)) as f32,
             delay: VecDeque::from(vec![C32::new(0.0, 0.0); PRE]),
             left: 0,
             gate: 1.0,
@@ -46,7 +57,7 @@ impl NoiseBlanker {
     }
 
     pub fn process(&mut self, x: &mut [C32]) {
-        let k = 1.0 / MEAN_N;
+        let k = self.k;
         for s in x {
             let m = s.norm();
             if self.mean == 0.0 {
@@ -84,7 +95,7 @@ mod tests {
 
     #[test]
     fn blanks_impulses_and_passes_the_rest() {
-        let mut nb = NoiseBlanker::new(8.0);
+        let mut nb = NoiseBlanker::new(8.0, 48_000.0);
         let n = 4800;
         let mut x: Vec<C32> = (0..n)
             .map(|k| C32::from_polar(0.01, 0.3 * k as f32))
@@ -107,9 +118,24 @@ mod tests {
     }
 
     #[test]
+    fn a_strong_signals_start_is_muted_as_briefly_at_every_rate() {
+        let muted_ms = |fs: f64| {
+            let on = (0.1 * fs) as usize;
+            let mut x: Vec<C32> = (0..2 * on)
+                .map(|k| C32::from_polar(if k < on { 0.001 } else { 0.1 }, 0.3 * k as f32))
+                .collect();
+            NoiseBlanker::new(8.0, fs).process(&mut x);
+            let n = x[on..].iter().filter(|s| s.norm() < 0.01).count();
+            n as f64 / fs * 1e3
+        };
+        let (a, b) = (muted_ms(48_000.0), muted_ms(12_000.0));
+        assert!(a > 1.0 && (a - b).abs() < 1.0, "{a:.1} ms, {b:.1} ms");
+    }
+
+    #[test]
     fn steady_noise_is_not_blanked() {
         // gaussian-ish noise peaks rarely exceed 4x the mean magnitude
-        let mut nb = NoiseBlanker::new(6.0);
+        let mut nb = NoiseBlanker::new(6.0, 48_000.0);
         let mut r = 1u32;
         let mut x: Vec<C32> = (0..48_000)
             .map(|_| {

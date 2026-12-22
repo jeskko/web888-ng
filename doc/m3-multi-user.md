@@ -201,8 +201,8 @@ Each block gets unit tests in `crates/dsp` like the M2 ones (e.g. NB: a
 -60 dBFS tone with 100 Hz impulses at +40 dB, tone SNR restored within
 3 dB of the impulse-free case).
 
-As built (step 6), chain order: NB (48 kS/s, 4-sample look-ahead, 4
-after, threshold x running mean) -> decimate -> channel filter -> channel
+As built (step 6), chain order: NB (at the RX rate, 4 samples before and 4
+after, threshold x running mean over 10 ms) -> decimate -> channel filter -> channel
 power (S-meter, squelch) -> demod (AM with AGC: audio / carrier x target,
 so 100 % modulation peaks at the target at any carrier level) -> NR
 (256-point frames, 50 % sqrt-Hann, minimum statistics over ~1.4 s, gain
