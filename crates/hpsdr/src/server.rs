@@ -197,7 +197,11 @@ impl Server {
 
     /// Tell the host when the receivers in use change.
     fn report(&mut self, host: &mut impl Host) {
-        let n = if self.streaming { self.ep6.nrx() } else { 0 };
+        let n = if self.streaming {
+            self.ep6.nrx().min(self.cfg.max_rx)
+        } else {
+            0
+        };
         if n != self.active {
             self.active = n;
             host.control(Control::Receivers(n));
@@ -231,7 +235,7 @@ impl Server {
                     }
                     self.client = Some(from);
                     self.heard = Instant::now();
-                    self.ep6 = Ep6Builder::new(self.state.nrx.min(self.cfg.max_rx));
+                    self.ep6 = Ep6Builder::new(self.state.nrx);
                     self.streaming = true;
                 } else if is_client {
                     self.streaming = false;
@@ -251,7 +255,7 @@ impl Server {
                         }
                     }
                     if self.state.nrx != old_nrx {
-                        self.ep6.set_nrx(self.state.nrx.min(self.cfg.max_rx));
+                        self.ep6.set_nrx(self.state.nrx);
                     }
                     if self.state.speed != old_speed && self.state.speed != 0 {
                         eprintln!(
@@ -308,7 +312,14 @@ impl Server {
         let nrx = self.ep6.nrx();
         self.ep6.set_overload(b.overload);
         let map: Vec<Option<usize>> = (0..nrx)
-            .map(|rx| host.channel(rx).filter(|&ch| ch < b.nch))
+            // the client lays its frames out for the receivers it asked
+            // for: those beyond ours are there, silent
+            .map(|rx| {
+                (rx < self.cfg.max_rx)
+                    .then(|| host.channel(rx))
+                    .flatten()
+                    .filter(|&ch| ch < b.nch)
+            })
             .collect();
         let mut out = [Iq32::default(); 8];
         let Some((l, m)) = ratio(self.cfg.rx_rate) else {
@@ -406,6 +417,48 @@ mod tests {
         s.on_packet(&host::discovery(), me, &mut host);
         assert_eq!(c.recv_from(&mut buf).unwrap().0, 60);
         assert!(got.is_empty());
+    }
+
+    /// A client asking for more receivers than there are gets its own
+    /// frame layout, the ones beyond silent; and only ours are taken.
+    #[test]
+    fn more_receivers_asked_for_than_offered() {
+        for max_rx in [2usize, 0] {
+            let c = UdpSocket::bind("127.0.0.1:0").unwrap();
+            c.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+            let me = c.local_addr().unwrap();
+            let mut got = Vec::new();
+            let mut s = server(false);
+            s.cfg.max_rx = max_rx;
+            let cc = [host::cc_config(0, 4), host::cc_rx_freq(0, 7_000_000)];
+            s.on_packet(&host::data(0, cc), me, &mut |c| got.push(c));
+            s.on_packet(&host::start_stop(1), me, &mut |c| got.push(c));
+            s.report(&mut |c| got.push(c));
+            let took = got.contains(&Control::Receivers(max_rx));
+            assert_eq!(took, max_rx > 0, "{got:?}");
+            // channel k carries k + 1 (24-bit)
+            let b = RxBlock {
+                first_frame: 0,
+                nch: 4,
+                iq: (0..4 * 500)
+                    .map(|n| Iq32 {
+                        i: (n % 4 + 1) << 8,
+                        q: 0,
+                    })
+                    .collect(),
+                overload: false,
+                arrived: 0.0,
+            };
+            s.on_block(&b, &mut |_| {});
+            let mut buf = [0u8; 2048];
+            let (n, _) = c.recv_from(&mut buf).unwrap();
+            let (_, rx) = decode_ep6(&buf[..n], 4).unwrap();
+            let first: Vec<i32> = rx.iter().map(|r| r[0].0).collect();
+            for (k, r) in rx.iter().enumerate() {
+                assert!(r.iter().all(|s| s.0 == first[k]), "rx{k} steady");
+                assert_eq!(first[k] != 0, k < max_rx, "{first:?}");
+            }
+        }
     }
 
     #[test]
