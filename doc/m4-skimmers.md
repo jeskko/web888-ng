@@ -127,6 +127,7 @@ The scores go in this doc at each improvement step.
 | 2026-10-29 | for the A9's time: soft bits from squared magnitudes and shared partial sums, the fine time search by a sliding DFT, the frequency step as a rotation and the sub-sample step as an 8-tap fractional delay (one inverse FFT per candidate, not three), min-sum BP (0.8) with WSJT-X's early stop | 91.1 %, 56 extra (FT4 unchanged: 89.3 %) | – | 0.10; A9 3.4 s/slot (5.0 before) |
 | 2026-11-12 | sync symbol gates: a candidate needs 5 of the 21 Costas symbols on top at the coarse time peak (before the fine sync) and 8 after it (before: 7, after it only) | 91.1 %, 56 extra | 92.4 %, 15 extra | 0.078 (40 m), 0.063 (30 m): -26 %, -31 % |
 | 2026-11-12 | for the A9's time again: the spectrogram from the band below 3.2 kHz at 3200 S/s (1024-point FFTs, no audio rebuilt between passes); a candidate needs 6 of the 21 Costas symbols on top in the spectrogram before it is downsampled | 91.1 %, 56 extra | 92.6 %, 15 extra | 0.063 (40 m), 0.048 (30 m); A9 2.3 s/slot (3.5 before) |
+| 2026-12-22 | the subtraction's start time was half a sample late (below); the search, BP and FFTs in NEON, same decodes | 92.4 %, 54 extra | 94.9 %, 23 extra | A9: -43 % on a busy band, -41 % on a quiet one |
 
 **Sync symbol gates (2026-11-12).** Of the candidates on a busy band
 95 % never decode, and they took two thirds of the time: 80 % failed
@@ -154,6 +155,62 @@ at 8 (the coarse gate alone loses none there, for -14 %).
 night; quiet bands too), with `cut.sh`, `ref.sh` (jt9 per WAV) and
 `score.sh` beside the WAVs. It wasn't used for tuning. FT8 scores lower
 there than on the first set, lowest on 20 m by day (82 % of 336): open.
+
+**Half a sample, and the A9's time (2026-12-22).** A profile of a unit
+(all its bands skimming) had the skimmers at 55 % of the CPU time:
+FFTs 15 %, the FT8 candidate search 11 %, BP 5 %, the FT4 search 4.5 %.
+
+*The error.* The fine sync's best start is that of the first *sample* of
+a symbol after downsampling, which stands for the time half a sample
+earlier. The subtraction took it as the symbol's edge, so every
+subtraction was 2.5 ms late in FT8 (0.8 ms in FT4) and left some of the
+signal behind for the later passes. The unit tests gave the subtraction
+the true time, so they didn't see it; `start_time_has_no_bias` does. With
+the time right the later passes find more:
+
+| set | mode | before | after |
+|---|---|---|---|
+| first, 40 m | FT8 | 1458 of 1600, 56 extra | 1479 (92.4 %), 54 extra |
+| first, 30 m | FT8 | 1173 of 1267, 15 extra | 1203 (94.9 %), 23 extra |
+| second | FT8 | 1623 of 1842, 33 extra | 1689 (91.7 %), 45 extra |
+| both | FT4 | 736 of 788, 31 extra | 737 (93.5 %), 30 extra |
+
+Of the FT8 extras, those with a callsign jt9 never decodes in the set
+went from 15 to 21; most are plausible, and about 5 in 4500 decodes are
+plainly false, as before.
+
+*The time.* Net cycles per slot on the A9 (`perf stat`, start-up taken
+off), before and after:
+
+| | FT8 busy | FT8 quiet | FT4 busy | FT4 quiet |
+|---|---|---|---|---|
+| before | 1043 M | 263 M | 470 M | 122 M |
+| after | 597 M | 156 M | 243 M | 78 M |
+
+With the same output, line for line:
+
+* the coarse search (`coarse.rs`, now shared by FT8 and FT4) works on
+  whole rows of the spectrogram with NEON sums, and compares ratios as
+  fractions (no division);
+* BP runs a candidate's soft-bit sets side by side in the lanes of one
+  vector (`ldpc::Lanes`); the CRC goes by a table;
+* `web888-fft`: the NEON Stockham takes lengths with factors 3 and 5
+  that have only two factors of 2, so all of FT4's; frames padded with
+  zeros to twice their length (the spectrogram's) skip the zero half;
+* the fractional delay in NEON, no divisions in the real FFT's split.
+
+With other output, but no worse scores:
+
+* FT4 downsamples to 16 samples a symbol (32 before);
+* passes 2 and 3 search ±1.5 s, not ±2.5 s;
+* a candidate needs 7 Costas symbols on top in the spectrogram (6
+  before).
+
+Tried and dropped: FT8 at 20 samples a symbol (-6 % time, -0.8 %
+decodes; 24 and 16 no better), two passes instead of three (-115
+decodes), a fourth soft-bit set (+1), other subtraction windows, no
+sub-sample delay (-11), a gate of 9 after the fine sync, stricter FT4
+gates (-1 to -2).
 
 OSD at that depth meets about 8 chance CRC-valid codewords per call. A
 real decode is much closer to the received bits than the runner-up (median

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! FFT plans for the server. On 32-bit ARM, sizes 2^a 3^b 5^c with a >= 4
-//! (16, 512, 3200, 51200, 96000, ...) run a mixed-radix Stockham FFT whose
+//! FFT plans for the server. On 32-bit ARM, sizes 2^a 3^b 5^c with a >= 2
+//! (16, 512, 3200, 5000, 45000, ...) run a mixed-radix Stockham FFT whose
 //! butterflies are NEON code, four at a time (rustfft has no NEON path on
 //! ARMv7; its scalar VFP code was about a third of the FT8 decoder's time
 //! on the unit's Cortex-A9). Other sizes and other targets use rustfft.
@@ -36,9 +36,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 /// form, the same operations in the same order as the NEON code): for
 /// scoring the decoders with it on a desktop.
 pub fn plan(n: usize, inverse: bool) -> Arc<dyn Fft<f32>> {
-    static FORCE: OnceLock<bool> = OnceLock::new();
-    let force = *FORCE.get_or_init(|| std::env::var("WEB888_FFT").is_ok_and(|v| v == "stockham"));
-    if (cfg!(target_arch = "arm") || force) && Stockham::fits(n) {
+    if stockham_wanted() && Stockham::fits(n) {
         return Arc::new(Stockham::new(n, inverse));
     }
     static PLANNER: OnceLock<Mutex<FftPlanner<f32>>> = OnceLock::new();
@@ -51,6 +49,12 @@ pub fn plan(n: usize, inverse: bool) -> Arc<dyn Fft<f32>> {
     } else {
         p.plan_fft_forward(n)
     }
+}
+
+fn stockham_wanted() -> bool {
+    static FORCE: OnceLock<bool> = OnceLock::new();
+    cfg!(target_arch = "arm")
+        || *FORCE.get_or_init(|| std::env::var("WEB888_FFT").is_ok_and(|v| v == "stockham"))
 }
 
 struct Stage {
@@ -72,7 +76,7 @@ pub struct Stockham {
 }
 
 impl Stockham {
-    /// Sizes it takes: 2^a 3^b 5^c with a >= 4.
+    /// Sizes it takes: 2^a 3^b 5^c with a >= 2, from 16 up.
     pub fn fits(n: usize) -> bool {
         let mut m = n;
         for f in [3, 5] {
@@ -80,7 +84,7 @@ impl Stockham {
                 m /= f;
             }
         }
-        m >= 16 && m.is_power_of_two()
+        n >= 16 && m >= 4 && m.is_power_of_two()
     }
 
     pub fn new(n: usize, inverse: bool) -> Self {
@@ -137,8 +141,13 @@ impl Stockham {
         let n = self.n;
         debug_assert!(x.len() == n && t.len() >= n);
         let t = &mut t[..n];
-        let mut in_x = true;
-        for s in &self.stages {
+        self.stages_from(0, x, t, true);
+    }
+
+    /// The stages from `from` on, their input in `x` or in `t`. Leaves the
+    /// result in `x`.
+    fn stages_from(&self, from: usize, x: &mut [C32], t: &mut [C32], mut in_x: bool) {
+        for s in &self.stages[from..] {
             let (src, dst): (&[C32], &mut [C32]) =
                 if in_x { (&*x, &mut *t) } else { (&*t, &mut *x) };
             match (s.radix, s.ns) {
@@ -156,6 +165,54 @@ impl Stockham {
     }
 }
 
+/// Forward transforms of frames zero-padded to twice their length: the
+/// first stage knows the zeros, and nothing is copied.
+pub struct Padded {
+    n: usize,
+    fft: PaddedFft,
+}
+
+enum PaddedFft {
+    Stockham(Stockham),
+    Other(Arc<dyn Fft<f32>>),
+}
+
+impl Padded {
+    /// For frames of `n / 2` points.
+    pub fn new(n: usize) -> Self {
+        assert!(n.is_multiple_of(2));
+        let fft = if stockham_wanted() && Stockham::fits(n) {
+            PaddedFft::Stockham(Stockham::new(n, false))
+        } else {
+            PaddedFft::Other(plan(n, false))
+        };
+        Padded { n, fft }
+    }
+
+    /// `out` = the n-point DFT of `x` (n / 2 points) and as many zeros.
+    pub fn run(&self, x: &[C32], out: &mut [C32], scratch: &mut Vec<C32>) {
+        let n = self.n;
+        assert!(x.len() == n / 2 && out.len() == n);
+        match &self.fft {
+            PaddedFft::Stockham(f) => {
+                scratch.resize(n.max(scratch.len()), C32::default());
+                let t = &mut scratch[..n];
+                // an even number of stages left: into `out` at once
+                let direct = f.stages.len() % 2 == 1;
+                first4_padded(x, if direct { &mut *out } else { &mut *t });
+                f.stages_from(1, out, t, direct);
+            }
+            PaddedFft::Other(f) => {
+                let len = f.get_inplace_scratch_len();
+                scratch.resize(len.max(scratch.len()), C32::default());
+                out[..n / 2].copy_from_slice(x);
+                out[n / 2..].fill(C32::default());
+                f.process_with_scratch(out, &mut scratch[..len]);
+            }
+        }
+    }
+}
+
 /// The first radix-4 stage (ns = 1: no twiddles; y[4j + q]).
 fn first4(x: &[C32], y: &mut [C32], inverse: bool) {
     let m = x.len() / 4;
@@ -163,13 +220,38 @@ fn first4(x: &[C32], y: &mut [C32], inverse: bool) {
     // SAFETY: m / 4 blocks of four j: j + 3 + 3m < n = x.len(),
     // 4j + 15 < n = y.len()
     unsafe {
-        neon::first4(x.as_ptr(), m, y.as_mut_ptr(), inverse);
+        if m >= 4 {
+            neon::first4(x.as_ptr(), m, y.as_mut_ptr(), inverse);
+        }
     }
-    #[cfg(not(target_arch = "arm"))]
-    for j in 0..m {
+    // (the NEON code leaves the last m mod 4)
+    let from = if cfg!(target_arch = "arm") { m & !3 } else { 0 };
+    for j in from..m {
         let v = [x[j], x[j + m], x[j + 2 * m], x[j + 3 * m]];
         let o = dft4(v, inverse);
         y[4 * j..4 * j + 4].copy_from_slice(&o);
+    }
+}
+
+/// The first radix-4 stage, forward, of `x` and as many zeros.
+fn first4_padded(x: &[C32], y: &mut [C32]) {
+    let m = x.len() / 2;
+    assert!(y.len() == 4 * m && x.len() == 2 * m);
+    #[cfg(target_arch = "arm")]
+    // SAFETY: m / 4 blocks of four j: j + 3 + m < x.len(),
+    // 4j + 15 < 4m = y.len()
+    unsafe {
+        if m >= 4 {
+            neon::first4_padded(x.as_ptr(), m, y.as_mut_ptr());
+        }
+    }
+    let from = if cfg!(target_arch = "arm") { m & !3 } else { 0 };
+    for j in from..m {
+        let (a, b) = (x[j], x[j + m]);
+        y[4 * j] = a + b;
+        y[4 * j + 1] = C32::new(a.re + b.im, a.im - b.re);
+        y[4 * j + 2] = a - b;
+        y[4 * j + 3] = C32::new(a.re - b.im, a.im + b.re);
     }
 }
 
@@ -359,7 +441,6 @@ fn dft3(v: [C32; 3], inverse: bool) -> [C32; 3] {
 }
 
 /// A 4-point DFT (the NEON code's order of operations).
-#[cfg(not(target_arch = "arm"))]
 fn dft4(v: [C32; 4], inverse: bool) -> [C32; 4] {
     let (a0, a1) = (v[0] + v[2], v[0] - v[2]);
     let (a2, a3) = (v[1] + v[3], v[1] - v[3]);
@@ -450,7 +531,8 @@ mod neon {
             /// The whole first stage, m / 4 blocks of four j.
             ///
             /// # Safety
-            /// x[0..4m] readable, y[0..4m] writable, m a multiple of 4 (> 0).
+            /// x[0..4m] readable, y[0..4m] writable, m >= 4 (the last
+            /// m mod 4 j are left out).
             pub unsafe fn $name(x: *const C32, m: usize, y: *mut C32) {
                 unsafe {
                     asm!(
@@ -501,6 +583,52 @@ mod neon {
         };
     }
 
+    /// The input at {t} times the next twiddles from {w}, into (re, im);
+    /// {t} on to the next input. The first two arguments name the
+    /// registers for the input and for the twiddles.
+    macro_rules! twiddled {
+        ([$xs:literal, $xr:literal, $xi:literal], [$ws:literal, $wr:literal, $wi:literal],
+         $re:literal, $im:literal) => {
+            concat!(
+                "vld2.32 {{",
+                $xs,
+                "}}, [{t}]\n",
+                "add {t}, {t}, {s}\n",
+                "vld1.32 {{",
+                $ws,
+                "}}, [{w}]!\n",
+                "vmul.f32 ",
+                $re,
+                ", ",
+                $xr,
+                ", ",
+                $wr,
+                "\n",
+                "vmul.f32 ",
+                $im,
+                ", ",
+                $xr,
+                ", ",
+                $wi,
+                "\n",
+                "vmls.f32 ",
+                $re,
+                ", ",
+                $xi,
+                ", ",
+                $wi,
+                "\n",
+                "vmla.f32 ",
+                $im,
+                ", ",
+                $xi,
+                ", ",
+                $wr,
+                "\n",
+            )
+        };
+    }
+
     macro_rules! stage4_fn {
         ($name:ident, $dir:ident) => {
             /// One group: ns / 4 blocks of four k.
@@ -514,32 +642,11 @@ mod neon {
                         ".fpu neon",
                         "vpush {{d16-d31}}",
                         "2:",
-                        load4!(),
-                        // twiddles: w1 (q2, q3), w2 (q4, q5), w3 (q6, q7)
-                        "vld1.32 {{d4-d7}}, [{w}]!",
-                        "vld1.32 {{d8-d11}}, [{w}]!",
-                        "vld1.32 {{d12-d15}}, [{w}]!",
-                        // v1 *= w1 -> (q12, q13) -> (q14, q15)
-                        "vmul.f32 q12, q14, q2",
-                        "vmls.f32 q12, q15, q3",
-                        "vmul.f32 q13, q14, q3",
-                        "vmla.f32 q13, q15, q2",
-                        "vmov q14, q12",
-                        "vmov q15, q13",
-                        // v2 *= w2 -> (q12, q13) -> (q8, q9)
-                        "vmul.f32 q12, q8, q4",
-                        "vmls.f32 q12, q9, q5",
-                        "vmul.f32 q13, q8, q5",
-                        "vmla.f32 q13, q9, q4",
-                        "vmov q8, q12",
-                        "vmov q9, q13",
-                        // v3 *= w3 -> (q12, q13) -> (q10, q11)
-                        "vmul.f32 q12, q10, q6",
-                        "vmls.f32 q12, q11, q7",
-                        "vmul.f32 q13, q10, q7",
-                        "vmla.f32 q13, q11, q6",
-                        "vmov q10, q12",
-                        "vmov q11, q13",
+                        "vld2.32 {{d0-d3}}, [{x}]",
+                        "add {t}, {x}, {s}",
+                        twiddled!(["d24-d27", "q12", "q13"], ["d4-d7", "q2", "q3"], "q14", "q15"),
+                        twiddled!(["d24-d27", "q12", "q13"], ["d4-d7", "q2", "q3"], "q8", "q9"),
+                        twiddled!(["d24-d27", "q12", "q13"], ["d4-d7", "q2", "q3"], "q10", "q11"),
                         dft4!($dir),
                         "vst2.32 {{d0-d3}}, [{y}]",
                         "add {t}, {y}, {o}",
@@ -574,6 +681,62 @@ mod neon {
     first4_fn!(first4_inv, inverse);
     stage4_fn!(stage4_fwd, forward);
     stage4_fn!(stage4_inv, inverse);
+
+    /// The first stage, forward, of 2m points and as many zeros: y0 = a + b,
+    /// y1 = a - i b, y2 = a - b, y3 = a + i b.
+    ///
+    /// # Safety
+    /// x[0..2m] readable, y[0..4m] writable, m >= 4 (the last m mod 4 j
+    /// are left out).
+    pub unsafe fn first4_padded(x: *const C32, m: usize, y: *mut C32) {
+        unsafe {
+            asm!(
+                ".fpu neon",
+                "vpush {{d16-d31}}",
+                "2:",
+                "vld2.32 {{d8-d11}}, [{x}]!",
+                "vld2.32 {{d12-d15}}, [{b}]!",
+                "vadd.f32 q0, q4, q6",
+                "vadd.f32 q1, q5, q7",
+                "vadd.f32 q10, q4, q7",
+                "vsub.f32 q11, q5, q6",
+                "vsub.f32 q8, q4, q6",
+                "vsub.f32 q9, q5, q7",
+                "vsub.f32 q14, q4, q7",
+                "vadd.f32 q15, q5, q6",
+                "vzip.32 q0, q1",
+                "vzip.32 q10, q11",
+                "vzip.32 q8, q9",
+                "vzip.32 q14, q15",
+                "vst1.32 {{d0}}, [{y}]!",
+                "vst1.32 {{d20}}, [{y}]!",
+                "vst1.32 {{d16}}, [{y}]!",
+                "vst1.32 {{d28}}, [{y}]!",
+                "vst1.32 {{d1}}, [{y}]!",
+                "vst1.32 {{d21}}, [{y}]!",
+                "vst1.32 {{d17}}, [{y}]!",
+                "vst1.32 {{d29}}, [{y}]!",
+                "vst1.32 {{d2}}, [{y}]!",
+                "vst1.32 {{d22}}, [{y}]!",
+                "vst1.32 {{d18}}, [{y}]!",
+                "vst1.32 {{d30}}, [{y}]!",
+                "vst1.32 {{d3}}, [{y}]!",
+                "vst1.32 {{d23}}, [{y}]!",
+                "vst1.32 {{d19}}, [{y}]!",
+                "vst1.32 {{d31}}, [{y}]!",
+                "subs {c}, {c}, #1",
+                "bne 2b",
+                "vpop {{d16-d31}}",
+                c = inout(reg) m / 4 => _,
+                x = inout(reg) x => _,
+                b = inout(reg) x.add(m) => _,
+                y = inout(reg) y => _,
+                out("d0") _, out("d1") _, out("d2") _, out("d3") _,
+                out("d8") _, out("d9") _, out("d10") _, out("d11") _,
+                out("d12") _, out("d13") _, out("d14") _, out("d15") _,
+            );
+        }
+    }
 
     /// # Safety
     /// As the macro-made functions.
@@ -652,34 +815,6 @@ mod neon {
                 out("d12") _, out("d13") _, out("d14") _, out("d15") _,
             );
         }
-    }
-
-    /// Twiddles the input in (re, im) by the next w from {w} (temps
-    /// q11-q14).
-    macro_rules! twiddle {
-        ($re:literal, $im:literal) => {
-            concat!(
-                "vld1.32 {{d22-d25}}, [{w}]!\n",
-                "vmul.f32 q13, ",
-                $re,
-                ", q11\n",
-                "vmls.f32 q13, ",
-                $im,
-                ", q12\n",
-                "vmul.f32 q14, ",
-                $re,
-                ", q12\n",
-                "vmla.f32 q14, ",
-                $im,
-                ", q11\n",
-                "vmov ",
-                $re,
-                ", q13\n",
-                "vmov ",
-                $im,
-                ", q14\n",
-            )
-        };
     }
 
     /// The radix-5 butterfly. In: constants d0 = (c1, c2), d1 = (s1, s2);
@@ -781,17 +916,10 @@ mod neon {
                         "2:",
                         "vld2.32 {{d2-d5}}, [{x}]",
                         "add {t}, {x}, {s}",
-                        "vld2.32 {{d6-d9}}, [{t}]",
-                        "add {t}, {t}, {s}",
-                        "vld2.32 {{d10-d13}}, [{t}]",
-                        "add {t}, {t}, {s}",
-                        "vld2.32 {{d14-d17}}, [{t}]",
-                        "add {t}, {t}, {s}",
-                        "vld2.32 {{d18-d21}}, [{t}]",
-                        twiddle!("q3", "q4"),
-                        twiddle!("q5", "q6"),
-                        twiddle!("q7", "q8"),
-                        twiddle!("q9", "q10"),
+                        twiddled!(["d26-d29", "q13", "q14"], ["d22-d25", "q11", "q12"], "q3", "q4"),
+                        twiddled!(["d26-d29", "q13", "q14"], ["d22-d25", "q11", "q12"], "q5", "q6"),
+                        twiddled!(["d26-d29", "q13", "q14"], ["d22-d25", "q11", "q12"], "q7", "q8"),
+                        twiddled!(["d26-d29", "q13", "q14"], ["d22-d25", "q11", "q12"], "q9", "q10"),
                         dft5!($dir),
                         "vst2.32 {{d2-d5}}, [{y}]",
                         "add {t}, {y}, {o}",
@@ -887,11 +1015,8 @@ mod neon {
                         "2:",
                         "vld2.32 {{d2-d5}}, [{x}]",
                         "add {t}, {x}, {s}",
-                        "vld2.32 {{d6-d9}}, [{t}]",
-                        "add {t}, {t}, {s}",
-                        "vld2.32 {{d10-d13}}, [{t}]",
-                        twiddle!("q3", "q4"),
-                        twiddle!("q5", "q6"),
+                        twiddled!(["d26-d29", "q13", "q14"], ["d22-d25", "q11", "q12"], "q3", "q4"),
+                        twiddled!(["d26-d29", "q13", "q14"], ["d22-d25", "q11", "q12"], "q5", "q6"),
                         dft3!($dir),
                         "vst2.32 {{d2-d5}}, [{y}]",
                         "add {t}, {y}, {o}",
@@ -1052,7 +1177,9 @@ mod tests {
     #[test]
     fn matches_rustfft() {
         let mut p = FftPlanner::new();
-        let mixed = [48, 80, 240, 400, 720, 3200, 40_000, 51_200, 96_000];
+        let mixed = [
+            20, 24, 48, 60, 80, 240, 400, 720, 3200, 5000, 40_000, 45_000, 51_200, 96_000,
+        ];
         for n in (4..=16).map(|l| 1usize << l).chain(mixed) {
             let log = n.ilog2() + 1;
             for inverse in [false, true] {
@@ -1090,10 +1217,32 @@ mod tests {
         }
     }
 
+    /// The padded transform against the plain one of the same frame.
+    #[test]
+    fn padded_is_the_same() {
+        for n in [16, 20, 24, 40, 512, 1024, 5000] {
+            let x = signal(n / 2, 5);
+            let mut want = x.clone();
+            want.resize(n, C32::default());
+            plan(n, false).process(&mut want);
+            let stockham = Padded {
+                n,
+                fft: PaddedFft::Stockham(Stockham::new(n, false)),
+            };
+            for p in [stockham, Padded::new(n)] {
+                let mut got = vec![C32::default(); n];
+                p.run(&x, &mut got, &mut vec![]);
+                for (g, w) in got.iter().zip(&want) {
+                    assert!((g - w).norm() < 1e-5 * (n as f32).sqrt(), "{n}: {g} {w}");
+                }
+            }
+        }
+    }
+
     #[test]
     fn plan_takes_any_size() {
-        assert!(Stockham::fits(3200) && Stockham::fits(96_000) && Stockham::fits(16));
-        assert!(!Stockham::fits(5000) && !Stockham::fits(8) && !Stockham::fits(7 * 16));
+        assert!(Stockham::fits(3200) && Stockham::fits(5000) && Stockham::fits(16));
+        assert!(!Stockham::fits(8) && !Stockham::fits(50) && !Stockham::fits(7 * 16));
         for n in [1, 5, 12, 16, 3200, 1024, 5000] {
             let p = plan(n, false);
             assert_eq!(p.len(), n);

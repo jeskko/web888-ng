@@ -7,7 +7,9 @@
 //! description (Franke, Somerville, Taylor: "The FT4 and FT8 Communication
 //! Protocols", QEX July/August 2020).
 
+mod coarse;
 pub mod crc;
+mod delay;
 pub mod ft4;
 pub mod ft8;
 pub mod js8;

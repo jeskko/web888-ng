@@ -4,27 +4,34 @@
 
 const POLY: u16 = 0x2757;
 
+/// The register's change for each byte shifted out of its top.
+static TABLE: [u16; 256] = {
+    let mut t = [0u16; 256];
+    let mut b = 0;
+    while b < 256 {
+        let mut r = (b as u16) << 6;
+        let mut k = 0;
+        while k < 8 {
+            r = if r & 0x2000 != 0 {
+                r << 1 ^ POLY
+            } else {
+                r << 1
+            } & 0x3fff;
+            k += 1;
+        }
+        t[b] = r;
+        b += 1;
+    }
+    t
+};
+
 /// CRC of the 77-bit message `m` (bit 76 is sent first).
 pub fn crc14(m: u128) -> u16 {
-    let v = m << 5; // 82 bits
-    let mut r: u16 = 0;
-    for i in (0..82).rev() {
-        let bit = ((v >> i) & 1) as u16;
-        let top = (r >> 13) & 1;
-        r = ((r << 1) | bit) & 0x3fff;
-        if top != 0 {
-            r ^= POLY;
-        }
-    }
-    // Flush the register through 14 more zero bits.
-    for _ in 0..14 {
-        let top = (r >> 13) & 1;
-        r = (r << 1) & 0x3fff;
-        if top != 0 {
-            r ^= POLY;
-        }
-    }
-    r
+    // 82 bits; the zeros before them change nothing
+    let v = (m << 5).to_be_bytes();
+    v[5..].iter().fold(0, |r, &b| {
+        (r << 8 & 0x3fff) ^ TABLE[(r >> 6 ^ b as u16) as usize & 0xff]
+    })
 }
 
 /// The 91 bits sent: message and CRC.
@@ -41,6 +48,26 @@ pub fn check(a91: u128) -> Option<u128> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Against the division bit by bit.
+    #[test]
+    fn matches_the_division() {
+        let mut m = 1u128;
+        for _ in 0..500 {
+            m = m.wrapping_mul(0x2_4a3f_19c7_5d31_0b6f_8e21_77d5) ^ (m >> 61);
+            let m = m & ((1 << 77) - 1);
+            // 82 bits, then 14 zeros
+            let mut r = 0u32;
+            for i in (0..96).rev() {
+                let bit = if i >= 14 { (m << 5) >> (i - 14) & 1 } else { 0 };
+                r = r << 1 | bit as u32;
+                if r & 0x4000 != 0 {
+                    r ^= 0x4000 | POLY as u32;
+                }
+            }
+            assert_eq!(crc14(m) as u32, r, "{m:x}");
+        }
+    }
 
     #[test]
     fn matches_ft8code() {

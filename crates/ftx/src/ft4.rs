@@ -8,27 +8,28 @@
 //!
 //! 1. **Candidates** on a spectrogram (symbol-length windows, 1/4-symbol
 //!    steps, 1/2-tone bins) from the four Costas arrays.
-//! 2. **Per candidate**, the slot is shifted down and taken at 666.7 S/s
-//!    (32 samples per symbol); time and frequency are refined on the
+//! 2. **Per candidate**, the slot is shifted down and taken at 333.3 S/s
+//!    (16 samples per symbol); time and frequency are refined on the
 //!    Costas tones, then each symbol's 4 tone amplitudes taken.
 //! 3. **Soft bits** from 1, 2 and 4 symbols coherently, belief
 //!    propagation, then OSD.
 //! 4. **Subtraction** of what was decoded, and further passes.
 
-use crate::ft8::{boxcar, delay, osd_plausible, parabola_peak};
-use crate::ldpc::{self, Bp, N};
+use crate::coarse::{Search, Spectrogram, Sync};
+use crate::delay::delay;
+use crate::ft8::{boxcar, osd_plausible, parabola_peak};
+use crate::ldpc::{self, Bp, Lanes, N};
 use crate::msg::{self, CallHashes, Message};
 use crate::osd;
 use crate::realfft::RealFft;
 use crate::tones::{self, FT4_COSTAS, FT4_GRAY, FT4_SYMBOLS, Shape};
 use crate::{FftScratch, wrap};
-/// Bins per block of the coarse search's lag loop (as FT8's).
-const LAG_BLOCK: usize = 64;
 use num_complex::Complex32 as C32;
 use rustfft::Fft;
 use std::cell::RefCell;
 use std::sync::Arc;
 use web888_clock::Instant;
+use web888_fft::Padded;
 
 pub const RATE: f32 = 12_000.0;
 pub const NSPS: usize = 576;
@@ -47,7 +48,7 @@ const DATA_AT: [usize; 3] = [4, 37, 70];
 
 const NFFT1: usize = SLOT;
 const DF1: f32 = RATE / NFFT1 as f32;
-const DS_NSPS: usize = 32;
+const DS_NSPS: usize = 16;
 const DS_RATE: f32 = BAUD * DS_NSPS as f32;
 const NFFT2: usize = NFFT1 * DS_NSPS / NSPS;
 
@@ -157,10 +158,10 @@ pub struct Decoder {
     fft1: RealFft,
     fft2: Arc<dyn Fft<f32>>,
     ifft2: Arc<dyn Fft<f32>>,
-    spec_fft: Arc<dyn Fft<f32>>,
+    spec_fft: Padded,
     spec_ifft: Arc<dyn Fft<f32>>,
-    fft32: Arc<dyn Fft<f32>>,
-    bp: Bp,
+    symbol_fft: Arc<dyn Fft<f32>>,
+    bp: RefCell<Lanes>,
     tone_ref: [[C32; DS_NSPS]; 4],
     fine_tw: [[C32; DS_NSPS]; FINE_DF.len()],
     pub stats: Stats,
@@ -168,13 +169,15 @@ pub struct Decoder {
     /// The coarse search's arrays, kept between passes and slots (as FT8's).
     search: RefCell<SearchBufs>,
     slot: Vec<f32>,
+    /// Its spectrum.
+    spectrum: Vec<C32>,
 }
 
 #[derive(Default)]
 struct SearchBufs {
     z: Vec<C32>,
-    s: Vec<f32>,
-    tsum: Vec<f32>,
+    g: Spectrogram,
+    search: Search,
 }
 
 impl Decoder {
@@ -190,10 +193,10 @@ impl Decoder {
             fft1: RealFft::new(NFFT1),
             fft2: web888_fft::plan(NFFT2, false),
             ifft2: web888_fft::plan(NFFT2, true),
-            spec_fft: web888_fft::plan(SPEC_NFFT, false),
+            spec_fft: Padded::new(SPEC_NFFT),
             spec_ifft: web888_fft::plan(SPEC_N, true),
-            fft32: web888_fft::plan(DS_NSPS, false),
-            bp: Bp::default(),
+            symbol_fft: web888_fft::plan(DS_NSPS, false),
+            bp: RefCell::new(Lanes::new(&Bp::default())),
             tone_ref,
             fine_tw: std::array::from_fn(|k| {
                 std::array::from_fn(|n| {
@@ -205,6 +208,7 @@ impl Decoder {
             scratch: FftScratch::default(),
             search: RefCell::default(),
             slot: vec![],
+            spectrum: vec![],
         }
     }
 
@@ -227,7 +231,8 @@ impl Decoder {
         x.resize(SLOT, 0.0);
         let mut found: Vec<Decode> = vec![];
         self.stats.slots += 1;
-        let mut spectrum = self.fft1.forward(&x);
+        let mut spectrum = std::mem::take(&mut self.spectrum);
+        self.fft1.forward_into(&x, SPEC_N, &mut spectrum);
         self.slot = x;
         let mut tried: Vec<(f32, f32)> = vec![];
         'passes: for pass in 1..=self.cfg.passes {
@@ -276,6 +281,7 @@ impl Decoder {
             }
             found.extend(new);
         }
+        self.spectrum = spectrum;
         found
     }
 
@@ -360,81 +366,22 @@ impl Decoder {
         let i_min = (self.cfg.f_min / SPEC_DF) as usize;
         let top = ((RATE * SPEC_NSPS as f32 / NSPS as f32 - SPEC_EDGE) / SPEC_DF) as usize;
         let i_max = ((self.cfg.f_max / SPEC_DF) as usize).min(top - 8);
-        let nbins = i_max + 8;
         let mut bufs = self.search.borrow_mut();
-        let SearchBufs { z, s, tsum } = &mut *bufs;
+        let SearchBufs { z, g, search } = &mut *bufs;
         self.baseband(spectrum, z);
-        // every value written below (tsum: but its last 6 columns)
-        s.resize(nsteps * nbins, 0.0);
-        tsum.resize(nsteps * nbins, 0.0);
-        let (s, tsum) = (&mut s[..nsteps * nbins], &mut tsum[..nsteps * nbins]);
-        let mut buf = vec![C32::default(); SPEC_NFFT];
-        for j in 0..nsteps {
-            buf[..SPEC_NSPS].copy_from_slice(&z[j * SPEC_STEP..][..SPEC_NSPS]);
-            buf[SPEC_NSPS..].fill(C32::default());
-            self.scratch.run(&*self.spec_fft, &mut buf);
-            for (v, b) in s[j * nbins..][..nbins].iter_mut().zip(&buf) {
-                *v = b.norm_sqr();
-            }
-        }
-        for j in 0..nsteps {
-            let row = &s[j * nbins..(j + 1) * nbins];
-            for i in 0..nbins - 6 {
-                tsum[j * nbins + i] = (0..4).map(|t| row[i + 2 * t]).sum();
-            }
-            tsum[j * nbins + nbins - 6..(j + 1) * nbins].fill(0.0);
-        }
+        let nbins = (i_max + 8 + 7).next_multiple_of(8);
+        g.take(z, &self.spec_fft, SPEC_NSPS, SPEC_STEP, nsteps, nbins);
         let step_s = SPEC_DT;
         let j0 = (T0 / step_s).round() as i32;
-        let max_lag = (MAX_LAG_S / step_s).round() as i32;
-        let ni = i_max - i_min;
-        let mut best = vec![(0f32, 0i32, 0f32, 0i32); ni];
-        // A block of bins through all the lags at a time (as FT8's).
-        for c0 in (0..ni).step_by(LAG_BLOCK) {
-            let w = LAG_BLOCK.min(ni - c0);
-            let mut ta = [[0f32; 4]; LAG_BLOCK];
-            let mut t0 = [[0f32; 4]; LAG_BLOCK];
-            let (ta, t0) = (&mut ta[..w], &mut t0[..w]);
-            for lag in -max_lag..=max_lag {
-                ta.iter_mut().for_each(|v| *v = [0.0; 4]);
-                t0.iter_mut().for_each(|v| *v = [0.0; 4]);
-                for (a, &at) in SYNC_AT.iter().enumerate() {
-                    for (k, &tone) in FT4_COSTAS[a].iter().enumerate() {
-                        // +1: the ramp symbol
-                        let j = j0 + lag + 4 * (1 + at + k) as i32;
-                        if j < 0 || j as usize >= nsteps {
-                            continue;
-                        }
-                        let base = j as usize * nbins + i_min + c0;
-                        let row = &s[base + 2 * tone as usize..][..w];
-                        let trow = &tsum[base..][..w];
-                        for ((ta, t0), (&v, &tv)) in
-                            ta.iter_mut().zip(t0.iter_mut()).zip(row.iter().zip(trow))
-                        {
-                            ta[a] += v;
-                            t0[a] += tv;
-                        }
-                    }
-                }
-                for ((b, ta), t0) in best[c0..c0 + w].iter_mut().zip(&*ta).zip(&*t0) {
-                    let score =
-                        |ta: f32, t0: f32| if t0 > ta { ta / ((t0 - ta) / 3.0) } else { 0.0 };
-                    let all = score(ta.iter().sum(), t0.iter().sum());
-                    let first = score(ta[0] + ta[1] + ta[2], t0[0] + t0[1] + t0[2]);
-                    let last = score(ta[1] + ta[2] + ta[3], t0[1] + t0[2] + t0[3]);
-                    let sync = all.max(first).max(last);
-                    if sync > b.0 {
-                        b.0 = sync;
-                        b.1 = lag;
-                    }
-                    if lag.abs() <= 10 && sync > b.2 {
-                        b.2 = sync;
-                        b.3 = lag;
-                    }
-                }
-            }
-        }
-        let mut sorted: Vec<f32> = best.iter().map(|b| b.0).collect();
+        let sync = Sync {
+            at: SYNC_AT.map(|at| 1 + at), // the ramp symbol
+            tones: FT4_COSTAS,
+            runs: &[(0, 4), (0, 3), (1, 4)],
+            start: j0,
+            max_lag: (MAX_LAG_S / step_s).round() as i32,
+        };
+        let best = search.peaks::<4, 4, 4>(g, &sync, i_min, i_max);
+        let mut sorted: Vec<f32> = best.iter().map(|b| b.sync).collect();
         sorted.sort_by(f32::total_cmp);
         let base = sorted
             .get(sorted.len() * 2 / 5)
@@ -442,9 +389,9 @@ impl Decoder {
             .unwrap_or(1.0)
             .max(1e-9);
         let mut cands = vec![];
-        for (k, &(s1, l1, s2, l2)) in best.iter().enumerate() {
+        for (k, b) in best.iter().enumerate() {
             let freq = (i_min + k) as f32 * SPEC_DF;
-            for (sv, lag) in [(s1, l1), (s2, l2)] {
+            for (sv, lag) in [(b.sync, b.lag), (b.sync_near, b.lag_near)] {
                 let sync = sv / base;
                 if sync >= self.cfg.sync_min {
                     cands.push(Candidate {
@@ -474,7 +421,7 @@ impl Decoder {
                     if j < 0 || j as usize >= nsteps {
                         continue;
                     }
-                    let row = &s[j as usize * nbins + i..];
+                    let row = &g.row(j as usize)[i..];
                     let top = (0..4)
                         .max_by(|&x, &y| row[2 * x].total_cmp(&row[2 * y]))
                         .unwrap();
@@ -497,7 +444,7 @@ impl Decoder {
         self.downsample_shifted(spectrum, f0, 0.0)
     }
 
-    /// The slot around `f0` at 666.7 S/s, tone 0 at 0 Hz, advanced by
+    /// The slot around `f0` at 333.3 S/s, tone 0 at 0 Hz, advanced by
     /// `shift` seconds.
     fn downsample_shifted(&self, spectrum: &[C32], f0: f32, shift: f32) -> Vec<C32> {
         let i0 = (f0 / DF1).round() as i64;
@@ -532,7 +479,7 @@ impl Decoder {
         c
     }
 
-    /// Start (in samples at 666.7 S/s) of channel symbol `k` of a signal
+    /// Start (in samples at 333.3 S/s) of channel symbol `k` of a signal
     /// whose ramp symbol starts at `i0`.
     fn sym_start(i0: i64, k: usize) -> i64 {
         i0 + (DS_NSPS * (1 + k)) as i64
@@ -614,7 +561,7 @@ impl Decoder {
                         C32::default()
                     };
                 }
-                self.fft32.process(&mut buf);
+                self.scratch.run(&*self.symbol_fft, &mut buf);
                 let top = (0..4)
                     .max_by(|&x, &y| buf[x].norm_sqr().total_cmp(&buf[y].norm_sqr()))
                     .unwrap();
@@ -639,7 +586,7 @@ impl Decoder {
                     C32::default()
                 };
             }
-            self.fft32.process(&mut buf);
+            self.scratch.run(&*self.symbol_fft, &mut buf);
             row.copy_from_slice(&buf[..4]);
         }
         let s4: Vec<[f32; 4]> = cs
@@ -678,10 +625,15 @@ impl Decoder {
             }
             best
         };
-        // The coarse step is 1/4 symbol (8 samples): ±12 samples, and a
+        // The coarse step is 1/4 symbol: 3/8 of one either way, and a
         // neighbour on each side for the sub-sample peak.
-        let mut lags = (nominal - 13, self.sync_lags(&cd, nominal - 13, 27));
-        let (mut i0, mut best) = peak(&lags.1[1..26], nominal - 12);
+        const W: i64 = DS_NSPS as i64 * 3 / 8;
+        let first = nominal - W;
+        let mut lags = (
+            first - 1,
+            self.sync_lags(&cd, first - 1, 2 * W as usize + 3),
+        );
+        let (mut i0, mut best) = peak(&lags.1[1..2 * W as usize + 2], first);
         if coarse_min > 0 && self.sync_hits(&cd, i0) < coarse_min {
             self.stats.sync += t.elapsed();
             if self.cfg.trace.is_some_and(|f| (f - c.freq).abs() < 10.0) {
@@ -703,9 +655,13 @@ impl Decoder {
             // decodes (3 of 736 on the corpora). The sub-sample step
             // below is a short filter, as FT8's.
             cd = self.downsample(spectrum, f0);
-            let start = i0;
-            lags = (start - 5, self.sync_lags(&cd, start - 5, 11));
-            (i0, best) = peak(&lags.1[1..10], start - 4);
+            const W: i64 = DS_NSPS as i64 / 8;
+            let first = i0 - W;
+            lags = (
+                first - 1,
+                self.sync_lags(&cd, first - 1, 2 * W as usize + 3),
+            );
+            (i0, best) = peak(&lags.1[1..2 * W as usize + 2], first);
         }
         let near = |i: i64| lags.1[(i - lags.0) as usize];
         let p = parabola_peak(near(i0 - 1), best, near(i0 + 1));
@@ -730,7 +686,8 @@ impl Decoder {
         self.stats.metrics += t.elapsed();
         Some(Demod {
             f0,
-            t: (i0 as f32 + frac) / DS_RATE,
+            // (half a sample: see FT8's)
+            t: (i0 as f32 + frac - 0.5) / DS_RATE,
             sync: best,
             cs,
             s4,
@@ -759,18 +716,19 @@ impl Decoder {
         let metrics: [[f32; N]; 3] = [1, 2, 4].map(|nsym| soft_bits(&cs, nsym, self.cfg.llr_scale));
         self.stats.metrics += t.elapsed();
         let t = Instant::now();
-        for (m, how) in metrics.iter().zip([1u8, 2, 4]) {
-            let d = self.bp.decode(m, self.cfg.bp_iterations);
-            if d.errors == 0
-                && let Some(r) = self.accept(&d.codeword, None, &s4, f0, t_start, sync, how, hashes)
-            {
-                self.stats.bp += t.elapsed();
-                return Some(r);
-            }
-        }
-        self.stats.bp += t.elapsed();
-        let t = Instant::now();
         let mut result = None;
+        self.bp
+            .borrow_mut()
+            .decode(&metrics, self.cfg.bp_iterations, |k, c| {
+                let how = [1u8, 2, 4][k];
+                result = self.accept(c, None, &s4, f0, t_start, sync, how, hashes);
+                result.is_some()
+            });
+        self.stats.bp += t.elapsed();
+        if result.is_some() {
+            return result;
+        }
+        let t = Instant::now();
         if let Some(depth) = self.cfg.osd {
             for (m, how) in metrics.iter().zip([1u8, 2, 4]) {
                 if let Some(f) = osd::decode(m, depth) {
@@ -963,6 +921,25 @@ mod tests {
         assert!((cq.freq - 1000.0).abs() < 1.5, "{cq:?}");
         assert!(cq.dt.abs() < 0.03, "{cq:?}");
         assert!((cq.snr + 8.0).abs() < 3.0, "{cq:?}");
+    }
+
+    /// The start time is exact enough to subtract with: a small part of a
+    /// sample, with no bias (it was half a sample late once).
+    #[test]
+    fn start_time_has_no_bias() {
+        let mut sum = 0.0;
+        let dts = [0.0f32, 0.137, -0.3004, 0.2511, -0.1023, 0.0777];
+        for (i, &dt) in dts.iter().enumerate() {
+            let mut x = noise(SLOT, 11 + i as u64, 1.0);
+            add_signal(&mut x, "K1ABC W9XYZ -07", 1000.0 + 77.3 * i as f32, dt, 5.0);
+            let got = Decoder::new(Config::default()).decode(&x, &mut CallHashes::default());
+            let d = got.iter().find(|d| d.message.text == "K1ABC W9XYZ -07");
+            let err = (d.unwrap().dt - dt) * DS_RATE;
+            assert!(err.abs() < 0.3, "dt {dt}: {err} samples off");
+            sum += err;
+        }
+        let mean = sum / dts.len() as f32;
+        assert!(mean.abs() < 0.15, "{mean} samples off on average");
     }
 
     #[test]

@@ -6,6 +6,7 @@
 use crate::FftScratch;
 use num_complex::Complex32 as C32;
 use rustfft::Fft;
+use std::cell::RefCell;
 use std::sync::Arc;
 
 pub struct RealFft {
@@ -15,6 +16,7 @@ pub struct RealFft {
     /// exp(-j 2 pi k / N), k < N/2.
     tw: Vec<C32>,
     scratch: FftScratch,
+    z: RefCell<Vec<C32>>,
 }
 
 impl RealFft {
@@ -32,27 +34,48 @@ impl RealFft {
             inv: web888_fft::plan(n / 2, true),
             tw,
             scratch: FftScratch::default(),
+            z: RefCell::default(),
         }
     }
 
     /// Bins 0..=N/2 of the (unnormalised) DFT of `x`, zero-padded to N.
     pub fn forward(&self, x: &[f32]) -> Vec<C32> {
-        let h = self.n / 2;
-        let at = |i: usize| x.get(i).copied().unwrap_or(0.0);
-        let mut z: Vec<C32> = (0..h).map(|i| C32::new(at(2 * i), at(2 * i + 1))).collect();
-        self.scratch.run(&*self.fwd, &mut z);
-        let mut out: Vec<C32> = (0..h)
-            .map(|k| {
-                let a = z[k];
-                let b = z[(h - k) % h].conj();
-                let even = (a + b) * 0.5;
-                let odd = (a - b) * C32::new(0.0, -0.5);
-                even + self.tw[k] * odd
-            })
-            .collect();
-        // Nyquist: the even part minus the odd part at bin 0.
-        out.push(C32::new(z[0].re - z[0].im, 0.0));
+        let mut out = vec![];
+        self.forward_into(x, self.n / 2 + 1, &mut out);
         out
+    }
+
+    /// The first `bins` of them (> 0), into `out`.
+    pub fn forward_into(&self, x: &[f32], bins: usize, out: &mut Vec<C32>) {
+        let h = self.n / 2;
+        assert!((1..=h + 1).contains(&bins) && x.len() <= self.n);
+        let mut z = self.z.borrow_mut();
+        z.clear();
+        let (pairs, last) = x.as_chunks::<2>();
+        z.extend(pairs.iter().map(|&[a, b]| C32::new(a, b)));
+        z.extend(last.iter().map(|&a| C32::new(a, 0.0)));
+        z.resize(h, C32::default());
+        self.scratch.run(&*self.fwd, &mut z);
+        out.clear();
+        // bin 0: z[0] with itself
+        out.push(C32::new(z[0].re + z[0].im, 0.0));
+        out.extend(
+            z[1..]
+                .iter()
+                .zip(z[1..].iter().rev())
+                .zip(&self.tw[1..])
+                .take(bins - 1)
+                .map(|((&a, b), tw)| {
+                    // ((a + b*) - i tw (a - b*)) / 2
+                    let s = C32::new(a.re + b.re, a.im - b.im);
+                    let d = C32::new(a.im + b.im, b.re - a.re);
+                    (s + d * tw) * 0.5
+                }),
+        );
+        if bins == h + 1 {
+            // Nyquist: the even part minus the odd part at bin 0.
+            out.push(C32::new(z[0].re - z[0].im, 0.0));
+        }
     }
 
     /// The real signal (length N, scaled by N like an unnormalised
@@ -104,6 +127,9 @@ mod tests {
                 full[k]
             );
         }
+        let mut some = vec![];
+        r.forward_into(&x, 100, &mut some);
+        assert_eq!(some, got[..100]);
         let back = r.inverse(&got);
         for (i, b) in back.iter().enumerate() {
             let want = x.get(i).copied().unwrap_or(0.0);
