@@ -348,8 +348,12 @@ async fn listening_ends_when_the_user_opts_out_or_leaves() {
     assert!(b.audio_for(Duration::from_millis(500)).await.is_empty());
 
     // shared again, followed again; then A leaves: B gets its receiver
+    // (A's earlier states are still unread: past them to its opting out,
+    // then the one that shares again; B would be refused before it)
+    let shares = |on| move |m: &ServerMsg| matches!(m, ServerMsg::State(s) if s.share == on);
+    a.until(shares(false)).await;
     a.send(r#"{"type":"share","on":true}"#.into()).await;
-    a.until(is_state).await;
+    a.until(shares(true)).await;
     b.send(format!(r#"{{"type":"listen","user":{}}}"#, a.id))
         .await;
     let ServerMsg::State(s) = b.until(is_state).await else {
