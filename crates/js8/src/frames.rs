@@ -18,6 +18,19 @@ const SLOT: usize = 15 * 12_000;
 pub const F_MIN: f32 = 100.0;
 pub const F_MAX: f32 = 3000.0;
 
+/// How a submode's band lies in the FT8 decoder's: the input
+/// frequencies that land on 0 Hz (one for each part it's decoded in),
+/// and the lowest and highest frequency searched there. The decoder's
+/// search fades out below 100 Hz, so the lowest stays above that.
+fn band(sm: Submode) -> (&'static [f32], f32, f32) {
+    match sm {
+        Submode::Normal => (&[0.0], F_MIN, F_MAX),
+        Submode::Fast => (&[-220.0], 200.0, 2012.5),
+        Submode::Turbo => (&[-540.0], 200.0, 1106.25),
+        Submode::Slow => (&[37.5, 1487.5], 125.0, 3025.0),
+    }
+}
+
 /// A decoded frame.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Frame {
@@ -54,11 +67,14 @@ impl Frames {
         }
     }
 
-    fn decoder(&mut self, sm: Submode, f_min: f32, f_max: f32) -> &mut ft8::Decoder {
+    fn decoder(&mut self, sm: Submode) -> &mut ft8::Decoder {
         let i = match self.dec.iter().position(|(s, _)| *s == sm) {
             Some(i) => i,
             None => {
+                let (_, f_min, f_max) = band(sm);
                 let cfg = Config {
+                    f_min,
+                    f_max,
                     js8: Some(sm.costas()),
                     t0: sm.start() * sm.stretch() as f32,
                     osd: None,
@@ -68,28 +84,21 @@ impl Frames {
                 self.dec.len() - 1
             }
         };
-        let _ = (f_min, f_max);
         &mut self.dec[i].1
     }
 
     /// Decodes a period of `sm` (its audio from the period's start).
     pub fn decode(&mut self, sm: Submode, audio: &[f32]) -> Vec<Frame> {
         let factor = sm.stretch();
-        // input bands: the whole one, or Slow's two halves
-        let bands: &[f32] = if sm == Submode::Slow {
-            &[0.0, 1400.0]
-        } else {
-            &[0.0]
-        };
         let mut out: Vec<Frame> = Vec::new();
-        for &lo in bands {
+        for &lo in band(sm).0 {
             let x = if sm == Submode::Normal {
                 audio.to_vec()
             } else {
                 self.stretch(audio, factor, lo)
             };
             let mut hashes = CallHashes::default();
-            let dec = self.decoder(sm, F_MIN, F_MAX);
+            let dec = self.decoder(sm);
             for d in dec.decode(&x, &mut hashes) {
                 let freq = lo + d.freq * factor as f32;
                 if !(F_MIN..=F_MAX).contains(&freq) || out.iter().any(|f| f.bits == d.bits) {
@@ -111,7 +120,8 @@ impl Frames {
     }
 
     /// `audio` stretched in time by `factor` (frequencies divided by it),
-    /// the input band from `lo` Hz up mapped to 0 Hz; 15 s of it.
+    /// the input band from `lo` Hz up mapped to 0 Hz (below 0 Hz there is
+    /// nothing in it); 15 s of it.
     pub fn stretch(&mut self, audio: &[f32], factor: f64, lo: f32) -> Vec<f32> {
         let l = audio.len();
         let lo_out = (l as f64 * factor).round() as usize;
@@ -121,11 +131,13 @@ impl Frames {
         // output bin k is input bin k + j0 (both 12000 / l... Hz apart in
         // their own time bases); the positive half only, then twice the
         // real part
-        let j0 = (lo as f64 * l as f64 / RATE as f64).round() as usize;
+        let j0 = (lo as f64 * l as f64 / RATE as f64).round() as isize;
         let mut y = vec![Complex32::new(0.0, 0.0); lo_out];
-        let n = (lo_out / 2).min((l / 2).saturating_sub(j0));
-        if n > 1 {
-            y[1..n].copy_from_slice(&x[1 + j0..n + j0]);
+        for (k, y) in y[..lo_out / 2].iter_mut().enumerate().skip(1) {
+            let j = k as isize + j0;
+            if (1..l as isize / 2).contains(&j) {
+                *y = x[j as usize];
+            }
         }
         let ifft = self.planner.plan_fft_inverse(lo_out);
         ifft.process(&mut y);
@@ -133,5 +145,51 @@ impl Frames {
         let mut out: Vec<f32> = y.iter().take(SLOT).map(|v| v.re * scale).collect();
         out.resize(SLOT, 0.0);
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use web888_ftx::js8;
+    use web888_ftx::tones::{self, Shape};
+
+    #[test]
+    fn whole_band_in_every_submode() {
+        let mut frames = Frames::new();
+        for sm in Submode::ALL {
+            let n = sm.period() as usize * RATE as usize;
+            // near both ends of the band, and each side of Slow's seam
+            for f0 in [
+                110.0f32, 180.0, 300.0, 600.0, 1545.0, 1555.0, 2950.0, 2990.0,
+            ] {
+                let m = (0x5a5_1234_5678_9abc_u128 << 11 | f0 as u128) & ((1 << 75) - 1);
+                let x = tones::synth(
+                    &js8::tones(js8::with_crc(m), &sm.costas()),
+                    sm.baud() as f64,
+                    Shape::Fsk,
+                    f0 as f64,
+                    RATE as f64,
+                    (sm.start() * RATE) as usize,
+                    n,
+                    0.1,
+                );
+                // a little noise: the search compares with it
+                let mut r = 1u32;
+                let x: Vec<f32> = x
+                    .iter()
+                    .map(|v| {
+                        r ^= r << 13;
+                        r ^= r >> 17;
+                        r ^= r << 5;
+                        v + 0.1 * (r as f32 / u32::MAX as f32 - 0.5)
+                    })
+                    .collect();
+                let got = frames.decode(sm, &x);
+                assert_eq!(got.len(), 1, "{sm:?} at {f0} Hz: {got:?}");
+                assert_eq!(got[0].bits, m, "{sm:?} at {f0} Hz");
+                assert!((got[0].freq - f0).abs() < 1.0, "{sm:?} at {f0} Hz: {got:?}");
+            }
+        }
     }
 }

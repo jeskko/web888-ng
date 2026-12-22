@@ -371,7 +371,8 @@ run.
   its symbol rate predicts); no false frame from noise in 20 periods
   each.
 * **Recording** (2026-11-15 16:21 UTC, 7078 kHz, `/data/iq/js8`): 47
-  frames in 10 minutes (44 Normal, 2 Fast, 1 Slow), every one readable:
+  frames in 10 minutes (44 Normal, 2 Fast, 1 Slow; 49 with 46 Normal
+  since 100-200 Hz is searched too, 2026-12-22), every one readable:
   heartbeats and their SNR replies, CQs, a QSO's free text across
   frames. 20 m had 4 then, 80 and 15 m none. All four submodes cost 4.5 s
   for the 10 minutes natively, 11 s in the browser (~2 % of a core).

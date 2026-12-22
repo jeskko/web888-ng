@@ -10,7 +10,9 @@
 //! `C`: a counter in the high nibble, 7 in the low; `q`: quarter seconds
 //! of the minute, of the mark + 2 s (the telegram's own time); the time
 //! is the German legal time (CET; CEST in summer by the EU rule:
-//! assumed, only winter heard yet); `CS`: the data bytes' sum.
+//! assumed, only winter heard yet; the hour that comes twice in October
+//! gives no time, unless the hour's bit 7 is set, IEC 60870-5's mark of
+//! summer time); `CS`: the data bytes' sum.
 //!
 //! The receiver: the audio's tone mixed to 0 Hz, two 5 ms matched filters
 //! (one bit) at -170 and +170 Hz, their difference over their sum (`m`,
@@ -330,6 +332,7 @@ pub fn telegram_time(v: &[u8]) -> Option<(i64, String)> {
         return None;
     }
     let (q, min, hour, dd, mon, yy) = (v[8], v[9], v[10], v[11], v[12], v[13]);
+    let (marked, hour) = (hour & 0x80 != 0, hour & 0x7F);
     let day = (dd & 0x1F) as i64;
     if q % 4 != 0 || q / 4 >= 60 || min >= 60 || hour >= 24 || !(1..=31).contains(&day) {
         return None;
@@ -343,10 +346,13 @@ pub fn telegram_time(v: &[u8]) -> Option<(i64, String)> {
         + min as i64 * 60
         + sec;
     // German legal time: CEST when that falls in the EU's summer time
-    let (utc, zone) = if summer(local - 7200) {
-        (local - 7200, "CEST")
-    } else {
-        (local - 3600, "CET")
+    let (utc, zone) = match (summer(local - 7200), marked) {
+        (true, true) => (local - 7200, "CEST"),
+        // 02:00-03:00 when the clocks go back: once CEST, once CET
+        (true, false) if !summer(local - 3600) => return None,
+        (true, false) => (local - 7200, "CEST"),
+        (false, true) => return None,
+        (false, false) => (local - 3600, "CET"),
     };
     // the telegram's time is the mark + 2 s
     let mark = utc - 2;
@@ -390,6 +396,23 @@ mod tests {
         let jul = days_from_civil(2026, 7, 1) * 86_400 + 12 * 3600;
         assert!(summer(jul));
         assert!(!summer(1_795_085_700));
+    }
+
+    #[test]
+    fn the_hour_that_comes_twice_gives_no_time() {
+        // 2026-10-25, a Sunday: 03:00 CEST -> 02:00 CET at 01:00 UTC
+        let at = |hour: u8, min: u8| {
+            let mut v = T;
+            (v[9], v[10], v[11], v[12]) = (min, hour, 7 << 5 | 25, 10);
+            telegram_time(&v).map(|(u, _)| (u - days_from_civil(2026, 10, 25) * 86_400) / 60)
+        };
+        assert_eq!(at(1, 59), Some(-1));
+        assert_eq!(at(2, 0), None);
+        assert_eq!(at(2, 59), None);
+        assert_eq!(at(3, 0), Some(120));
+        // marked as summer time: the first of the two
+        assert_eq!(at(0x80 | 2, 30), Some(30));
+        assert_eq!(at(0x80 | 3, 30), None);
     }
 
     /// FSK as sent, in noise: the telegrams decode, confirmed from the

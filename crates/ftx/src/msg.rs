@@ -78,10 +78,20 @@ pub fn hash22(call: &str) -> Option<u32> {
 }
 
 /// Callsigns heard, by hash, so `<...>` in later messages can be filled
-/// in. Bounded: it starts over when it gets large.
+/// in. Several calls share a 12- or 10-bit hash: the one heard last is
+/// meant, as in WSJT-X. Bounded: it starts over when it gets large.
 #[derive(Default)]
 pub struct CallHashes {
     by22: HashMap<u32, String>,
+    /// The 22-bit hash of the last call heard with each 12- and 10-bit one.
+    by12: HashMap<u32, u32>,
+    by10: HashMap<u32, u32>,
+}
+
+/// CQ, plain or directed (`CQ DX`), and not a call that begins with it:
+/// CQ-CU are Portugal's.
+fn is_cq(s: &str) -> bool {
+    s == "CQ" || s.starts_with("CQ ")
 }
 
 impl CallHashes {
@@ -89,14 +99,16 @@ impl CallHashes {
 
     pub fn save(&mut self, call: &str) {
         let call = call.trim_matches(['<', '>']);
-        if call.len() < 3 || call.starts_with("CQ") {
+        if call.len() < 3 || is_cq(call) {
             return;
         }
         if let Some(h) = hash22(call) {
             if self.by22.len() >= Self::MAX {
-                self.by22.clear();
+                *self = Self::default();
             }
             self.by22.insert(h, call.to_string());
+            self.by12.insert(h >> 10, h);
+            self.by10.insert(h >> 12, h);
         }
     }
 
@@ -106,19 +118,12 @@ impl CallHashes {
     }
 
     pub fn lookup(&self, kind: HashBits, h: u32) -> Option<&str> {
-        match kind {
-            HashBits::H22 => self.by22.get(&h).map(|s| s.as_str()),
-            HashBits::H12 => self
-                .by22
-                .iter()
-                .find(|(k, _)| *k >> 10 == h)
-                .map(|(_, v)| v.as_str()),
-            HashBits::H10 => self
-                .by22
-                .iter()
-                .find(|(k, _)| *k >> 12 == h)
-                .map(|(_, v)| v.as_str()),
-        }
+        let h = match kind {
+            HashBits::H22 => h,
+            HashBits::H12 => *self.by12.get(&h)?,
+            HashBits::H10 => *self.by10.get(&h)?,
+        };
+        self.by22.get(&h).map(|s| s.as_str())
     }
 
     fn bracket(&self, kind: HashBits, h: u32) -> String {
@@ -254,7 +259,7 @@ pub fn plausible_call(c: &str) -> bool {
 }
 
 fn is_call(s: &str) -> bool {
-    !s.starts_with('<') && !s.starts_with("CQ") && s != "DE" && s != "QRZ"
+    !s.starts_with('<') && !is_cq(s) && s != "DE" && s != "QRZ"
 }
 
 /// Unpack a message; `None` if it isn't a valid one. Callsigns seen are
@@ -373,7 +378,9 @@ pub fn peek(m: u128, hashes: &CallHashes) -> Option<Message> {
                     3 => " RR73".into(),
                     4 => " 73".into(),
                     r => {
-                        let r = report(r as i32 - 35);
+                        // -50..-31 are sent above +50
+                        let r = r as i32 - 35;
+                        let r = report(if r > 50 { r - 101 } else { r });
                         if ir {
                             format!(" R{r}")
                         } else {
@@ -383,7 +390,7 @@ pub fn peek(m: u128, hashes: &CallHashes) -> Option<Message> {
                 }
             };
             // A report or roger after CQ isn't a real message.
-            if c1.starts_with("CQ") && (ir || g >= MAXGRID4 + 2) {
+            if is_cq(&c1) && (ir || g >= MAXGRID4 + 2) {
                 return None;
             }
             format!("{c1} {c2}{extra}")
@@ -580,7 +587,8 @@ fn pack_grid_or_report(w: Option<&str>) -> Option<(u32, bool)> {
         return None;
     }
     let v: i32 = r.parse().ok()?;
-    let v = v.clamp(-30, 99);
+    let v = v.clamp(-50, 49);
+    let v = if v < -30 { v + 101 } else { v };
     Some((MAXGRID4 + (v + 35) as u32, ir))
 }
 
@@ -697,6 +705,68 @@ mod tests {
         assert_eq!(unpack(m, &mut h).unwrap().text, "K1ABC <...> -10");
         h.save("PJ4/KA1ABC");
         assert_eq!(unpack(m, &mut h).unwrap().text, "K1ABC <PJ4/KA1ABC> -10");
+    }
+
+    #[test]
+    fn a_short_hash_means_the_call_heard_last() {
+        // made-up calls until some share their 10 (and 12) bits
+        let calls: Vec<String> = (0..8000)
+            .map(|i| {
+                let c = |n: u32| (b'A' + (n % 26) as u8) as char;
+                format!("K{}{}{}{}", i % 10, c(i / 10), c(i / 260), c(i / 6760))
+            })
+            .collect();
+        for (kind, sh) in [(HashBits::H12, 10), (HashBits::H10, 12)] {
+            let mut h = CallHashes::default();
+            for c in &calls {
+                h.save(c);
+                let short = hash22(c).unwrap() >> sh;
+                assert_eq!(h.lookup(kind, short), Some(c.as_str()));
+            }
+            // heard again: it's the last one again
+            h.save(&calls[0]);
+            let short = hash22(&calls[0]).unwrap() >> sh;
+            assert_eq!(h.lookup(kind, short), Some(calls[0].as_str()));
+        }
+    }
+
+    #[test]
+    fn reports_below_30_db() {
+        // the bits from WSJT-X 3.0.2's ft8code
+        for (t, b) in [
+            (
+                "K1ABC W9XYZ -35",
+                "00001001101111011110001101010000011000010100100111011100000111111011110101001",
+            ),
+            (
+                "K1ABC W9XYZ -50",
+                "00001001101111011110001101010000011000010100100111011100000111111011100110001",
+            ),
+        ] {
+            assert_eq!(pack(t), Some(bits_of(b)), "{t}");
+            let got = unpack(bits_of(b), &mut CallHashes::default()).unwrap();
+            assert_eq!(got.text, t);
+        }
+        for t in ["K1ABC W9XYZ R-31", "K1ABC W9XYZ -30", "K1ABC W9XYZ +49"] {
+            let got = unpack(pack(t).unwrap(), &mut CallHashes::default()).unwrap();
+            assert_eq!(got.text, t);
+        }
+    }
+
+    #[test]
+    fn calls_that_begin_with_cq() {
+        let mut h = CallHashes::default();
+        for t in ["CQ CQ7ABC IM58", "K1ABC CQ7ABC -07", "CQ7ABC K1ABC R-12"] {
+            let got = unpack(pack(t).unwrap(), &mut h).unwrap();
+            assert_eq!(got.text, t);
+            assert!(got.calls.iter().any(|c| c == "CQ7ABC"), "{got:?}");
+        }
+        assert!(h.knows("CQ7ABC"));
+        let got = unpack(pack("K1ABC CQ7ABC -07").unwrap(), &mut h).unwrap();
+        assert_eq!(got.sender.as_deref(), Some("CQ7ABC"));
+        // the tokens aren't calls
+        let got = unpack(pack("CQ DX K1ABC FN42").unwrap(), &mut h).unwrap();
+        assert_eq!(got.calls, ["K1ABC"]);
     }
 }
 
