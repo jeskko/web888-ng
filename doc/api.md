@@ -430,8 +430,10 @@ which NTP or chrony steers). They are measured apart:
   atomic clocks; a minute of DCF77 at night gave the remote unit's
   ADC clock as +0.31 ppm, ±0.05 ppm per 10 s). With `[timecode]
   correct_clock` the second corrects the clock where there's no PPS:
-  the median of the atomic stations' `adc_ppm` over the last 10
-  minutes (5 at least), applied when it moves by more than 20 ppb; a
+  the median of the atomic LF stations' `adc_ppm` over the last 10
+  minutes (5 at least; not WWV, BPM or RWM, whose shortwave carriers
+  are ambiguous beyond ±0.05 ppm and shifted by the ionosphere), applied
+  when it moves by more than 20 ppb; a
   PPS takes over within seconds and keeps the clock for 30 s after its
   last pulse (`clock_source` says which; the carrier measurement is
   against the nominal rate, so it sees the oscillator's own error

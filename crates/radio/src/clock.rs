@@ -115,6 +115,14 @@ impl AdcClock {
         Some(mid.iter().map(|&x| x as f64).sum::<f64>() / mid.len() as f64)
     }
 
+    /// The clock itself was moved (its PLL trimmed): the periods so far
+    /// say nothing about it now, and kept, they would have every new one
+    /// rejected as an outlier. The rate in use stays until the next
+    /// estimate, a few periods on.
+    pub fn stepped(&mut self) {
+        self.window.clear();
+    }
+
     /// Feed one PPS period. Returns the new rate when it should be applied.
     pub fn on_pps(&mut self, period: u32) -> Option<f64> {
         self.on_pps_at(period, Instant::now())
@@ -185,6 +193,26 @@ mod tests {
         // applied once early (2.5 ppm away), then only small moves
         assert!(!applied.is_empty() && applied.len() < 5, "{applied:?}");
         assert!(((c.applied() - truth) / truth).abs() < 25e-9);
+    }
+
+    /// An oscillator 5 ppm off, trimmed to nominal: the new rate is in use
+    /// within a few periods (without `stepped`, never).
+    #[test]
+    fn follows_a_trim_of_the_clock() {
+        let mut c = AdcClock::new(NOM);
+        let off = (NOM * (1.0 + 5e-6)).round() as u32;
+        for _ in 0..30 {
+            c.on_pps(off);
+        }
+        assert_eq!(c.applied(), off as f64);
+        c.stepped();
+        // the period the trim fell into is part old, part new
+        c.on_pps((NOM * (1.0 + 2.6e-6)) as u32);
+        for _ in 0..6 {
+            c.on_pps(NOM as u32);
+        }
+        assert!((c.applied() / NOM - 1.0).abs() < 25e-9, "{}", c.applied());
+        assert_eq!(c.rejected(), 0);
     }
 
     #[test]

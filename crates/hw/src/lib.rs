@@ -754,6 +754,7 @@ impl HwLoop {
             if steps != adc_steps {
                 adc_steps = steps;
                 self.status.timebase.lock().unwrap().restart_gps();
+                clock.stepped();
                 self.radio.clock_stepped();
             }
 

@@ -112,7 +112,9 @@ pub async fn run(live: watch::Receiver<Arc<Config>>, gps: Arc<Mutex<web888_gps::
     loop {
         tokio::time::sleep(POLL).await;
         let cfg = live.borrow().gps.clone();
-        if cfg.device.is_empty() || cfg.chrony_socket.is_empty() || cfg.chrony_refid.is_empty() {
+        // (the device or socket cleared while it ran: no more samples, so
+        // the refclock is taken out like a receiver gone silent)
+        if cfg.chrony_refid.is_empty() {
             continue;
         }
         let (sent, steady) = {

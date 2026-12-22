@@ -1003,7 +1003,8 @@ pub fn spawn(
     let log = cfg.log.then(|| state_dir.join("timecode.log"));
     std::thread::Builder::new().name("timecode".into()).spawn({
         let live = sh.live.clone();
-        move || run(tap, mons, log, ClockCorr::new(hw, live))
+        let locator = locator.to_string();
+        move || run(tap, mons, locator, log, ClockCorr::new(hw, live))
     })?;
     Ok(())
 }
@@ -1085,6 +1086,11 @@ fn thread_cpu_s() -> f64 {
 /// and how many must have one.
 const CORR_MINUTES: usize = 10;
 const CORR_MIN: usize = 5;
+/// Carriers above this (Hz) don't correct the clock: their phase, read
+/// once a second, turns by more than half a cycle from 0.05 ppm at 10 MHz
+/// (0.5 / 10 MHz), so the ppm comes out wrong by multiples of 0.1; and
+/// the ionosphere shifts them by as much.
+const CORR_MAX_HZ: f64 = 1e6;
 
 /// The ADC clock's correction by the stations' carriers (`[timecode]
 /// correct_clock`): each minute's median across the atomic stations,
@@ -1117,6 +1123,9 @@ impl ClockCorr {
     fn reports(&mut self, reports: &[(usize, Report)]) {
         for (_, r) in reports {
             let Some(p) = r.adc_ppm else { continue };
+            if !corrects(&r.station) {
+                continue;
+            }
             match self.minutes.iter_mut().find(|m| m.0 == r.t) {
                 Some(m) => m.1.push(p),
                 None => self.minutes.push_back((r.t, vec![p])),
@@ -1153,6 +1162,11 @@ impl ClockCorr {
     }
 }
 
+/// Whether a station's carrier may correct the clock ([`CORR_MAX_HZ`]).
+fn corrects(station: &str) -> bool {
+    Station::from_name(station).is_some_and(|s| s.carriers().iter().all(|&c| c <= CORR_MAX_HZ))
+}
+
 fn median(mut v: Vec<f64>) -> Option<f64> {
     if v.is_empty() {
         return None;
@@ -1166,7 +1180,39 @@ fn median(mut v: Vec<f64>) -> Option<f64> {
     })
 }
 
-fn run(tap: BinTap, mut mons: Vec<(usize, Monitor)>, log: Option<PathBuf>, mut corr: ClockCorr) {
+/// The locator changed in the live settings: the stations' delays from it
+/// (which stations are watched, with `region = "auto"`, stays until a
+/// restart).
+fn follow_locator(now: &str, seen: &mut String, mons: &mut [(usize, Monitor)]) {
+    if now == seen {
+        return;
+    }
+    *seen = now.to_string();
+    if let Some(rx) = crate::kiwi::locator_pos(now) {
+        for (_, m) in mons {
+            m.set_receiver(rx);
+        }
+        eprintln!("timecode: the paths from the new locator");
+    }
+}
+
+#[cfg(test)]
+#[test]
+fn only_low_carriers_correct_the_clock() {
+    for s in Station::ALL {
+        let hf = matches!(s, Station::Wwv | Station::Bpm | Station::Rwm);
+        assert_eq!(corrects(s.name()), !hf, "{s:?}");
+    }
+    assert!(!corrects("nonsense"));
+}
+
+fn run(
+    tap: BinTap,
+    mut mons: Vec<(usize, Monitor)>,
+    mut locator: String,
+    log: Option<PathBuf>,
+    mut corr: ClockCorr,
+) {
     let (handle, rx) = tap.subscribe();
     handle.want(mons.iter().map(|m| m.0).collect(), 0.0);
     let mut iq: Vec<Iq32> = Vec::new();
@@ -1183,6 +1229,10 @@ fn run(tap: BinTap, mut mons: Vec<(usize, Monitor)>, log: Option<PathBuf>, mut c
             Err(_) => return,
         };
         let TapMsg::Frames(runs) = m else { continue };
+        if corr.live.has_changed().unwrap_or(false) {
+            let now = corr.live.borrow_and_update().station.locator.clone();
+            follow_locator(&now, &mut locator, &mut mons);
+        }
         // the lock only for each look-up: the bin reader takes it too
         let ppm = tap.timebase().info().adc_ppm;
         let mut reports = Vec::new();
