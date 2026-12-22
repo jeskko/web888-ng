@@ -61,7 +61,8 @@ fn two_receivers(r2: u16) {
         let scene = Scene::new()
             .tone(F0 + 1000.0, -20.0)
             .tone(F0 + 9000.0, -30.0);
-        let mut r = SimRadio::new(SimConfig::hf(scene, Pacing::Free));
+        // at the true rate: faster, it floods the client's socket
+        let mut r = SimRadio::new(SimConfig::hf(scene, Pacing::RealTime));
         r.set_rx_rate(r2).unwrap();
         let n = r.caps().rx_channels;
         let mut buf = vec![Iq32::default(); 240 * n];
