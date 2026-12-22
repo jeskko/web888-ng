@@ -129,15 +129,23 @@ pub fn iq_frame(
     if let Some(t) = utc {
         b.extend_from_slice(&t.to_le_bytes());
     }
-    for s in iq {
-        let i = (s.i as f64 / step).round().clamp(-top, top);
-        let q = (s.q as f64 / step).round().clamp(-top, top);
-        if i16 {
-            b.extend_from_slice(&(i as i16).to_le_bytes());
-            b.extend_from_slice(&(q as i16).to_le_bytes());
-        } else {
-            b.push(i as i8 as u8);
-            b.push(q as i8 as u8);
+    // To the nearest without libm's round() (a call per value on the A9):
+    // on top of 1.5 * 2^23 an f32's last bit is worth 1, so its low bits are
+    // the rounded value. f32 is exact to 1/250 of a 16-bit step, and the
+    // peak comes to `top`: nothing to clamp.
+    let k = (1.0 / step) as f32;
+    let round = |v: i32| (v as f32 * k + 12_582_912.0).to_bits();
+    let n = b.len();
+    if i16 {
+        b.resize(n + 4 * iq.len(), 0);
+        for (o, s) in b[n..].as_chunks_mut::<4>().0.iter_mut().zip(iq) {
+            o[..2].copy_from_slice(&(round(s.i) as i16).to_le_bytes());
+            o[2..].copy_from_slice(&(round(s.q) as i16).to_le_bytes());
+        }
+    } else {
+        b.resize(n + 2 * iq.len(), 0);
+        for (o, s) in b[n..].as_chunks_mut::<2>().0.iter_mut().zip(iq) {
+            *o = [round(s.i) as u8, round(s.q) as u8];
         }
     }
     b
@@ -299,6 +307,46 @@ mod tests {
         let v = |k: usize| i16::from_le_bytes([f[IQ_HEADER + 2 * k], f[IQ_HEADER + 2 * k + 1]]);
         assert_eq!((v(0), v(1), v(2), v(3)), (32767, -16384, 0, 8192));
         assert!((32767.0 * scale - 1.0).abs() < 1e-6);
+    }
+
+    /// Every sample to the nearest step, for peaks from 1 to the largest.
+    #[test]
+    fn samples_round_to_the_nearest() {
+        for peak in [
+            1i64,
+            3,
+            127,
+            1000,
+            32_767,
+            40_001,
+            1 << 24,
+            1 << 29,
+            1 << 31,
+        ] {
+            let iq: Vec<Iq32> = (-500..=500i64)
+                .map(|k| Iq32 {
+                    i: (peak * k / 500).min(i32::MAX as i64) as i32,
+                    q: (-peak * k / 733).min(i32::MAX as i64) as i32,
+                })
+                .collect();
+            for wide in [false, true] {
+                let f = iq_frame(0, 0, 0, 0.0, 12_000.0, &iq, wide, None);
+                let top = if wide { 32767.0 } else { 127.0 };
+                let v: Vec<f64> = if wide {
+                    let b = f[IQ_HEADER..].as_chunks::<2>().0;
+                    b.iter().map(|b| i16::from_le_bytes(*b) as f64).collect()
+                } else {
+                    f[IQ_HEADER..].iter().map(|&b| b as i8 as f64).collect()
+                };
+                assert_eq!(v.len(), 2 * iq.len());
+                for (s, v) in iq.iter().zip(v.as_chunks::<2>().0) {
+                    for (x, v) in [s.i, s.q].into_iter().zip(v) {
+                        let w = x as f64 * top / peak as f64;
+                        assert!((v - w).abs() < 0.505, "{peak}: {x} gave {v}, not {w}");
+                    }
+                }
+            }
+        }
     }
 
     #[test]

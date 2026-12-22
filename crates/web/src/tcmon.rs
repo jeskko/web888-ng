@@ -39,6 +39,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use web888_config::Timecode;
 use web888_dsp::binrx::{BinTap, TapMsg};
+use web888_dsp::mixer::Mixer;
 use web888_hw::HwCmd;
 use web888_radio::Iq32;
 use web888_radio::chan::RX_SINE_FULL_SCALE;
@@ -187,13 +188,9 @@ pub fn snapshot() -> Option<State> {
 struct Chain {
     station: Station,
     fc: f64,
-    rot: Complex64,
-    step: Complex64,
-    /// The mixer as a table when its frequency repeats within a few
-    /// hundred samples (a bin at 60 kHz: MSF 1, RBU 9, DCF77 24 samples),
-    /// exact with no drift; else the rotator.
-    table: Vec<Complex32>,
-    ti: usize,
+    /// The station's carrier to 0 Hz (at 60 kHz most repeat within a few
+    /// samples: MSF 1, RBU 9, DCF77 24).
+    mixer: Mixer,
     /// The mixed samples: the filter's history and the run's (linear, so
     /// each output's window is a slice); `next`: the index of the next
     /// output's newest sample.
@@ -250,28 +247,11 @@ impl Chain {
     }
 
     fn build(station: Station, fc: f64, centre: f64, rate: f64) -> Self {
-        let w = -2.0 * PI * (fc - centre) / rate;
         let u = 2.0 * PI * TONE / FS;
         Chain {
             station,
             fc,
-            rot: Complex64::new(1.0, 0.0),
-            step: Complex64::new(w.cos(), w.sin()),
-            table: (1..=512)
-                .find(|&p| {
-                    let c = (fc - centre) * p as f64 / rate;
-                    (c - c.round()).abs() < 1e-9
-                })
-                .map(|p| {
-                    (0..p)
-                        .map(|k| {
-                            let a = w * k as f64;
-                            Complex32::new(a.cos() as f32, a.sin() as f32)
-                        })
-                        .collect()
-                })
-                .unwrap_or_default(),
-            ti: 0,
+            mixer: Mixer::new(-(fc - centre) / rate),
             buf: vec![Complex32::default(); TAPS - 1],
             // the first output at the decimation's last input
             next: TAPS - 2 + (rate / FS).round() as usize,
@@ -301,30 +281,9 @@ impl Chain {
     }
 
     fn push(&mut self, iq: &[Complex32], decim: usize, taps: &[f32]) {
-        // the mixer over the run, in a loop of its own (locals: the
-        // per-sample cost on the A9 was in the bookkeeping, not the maths)
         let start = self.buf.len();
         self.buf.resize(start + iq.len(), Complex32::default());
-        let out = &mut self.buf[start..];
-        if self.table.is_empty() {
-            let (mut rot, step) = (self.rot, self.step);
-            for (o, &x) in out.iter_mut().zip(iq) {
-                *o = x * Complex32::new(rot.re as f32, rot.im as f32);
-                rot *= step;
-            }
-            self.rot = rot;
-        } else {
-            let t = &self.table;
-            let mut ti = self.ti;
-            for (o, &x) in out.iter_mut().zip(iq) {
-                *o = x * t[ti];
-                ti += 1;
-                if ti == t.len() {
-                    ti = 0;
-                }
-            }
-            self.ti = ti;
-        }
+        self.mixer.run(iq, &mut self.buf[start..]);
         while self.next < self.buf.len() {
             let w0 = self.next + 1 - TAPS;
             self.next += decim;
@@ -368,7 +327,6 @@ impl Chain {
             self.next -= keep;
         }
         // back on the unit circle
-        self.rot /= self.rot.norm();
         self.up /= self.up.norm();
         // the decoder in chunks (`CHUNK`): the bin comes in runs of a few
         // dozen samples

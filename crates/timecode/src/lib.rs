@@ -948,7 +948,10 @@ impl Receiver {
             self.lo *= self.lo_step;
             let old = self.ring[self.pos];
             self.ring[self.pos] = z;
-            self.pos = (self.pos + 1) % w;
+            self.pos += 1;
+            if self.pos == w {
+                self.pos = 0; // (no division: the A9 has none)
+            }
             self.sum += num_complex::Complex64::new((z.re - old.re) as f64, (z.im - old.im) as f64);
             self.n += 1;
             self.hop_n += 1;

@@ -44,6 +44,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use web888_dsp::C32;
 use web888_dsp::binrx::{BinTap, TapHandle, TapMsg};
+use web888_dsp::fastdb::db10;
 use web888_dsp::rx_to_c32;
 use web888_hw::HwStatus;
 use web888_radio::bins::BinCaps;
@@ -453,10 +454,10 @@ impl Monitor {
                     } else if now.duration_since(self.calm_since) > Duration::from_secs(2) {
                         // the average outside events (~10 s)
                         if self.avg.len() != line.len() {
-                            self.avg = line.iter().map(|&p| db(p as f64) as f32).collect();
+                            self.avg = line.iter().map(|&p| db10(p)).collect();
                         } else {
                             for (a, &p) in self.avg.iter_mut().zip(line.iter()) {
-                                *a += 0.01 * (db(p as f64) as f32 - *a);
+                                *a += 0.01 * (db10(p) - *a);
                             }
                         }
                     }

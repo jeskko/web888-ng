@@ -10,6 +10,7 @@ pub mod decim;
 pub mod demod;
 pub mod fastdb;
 pub mod fir;
+pub mod mixer;
 pub mod nb;
 pub mod nco;
 pub mod notch;

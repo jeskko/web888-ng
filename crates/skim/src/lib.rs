@@ -288,8 +288,7 @@ impl Job for BandJob {
         }
         self.shed_slot = None;
         self.audio.clear();
-        self.usb
-            .process(b.channel(ch).map(web888_dsp::rx_to_c32), &mut self.audio);
+        self.usb.block(b, ch, &mut self.audio);
         // Audio sample i (counted since the audio restarted) is frame
         // base + i * decimation; the filter's delay is a millisecond, well
         // inside FT8's timing tolerance.

@@ -120,7 +120,10 @@ impl Efr {
             );
             let old = self.ring[self.pos];
             self.ring[self.pos] = (zl, zh);
-            self.pos = (self.pos + 1) % w;
+            self.pos += 1;
+            if self.pos == w {
+                self.pos = 0;
+            }
             self.sum.0 += Complex64::new((zl.re - old.0.re) as f64, (zl.im - old.0.im) as f64);
             self.sum.1 += Complex64::new((zh.re - old.1.re) as f64, (zh.im - old.1.im) as f64);
             self.n += 1;
