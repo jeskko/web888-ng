@@ -730,6 +730,7 @@ fn open_radio(a: &web888_config::Radio, ext_clk: &web888_config::ExtClk) -> AnyR
         Backend::Zynqsdr => {
             use web888_config::Band;
             use web888_zynqsdr::{ZynqConfig, ZynqsdrRadio, bitstream, dev::ZynqsdrDev, si5351};
+            only_one(std::path::Path::new(RADIO_LOCK))?;
             let mut cfg = match a.band {
                 Band::Hf => ZynqConfig::default(),
                 Band::Vhf => ZynqConfig::vhf(),
@@ -886,6 +887,47 @@ fn open_radio(a: &web888_config::Radio, ext_clk: &web888_config::ExtClk) -> AnyR
             }
         }
     }
+}
+
+/// Held by the web888d that uses the board's radio.
+const RADIO_LOCK: &str = "/run/web888/radio.lock";
+
+/// Takes the lock at `path` until the process ends; an error if another
+/// process has it. The driver refuses a second user too, but only once
+/// the clock chip and the FPGA are programmed anew, under the first one.
+/// Where the lock can't be made at all, only the driver's check is left.
+fn only_one(path: &std::path::Path) -> AnyResult<()> {
+    static HELD: std::sync::OnceLock<std::fs::File> = std::sync::OnceLock::new();
+    if HELD.get().is_some() {
+        return Ok(());
+    }
+    if let Some(d) = path.parent() {
+        let _ = std::fs::create_dir_all(d);
+    }
+    let f = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(path);
+    let f = match f {
+        Ok(f) => f,
+        Err(e) => {
+            eprintln!("{}: {e} (no check for another web888d)", path.display());
+            return Ok(());
+        }
+    };
+    match f.try_lock() {
+        Ok(()) => {
+            let _ = HELD.set(f);
+        }
+        Err(std::fs::TryLockError::WouldBlock) => {
+            return Err("another web888d uses the radio (stop it first)".into());
+        }
+        Err(std::fs::TryLockError::Error(e)) => {
+            eprintln!("{}: {e} (no check for another web888d)", path.display());
+        }
+    }
+    Ok(())
 }
 
 /// The ADC clock web888d last programmed (Hz), until a reboot.
@@ -1543,6 +1585,25 @@ mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
     use web888_web::auth::verify;
+
+    #[test]
+    fn a_second_web888d_is_refused_before_it_touches_the_board() {
+        let dir = std::env::temp_dir().join(format!("web888d-lock-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("radio.lock");
+        let other = std::fs::File::create(&path).unwrap();
+        other.lock().unwrap();
+        let e = only_one(&path).unwrap_err().to_string();
+        assert!(e.contains("another web888d"), "{e}");
+        drop(other);
+        only_one(&path).unwrap();
+        // held now: nobody else gets it, and asking again is fine
+        let other = std::fs::File::open(&path).unwrap();
+        assert!(other.try_lock().is_err());
+        only_one(&path).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn a_boot_password_that_cant_be_deleted_applies_once_per_content() {
