@@ -20,7 +20,7 @@
 
 use crate::spot::Spot;
 use std::collections::HashMap;
-use std::net::UdpSocket;
+use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::time::{Duration, Instant};
 
 const LINK_RX: u16 = 0x1138;
@@ -108,6 +108,10 @@ pub fn locator(s: &str) -> String {
 pub const MAX_RECORDS: usize = 50;
 const INTERVAL: Duration = Duration::from_secs(300);
 const TEMPLATES_EVERY: Duration = Duration::from_secs(3600);
+/// After a failed send, the next try; spots wait at most until there are
+/// this many (about an hour's on a busy unit), then the oldest go.
+const RETRY: Duration = Duration::from_secs(60);
+const MAX_PENDING: usize = 1000;
 const REPORT_AGAIN: f64 = 3600.0;
 /// An uncertain decode (maybe false) is reported only if its call was
 /// decoded on the band in another slot within this long before (false
@@ -204,6 +208,8 @@ pub struct Status {
     pub enabled: bool,
     /// Spots waiting for the next datagram.
     pub pending: usize,
+    /// Spots given up: the server couldn't be reached for too long.
+    pub lost: u64,
     /// UTC seconds of the last datagram sent.
     pub last_sent: Option<u64>,
     pub datagrams: u64,
@@ -230,6 +236,8 @@ pub struct Uploader {
     sent: u32,
     templates_at: Option<Instant>,
     next_send: Instant,
+    /// A send failed: nothing before this.
+    hold: Option<Instant>,
     pending: Vec<Report>,
     /// (call, band in MHz) -> last report time
     reported: HashMap<(String, u32), f64>,
@@ -240,6 +248,15 @@ pub struct Uploader {
 
 fn jitter(seed: u32) -> Duration {
     Duration::from_secs((seed % 30) as u64)
+}
+
+/// `server`'s IPv4 address (the socket is one; a name may have an IPv6
+/// address first).
+fn resolve(server: &str) -> std::io::Result<SocketAddr> {
+    server
+        .to_socket_addrs()?
+        .find(SocketAddr::is_ipv4)
+        .ok_or_else(|| std::io::Error::other(format!("{server}: no IPv4 address")))
 }
 
 impl Uploader {
@@ -261,6 +278,7 @@ impl Uploader {
             sent: 0,
             templates_at: None,
             next_send: Instant::now() + INTERVAL + jitter(domain),
+            hold: None,
             pending: vec![],
             reported: HashMap::new(),
             heard: HashMap::new(),
@@ -322,26 +340,40 @@ impl Uploader {
 
     /// Send what is due: every five minutes, or at once when full.
     pub fn poll(&mut self, rx: &Receiver, now: Instant) {
+        if self.hold.is_some_and(|t| now < t) {
+            return;
+        }
         while self.pending.len() >= MAX_RECORDS
             || (now >= self.next_send && !self.pending.is_empty())
         {
             let n = self.pending.len().min(MAX_RECORDS);
-            let batch: Vec<Report> = self.pending.drain(..n).collect();
+            let batch = &self.pending[..n];
             let templates =
                 self.sent < 3 || self.templates_at.is_none_or(|t| now - t >= TEMPLATES_EVERY);
             let unix = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .unwrap_or_default()
                 .as_secs() as u32;
-            let d = datagram(unix, self.seq, self.domain, templates, rx, &batch);
-            match self.sock.send_to(&d, &self.server) {
+            let d = datagram(unix, self.seq, self.domain, templates, rx, batch);
+            let sent = resolve(&self.server).and_then(|a| self.sock.send_to(&d, a));
+            match sent {
                 Ok(_) => {
                     self.status.datagrams += 1;
-                    self.status.reports += batch.len() as u64;
+                    self.status.reports += n as u64;
                     self.status.last_sent = Some(unix as u64);
                     self.status.last_error = None;
+                    self.hold = None;
+                    self.pending.drain(..n);
                 }
-                Err(e) => self.status.last_error = Some(e.to_string()),
+                Err(e) => {
+                    // kept for the next try
+                    self.status.last_error = Some(e.to_string());
+                    self.hold = Some(now + RETRY);
+                    let over = self.pending.len().saturating_sub(MAX_PENDING);
+                    self.pending.drain(..over);
+                    self.status.lost += over as u64;
+                    return;
+                }
             }
             self.seq = self.seq.wrapping_add(1);
             self.sent += 1;
@@ -417,26 +449,24 @@ pub fn spawn(
                         software: software.clone(),
                         antenna: station.antenna.clone(),
                     };
-                    let before = u.status.datagrams;
+                    let before = u.status.clone();
                     u.poll(&rx, Instant::now());
-                    if u.status.datagrams != before {
-                        let level = if u.status.last_error.is_some() {
-                            crate::events::Level::Warning
-                        } else {
-                            crate::events::Level::Info
-                        };
+                    if let Some(e) = &u.status.last_error
+                        && before.last_error.as_ref() != Some(e)
+                    {
                         crate::events::emit(
-                            level,
+                            crate::events::Level::Warning,
+                            "pskreporter",
+                            format!("not sent, {} spots kept for later: {e}", u.pending.len()),
+                        );
+                    }
+                    if u.status.datagrams != before.datagrams {
+                        crate::events::emit(
+                            crate::events::Level::Info,
                             "pskreporter",
                             format!(
-                                "sent {} reports in all ({} datagrams){}",
-                                u.status.reports,
-                                u.status.datagrams,
-                                u.status
-                                    .last_error
-                                    .as_ref()
-                                    .map(|e| format!(", error: {e}"))
-                                    .unwrap_or_default()
+                                "sent {} reports in all ({} datagrams)",
+                                u.status.reports, u.status.datagrams
                             ),
                         );
                     }
@@ -553,6 +583,38 @@ mod tests {
             live,
             uncertain: false,
         }
+    }
+
+    /// A send that fails keeps the spots and tries again a minute later.
+    #[test]
+    fn a_failed_send_keeps_the_spots() {
+        let l = UdpSocket::bind("127.0.0.1:0").unwrap();
+        l.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
+        let good = l.local_addr().unwrap().to_string();
+        // IPv6 only: no address for our socket
+        let mut u = Uploader::new("[::1]:4739").unwrap();
+        u.add(&spot("K1ABC", 1000.0, true));
+        let t0 = Instant::now() + INTERVAL * 2;
+        u.poll(&rx(), t0);
+        assert!(u.status.last_error.is_some());
+        assert_eq!((u.pending.len(), u.status.reports), (1, 0));
+        u.server = good;
+        u.poll(&rx(), t0 + RETRY / 2);
+        assert_eq!(u.pending.len(), 1, "not before a minute");
+        u.poll(&rx(), t0 + RETRY);
+        assert_eq!((u.pending.len(), u.status.reports), (0, 1));
+        assert_eq!(u.status.last_error, None);
+        let mut buf = [0u8; 2000];
+        let n = l.recv(&mut buf).unwrap();
+        assert!(buf[..n].windows(6).any(|w| w == b"\x05K1ABC"));
+        // for hours: the oldest go
+        u.server = "[::1]:4739".into();
+        for k in 0..MAX_PENDING + 5 {
+            u.add(&spot(&format!("K{k}AB"), 2000.0, true));
+        }
+        u.poll(&rx(), t0 + RETRY * 3);
+        assert_eq!((u.pending.len(), u.status.lost), (MAX_PENDING, 5));
+        assert_eq!(u.pending[0].call, "K5AB");
     }
 
     /// Local listener: only live, deduplicated spots arrive, five minutes
