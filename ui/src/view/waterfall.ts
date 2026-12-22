@@ -84,6 +84,12 @@ export class Waterfall {
   private debug = new URLSearchParams(location.search).has("wfdebug");
   private lastLog = 0;
 
+  /** Give the graphics memory back (8 MB of history, and one of the few
+   * contexts a page may have) without waiting for the garbage collector. */
+  release(): void {
+    this.gl.getExtension("WEBGL_lose_context")?.loseContext();
+  }
+
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: false });

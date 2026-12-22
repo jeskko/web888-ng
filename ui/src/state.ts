@@ -98,8 +98,12 @@ export const range = signal({ min: -130, max: -60, auto: true });
 /** Waterfall consumers (canvas views) register here. */
 type LineSink = (l: WfLine) => void;
 const sinks: LineSink[] = [];
-export function onLine(f: LineSink): void {
+export function onLine(f: LineSink): () => void {
   sinks.push(f);
+  return () => {
+    const k = sinks.indexOf(f);
+    if (k >= 0) sinks.splice(k, 1);
+  };
 }
 
 /** A per-browser setting, when the browser lets us keep one. */

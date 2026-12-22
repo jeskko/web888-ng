@@ -546,7 +546,11 @@ function SkimCard({ skim }: { skim: Skimmers }) {
                   : b.granted
                     ? tc("skimmer state", "running")
                     : tc("skimmer state", "waiting");
-              const late = b.running && b.granted && (!b.last_slot || Date.now() / 1000 - b.last_slot > 60);
+              // the last slot decoded, by its start: a WSPR one is up to
+              // 6 minutes old before the next is done (2 min each, and as
+              // long to decode)
+              const old = b.mode.toLowerCase() === "wspr" ? 360 : 60;
+              const late = b.running && b.granted && (!b.last_slot || Date.now() / 1000 - b.last_slot > old);
               return (
                 <tr key={k} class={b.running ? "" : "dim"}>
                   <td>

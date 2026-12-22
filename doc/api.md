@@ -481,9 +481,9 @@ own oscillators meanwhile:
   the frame's first sample at the antenna (the audio chain's filter,
   notch and NR delays subtracted, `AudioChain::delay_s`); the payload
   follows at 24. Clients that don't ask see no change. The FPGA's own
-  channel filter and the transfer's least delay aren't subtracted yet
-  (covered by the uncertainty until a time station or GPS measures
-  them).
+  channel filter is taken off too, with GPS or without (without it only
+  since 2026-12-22: those times were 1.2 ms late). The transfer's least
+  delay isn't (covered by the uncertainty; with GPS it doesn't matter).
 * **Built:** a `timebase` message when timestamps are turned on and
   every 10 s while they are: `{source, uncertainty?, adc_ppm?}`
   (`uncertainty` in s, absent with `source` "none"; `adc_ppm` once the

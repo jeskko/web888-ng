@@ -48,15 +48,17 @@ test("choices carry their doc comments; numbers know null and integers", () => {
   );
   assert.match(b.options[0].help ?? "", /Simulated/);
   const f = kindOf(field(["web", "default_freq"]));
-  assert.deepEqual(f, { kind: "number", integer: false, nullable: true });
+  assert.deepEqual(f, { kind: "number", integer: false, nullable: true, negative: true });
   const n = kindOf(field(["limits", "per_ip"]));
-  assert.deepEqual(n, { kind: "number", integer: true, nullable: false });
+  assert.deepEqual(n, { kind: "number", integer: true, nullable: false, negative: false });
+  assert.deepEqual(kindOf(field(["gps", "label_shift_s"])), { kind: "number", integer: true, nullable: false, negative: true });
   assert.match(field(["limits", "per_ip"]).description ?? "", /per client address/);
 });
 
 test("parsing input text", () => {
-  const num = { kind: "number", integer: false, nullable: true } as const;
-  const int = { kind: "number", integer: true, nullable: false } as const;
+  const num = { kind: "number", integer: false, nullable: true, negative: true } as const;
+  const int = { kind: "number", integer: true, nullable: false, negative: false } as const;
+  assert.deepEqual(parse({ ...int, negative: true }, "-1"), { value: -1 });
   assert.deepEqual(parse(num, " 7.074e6 "), { value: 7.074e6 });
   assert.deepEqual(parse(num, ""), { value: null });
   assert.ok("error" in parse(int, ""));

@@ -724,6 +724,9 @@ impl<D: Device> BinRadio for ZynqsdrRadio<D> {
 
     fn set_power(&mut self, frames: u16) -> Result<()> {
         let p = pfb_mut(&mut self.pfb)?;
+        // what the ring holds is of the length before
+        p.pump_power(&mut self.dev)?;
+        let running = p.streams & PFB_POWER != 0;
         let old = p.power_frames;
         p.power_frames = frames;
         let streams = if p.power_on() {
@@ -737,7 +740,7 @@ impl<D: Device> BinRadio for ZynqsdrRadio<D> {
         }
         // the zoom jobs in flight stay registered
         if frames != old {
-            p.power.set_frames(frames);
+            p.power.set_frames(frames, running);
         }
         Ok(())
     }

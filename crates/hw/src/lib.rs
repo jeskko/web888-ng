@@ -722,10 +722,11 @@ impl HwLoop {
                 let arrived = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .map_or(0.0, |d| d.as_secs_f64());
-                // before the block goes out: its readers find its time
+                // before the block goes out: its readers find its time.
+                // Less the receivers' chain, as with the PPS stamps
                 self.status.timebase.lock().unwrap().observe(
                     frames + got as u64,
-                    arrived,
+                    arrived - self.radio.rx_delay().0 / caps.adc_hz,
                     // nominal: the fit learns the real rate (a PPS
                     // correction mustn't move the frames' times)
                     web888_radio::chan::rx_rate(caps.adc_hz, self.radio.rx_r2()),
@@ -1003,6 +1004,8 @@ mod tests {
         sim: SimRadio,
         read: u64,
         edge: Arc<AtomicU64>,
+        /// More delay in the receivers' chain (ADC clocks).
+        delay: f64,
     }
 
     impl Stamped {
@@ -1028,7 +1031,8 @@ mod tests {
             self.sim.rx_r2()
         }
         fn rx_delay(&self) -> (f64, f64) {
-            self.sim.rx_delay()
+            let (d, allowance) = self.sim.rx_delay();
+            (d + self.delay, allowance)
         }
         fn tune_rx(&mut self, ch: usize, f_hz: f64) -> Result<()> {
             self.sim.tune_rx(ch, f_hz)
@@ -1085,6 +1089,7 @@ mod tests {
             sim: SimRadio::new(SimConfig::hf(Scene::new(), Pacing::RealTime)),
             read: 0,
             edge: edge.clone(),
+            delay: 0.0,
         };
         let (rate, fs, r2) = (radio.rate() as f64, radio.adc_hz(), radio.rx_r2());
         let hw = HwLoop {
@@ -1112,6 +1117,42 @@ mod tests {
         let want = (T0 + 1) as f64 - web888_radio::rx_delay_clocks(r2) / fs;
         let got = tb.utc(rate + 0.5).unwrap();
         assert!((got - want).abs() < 1e-6, "{} us", (got - want) * 1e6);
+    }
+
+    #[test]
+    fn the_chains_delay_is_taken_off_without_a_pps_too() {
+        let (_tx, rx) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let status = Arc::new(HwStatus::default());
+        let sim = SimRadio::new(SimConfig::hf(Scene::new(), Pacing::RealTime));
+        // a quarter of a second: far over what the test's threads add
+        let delay = sim.adc_hz() / 4.0;
+        let hw = HwLoop {
+            radio: Box::new(Stamped {
+                sim,
+                read: 0,
+                edge: Arc::default(),
+                delay,
+            }),
+            ctl: rx,
+            stop: stop.clone(),
+            status: status.clone(),
+            verbose: false,
+            edge_utc: None,
+        };
+        let t = std::thread::spawn(move || hw.run());
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let late = loop {
+            std::thread::sleep(Duration::from_millis(100));
+            let tb = status.timebase.lock().unwrap();
+            if let Some(utc) = tb.utc(status.rx_frames.load(Ordering::Relaxed) as f64) {
+                break unix_now() - utc;
+            }
+            assert!(Instant::now() < deadline, "no time for the frames");
+        };
+        stop.store(true, Ordering::Relaxed);
+        t.join().unwrap().unwrap();
+        assert!((0.24..0.45).contains(&late), "{late} s");
     }
 
     #[test]

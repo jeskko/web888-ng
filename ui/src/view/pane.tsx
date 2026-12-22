@@ -88,7 +88,7 @@ export function Pane() {
     let dirty = true;
     let dpr = window.devicePixelRatio || 1;
 
-    onLine((l) => {
+    const unsubLine = onLine((l) => {
       wf?.push(l);
       spec.push(l);
       trackRange(l);
@@ -583,6 +583,8 @@ export function Pane() {
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
+      unsubLine();
+      wf?.release();
       unsub();
       unsubBins();
       unsubSaver();

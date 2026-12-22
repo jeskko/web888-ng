@@ -10,7 +10,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/admin/admin.tsx:22 src/tdoa/main.tsx:408
+#: src/admin/admin.tsx:22 src/tdoa/main.tsx:409
 msgid "Status"
 msgstr "Tila"
 
@@ -22,7 +22,7 @@ msgstr "Kello"
 msgid "Sessions"
 msgstr "Istunnot"
 
-#: src/admin/admin.tsx:25 src/admin/admin.tsx:878 src/ctl/config.tsx:144 src/ctl/config.tsx:149 src/ctl/mobile.tsx:325
+#: src/admin/admin.tsx:25 src/admin/admin.tsx:882 src/ctl/config.tsx:144 src/ctl/config.tsx:149 src/ctl/mobile.tsx:325
 msgid "Configuration"
 msgstr "Asetukset"
 
@@ -50,7 +50,7 @@ msgstr "Lokit"
 msgid "Restart web888d? Everyone is disconnected for a few seconds."
 msgstr "Käynnistetäänkö web888d uudelleen? Kaikkien yhteydet katkeavat muutamaksi sekunniksi."
 
-#: src/admin/admin.tsx:66 src/admin/admin.tsx:87 src/admin/admin.tsx:1650
+#: src/admin/admin.tsx:66 src/admin/admin.tsx:87 src/admin/admin.tsx:1654
 msgid "web888d admin"
 msgstr "web888d – ylläpito"
 
@@ -62,7 +62,7 @@ msgstr "Ylläpidon salasanaa ei ole asetettu. Suorita laitteen konsolissa"
 msgid "or put the password (one line, at least 8 characters) in {file} on the SD card and restart."
 msgstr "tai kirjoita salasana (yksi rivi, vähintään 8 merkkiä) SD-kortille tiedostoon {file} ja käynnistä uudelleen."
 
-#: src/admin/admin.tsx:90 src/admin/admin.tsx:91 src/admin/admin.tsx:910
+#: src/admin/admin.tsx:90 src/admin/admin.tsx:91 src/admin/admin.tsx:914
 msgid "Admin password"
 msgstr "Ylläpidon salasana"
 
@@ -75,11 +75,11 @@ msgstr "Kirjaudu"
 msgid "Plain HTTP: the password crosses the network unencrypted. Use {https}."
 msgstr "Pelkkä HTTP: salasana kulkee verkon yli salaamattomana. Käytä {https}-yhteyttä."
 
-#: src/admin/admin.tsx:110 src/tdoa/main.tsx:344
+#: src/admin/admin.tsx:110 src/tdoa/main.tsx:345
 msgid "Back to the receiver"
 msgstr "Takaisin vastaanottimeen"
 
-#: src/admin/admin.tsx:146 src/admin/admin.tsx:673 src/admin/admin.tsx:1150 src/admin/admin.tsx:1641 src/admin/clock.tsx:885 src/admin/configform.tsx:232 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:146 src/admin/admin.tsx:677 src/admin/admin.tsx:1154 src/admin/admin.tsx:1645 src/admin/clock.tsx:885 src/admin/configform.tsx:241 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr "Ladataan…"
 
@@ -161,7 +161,7 @@ msgstr "ADC-ylikuormitukset"
 msgid "RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps."
 msgstr "RX-lohkot, jotka luettiin ADC:n leikatessa: voimakkaat signaalit säröyttävät jokaisen kuuntelijan äänen. RF-vaimennin auttaa."
 
-#: src/admin/admin.tsx:213 src/tdoa/main.tsx:733
+#: src/admin/admin.tsx:213 src/tdoa/main.tsx:735
 msgid "{n} block"
 msgid_plural "{n} blocks"
 msgstr[0] "{n} lohko"
@@ -210,7 +210,7 @@ msgstr "pudotetut rx/vp"
 msgid "Waterfall views"
 msgstr "Vesiputousnäkymät"
 
-#: src/admin/admin.tsx:261 src/admin/admin.tsx:1045 src/admin/clock.tsx:351 src/admin/clock.tsx:801
+#: src/admin/admin.tsx:261 src/admin/admin.tsx:1049 src/admin/clock.tsx:351 src/admin/clock.tsx:801
 msgid "none"
 msgstr "ei yhtään"
 
@@ -362,7 +362,7 @@ msgstr "Viimeiset {n} (UTC)."
 msgid "Peak sample now: {level}."
 msgstr "Suurin näyte nyt: {level}."
 
-#: src/admin/admin.tsx:487 src/tdoa/main.tsx:879
+#: src/admin/admin.tsx:487 src/tdoa/main.tsx:881
 msgid "unknown"
 msgstr "tuntematon"
 
@@ -444,689 +444,689 @@ msgctxt "skimmer state"
 msgid "waiting"
 msgstr "odottaa"
 
-#: src/admin/admin.tsx:558 src/admin/admin.tsx:1231
+#: src/admin/admin.tsx:562 src/admin/admin.tsx:1235
 msgid "{when} ago"
 msgstr "{when} sitten"
 
-#: src/admin/admin.tsx:567
+#: src/admin/admin.tsx:571
 msgid "Behind: {dropped} slots dropped, {cut} cut short by the deadline."
 msgstr "Jäljessä: pudotettuja jaksoja {dropped}, määräajan takia katkaistuja {cut}."
 
-#: src/admin/admin.tsx:577
+#: src/admin/admin.tsx:581
 msgid "Not uploading: [station] needs a callsign and a locator."
 msgstr "Ei lähetetä: [station] tarvitsee kutsun ja lokaattorin."
 
-#: src/admin/admin.tsx:578
+#: src/admin/admin.tsx:582
 msgid "Not uploading."
 msgstr "Ei lähetetä."
 
 #. "As": the callsign and locator the reports are sent under
-#: src/admin/admin.tsx:583
+#: src/admin/admin.tsx:587
 msgctxt "reporting identity"
 msgid "As"
 msgstr "Tunnuksella"
 
-#: src/admin/admin.tsx:587 src/admin/admin.tsx:618
+#: src/admin/admin.tsx:591 src/admin/admin.tsx:622
 msgid "Sent"
 msgstr "Lähetetty"
 
 #. a datagram = one UDP packet sent to PSKReporter, carrying several reports
-#: src/admin/admin.tsx:591
+#: src/admin/admin.tsx:595
 msgid "{reports} reports in {datagrams} datagrams, last {when} ago"
 msgstr "raportit: {reports}, datagrammit: {datagrams}, viimeksi {when} sitten"
 
-#: src/admin/admin.tsx:592
+#: src/admin/admin.tsx:596
 msgid "{reports} reports in {datagrams} datagrams"
 msgstr "raportit: {reports}, datagrammit: {datagrams}"
 
-#: src/admin/admin.tsx:594 src/admin/admin.tsx:624
+#: src/admin/admin.tsx:598 src/admin/admin.tsx:628
 msgctxt "upload queue"
 msgid "Waiting"
 msgstr "Jonossa"
 
-#: src/admin/admin.tsx:596
+#: src/admin/admin.tsx:600
 msgid "Not sent"
 msgstr "Lähettämättä"
 
 #. reasons for not sending a spot: already reported in the last hour; decoded with low confidence and not heard again; the radio is not live (a recording)
-#: src/admin/admin.tsx:599
+#: src/admin/admin.tsx:603
 msgid "{recent} reported within the hour, {unconfirmed} uncertain and not heard again, {notlive} not live"
 msgstr "jo raportoitu tunnin sisällä: {recent}, epävarma eikä kuultu uudelleen: {unconfirmed}, ei suoraa vastaanottoa: {notlive}"
 
-#: src/admin/admin.tsx:607
+#: src/admin/admin.tsx:611
 msgid "Error"
 msgstr "Virhe"
 
-#: src/admin/admin.tsx:615
+#: src/admin/admin.tsx:619
 msgid "Not uploading ([report] wsprnet)."
 msgstr "Ei lähetetä ([report] wsprnet)."
 
-#: src/admin/admin.tsx:621
+#: src/admin/admin.tsx:625
 msgid "{n} spot, last {when} ago"
 msgid_plural "{n} spots, last {when} ago"
 msgstr[0] "{n} spotti, viimeksi {when} sitten"
 msgstr[1] "{n} spottia, viimeksi {when} sitten"
 
-#: src/admin/admin.tsx:622
+#: src/admin/admin.tsx:626
 msgid "{n} spot"
 msgid_plural "{n} spots"
 msgstr[0] "{n} spotti"
 msgstr[1] "{n} spottia"
 
-#: src/admin/admin.tsx:628
+#: src/admin/admin.tsx:632
 msgid "Reply"
 msgstr "Vastaus"
 
-#: src/admin/admin.tsx:634
+#: src/admin/admin.tsx:638
 msgid "Failed"
 msgstr "Epäonnistui"
 
-#: src/admin/admin.tsx:643
+#: src/admin/admin.tsx:647
 msgid "This radio isn't live (a recording or a simulation): no spots are uploaded."
 msgstr "Tämä radio ei vastaanota suoraan (tallenne tai simulaatio): spotteja ei lähetetä."
 
-#: src/admin/admin.tsx:650
+#: src/admin/admin.tsx:654
 msgid "channel {n}"
 msgstr "kanava {n}"
 
-#: src/admin/admin.tsx:650
+#: src/admin/admin.tsx:654
 msgid "#{n} in queue"
 msgstr "jonossa #{n}"
 
-#: src/admin/admin.tsx:662
+#: src/admin/admin.tsx:666
 msgid "Disconnect session {id} ({ip})?"
 msgstr "Katkaistaanko istunto {id} ({ip})?"
 
-#: src/admin/admin.tsx:668
+#: src/admin/admin.tsx:672
 msgid "Ban {ip}? Its sessions end now and new ones are refused (Configuration: limits.blocked lifts it)."
 msgstr "Estetäänkö {ip}? Sen istunnot päättyvät heti ja uudet torjutaan (eston voi poistaa asetuksista: limits.blocked)."
 
-#: src/admin/admin.tsx:678
+#: src/admin/admin.tsx:682
 msgid "No web sessions."
 msgstr "Ei verkkoistuntoja."
 
-#: src/admin/admin.tsx:684
+#: src/admin/admin.tsx:688
 msgid "address"
 msgstr "osoite"
 
 #. class = the kind of session (listener, admin, ...)
-#: src/admin/admin.tsx:686
+#: src/admin/admin.tsx:690
 msgctxt "session"
 msgid "class"
 msgstr "tyyppi"
 
 #. "for" = how long the session has lasted
-#: src/admin/admin.tsx:688
+#: src/admin/admin.tsx:692
 msgctxt "session duration"
 msgid "for"
 msgstr "kesto"
 
-#: src/admin/admin.tsx:689
+#: src/admin/admin.tsx:693
 msgid "frequency"
 msgstr "taajuus"
 
-#: src/admin/admin.tsx:690
+#: src/admin/admin.tsx:694
 msgctxt "session"
 msgid "mode"
 msgstr "lähetelaji"
 
 #. receiver = which receiver channel the session uses, or its place in the queue
-#: src/admin/admin.tsx:692
+#: src/admin/admin.tsx:696
 msgctxt "session"
 msgid "receiver"
 msgstr "vastaanotin"
 
 #. shared = whether the listener shares their frequency with the others
-#: src/admin/admin.tsx:694
+#: src/admin/admin.tsx:698
 msgctxt "session"
 msgid "shared"
 msgstr "jaettu"
 
 #. drops a/wf = dropped audio and waterfall blocks
-#: src/admin/admin.tsx:696
+#: src/admin/admin.tsx:700
 msgid "drops a/wf"
 msgstr "pudotetut ääni/vp"
 
-#: src/admin/admin.tsx:705
+#: src/admin/admin.tsx:709
 msgid "{class} (token {name})"
 msgstr "{class} (tunniste {name})"
 
-#: src/admin/admin.tsx:711
+#: src/admin/admin.tsx:715
 msgid "{rx}, listening to #{n}"
 msgstr "{rx}, kuuntelee mukana: #{n}"
 
-#: src/admin/admin.tsx:714 src/admin/clock.tsx:220 src/admin/clock.tsx:929
+#: src/admin/admin.tsx:718 src/admin/clock.tsx:220 src/admin/clock.tsx:929
 msgid "yes"
 msgstr "kyllä"
 
-#: src/admin/admin.tsx:714 src/admin/clock.tsx:220 src/admin/clock.tsx:929
+#: src/admin/admin.tsx:718 src/admin/clock.tsx:220 src/admin/clock.tsx:929
 msgid "no"
 msgstr "ei"
 
-#: src/admin/admin.tsx:719
+#: src/admin/admin.tsx:723
 msgid "Kick"
 msgstr "Katkaise"
 
-#: src/admin/admin.tsx:721
+#: src/admin/admin.tsx:725
 msgid "End its sessions and refuse its address from now on"
 msgstr "Päätä sen istunnot ja torju osoite tästä lähtien"
 
-#: src/admin/admin.tsx:722
+#: src/admin/admin.tsx:726
 msgid "Ban"
 msgstr "Estä"
 
-#: src/admin/admin.tsx:757
+#: src/admin/admin.tsx:761
 msgid "Saved: {n} label from {file}."
 msgid_plural "Saved: {n} labels from {file}."
 msgstr[0] "Tallennettu: {n} nimiö tiedostosta {file}."
 msgstr[1] "Tallennettu: {n} nimiötä tiedostosta {file}."
 
-#: src/admin/admin.tsx:760
+#: src/admin/admin.tsx:764
 msgid "{file}: {error}. The list was not changed."
 msgstr "{file}: {error}. Listaa ei muutettu."
 
-#: src/admin/admin.tsx:766
+#: src/admin/admin.tsx:770
 msgid "The station's labels"
 msgstr "Aseman nimiöt"
 
 #. labels = the frequency labels (markers) on the receiver's scale
-#: src/admin/admin.tsx:768
+#: src/admin/admin.tsx:772
 msgid "{n} label. Listeners see them in yellow (Labels: Station)."
 msgid_plural "{n} labels. Listeners see them in yellow (Labels: Station)."
 msgstr[0] "{n} nimiö. Kuuntelijat näkevät ne keltaisina (Nimiöt: Asema)."
 msgstr[1] "{n} nimiötä. Kuuntelijat näkevät ne keltaisina (Nimiöt: Asema)."
 
-#: src/admin/admin.tsx:771
+#: src/admin/admin.tsx:775
 msgid "Download markers.csv"
 msgstr "Lataa markers.csv"
 
-#: src/admin/admin.tsx:775
+#: src/admin/admin.tsx:779
 msgid "Upload a new list"
 msgstr "Lähetä uusi lista"
 
 #. the {..} placeholders are CSV column names, shown as code; keep them as they are
-#: src/admin/admin.tsx:781
+#: src/admin/admin.tsx:785
 msgid "A CSV file, as a spreadsheet saves it (comma or semicolon). The first line names the columns: {khz} and {name} are needed; {mode} (usb, lsb, cw or am; default am), {note}, {category}, {emission}, {schedule} and {dial_khz} may follow. An upload replaces the whole list."
 msgstr "CSV-tiedosto sellaisena kuin taulukko-ohjelma sen tallentaa (pilkku tai puolipiste). Ensimmäinen rivi nimeää sarakkeet: {khz} ja {name} vaaditaan; {mode} (usb, lsb, cw tai am; oletus am), {note}, {category}, {emission}, {schedule} ja {dial_khz} voivat seurata. Lähetys korvaa koko listan."
 
-#: src/admin/admin.tsx:797
+#: src/admin/admin.tsx:801
 msgid "Bundled lists"
 msgstr "Valmiit listat"
 
-#: src/admin/admin.tsx:801
+#: src/admin/admin.tsx:805
 msgid "Broadcast (EiBi {season})"
 msgstr "Yleisradioasemat (EiBi {season})"
 
-#: src/admin/admin.tsx:805 src/markers.ts:63
+#: src/admin/admin.tsx:809 src/markers.ts:63
 msgid "Utility"
 msgstr "Utility-asemat"
 
-#: src/admin/admin.tsx:809 src/markers.ts:64
+#: src/admin/admin.tsx:813 src/markers.ts:64
 msgid "Amateur"
 msgstr "Radioamatöörit"
 
-#: src/admin/admin.tsx:815
+#: src/admin/admin.tsx:819
 msgid "Listeners choose what they see. The band ribbon and the amateur frequencies follow IARU region {region} (Configuration: markers.region) until a listener picks another."
 msgstr "Kuuntelijat valitsevat, mitä näkevät. Kaistanauha ja radioamatööritaajuudet noudattavat IARU-aluetta {region} (Asetukset: markers.region), kunnes kuuntelija valitsee toisen."
 
-#: src/admin/admin.tsx:838
+#: src/admin/admin.tsx:842
 msgid "Saved {file}."
 msgstr "Tallennettu: {file}."
 
-#: src/admin/admin.tsx:846
+#: src/admin/admin.tsx:850
 msgid "Remove the photo?"
 msgstr "Poistetaanko kuva?"
 
-#: src/admin/admin.tsx:853
+#: src/admin/admin.tsx:857
 msgid "Photo"
 msgstr "Kuva"
 
-#: src/admin/admin.tsx:854 src/ctl/info.tsx:64
+#: src/admin/admin.tsx:858 src/ctl/info.tsx:64
 msgid "The receiver's photo"
 msgstr "Vastaanottimen kuva"
 
-#: src/admin/admin.tsx:857
+#: src/admin/admin.tsx:861
 msgid "Replace it"
 msgstr "Vaihda kuva"
 
-#: src/admin/admin.tsx:857
+#: src/admin/admin.tsx:861
 msgid "Upload one"
 msgstr "Lähetä kuva"
 
-#: src/admin/admin.tsx:862 src/admin/admin.tsx:947 src/tdoa/main.tsx:465
+#: src/admin/admin.tsx:866 src/admin/admin.tsx:951 src/tdoa/main.tsx:466
 msgid "Remove"
 msgstr "Poista"
 
-#: src/admin/admin.tsx:867
+#: src/admin/admin.tsx:871
 msgid "JPEG, PNG or WebP, at most 3 MB: the antenna, the station, the view. Kept beside the configuration file."
 msgstr "JPEG, PNG tai WebP, enintään 3 MB: antenni, asema, maisema. Säilytetään asetustiedoston vieressä."
 
-#: src/admin/admin.tsx:870
+#: src/admin/admin.tsx:874
 msgid "What it says"
 msgstr "Sisältö"
 
-#: src/admin/admin.tsx:872
+#: src/admin/admin.tsx:876
 msgid "Listeners open it with {info} on the receiver page. It shows the receiver's name and location (Configuration: kiwi.name, kiwi.location), the station's callsign, locator and antenna (station), your words (info.description, info.contact), the photo, and the limits they meet (limits)."
 msgstr "Kuuntelijat avaavat sen vastaanotinsivulta painikkeella {info}. Siinä näkyvät vastaanottimen nimi ja sijainti (Asetukset: kiwi.name, kiwi.location), aseman kutsu, lokaattori ja antenni (station), omat tekstisi (info.description, info.contact), kuva sekä kuuntelijoita koskevat rajoitukset (limits)."
 
-#: src/admin/admin.tsx:874 src/ctl/info.tsx:157
+#: src/admin/admin.tsx:878 src/ctl/info.tsx:157
 msgid "Info"
 msgstr "Tiedot"
 
-#: src/admin/admin.tsx:878
+#: src/admin/admin.tsx:882
 msgid "See it as listeners do"
 msgstr "Näytä niin kuin kuuntelijat sen näkevät"
 
-#: src/admin/admin.tsx:914
+#: src/admin/admin.tsx:918
 msgid "Admin password changed; other admin logins have ended."
 msgstr "Ylläpidon salasana vaihdettu; muut ylläpitokirjautumiset on päätetty."
 
-#: src/admin/admin.tsx:917 src/admin/admin.tsx:917
+#: src/admin/admin.tsx:921 src/admin/admin.tsx:921
 msgid "New password"
 msgstr "Uusi salasana"
 
-#: src/admin/admin.tsx:918
+#: src/admin/admin.tsx:922
 msgid "New password again"
 msgstr "Uusi salasana uudelleen"
 
-#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:983
+#: src/admin/admin.tsx:922 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:985
 msgid "Again"
 msgstr "Uudelleen"
 
-#: src/admin/admin.tsx:920 src/admin/admin.tsx:943
+#: src/admin/admin.tsx:924 src/admin/admin.tsx:947
 msgid "Change"
 msgstr "Vaihda"
 
-#: src/admin/admin.tsx:923
+#: src/admin/admin.tsx:927
 msgid "At least 8 characters."
 msgstr "Vähintään 8 merkkiä."
 
-#: src/admin/admin.tsx:924
+#: src/admin/admin.tsx:928
 msgid "The two differ."
 msgstr "Salasanat eroavat."
 
-#: src/admin/admin.tsx:929
+#: src/admin/admin.tsx:933
 msgid "Listener password"
 msgstr "Kuuntelijan salasana"
 
-#: src/admin/admin.tsx:932
+#: src/admin/admin.tsx:936
 msgid "Set: listeners need it (or the admin password) to use the receiver."
 msgstr "Asetettu: kuuntelijat tarvitsevat sen (tai ylläpidon salasanan) käyttääkseen vastaanotinta."
 
-#: src/admin/admin.tsx:933
+#: src/admin/admin.tsx:937
 msgid "Not set: anyone who reaches the page can listen."
 msgstr "Ei asetettu: kuka tahansa sivulle pääsevä voi kuunnella."
 
-#: src/admin/admin.tsx:938
+#: src/admin/admin.tsx:942
 msgid "Listener password set; listeners logged in with the old one must log in again."
 msgstr "Kuuntelijan salasana asetettu; vanhalla salasanalla kirjautuneiden kuuntelijoiden on kirjauduttava uudelleen."
 
-#: src/admin/admin.tsx:941 src/admin/admin.tsx:941
+#: src/admin/admin.tsx:945 src/admin/admin.tsx:945
 msgid "New listener password"
 msgstr "Uusi kuuntelijan salasana"
 
-#: src/admin/admin.tsx:943
+#: src/admin/admin.tsx:947
 msgctxt "password"
 msgid "Set"
 msgstr "Aseta"
 
-#: src/admin/admin.tsx:946
+#: src/admin/admin.tsx:950
 msgid "Listener password removed: the receiver is open."
 msgstr "Kuuntelijan salasana poistettu: vastaanotin on avoin."
 
 #. what an API token's scope lets a program do
-#: src/admin/admin.tsx:960
+#: src/admin/admin.tsx:964
 msgid "read"
 msgstr "luku"
 
 #. what an API token's scope lets a program do
-#: src/admin/admin.tsx:960
+#: src/admin/admin.tsx:964
 msgid "spots, labels, info and propagation; no receiver"
 msgstr "spotit, merkinnät, tiedot ja kelivennuste; ei vastaanotinta"
 
-#: src/admin/admin.tsx:961
+#: src/admin/admin.tsx:965
 msgid "listen"
 msgstr "kuuntelu"
 
-#: src/admin/admin.tsx:961
+#: src/admin/admin.tsx:965
 msgid "also a receiver, as a listener"
 msgstr "myös vastaanotin, kuten kuuntelijalla"
 
-#: src/admin/admin.tsx:962 src/ctl/controls.tsx:1170
+#: src/admin/admin.tsx:966 src/ctl/controls.tsx:1170
 msgid "admin"
 msgstr "ylläpito"
 
-#: src/admin/admin.tsx:962
+#: src/admin/admin.tsx:966
 msgid "also everything the admin can do"
 msgstr "myös kaikki, mitä ylläpitäjä voi tehdä"
 
-#: src/admin/admin.tsx:1000
+#: src/admin/admin.tsx:1004
 msgid "Revoke the token {name}? Programs using it lose access, and its sessions end."
 msgstr "Perutaanko tunniste {name}? Sitä käyttävät ohjelmat menettävät pääsyn, ja sen istunnot päättyvät."
 
-#: src/admin/admin.tsx:1013
+#: src/admin/admin.tsx:1017
 msgid "API tokens"
 msgstr "API-tunnisteet"
 
-#: src/admin/admin.tsx:1015
+#: src/admin/admin.tsx:1019
 msgid "For programs that use the receiver: they send the token as {header}. See {doc}."
 msgstr "Vastaanotinta käyttäville ohjelmille: ne lähettävät tunnisteen muodossa {header}. Katso {doc}."
 
-#: src/admin/admin.tsx:1028
+#: src/admin/admin.tsx:1032
 msgid "name"
 msgstr "nimi"
 
 #. scope = what an API token may do
-#: src/admin/admin.tsx:1030
+#: src/admin/admin.tsx:1034
 msgctxt "token"
 msgid "scope"
 msgstr "oikeudet"
 
-#: src/admin/admin.tsx:1031
+#: src/admin/admin.tsx:1035
 msgid "made"
 msgstr "luotu"
 
-#: src/admin/admin.tsx:1032
+#: src/admin/admin.tsx:1036
 msgid "expires"
 msgstr "vanhenee"
 
 #. limits = the per-address, session and idle limits
-#: src/admin/admin.tsx:1034
+#: src/admin/admin.tsx:1038
 msgctxt "token"
 msgid "limits"
 msgstr "rajat"
 
-#: src/admin/admin.tsx:1044 src/admin/admin.tsx:1231
+#: src/admin/admin.tsx:1048 src/admin/admin.tsx:1235
 msgid "never"
 msgstr "ei koskaan"
 
-#: src/admin/admin.tsx:1045
+#: src/admin/admin.tsx:1049
 msgid "as listeners"
 msgstr "kuten kuuntelijoilla"
 
-#: src/admin/admin.tsx:1047
+#: src/admin/admin.tsx:1051
 msgid "Revoke"
 msgstr "Peru"
 
-#: src/admin/admin.tsx:1054
+#: src/admin/admin.tsx:1058
 msgid "No tokens."
 msgstr "Ei tunnisteita."
 
-#: src/admin/admin.tsx:1061 src/admin/admin.tsx:1061
+#: src/admin/admin.tsx:1065 src/admin/admin.tsx:1065
 msgid "Token name"
 msgstr "Tunnisteen nimi"
 
-#: src/admin/admin.tsx:1062
+#: src/admin/admin.tsx:1066
 msgid "Scope"
 msgstr "Oikeudet"
 
-#: src/admin/admin.tsx:1069
+#: src/admin/admin.tsx:1073
 msgid "Expires"
 msgstr "Vanhenee"
 
-#: src/admin/admin.tsx:1072
+#: src/admin/admin.tsx:1076
 msgid "expires in {n} day"
 msgid_plural "expires in {n} days"
 msgstr[0] "vanhenee {n} päivässä"
 msgstr[1] "vanhenee {n} päivässä"
 
-#: src/admin/admin.tsx:1072
+#: src/admin/admin.tsx:1076
 msgid "never expires"
 msgstr "ei vanhene"
 
-#: src/admin/admin.tsx:1076
+#: src/admin/admin.tsx:1080
 msgid "Its sessions skip the per-address, session, idle and daily limits (a recorder)"
 msgstr "Sen istuntoihin eivät päde osoite-, istunto-, joutokäynti- eivätkä päivärajat (tallennin)"
 
-#: src/admin/admin.tsx:1077
+#: src/admin/admin.tsx:1081
 msgid "no limits"
 msgstr "ei rajoja"
 
-#: src/admin/admin.tsx:1080
+#: src/admin/admin.tsx:1084
 msgid "Make"
 msgstr "Luo"
 
-#: src/admin/admin.tsx:1085
+#: src/admin/admin.tsx:1089
 msgid "The token {name}: copy it now, it isn't shown again."
 msgstr "Tunniste {name}: kopioi se nyt, sitä ei näytetä uudelleen."
 
-#: src/admin/admin.tsx:1086
+#: src/admin/admin.tsx:1090
 msgid "The new token"
 msgstr "Uusi tunniste"
 
-#: src/admin/admin.tsx:1091
+#: src/admin/admin.tsx:1095
 msgid "Copied."
 msgstr "Kopioitu."
 
-#: src/admin/admin.tsx:1092
+#: src/admin/admin.tsx:1096
 msgid "Copying didn't work: select the text and copy it."
 msgstr "Kopiointi ei onnistunut: valitse teksti ja kopioi se."
 
-#: src/admin/admin.tsx:1096
+#: src/admin/admin.tsx:1100
 msgid "Copy"
 msgstr "Kopioi"
 
-#: src/admin/admin.tsx:1155
+#: src/admin/admin.tsx:1159
 msgid "OS updates"
 msgstr "Käyttöjärjestelmän päivitykset"
 
-#: src/admin/admin.tsx:1156
+#: src/admin/admin.tsx:1160
 msgid "Not available: {why}."
 msgstr "Ei käytettävissä: {why}."
 
 #. root slot = one of the two A/B system partitions; the update is written to the one not running
-#: src/admin/admin.tsx:1166
+#: src/admin/admin.tsx:1170
 msgid "Install web888-ng {version} into the other root slot? The receiver keeps running; a reboot then starts the new system."
 msgstr "Asennetaanko web888-ng {version} toiseen juuriosioon? Vastaanotin pysyy käynnissä; uudelleenkäynnistys ottaa sitten uuden järjestelmän käyttöön."
 
-#: src/admin/admin.tsx:1170
+#: src/admin/admin.tsx:1174
 msgid "Reboot the unit now? Everyone is disconnected; it is back in a minute or two."
 msgstr "Käynnistetäänkö laite uudelleen nyt? Kaikkien yhteydet katkeavat; laite palaa minuutin tai kahden kuluttua."
 
-#: src/admin/admin.tsx:1182
+#: src/admin/admin.tsx:1186
 msgid "Rebooting"
 msgstr "Käynnistyy uudelleen"
 
-#: src/admin/admin.tsx:1185
+#: src/admin/admin.tsx:1189
 msgid "The unit is restarting into web888-ng {version}. This page reloads when it is back."
 msgstr "Laite käynnistyy uudelleen versioon web888-ng {version}. Tämä sivu latautuu uudelleen, kun laite on taas käytettävissä."
 
-#: src/admin/admin.tsx:1186
+#: src/admin/admin.tsx:1190
 msgid "The unit is restarting. This page reloads when it is back."
 msgstr "Laite käynnistyy uudelleen. Tämä sivu latautuu uudelleen, kun laite on taas käytettävissä."
 
-#: src/admin/admin.tsx:1189
+#: src/admin/admin.tsx:1193
 msgid "If the new system doesn't come up, the unit goes back to the old one by itself after three tries (a few minutes)."
 msgstr "Jos uusi järjestelmä ei käynnisty, laite palaa vanhaan itsestään kolmen yrityksen jälkeen (muutama minuutti)."
 
-#: src/admin/admin.tsx:1198
+#: src/admin/admin.tsx:1202
 msgctxt "operating system"
 msgid "OS"
 msgstr "Käyttöjärjestelmä"
 
-#: src/admin/admin.tsx:1200
+#: src/admin/admin.tsx:1204
 msgctxt "software version"
 msgid "Running"
 msgstr "Käytössä"
 
 #. slot = one of the two A/B system partitions (RAUC slots)
-#: src/admin/admin.tsx:1203
+#: src/admin/admin.tsx:1207
 msgid "web888-ng {version}, slot {slot}"
 msgstr "web888-ng {version}, osio {slot}"
 
-#: src/admin/admin.tsx:1205
+#: src/admin/admin.tsx:1209
 msgid "Newest release"
 msgstr "Uusin julkaisu"
 
-#: src/admin/admin.tsx:1218
+#: src/admin/admin.tsx:1222
 msgid "({date}, {size}, pre-release)"
 msgstr "({date}, {size}, esijulkaisu)"
 
-#: src/admin/admin.tsx:1219
+#: src/admin/admin.tsx:1223
 msgid "({date}, {size})"
 msgstr "({date}, {size})"
 
-#: src/admin/admin.tsx:1223
+#: src/admin/admin.tsx:1227
 msgid "none found"
 msgstr "ei löytynyt"
 
-#: src/admin/admin.tsx:1225
+#: src/admin/admin.tsx:1229
 msgid "not looked yet"
 msgstr "ei vielä tarkistettu"
 
 #. "Looked": when the server last checked GitHub for a new release
-#: src/admin/admin.tsx:1229
+#: src/admin/admin.tsx:1233
 msgid "Looked"
 msgstr "Tarkistettu"
 
-#: src/admin/admin.tsx:1232
+#: src/admin/admin.tsx:1236
 msgid "(by itself every {n} h)"
 msgstr "(automaattisesti {n} h välein)"
 
-#: src/admin/admin.tsx:1235
+#: src/admin/admin.tsx:1239
 msgid "Looking for releases failed: {error}"
 msgstr "Julkaisujen haku epäonnistui: {error}"
 
-#: src/admin/admin.tsx:1236
+#: src/admin/admin.tsx:1240
 msgid "Updates are off (Configuration: update.enabled)."
 msgstr "Päivitykset ovat pois käytöstä (Asetukset: update.enabled)."
 
-#: src/admin/admin.tsx:1239
+#: src/admin/admin.tsx:1243
 msgid "Looking…"
 msgstr "Haetaan…"
 
-#: src/admin/admin.tsx:1239
+#: src/admin/admin.tsx:1243
 msgid "Look for a release"
 msgstr "Hae julkaisua"
 
-#: src/admin/admin.tsx:1243 src/admin/admin.tsx:1274
+#: src/admin/admin.tsx:1247 src/admin/admin.tsx:1278
 msgid "Install {version}"
 msgstr "Asenna {version}"
 
-#: src/admin/admin.tsx:1246
+#: src/admin/admin.tsx:1250
 msgid "Up to date."
 msgstr "Ajan tasalla."
 
-#: src/admin/admin.tsx:1250
+#: src/admin/admin.tsx:1254
 msgid "{link} (into the other slot, as an update would)."
 msgstr "{link} (toiseen osioon, kuten päivityskin)."
 
-#: src/admin/admin.tsx:1259
+#: src/admin/admin.tsx:1263
 msgid "Install {version} again"
 msgstr "Asenna {version} uudelleen"
 
-#: src/admin/admin.tsx:1267
+#: src/admin/admin.tsx:1271
 msgid "Release notes"
 msgstr "Julkaisutiedot"
 
-#: src/admin/admin.tsx:1281
+#: src/admin/admin.tsx:1285
 msgid "Streamed from the release and checked as it goes; the receiver keeps running."
 msgstr "Ladataan suoraan julkaisusta ja tarkistetaan samalla; vastaanotin pysyy käynnissä."
 
-#: src/admin/admin.tsx:1288
+#: src/admin/admin.tsx:1292
 msgid "Installed in {n} min. Reboot to start it."
 msgstr "Asennettu (kesto {n} min). Käynnistä uudelleen ottaaksesi sen käyttöön."
 
-#: src/admin/admin.tsx:1289
+#: src/admin/admin.tsx:1293
 msgid "Installed. Reboot to start it."
 msgstr "Asennettu. Käynnistä uudelleen ottaaksesi sen käyttöön."
 
-#: src/admin/admin.tsx:1293
+#: src/admin/admin.tsx:1297
 msgid "Reboot now"
 msgstr "Käynnistä uudelleen nyt"
 
-#: src/admin/admin.tsx:1296
+#: src/admin/admin.tsx:1300
 msgid "The new system boots first, with three tries; once web888d runs for a minute it is kept. Settings stay."
 msgstr "Uusi järjestelmä käynnistetään ensin, kolmella yrityksellä; kun web888d on toiminut minuutin, se jää käyttöön. Asetukset säilyvät."
 
-#: src/admin/admin.tsx:1299
+#: src/admin/admin.tsx:1303
 msgid "Failed: {error}. The running system is unchanged."
 msgstr "Epäonnistui: {error}. Käynnissä oleva järjestelmä on ennallaan."
 
 #. root slot = one of the two A/B system partitions (RAUC slots); the update goes to the one not running
-#: src/admin/admin.tsx:1310
+#: src/admin/admin.tsx:1314
 msgid "Root slots"
 msgstr "Juuriosiot"
 
-#: src/admin/admin.tsx:1315
+#: src/admin/admin.tsx:1319
 msgid "Slot"
 msgstr "Osio"
 
-#: src/admin/admin.tsx:1316
+#: src/admin/admin.tsx:1320
 msgid "State"
 msgstr "Tila"
 
 #. Boot = the slot's boot status (good, bad, ...)
-#: src/admin/admin.tsx:1318
+#: src/admin/admin.tsx:1322
 msgctxt "slot"
 msgid "Boot"
 msgstr "Käynnistys"
 
-#: src/admin/admin.tsx:1319
+#: src/admin/admin.tsx:1323
 msgid "Version"
 msgstr "Versio"
 
-#: src/admin/admin.tsx:1320
+#: src/admin/admin.tsx:1324
 msgid "Installed (UTC)"
 msgstr "Asennettu (UTC)"
 
-#: src/admin/admin.tsx:1338
+#: src/admin/admin.tsx:1342
 msgid "An update goes into the slot not running; the old one stays as it was, to go back to. The boot loader on the card (BOOT.BIN, u-boot.img) is not part of it: see Boot loader below."
 msgstr "Päivitys asennetaan osioon, joka ei ole käynnissä; vanha jää ennalleen, jotta siihen voi palata. Kortin käynnistyslatain (BOOT.BIN, u-boot.img) ei kuulu päivitykseen: katso Käynnistyslatain alempana."
 
-#: src/admin/admin.tsx:1357
+#: src/admin/admin.tsx:1361
 msgid "{file}: not a settings backup (JSON)"
 msgstr "{file}: ei asetusten varmuuskopio (JSON)"
 
-#: src/admin/admin.tsx:1360
+#: src/admin/admin.tsx:1364
 msgid "Restore the settings from {file}? The configuration, the passwords and the own labels are replaced by the file's."
 msgstr "Palautetaanko asetukset tiedostosta {file}? Asetukset, salasanat ja omat nimiöt korvataan tiedoston sisällöllä."
 
 #. the parts are joined with "; " into one report
-#: src/admin/admin.tsx:1370
+#: src/admin/admin.tsx:1374
 msgid "Restored the settings saved by web888d {server} on {when} UTC"
 msgstr "Palautettu asetukset, jotka web888d {server} tallensi {when} UTC"
 
-#: src/admin/admin.tsx:1371
+#: src/admin/admin.tsx:1375
 msgid "{n} own label"
 msgid_plural "{n} own labels"
 msgstr[0] "{n} oma nimiö"
 msgstr[1] "{n} omaa nimiötä"
 
-#: src/admin/admin.tsx:1372
+#: src/admin/admin.tsx:1376
 msgid "restart web888d for: {what}"
 msgstr "vaatii web888d:n uudelleenkäynnistyksen: {what}"
 
-#: src/admin/admin.tsx:1373
+#: src/admin/admin.tsx:1377
 msgid "left out (this server can't use them): {what}"
 msgstr "jätetty pois (tämä palvelin ei voi käyttää niitä): {what}"
 
-#: src/admin/admin.tsx:1376
+#: src/admin/admin.tsx:1380
 msgid "Not restored: {error}"
 msgstr "Ei palautettu: {error}"
 
-#: src/admin/admin.tsx:1384
+#: src/admin/admin.tsx:1388
 msgid "Backup"
 msgstr "Varmuuskopio"
 
-#: src/admin/admin.tsx:1387
+#: src/admin/admin.tsx:1391
 msgid "Download the settings"
 msgstr "Lataa asetukset"
 
-#: src/admin/admin.tsx:1391
+#: src/admin/admin.tsx:1395
 msgid "Restoring…"
 msgstr "Palautetaan…"
 
-#: src/admin/admin.tsx:1391
+#: src/admin/admin.tsx:1395
 msgid "Restore from a file"
 msgstr "Palauta tiedostosta"
 
-#: src/admin/admin.tsx:1406
+#: src/admin/admin.tsx:1410
 msgid "One file with this page's configuration, the passwords (as hashes: keep the file private) and the own labels. The card's own settings (network, tunnels, SSH key) are in web888.txt on the card, not here."
 msgstr "Yksi tiedosto, jossa ovat tämän sivun asetukset, salasanat (tiivisteinä: pidä tiedosto yksityisenä) ja omat nimiöt. Kortin omat asetukset (verkko, tunnelit, SSH-avain) ovat kortilla tiedostossa web888.txt, eivät täällä."
 
 #. boot loader = the first software the unit runs at power-up (SPL + U-Boot on the SD card)
-#: src/admin/admin.tsx:1442
+#: src/admin/admin.tsx:1446
 msgid ""
 "Write the boot loader to the card now?\n"
 "\n"
@@ -1140,118 +1140,118 @@ msgstr ""
 "\n"
 "Vastaanotin pysyy käynnissä; uusi käynnistyslatain otetaan käyttöön seuraavassa uudelleenkäynnistyksessä."
 
-#: src/admin/admin.tsx:1452
+#: src/admin/admin.tsx:1456
 msgid "done"
 msgstr "valmis"
 
-#: src/admin/admin.tsx:1463
+#: src/admin/admin.tsx:1467
 msgid "Boot loader"
 msgstr "Käynnistyslatain"
 
-#: src/admin/admin.tsx:1465
+#: src/admin/admin.tsx:1469
 msgid "Not updated from here: {reason}."
 msgstr "Ei päivitetä täältä: {reason}."
 
-#: src/admin/admin.tsx:1469
+#: src/admin/admin.tsx:1473
 msgid "On the card"
 msgstr "Kortilla"
 
-#: src/admin/admin.tsx:1473
+#: src/admin/admin.tsx:1477
 msgid "this system's (web888-ng {version})"
 msgstr "tämän järjestelmän oma (web888-ng {version})"
 
-#: src/admin/admin.tsx:1473
+#: src/admin/admin.tsx:1477
 msgid "this system's"
 msgstr "tämän järjestelmän oma"
 
-#: src/admin/admin.tsx:1476
+#: src/admin/admin.tsx:1480
 msgid "another one"
 msgstr "jokin muu"
 
 #. SPL = the first-stage boot loader (secondary program loader); the values are short hashes of the two files
-#: src/admin/admin.tsx:1480 src/admin/admin.tsx:1489
+#: src/admin/admin.tsx:1484 src/admin/admin.tsx:1493
 msgid "SPL {spl}, U-Boot {uboot}"
 msgstr "SPL {spl}, U-Boot {uboot}"
 
-#: src/admin/admin.tsx:1485
+#: src/admin/admin.tsx:1489
 msgid "This system's"
 msgstr "Tämän järjestelmän oma"
 
-#: src/admin/admin.tsx:1496
+#: src/admin/admin.tsx:1500
 msgid "Kept"
 msgstr "Säilytetty"
 
-#: src/admin/admin.tsx:1497
+#: src/admin/admin.tsx:1501
 msgid "boot.bin.old, u-boot.img.old (the one before)"
 msgstr "boot.bin.old, u-boot.img.old (edellinen)"
 
-#: src/admin/admin.tsx:1503
+#: src/admin/admin.tsx:1507
 msgid "Not now: {reason}."
 msgstr "Ei nyt: {reason}."
 
-#: src/admin/admin.tsx:1506
+#: src/admin/admin.tsx:1510
 msgid "Writing…"
 msgstr "Kirjoitetaan…"
 
-#: src/admin/admin.tsx:1506
+#: src/admin/admin.tsx:1510
 msgid "Write it to the card…"
 msgstr "Kirjoita kortille…"
 
-#: src/admin/admin.tsx:1510
+#: src/admin/admin.tsx:1514
 msgid "Not needed for the system to run: a newer boot loader comes with some releases (their notes say why). Be prepared to re-image the card if something unexpected happens."
 msgstr "Ei tarvita järjestelmän toimintaan: uudempi käynnistyslatain tulee joidenkin julkaisujen mukana (niiden julkaisutiedot kertovat miksi). Varaudu kirjoittamaan kortti uudelleen levykuvasta, jos jotain odottamatonta tapahtuu."
 
 #. log sources; "System (this boot)" = the system log since the unit last booted; Kernel = the operating system kernel's log
-#: src/admin/admin.tsx:1526
+#: src/admin/admin.tsx:1530
 msgid "System (this boot)"
 msgstr "Järjestelmä (tämä käynnistys)"
 
-#: src/admin/admin.tsx:1527
+#: src/admin/admin.tsx:1531
 msgid "Kernel"
 msgstr "Ydin"
 
-#: src/admin/admin.tsx:1590
+#: src/admin/admin.tsx:1594
 msgid "not on this system"
 msgstr "ei tässä järjestelmässä"
 
-#: src/admin/admin.tsx:1597
+#: src/admin/admin.tsx:1601
 msgid "How many lines"
 msgstr "Rivien määrä"
 
-#: src/admin/admin.tsx:1599
+#: src/admin/admin.tsx:1603
 msgid "{n} lines"
 msgstr "rivejä: {n}"
 
-#: src/admin/admin.tsx:1602
+#: src/admin/admin.tsx:1606
 msgid "Filter the lines"
 msgstr "Suodata rivejä"
 
-#: src/admin/admin.tsx:1602
+#: src/admin/admin.tsx:1606
 msgid "Filter"
 msgstr "Suodata"
 
-#: src/admin/admin.tsx:1604
+#: src/admin/admin.tsx:1608
 msgid "Follow"
 msgstr "Seuraa"
 
-#: src/admin/admin.tsx:1607
+#: src/admin/admin.tsx:1611
 msgid "Download"
 msgstr "Lataa"
 
-#: src/admin/admin.tsx:1613
+#: src/admin/admin.tsx:1617
 msgid "No line matches the filter."
 msgstr "Mikään rivi ei vastaa suodatinta."
 
-#: src/admin/admin.tsx:1613
+#: src/admin/admin.tsx:1617
 msgid "No lines yet."
 msgstr "Ei vielä rivejä."
 
 #. the serial port the GPS receiver talks on
-#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482 src/tdoa/main.tsx:990
+#: src/admin/admin.tsx:1663 src/admin/clock.tsx:482 src/tdoa/main.tsx:992
 msgid "Receiver"
 msgstr "Vastaanotin"
 
-#: src/admin/admin.tsx:1660
+#: src/admin/admin.tsx:1664
 msgid "Log out"
 msgstr "Kirjaudu ulos"
 
@@ -1311,7 +1311,7 @@ msgid "stratum {n}"
 msgstr "stratum {n}"
 
 #. how far the system clock is from the reference now, and which way
-#: src/admin/clock.tsx:234 src/tdoa/main.tsx:995
+#: src/admin/clock.tsx:234 src/tdoa/main.tsx:997
 msgid "Offset"
 msgstr "Poikkeama"
 
@@ -1589,7 +1589,7 @@ msgid "(set from 9600 at start)"
 msgstr "(asetettu 9600:sta käynnistyksessä)"
 
 #. the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT
-#: src/admin/clock.tsx:500 src/ctl/info.tsx:74 src/tdoa/main.tsx:407 src/tdoa/main.tsx:445 src/tdoa/main.tsx:994
+#: src/admin/clock.tsx:500 src/ctl/info.tsx:74 src/tdoa/main.tsx:408 src/tdoa/main.tsx:446 src/tdoa/main.tsx:996
 msgid "Antenna"
 msgstr "Antenni"
 
@@ -1629,7 +1629,7 @@ msgid "{ms} ms after the pulse"
 msgstr "{ms} ms pulssin jälkeen"
 
 #. where the GPS says the receiver is
-#: src/admin/clock.tsx:528 src/tdoa/main.tsx:405
+#: src/admin/clock.tsx:528 src/tdoa/main.tsx:406
 msgid "Position"
 msgstr "Sijainti"
 
@@ -1706,7 +1706,7 @@ msgstr "ADC-kellon trimmaus"
 msgid "none: {why}"
 msgstr "ei: {why}"
 
-#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961 src/tdoa/main.tsx:351
+#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961 src/tdoa/main.tsx:352
 msgid "off"
 msgstr "pois"
 
@@ -1927,56 +1927,56 @@ msgstr "muutettu"
 msgid "(none)"
 msgstr "(tyhjä)"
 
-#: src/admin/configform.tsx:240
+#: src/admin/configform.tsx:249
 msgid "File: {path}."
 msgstr "Tiedosto: {path}."
 
-#: src/admin/configform.tsx:241
+#: src/admin/configform.tsx:250
 msgid "This server has no config file to write; the form is read-only."
 msgstr "Tällä palvelimella ei ole asetustiedostoa, johon kirjoittaa; lomake on vain luku -tilassa."
 
-#: src/admin/configform.tsx:242
+#: src/admin/configform.tsx:251
 msgid "Values marked “running” differ in the running server: given on its command line (which overrides the file), or saved and waiting for a restart."
 msgstr "Merkinnällä ”running” näytetyt arvot poikkeavat käynnissä olevan palvelimen arvoista: ne on annettu sen komentorivillä (joka ohittaa tiedoston) tai tallennettu ja odottavat uudelleenkäynnistystä."
 
-#: src/admin/configform.tsx:246
+#: src/admin/configform.tsx:255
 msgid "The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:"
 msgstr "Asetustiedostossa on asetuksia, joita tämä palvelin ei voi käyttää. Ne jätetään pois ja niiden oletusarvot ovat voimassa; tallennus tästä kirjoittaa tiedoston ilman niitä:"
 
-#: src/admin/configform.tsx:256 src/ctl/img.tsx:146
+#: src/admin/configform.tsx:265 src/ctl/img.tsx:146
 msgid "Save"
 msgstr "Tallenna"
 
-#: src/admin/configform.tsx:259
+#: src/admin/configform.tsx:274
 msgid "Revert"
 msgstr "Peru"
 
-#: src/admin/configform.tsx:261
+#: src/admin/configform.tsx:276
 msgid "Fix the marked fields first."
 msgstr "Korjaa ensin merkityt kentät."
 
-#: src/admin/configform.tsx:266
+#: src/admin/configform.tsx:281
 msgid "Saved."
 msgstr "Tallennettu."
 
-#: src/admin/configform.tsx:268
+#: src/admin/configform.tsx:283
 msgid "Restart now"
 msgstr "Käynnistä uudelleen nyt"
 
 #. the list of the configuration's sections beside the form
-#: src/admin/configform.tsx:320
+#: src/admin/configform.tsx:335
 msgid "Sections"
 msgstr "Osiot"
 
-#: src/admin/configform.tsx:340
+#: src/admin/configform.tsx:355
 msgid "Needs a restart: {what}."
 msgstr "Vaatii uudelleenkäynnistyksen: {what}."
 
-#: src/admin/configform.tsx:342
+#: src/admin/configform.tsx:357
 msgid "Applies at once."
 msgstr "Tulee voimaan heti."
 
-#: src/admin/configform.tsx:342
+#: src/admin/configform.tsx:357
 msgid "No change for the running server."
 msgstr "Ei muutosta käynnissä olevaan palvelimeen."
 
@@ -3946,7 +3946,7 @@ msgstr "Maapallo"
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:1062
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:1064
 msgid "Band"
 msgstr "Kaista"
 
@@ -3982,7 +3982,7 @@ msgstr "Näytetyt asemat"
 msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
 msgstr "Paikanna virityksen signaali tällä ja muilla web888-vastaanottimilla (saapumisaikaero)"
 
-#: src/ctl/map.tsx:617 src/tdoa/main.tsx:311
+#: src/ctl/map.tsx:617 src/tdoa/main.tsx:312
 msgid "TDoA"
 msgstr "TDoA"
 
@@ -4141,7 +4141,7 @@ msgid "now"
 msgstr "nyt"
 
 #. what to record: the audio
-#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50 src/tdoa/main.tsx:338
+#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50 src/tdoa/main.tsx:339
 msgid "Audio"
 msgstr "Ääni"
 
@@ -4641,7 +4641,7 @@ msgstr "Tämä vastaanotin on yksityinen."
 msgid "Password"
 msgstr "Salasana"
 
-#: src/main.tsx:122 src/tdoa/main.tsx:402 src/tdoa/main.tsx:423
+#: src/main.tsx:122 src/tdoa/main.tsx:403 src/tdoa/main.tsx:424
 msgid "Listen"
 msgstr "Kuuntele"
 
@@ -5553,383 +5553,383 @@ msgstr "monta kantoaaltoa yhtä aikaa: MT63, 39-kantoaaltoinen modeemi, OFDM-dat
 msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
 msgstr "3G ALE (MIL-STD-188-141B): 2400 Bd:n PSK-purskeet (ei dekoodata täällä)"
 
-#: src/state.ts:176
+#: src/state.ts:180
 msgid "password needed"
 msgstr "salasana vaaditaan"
 
-#: src/state.ts:200
+#: src/state.ts:204
 msgid "login failed ({status})"
 msgstr "kirjautuminen epäonnistui ({status})"
 
-#: src/state.ts:779 src/state.ts:2824
+#: src/state.ts:783 src/state.ts:2828
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
-#: src/state.ts:791
+#: src/state.ts:795
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s menetetty (nollia)"
 
-#: src/state.ts:792
+#: src/state.ts:796
 msgid ", times from {source}"
 msgstr ", ajat: {source}"
 
-#: src/state.ts:793
+#: src/state.ts:797
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1300
+#: src/state.ts:1304
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:2824
+#: src/state.ts:2828
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:2834
+#: src/state.ts:2838
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:2835
+#: src/state.ts:2839
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:2836
+#: src/state.ts:2840
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
-#: src/tdoa/main.tsx:65
+#: src/tdoa/main.tsx:66
 msgid "the passband"
 msgstr "päästökaista"
 
-#: src/tdoa/main.tsx:66
+#: src/tdoa/main.tsx:67
 msgid "±5 kHz"
 msgstr "±5 kHz"
 
-#: src/tdoa/main.tsx:67
+#: src/tdoa/main.tsx:68
 msgid "±10 kHz"
 msgstr "±10 kHz"
 
-#: src/tdoa/main.tsx:68
+#: src/tdoa/main.tsx:69
 msgid "the whole bin"
 msgstr "koko kaista"
 
-#: src/tdoa/main.tsx:255
+#: src/tdoa/main.tsx:256
 msgid "Two receivers with wide IQ, antenna times and positions are needed."
 msgstr "Tarvitaan kaksi vastaanotinta, joilla on laaja IQ, antenniajat ja sijainnit."
 
-#: src/tdoa/main.tsx:259
+#: src/tdoa/main.tsx:260
 msgid "Collecting the first seconds…"
 msgstr "Kerätään ensimmäisiä sekunteja…"
 
-#: src/tdoa/main.tsx:266
+#: src/tdoa/main.tsx:267
 msgid "The receivers' bands don't overlap at this dial."
 msgstr "Vastaanottimien kaistat eivät osu päällekkäin tällä taajuudella."
 
-#: src/tdoa/main.tsx:317
+#: src/tdoa/main.tsx:318
 msgid "Frequency (kHz)"
 msgstr "Taajuus (kHz)"
 
-#: src/tdoa/main.tsx:340
+#: src/tdoa/main.tsx:341
 msgid "Recompute the map every few seconds"
 msgstr "Laske kartta uudelleen muutaman sekunnin välein"
 
-#: src/tdoa/main.tsx:341
+#: src/tdoa/main.tsx:342
 msgid "Live map"
 msgstr "Elävä kartta"
 
-#: src/tdoa/main.tsx:353 src/tdoa/main.tsx:383
+#: src/tdoa/main.tsx:354 src/tdoa/main.tsx:384
 msgid "KiwiSDRs (kiwi://…) need the desktop app (web888-desktop)."
 msgstr "KiwiSDR-vastaanottimet (kiwi://…) tarvitsevat työpöytäsovelluksen (web888-desktop)."
 
-#: src/tdoa/main.tsx:353
+#: src/tdoa/main.tsx:354
 msgid "bad address"
 msgstr "virheellinen osoite"
 
-#: src/tdoa/main.tsx:356
+#: src/tdoa/main.tsx:357
 msgid "not reachable"
 msgstr "ei tavoitettavissa"
 
-#: src/tdoa/main.tsx:356
+#: src/tdoa/main.tsx:357
 msgid "not reachable: is {origin} in its [web] allowed_origins?"
 msgstr "ei tavoitettavissa: onko {origin} sen asetuksessa [web] allowed_origins?"
 
-#: src/tdoa/main.tsx:362
+#: src/tdoa/main.tsx:363
 msgid "no wide IQ on this receiver"
 msgstr "tässä vastaanottimessa ei ole laajaa IQ:ta"
 
-#: src/tdoa/main.tsx:363
+#: src/tdoa/main.tsx:364
 msgid "waiting for a receiver ({n} in line)"
 msgstr "odottaa vastaanotinta ({n}. jonossa)"
 
-#: src/tdoa/main.tsx:364
+#: src/tdoa/main.tsx:365
 msgid "starting the wide IQ…"
 msgstr "käynnistetään laajaa IQ:ta…"
 
-#: src/tdoa/main.tsx:365
+#: src/tdoa/main.tsx:366
 msgid "no GPS times from this KiwiSDR"
 msgstr "tämä KiwiSDR ei lähetä GPS-aikoja"
 
-#: src/tdoa/main.tsx:365
+#: src/tdoa/main.tsx:366
 msgid "no antenna times (server too old?)"
 msgstr "ei antenniaikoja (liian vanha palvelin?)"
 
-#: src/tdoa/main.tsx:368
+#: src/tdoa/main.tsx:369
 msgid "clock"
 msgstr "kello"
 
-#: src/tdoa/main.tsx:368
+#: src/tdoa/main.tsx:369
 msgid "lost {n}"
 msgstr "hukattu {n}"
 
-#: src/tdoa/main.tsx:383
+#: src/tdoa/main.tsx:384
 msgid "Address: HOST, HOST:PORT, a ws:// URL or kiwi://HOST"
 msgstr "Osoite: HOST, HOST:PORT, ws://-osoite tai kiwi://HOST"
 
-#: src/tdoa/main.tsx:383
+#: src/tdoa/main.tsx:384
 msgid "Address: HOST, HOST:PORT or a ws:// URL"
 msgstr "Osoite: KONE, KONE:PORTTI tai ws://-osoite"
 
-#: src/tdoa/main.tsx:387
+#: src/tdoa/main.tsx:388
 msgid "Position: \"lat, lon\" or a locator"
 msgstr "Sijainti: \"lev, pit\" tai lokaattori"
 
-#: src/tdoa/main.tsx:401 src/tdoa/main.tsx:420
+#: src/tdoa/main.tsx:402 src/tdoa/main.tsx:421
 msgid "On"
 msgstr "Päällä"
 
-#: src/tdoa/main.tsx:403 src/tdoa/main.tsx:475
+#: src/tdoa/main.tsx:404 src/tdoa/main.tsx:476
 msgid "Name"
 msgstr "Nimi"
 
-#: src/tdoa/main.tsx:404
+#: src/tdoa/main.tsx:405
 msgid "Address"
 msgstr "Osoite"
 
-#: src/tdoa/main.tsx:406
+#: src/tdoa/main.tsx:407
 msgid "Delay µs"
 msgstr "Viive µs"
 
-#: src/tdoa/main.tsx:428
+#: src/tdoa/main.tsx:429
 msgid "(this one)"
 msgstr "(tämä)"
 
-#: src/tdoa/main.tsx:434 src/tdoa/main.tsx:481
+#: src/tdoa/main.tsx:435 src/tdoa/main.tsx:482
 msgid "lat, lon or locator"
 msgstr "lev, pit tai lokaattori"
 
-#: src/tdoa/main.tsx:446
+#: src/tdoa/main.tsx:447
 msgid "The receiving antenna: its gain at each sky-wave mode's elevation angle, in the calibration"
 msgstr "Vastaanottoantenni: sen vahvistus kunkin ionosfäärimoodin korotuskulmassa, kalibroinnissa"
 
-#: src/tdoa/main.tsx:478
+#: src/tdoa/main.tsx:479
 msgid "host:port"
 msgstr "kone:portti"
 
-#: src/tdoa/main.tsx:484
+#: src/tdoa/main.tsx:485
 msgid "Add receiver"
 msgstr "Lisää vastaanotin"
 
-#: src/tdoa/main.tsx:491
+#: src/tdoa/main.tsx:492
 msgid "Add the app's receivers that aren't in the list"
 msgstr "Lisää sovelluksen vastaanottimet, jotka puuttuvat luettelosta"
 
-#: src/tdoa/main.tsx:491
+#: src/tdoa/main.tsx:492
 msgid "Add this site's receivers that aren't in the list"
 msgstr "Lisää tämän sivuston vastaanottimet, jotka puuttuvat listasta"
 
 #. button (desktop app): adds the receivers the app knows
-#: src/tdoa/main.tsx:494
+#: src/tdoa/main.tsx:495
 msgid "My receivers"
 msgstr "Omat vastaanottimet"
 
 #. button (desktop app): adds the receivers the app knows
-#: src/tdoa/main.tsx:494
+#: src/tdoa/main.tsx:495
 msgid "Site's receivers"
 msgstr "Sivuston vastaanottimet"
 
-#: src/tdoa/main.tsx:531
+#: src/tdoa/main.tsx:532
 msgid "bin {f} kHz"
 msgstr "kaista {f} kHz"
 
-#: src/tdoa/main.tsx:533
+#: src/tdoa/main.tsx:534
 msgid "listening"
 msgstr "kuunnellaan"
 
-#: src/tdoa/main.tsx:666
+#: src/tdoa/main.tsx:668
 msgid "Map of where the signal may come from"
 msgstr "Kartta siitä, mistä signaali voi tulla"
 
-#: src/tdoa/main.tsx:730
+#: src/tdoa/main.tsx:732
 msgid "peak {lag} µs, {x}× the floor, {w} µs wide"
 msgstr "huippu {lag} µs, {x}× pohjataso, {w} µs leveä"
 
-#: src/tdoa/main.tsx:731
+#: src/tdoa/main.tsx:733
 msgid "no peak above the floor"
 msgstr "ei huippua pohjatason yllä"
 
-#: src/tdoa/main.tsx:737
+#: src/tdoa/main.tsx:739
 msgid "lag (µs) {a} to {b}; shaded: within the receivers' distance (±{m} µs)"
 msgstr "viive (µs) {a}…{b}; varjostettu: vastaanotinten etäisyyden sisällä (±{m} µs)"
 
-#: src/tdoa/main.tsx:815
+#: src/tdoa/main.tsx:817
 msgid "this receiver"
 msgstr "tämä vastaanotin"
 
-#: src/tdoa/main.tsx:880
+#: src/tdoa/main.tsx:882
 msgid "vertical"
 msgstr "vertikaali"
 
-#: src/tdoa/main.tsx:881
+#: src/tdoa/main.tsx:883
 msgid "wire at {m} m"
 msgstr "lanka {m} m:ssä"
 
-#: src/tdoa/main.tsx:905
+#: src/tdoa/main.tsx:907
 msgid "no sky-wave mode"
 msgstr "ei ionosfäärimoodia"
 
-#: src/tdoa/main.tsx:910
+#: src/tdoa/main.tsx:912
 msgid "VOACAP: {d} ms, the layer at {h} km, loss {l} dB"
 msgstr "VOACAP: {d} ms, kerros {h} km:ssä, vaimennus {l} dB"
 
-#: src/tdoa/main.tsx:913
+#: src/tdoa/main.tsx:915
 msgid "also {mode} within 6 dB ({d} ms)"
 msgstr "myös {mode} 6 dB:n sisällä ({d} ms)"
 
-#: src/tdoa/main.tsx:917
+#: src/tdoa/main.tsx:919
 msgid "Set the receiver's antenna in the receivers' table"
 msgstr "Aseta vastaanottimen antenni vastaanotintaulukossa"
 
-#: src/tdoa/main.tsx:951
+#: src/tdoa/main.tsx:953
 msgid "A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early), DCF77's and MSF's carrier drops (ground wave: by day; at night the sky wave moves them)"
 msgstr "Aikamerkkiaseman sekuntimerkit, jotka kaikki vastaanottimet vastaanottavat yhtä aikaa, antavat kunkin vastaanottimen poikkeaman: RWM:n kantoaaltopulssit (minuutit 10–19 ja 40–49), WWV:n ja WWVH:n tikitykset, BPM:n (lähetetään 20 ms etuajassa), DCF77:n ja MSF:n kantoaallon pudotukset (pinta-aalto: päivällä; yöllä avaruusaalto siirtää niitä)"
 
-#: src/tdoa/main.tsx:953
+#: src/tdoa/main.tsx:955
 msgid "Calibrate on"
 msgstr "Kalibroi asemalla"
 
-#: src/tdoa/main.tsx:971
+#: src/tdoa/main.tsx:973
 msgid "{station}'s marks, {a}-{b} UTC:"
 msgstr "{station}:n merkit, {a}–{b} UTC:"
 
-#: src/tdoa/main.tsx:972
+#: src/tdoa/main.tsx:974
 msgid "Collecting {station}'s marks: {s} of {n} s…"
 msgstr "Kerätään {station}:n merkkejä: {s}/{n} s…"
 
-#: src/tdoa/main.tsx:976
+#: src/tdoa/main.tsx:978
 msgid "Waiting for {station}'s second marks at {time} UTC (in {min} min)…"
 msgstr "Odotetaan {station}:n sekuntimerkkejä klo {time} UTC ({min} min kuluttua)…"
 
-#: src/tdoa/main.tsx:982
+#: src/tdoa/main.tsx:984
 msgid "Apply"
 msgstr "Käytä"
 
-#: src/tdoa/main.tsx:984
+#: src/tdoa/main.tsx:986
 msgid "Back to {f} kHz"
 msgstr "Takaisin {f} kHz:iin"
 
-#: src/tdoa/main.tsx:991
+#: src/tdoa/main.tsx:993
 msgid "Edge"
 msgstr "Reuna"
 
-#: src/tdoa/main.tsx:992
+#: src/tdoa/main.tsx:994
 msgid "Model"
 msgstr "Malli"
 
-#: src/tdoa/main.tsx:993
+#: src/tdoa/main.tsx:995
 msgid "The strongest sky-wave mode at the receiver's antenna (VOACAP, the hour's median ionosphere): hops, layer, elevation angle"
 msgstr "Voimakkain ionosfäärimoodi vastaanottimen antennissa (VOACAP, tunnin mediaani-ionosfääri): hypyt, kerros, korotuskulma"
 
-#: src/tdoa/main.tsx:993
+#: src/tdoa/main.tsx:995
 msgid "Path mode"
 msgstr "Etenemismoodi"
 
-#: src/tdoa/main.tsx:994
+#: src/tdoa/main.tsx:996
 msgid "The receiver's antenna toward that mode, over average ground (dB against free space)"
 msgstr "Vastaanottimen antenni sen moodin suuntaan, keskimääräisen maan yllä (dB vapaaseen tilaan nähden)"
 
-#: src/tdoa/main.tsx:996
+#: src/tdoa/main.tsx:998
 msgid "Step"
 msgstr "Nousu"
 
-#: src/tdoa/main.tsx:1011
+#: src/tdoa/main.tsx:1013
 msgid "no timed IQ"
 msgstr "ei aikaleimattua IQ:ta"
 
-#: src/tdoa/main.tsx:1014
+#: src/tdoa/main.tsx:1016
 msgid "too little IQ ({s} s): the link dropped?"
 msgstr "liian vähän IQ:ta ({s} s): katkesiko yhteys?"
 
-#: src/tdoa/main.tsx:1015
+#: src/tdoa/main.tsx:1017
 msgid "no pulses found"
 msgstr "pulsseja ei löytynyt"
 
-#: src/tdoa/main.tsx:1017
+#: src/tdoa/main.tsx:1019
 msgid "no position"
 msgstr "ei sijaintia"
 
-#: src/tdoa/main.tsx:1019
+#: src/tdoa/main.tsx:1021
 msgid "weak"
 msgstr "heikko"
 
-#: src/tdoa/main.tsx:1021
+#: src/tdoa/main.tsx:1023
 msgid "far from the model: another path?"
 msgstr "kaukana mallista: toinen reitti?"
 
-#: src/tdoa/main.tsx:1023
+#: src/tdoa/main.tsx:1025
 msgid "unsteady: try again"
 msgstr "epävakaa: yritä uudelleen"
 
-#: src/tdoa/main.tsx:1032
+#: src/tdoa/main.tsx:1034
 msgid "Offset: how late a receiver's times run, from where the marks arrive against a sky-wave model (a 250 km layer, hops up to 3500 km); Apply sets it as each receiver's delay. Calibrate every receiver together: the layer's height moves every offset alike (by night and on short paths it is higher: 0.1-0.7 ms later), which TDoA doesn't see."
 msgstr "Poikkeama: kuinka paljon vastaanottimen ajat ovat myöhässä, merkkien saapumisesta verrattuna ionosfäärimalliin (250 km:n kerros, hypyt enintään 3500 km); Käytä asettaa sen kunkin vastaanottimen viiveeksi. Kalibroi kaikki vastaanottimet yhdessä: kerroksen korkeus siirtää kaikkia poikkeamia samoin (yöllä ja lyhyillä reiteillä se on korkeammalla: 0,1–0,7 ms myöhemmin), mikä ei näy TDoA:ssa."
 
-#: src/tdoa/main.tsx:1052
+#: src/tdoa/main.tsx:1054
 msgid "Window"
 msgstr "Ikkuna"
 
-#: src/tdoa/main.tsx:1072
+#: src/tdoa/main.tsx:1074
 msgid "Map reach"
 msgstr "Kartan ulottuvuus"
 
-#: src/tdoa/main.tsx:1081
+#: src/tdoa/main.tsx:1083
 msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
 msgstr "Viiveet, joita haetaan vastaanotinten etäisyyden yli: tilaa ionosfääriteille"
 
-#: src/tdoa/main.tsx:1082
+#: src/tdoa/main.tsx:1084
 msgid "Margin"
 msgstr "Marginaali"
 
-#: src/tdoa/main.tsx:1091
+#: src/tdoa/main.tsx:1093
 msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
 msgstr "Valkaistu ristispektri (GCC-PHAT): terävämmät huiput signaaleille, joiden teho on muutamalla taajuudella"
 
-#: src/tdoa/main.tsx:1094
+#: src/tdoa/main.tsx:1096
 msgid "Locate now"
 msgstr "Paikanna nyt"
 
-#: src/tdoa/main.tsx:1102
+#: src/tdoa/main.tsx:1104
 msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
 msgstr "{s} s IQ:ta {n} vastaanottimelta, laskettu {ms} ms:ssa, {age} s sitten."
 
-#: src/tdoa/main.tsx:1103
+#: src/tdoa/main.tsx:1105
 msgid "{n} steady carrier left out."
 msgid_plural "{n} steady carriers left out."
 msgstr[0] "{n} tasainen kantoaalto jätetty pois."
 msgstr[1] "{n} tasaista kantoaaltoa jätetty pois."
 
-#: src/tdoa/main.tsx:1107
+#: src/tdoa/main.tsx:1109
 msgid "best {lat}, {lon} (reaches {km} km)"
 msgstr "paras {lat}, {lon} (ulottuu {km} km)"
 
-#: src/tdoa/main.tsx:1119
+#: src/tdoa/main.tsx:1121
 msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
 msgstr "Kartta olettaa maata pitkin kulkevat tiet. HF-ionosfääritiet ovat ionosfäärin määräämän verran pidempiä, joten paikannus voi olla kymmeniä tai satoja kilometrejä pielessä; kaksi vastaanotinta antaa käyrän, kolme paikan. Tasaisessa kantoaallossa ei ole ajoitusta; kapeat signaalit (CW, RTTY) antavat lyhyillä kantaväleillä leveitä huippuja tai ei lainkaan."
 
-#: src/tdoa/main.tsx:1141
+#: src/tdoa/main.tsx:1143
 msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr "Viritys {f} kHz. Napsauta vesiputousta virittääksesi kaikki vastaanottimet siihen."
 
-#: src/tdoa/main.tsx:1181
+#: src/tdoa/main.tsx:1183
 msgid "This receiver"
 msgstr "Tämä vastaanotin"
 
@@ -6038,11 +6038,11 @@ msgstr "viritä sinne napsauttamalla"
 msgid "click to listen along"
 msgstr "kuuntele mukana napsauttamalla"
 
-#: src/view/pane.tsx:604
+#: src/view/pane.tsx:606
 msgid "Spectrum, frequency scale and labels (the labels near the dial are also listed as text)"
 msgstr "Spektri, taajuusasteikko ja nimiöt (viritystaajuuden lähellä olevat nimiöt ovat myös tekstinä)"
 
-#: src/view/pane.tsx:605
+#: src/view/pane.tsx:607
 msgid "Waterfall: signal strength over frequency and time"
 msgstr "Vesiputous: signaalin voimakkuus taajuuden ja ajan mukaan"
 

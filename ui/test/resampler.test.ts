@@ -59,3 +59,39 @@ test("underrun plays silence and rebuffers", () => {
   assert.equal(r.underruns, 1);
   assert.equal(r.pull(out), false);
 });
+
+test("what a stall left queued is skipped within seconds, without a click", () => {
+  const r = new Resampler(IN, OUT, 150);
+  const out = new Float32Array(128);
+  let k0 = 0;
+  const send = (n: number) => {
+    r.push(tone(n, 1000, k0));
+    k0 += n;
+  };
+  let last = 0;
+  let jump = 0;
+  // 20 ms frames in step with the card, ragged by up to 100 ms
+  const play = (secs: number) => {
+    let due = 0;
+    for (let q = 0; q < (OUT * secs) / 128; q++) {
+      due += (128 * IN) / OUT;
+      while (due >= 1200) {
+        send(1200);
+        due -= 1200;
+      }
+      if (r.pull(out)) for (const v of out) (jump = Math.max(jump, Math.abs(v - last))), (last = v);
+      else last = 0;
+    }
+  };
+  send(2400);
+  play(3);
+  assert.ok(r.fillMs() < 300);
+  send(IN * 1.5); // the stall's 1.5 s, at once
+  assert.ok(r.fillMs() > 1500);
+  jump = 0;
+  play(4.5);
+  assert.ok(r.fillMs() < 300, `fill ${r.fillMs()}`);
+  assert.equal(r.underruns, 0);
+  // a 1 kHz sine moves at most 0.13 a sample at 48 kHz
+  assert.ok(jump < 0.15, `jump ${jump}`);
+});

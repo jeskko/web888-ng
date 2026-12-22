@@ -2,7 +2,9 @@
 // Jitter buffer + linear-interpolation resampler for the audio worklet
 // (pure, unit-tested). The ratio is trimmed by the buffer fill, so the
 // sound card's clock follows the server's sample clock: a fuller buffer
-// is played slightly faster, an emptier one slightly slower.
+// is played slightly faster, an emptier one slightly slower. More than
+// that can take back soon (what a stall upstream left queued: up to 2 s,
+// minutes of playing faster) is skipped, with a crossfade.
 
 export interface ResamplerStats {
   /** Buffered audio (ms at the input rate). */
@@ -11,6 +13,11 @@ export interface ResamplerStats {
   /** Current playback ratio trim (1 = nominal). */
   trim: number;
 }
+
+/** Audio always left in the buffer over the target (ms) that is skipped,
+ * and the time (s) it is watched for. */
+const SPARE_MS = 250;
+const WATCH_S = 2;
 
 export class Resampler {
   readonly inRate: number;
@@ -22,6 +29,9 @@ export class Resampler {
   private len = 0; // samples buffered from head
   private playing = false;
   private trimSmooth = 1;
+  /** The least fill (ms) over the last output samples, and how many. */
+  private low = Infinity;
+  private watched = 0;
   underruns = 0;
 
   /**
@@ -64,12 +74,36 @@ export class Resampler {
         return false;
       }
       this.playing = true;
+      this.low = Infinity;
+      this.watched = 0;
+    }
+    this.low = Math.min(this.low, this.fillMs());
+    this.watched += out.length;
+    let skip = 0;
+    if (this.watched >= WATCH_S * this.outRate) {
+      if (this.low > this.targetMs + SPARE_MS) skip = Math.floor(((this.low - this.targetMs) * this.inRate) / 1000);
+      this.low = Infinity;
+      this.watched = 0;
     }
     // +-0.5 % at most; full correction at +-100 % of the target fill
     const err = (this.fillMs() - this.targetMs) / this.targetMs;
     const trim = 1 + 0.005 * Math.max(-1, Math.min(1, err));
     this.trimSmooth += 0.01 * (trim - this.trimSmooth);
     const step = (this.inRate / this.outRate) * this.trimSmooth;
+    if (skip === 0) return this.play(out, step);
+    // one block from the old place faded into the new one's
+    const { head, frac, len } = this;
+    const old = new Float32Array(out.length);
+    this.play(old, step);
+    this.head = (head + skip) % this.buf.length;
+    this.frac = frac;
+    this.len = len - skip;
+    const ok = this.play(out, step);
+    for (let k = 0; k < out.length; k++) out[k] = old[k] + ((out[k] - old[k]) * (k + 1)) / out.length;
+    return ok;
+  }
+
+  private play(out: Float32Array, step: number): boolean {
     const cap = this.buf.length;
     for (let k = 0; k < out.length; k++) {
       if (this.len < 2) {

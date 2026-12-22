@@ -148,6 +148,10 @@ function Field({ ctx, path, schema }: { ctx: Ctx; path: string[]; schema: Schema
 /** An id for a settings field's elements (its label, its error). */
 const fieldId = (path: (string | number)[]) => `cfg-${path.join("-").replace(/[^\w-]/g, "_")}`;
 
+/** Edits not saved when the page was left for another tab, and the file
+ * they were made to. */
+let left: { file: Json; draft: Json } | null = null;
+
 export function ConfigPage({ onRestart, children }: { onRestart(): void; children?: ComponentChildren }) {
   const [schema, setSchema] = useState<Schema | null>(null);
   const [cfg, setCfg] = useState<ConfigView | null>(null);
@@ -164,7 +168,8 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
       const [s, c] = await Promise.all([get<Schema>("api/admin/schema"), get<ConfigView>("api/admin/config")]);
       setSchema(s);
       setCfg(c);
-      setDraft(c.file);
+      // (edits to a file changed since are let go)
+      setDraft(left && same(left.file, c.file) ? left.draft : c.file);
       setErrors({});
       setGen((g) => g + 1);
     } catch (e) {
@@ -174,6 +179,9 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
   useEffect(() => void load(), []);
 
   const dirty = cfg !== null && !same(draft, cfg.file);
+  useEffect(() => {
+    if (cfg) left = dirty ? { file: cfg.file, draft } : null;
+  }, [cfg, draft, dirty]);
   const hasErrors = Object.keys(errors).length > 0;
 
   // the server says what the edits would need
@@ -221,6 +229,7 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
     setFail("");
     try {
       const r = await call<Changes>("PUT", "api/admin/config", draft);
+      left = null;
       await load();
       setSaved(r);
     } catch (e) {
@@ -255,7 +264,13 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
             <button class="on" disabled={!dirty || hasErrors || !cfg?.writable} onClick={save}>
               {t("Save")}
             </button>
-            <button disabled={!dirty} onClick={() => void load()}>
+            <button
+              disabled={!dirty}
+              onClick={() => {
+                left = null;
+                void load();
+              }}
+            >
               {t("Revert")}
             </button>
             {hasErrors && <span class="warn" role="alert">{t("Fix the marked fields first.")}</span>}

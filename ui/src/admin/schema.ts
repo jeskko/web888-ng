@@ -33,7 +33,7 @@ export type Kind =
   | { kind: "object"; fields: [string, Schema][] }
   | { kind: "choice"; options: { value: string; help?: string }[]; nullable: boolean }
   | { kind: "bool" }
-  | { kind: "number"; integer: boolean; nullable: boolean }
+  | { kind: "number"; integer: boolean; nullable: boolean; negative: boolean }
   | { kind: "text"; nullable: boolean }
   | { kind: "json" };
 
@@ -60,7 +60,7 @@ export function kindOf(s: Schema): Kind {
   const base = ty.filter((x) => x !== "null");
   if (base.length === 1) {
     if (base[0] === "boolean") return { kind: "bool" };
-    if (base[0] === "integer" || base[0] === "number") return { kind: "number", integer: base[0] === "integer", nullable };
+    if (base[0] === "integer" || base[0] === "number") return { kind: "number", integer: base[0] === "integer", nullable, negative: !(s.minimum !== undefined && s.minimum >= 0) };
     if (base[0] === "string") return { kind: "text", nullable };
   }
   return { kind: "json" };
@@ -80,7 +80,7 @@ export function parse(k: Kind, text: string): { value: Json } | { error: string 
       if (trimmed === "") return k.nullable ? { value: null } : { error: t("a number is needed") };
       const x = Number(trimmed);
       if (!Number.isFinite(x)) return { error: t("not a number") };
-      if (k.integer && (!Number.isInteger(x) || x < 0)) return { error: t("a whole number is needed") };
+      if (k.integer && (!Number.isInteger(x) || (x < 0 && !k.negative))) return { error: t("a whole number is needed") };
       return { value: x };
     }
     case "text":

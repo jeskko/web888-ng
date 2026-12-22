@@ -258,6 +258,14 @@ struct ZoomPart {
     power: Vec<f32>,
 }
 
+/// Lines begun before the frames per line changed: up to a number, or the
+/// next one, when none has been seen yet.
+#[derive(Clone, Copy)]
+enum Old {
+    To(u32),
+    Next,
+}
+
 /// Power lines and zoom results from the power ring.
 pub struct PowerParser {
     w: Words,
@@ -266,6 +274,10 @@ pub struct PowerParser {
     line: Vec<f32>,
     /// The line being assembled and its next chunk.
     cur: Option<(u32, usize)>,
+    /// The last line a chunk came of, since the ring's start.
+    seen: Option<u32>,
+    /// Lines of the length before still to come ([`Self::set_frames`]).
+    old: Option<Old>,
     ready: VecDeque<(u32, Vec<f32>)>,
     /// Lines given up (a chunk missing or out of order).
     pub broken: u64,
@@ -290,6 +302,8 @@ impl PowerParser {
             frames: frames.max(1),
             line: vec![0.0; POWER_BINS],
             cur: None,
+            seen: None,
+            old: None,
             ready: VecDeque::new(),
             broken: 0,
             zoom_points: [0; 64],
@@ -307,11 +321,37 @@ impl PowerParser {
     }
 
     /// Lines of `frames` frames from now: the lines in progress and not
-    /// yet taken dropped (the old scale); the zoom jobs kept.
-    pub fn set_frames(&mut self, frames: u16) {
+    /// yet taken dropped (the old scale); the zoom jobs kept. `running`:
+    /// the ring ran on through the change, all of it read until then. The
+    /// gateware takes the new length at a line's start, so the line it was
+    /// summing (the one after the last seen) still has the old one, and
+    /// isn't shown either.
+    pub fn set_frames(&mut self, frames: u16, running: bool) {
         self.frames = frames.max(1);
         self.cur = None;
         self.ready.clear();
+        self.old = running.then(|| match self.seen {
+            Some(l) => Old::To(l.wrapping_add(1)),
+            None => Old::Next,
+        });
+    }
+
+    /// Whether `line`, now complete, is of the length before the change.
+    fn is_old(&mut self, line: u32) -> bool {
+        match self.old {
+            None => false,
+            Some(Old::Next) => {
+                self.old = None;
+                true
+            }
+            Some(Old::To(l)) => {
+                let old = l.wrapping_sub(line) < 1 << 31;
+                if !old || l == line {
+                    self.old = None;
+                }
+                old
+            }
+        }
     }
 
     /// The ring restarted: whatever was in progress dropped (the
@@ -319,6 +359,8 @@ impl PowerParser {
     pub fn restart(&mut self) {
         self.w = Words::default();
         self.cur = None;
+        self.seen = None;
+        self.old = None;
         self.ready.clear();
         self.zoom = None;
     }
@@ -353,6 +395,7 @@ impl PowerParser {
                 break;
             }
             let chunk = chunk as usize;
+            self.seen = Some(line);
             match self.cur {
                 Some((l, next)) if l == line && next == chunk => {}
                 _ if chunk == 0 => {
@@ -376,10 +419,12 @@ impl PowerParser {
             }
             if chunk == CHUNKS - 1 {
                 self.cur = None;
-                if self.ready.len() == Self::KEEP {
-                    self.ready.pop_front();
+                if !self.is_old(line) {
+                    if self.ready.len() == Self::KEEP {
+                        self.ready.pop_front();
+                    }
+                    self.ready.push_back((line, self.line.clone()));
                 }
-                self.ready.push_back((line, self.line.clone()));
             } else {
                 self.cur = Some((line, chunk + 1));
             }
@@ -632,6 +677,45 @@ mod tests {
         assert_eq!(p.broken, 1);
     }
 
+    #[test]
+    fn a_line_begun_at_the_old_length_is_dropped() {
+        let one = |n: u32| bytes(&power_line(n, |_| 1.0));
+        let lines = |p: &mut PowerParser| -> Vec<u32> {
+            std::iter::from_fn(|| p.pop()).map(|(n, _)| n).collect()
+        };
+        let mut p = PowerParser::new(20);
+        p.push(&one(u32::MAX - 1));
+        assert_eq!(lines(&mut p), [u32::MAX - 1]);
+        // the next line was running at the change; numbers wrap
+        p.set_frames(60, true);
+        p.push(&one(u32::MAX));
+        p.push(&one(0));
+        assert_eq!(lines(&mut p), [0]);
+        // a line partly read: the rest of it, and the one after
+        let l = one(1);
+        p.push(&l[..l.len() / 2]);
+        p.set_frames(20, true);
+        p.push(&l[l.len() / 2..]);
+        p.push(&one(2));
+        p.push(&one(3));
+        assert_eq!(lines(&mut p), [3]);
+        // the old line lost: the ones after it aren't old
+        p.set_frames(60, true);
+        p.push(&one(5));
+        assert_eq!(lines(&mut p), [5]);
+        // changed before any line came
+        p.restart();
+        p.set_frames(20, true);
+        p.push(&one(6));
+        p.push(&one(7));
+        assert_eq!(lines(&mut p), [7]);
+        // the ring started with the change: nothing old
+        p.restart();
+        p.set_frames(60, false);
+        p.push(&one(8));
+        assert_eq!(lines(&mut p), [8]);
+    }
+
     /// A zoom job's chunks: tag, saturated, the first frame, its points
     /// (point i reads `value(i)` times the full scale).
     fn zoom_job(
@@ -785,7 +869,7 @@ mod tests {
         p.expect_zoom(7, 1088);
         let j = zoom_job(7, false, 4, 1088, |_| 1.0);
         p.push(&bytes(&j[..3].concat()));
-        p.set_frames(20);
+        p.set_frames(20, true);
         p.push(&bytes(&j[3..].concat()));
         assert_eq!(
             p.pop_zoom().map(|r| (r.tag, r.power.len())),
