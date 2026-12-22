@@ -31,9 +31,10 @@ use axum::routing::get;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
-use tokio::sync::watch;
+use tokio::sync::{Semaphore, watch};
 use web888_config::{Config, PropEngine, Propagation};
 use web888_prop as prop;
 
@@ -140,6 +141,36 @@ fn modes_cache() -> &'static Mutex<BTreeMap<ModesKey, Value>> {
     C.get_or_init(Mutex::default)
 }
 
+/// Paths computed at a time: each takes a core for a while, and anyone
+/// may ask.
+fn modes_turn() -> &'static Arc<Semaphore> {
+    static S: OnceLock<Arc<Semaphore>> = OnceLock::new();
+    S.get_or_init(|| Arc::new(Semaphore::new(1)))
+}
+
+/// Requests waiting for their turn or being computed.
+static MODES_ASKED: AtomicUsize = AtomicUsize::new(0);
+/// More than these are refused (the TDoA page asks for all its
+/// receivers' paths at once).
+const MODES_MAX: usize = 32;
+
+/// One of the [`MODES_MAX`] places in the queue.
+struct Place(&'static AtomicUsize);
+
+impl Place {
+    fn take(n: &'static AtomicUsize, max: usize) -> Option<Place> {
+        let p = Place(n);
+        // (dropped again, and its count with it, when there were too many)
+        (n.fetch_add(1, Relaxed) < max).then_some(p)
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Relaxed);
+    }
+}
+
 async fn modes(
     State(sh): State<Arc<Shared>>,
     headers: HeaderMap,
@@ -193,16 +224,28 @@ async fn modes(
         u.month,
         ssn.round() as i32,
     );
-    let cached = modes_cache()
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .get(&key)
-        .cloned();
-    let hours = match cached {
+    let cached = || {
+        let c = modes_cache().lock().unwrap_or_else(|e| e.into_inner());
+        c.get(&key).cloned()
+    };
+    let mut hours = cached();
+    let mut turn = None;
+    if hours.is_none() {
+        let Some(place) = Place::take(&MODES_ASKED, MODES_MAX) else {
+            return with_cors((StatusCode::SERVICE_UNAVAILABLE, "busy, try later").into_response());
+        };
+        let permit = modes_turn().clone().acquire_owned().await;
+        turn = Some((place, permit));
+        // (another request may have asked for the same path)
+        hours = cached();
+    }
+    let hours = match hours {
         Some(v) => v,
         None => {
             let (year, month, mhz) = (u.year as u32, u.month, q.mhz);
             let got = tokio::task::spawn_blocking(move || {
+                // held until it is done, also when the asker has gone
+                let _turn = turn;
                 prop::sky_modes(from, to, mhz, year, month, ssn)
             })
             .await;
@@ -505,5 +548,19 @@ mod tests {
         assert_eq!(read_cache(&dir), Some((t, 1234)));
         std::fs::remove_dir_all(&dir).unwrap();
         assert_eq!(read_cache(&dir), None);
+    }
+
+    #[test]
+    fn places_in_the_queue_are_given_back() {
+        static N: AtomicUsize = AtomicUsize::new(0);
+        let a = Place::take(&N, 2);
+        let b = Place::take(&N, 2);
+        assert!(a.is_some() && b.is_some());
+        assert!(Place::take(&N, 2).is_none());
+        assert_eq!(N.load(Relaxed), 2);
+        drop(a);
+        assert!(Place::take(&N, 2).is_some());
+        drop(b);
+        assert_eq!(N.load(Relaxed), 0);
     }
 }

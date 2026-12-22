@@ -3,7 +3,7 @@
 // `state` message is authoritative; actions update the local copy at once
 // (optimistic) and send the request.
 
-import { batch, computed, effect, signal } from "@preact/signals";
+import { batch, computed, effect, signal, type Signal } from "@preact/signals";
 import { t } from "./i18n.ts";
 import { Player, type PlayerStats } from "./audio/player.ts";
 import { bandOf, type Band } from "./bands.ts";
@@ -527,6 +527,17 @@ export const jttyRows = signal<JttyRow[]>([]);
 export const jttyError = signal("");
 let jttyWorker: Worker | null = null;
 const jttyFeed = new JttyFeed();
+/** A decoder's worker; its panel says when it breaks down (its code didn't
+ * arrive, or its WebAssembly stopped: it would stay silent for good). */
+function decoder(file: string, error: Signal<string>): Worker {
+  error.value = "";
+  const w = new Worker(file, { type: "module" });
+  w.onerror = (e) => {
+    error.value = t("The decoder stopped ({why}). Turn it off and on again.", { why: e.message || file });
+  };
+  return w;
+}
+
 /** Dial, mode and listen-along of the decoder's stream; a change resets it
  * (`jttyGen` tells its late results from the new stream's). */
 let jttyKey = "";
@@ -535,7 +546,7 @@ let jttyFed = 0;
 let jttyGen = 0;
 
 function jttyStart(): Worker {
-  const w = new Worker("jtty-worker.js", { type: "module" });
+  const w = decoder("jtty-worker.js", jttyError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { decodes?: JttyDecode[]; gen?: number; error?: string };
     if (d.error) jttyError.value = d.error;
@@ -609,7 +620,7 @@ let cwGen = 0;
 let cwRf: (hz: number) => number = (hz) => hz;
 
 function cwStart(): Worker {
-  const w = new Worker("cw-worker.js", { type: "module" });
+  const w = decoder("cw-worker.js", cwError);
   w.postMessage({ neural: cwNeural.value });
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { run?: CwRun; gen?: number; error?: string };
@@ -863,7 +874,7 @@ let rttyGen = 0;
 let rttyRf: (hz: number) => number = (hz) => hz;
 
 function rttyStart(): Worker {
-  const w = new Worker("rtty-worker.js", { type: "module" });
+  const w = decoder("rtty-worker.js", rttyError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { run?: FskRun; gen?: number; error?: string };
     if (d.error) rttyError.value = d.error;
@@ -991,7 +1002,7 @@ export function setSigLabels(on: boolean): void {
 }
 
 function skimStart(): Worker {
-  const w = new Worker("sigid-worker.js", { type: "module" });
+  const w = decoder("sigid-worker.js", sigError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { skimFound?: [number, number, number][] | null; skimTop?: [string, number][]; hz?: number; id?: number; error?: string };
     if (d.error) sigError.value = d.error;
@@ -1084,7 +1095,7 @@ let pskGen = 0;
 let pskRf: (hz: number) => number = (hz) => hz;
 
 function pskStart(): Worker {
-  const w = new Worker("psk-worker.js", { type: "module" });
+  const w = decoder("psk-worker.js", pskError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { run?: PskRun; gen?: number; error?: string };
     if (d.error) pskError.value = d.error;
@@ -1163,7 +1174,7 @@ let dgpsGen = 0;
 let dgpsRf: (hz: number) => number = (hz) => hz;
 
 function dgpsStart(): Worker {
-  const w = new Worker("dgps-worker.js", { type: "module" });
+  const w = decoder("dgps-worker.js", dgpsError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { run?: DgpsRun; gen?: number; error?: string };
     if (d.error) dgpsError.value = d.error;
@@ -1277,7 +1288,7 @@ let tcName = "";
 const tcClock = new SampleClock(DIGI_RATE);
 
 function tcStart(): Worker {
-  const w = new Worker("timecode-worker.js", { type: "module" });
+  const w = decoder("timecode-worker.js", tcError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { run?: TcRun; gen?: number; error?: string };
     if (d.error) tcError.value = d.error;
@@ -1389,7 +1400,7 @@ let hfdlGen = 0;
 let hfdlRf = 0;
 
 function hfdlStart(): Worker {
-  const w = new Worker("hfdl-worker.js", { type: "module" });
+  const w = decoder("hfdl-worker.js", hfdlError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { run?: HfdlRun; gen?: number; error?: string; stations?: HfdlStation[] };
     if (d.error) hfdlError.value = d.error;
@@ -1469,7 +1480,7 @@ let js8Gen = 0;
 let js8Rf: (hz: number) => number = (hz) => hz;
 
 function js8Start(): Worker {
-  const w = new Worker("js8-worker.js", { type: "module" });
+  const w = decoder("js8-worker.js", js8Error);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { result?: Js8Result; sub?: number; start?: number; gen?: number; error?: string };
     if (d.error) js8Error.value = d.error;
@@ -1568,7 +1579,7 @@ let imgGen = 0;
 let imgDial = 0;
 
 function imgStart(): Worker {
-  const w = new Worker("img-worker.js", { type: "module" });
+  const w = decoder("img-worker.js", imgError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { run?: ImgRun; blob?: Uint8Array; gen?: number; error?: string };
     if (d.error) imgError.value = d.error;
@@ -1668,7 +1679,7 @@ let digiGen = 0;
 const digiOf = new Map<number, { mode: DigiMode; dial: number }>();
 
 function digiStart(): Worker {
-  const w = new Worker("digi-worker.js", { type: "module" });
+  const w = decoder("digi-worker.js", digiError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { result?: DigiResult; start?: number; gen?: number; error?: string };
     if (d.error) digiError.value = d.error;
@@ -1833,7 +1844,7 @@ let sigGen = 0;
 let sigRf: (hz: number) => number = (hz) => hz;
 
 function sigStart(): Worker {
-  const w = new Worker("sigid-worker.js", { type: "module" });
+  const w = decoder("sigid-worker.js", sigError);
   w.onmessage = (e: MessageEvent) => {
     const d = e.data as { run?: SigRun; gen?: number; error?: string; an?: SigAn | null; id?: number; wait?: number };
     if (d.error) sigError.value = d.error;

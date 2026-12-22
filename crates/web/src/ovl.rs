@@ -621,6 +621,7 @@ async fn list(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Response {
         "spectrum": SPECTRUM.load(Ordering::Relaxed),
         "blocks": sh.status.overload_blocks.load(Ordering::Relaxed),
         "clocks": sh.status.overflow_clocks.load(Ordering::Relaxed),
+        "pll_unlocks": sh.status.pll_unlocks.load(Ordering::Relaxed),
         "peak_dbfs": (peak > 0).then(|| 20.0 * (peak as f64 / 32768.0).log10()),
         "events": l,
     }))

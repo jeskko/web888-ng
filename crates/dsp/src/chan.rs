@@ -12,6 +12,7 @@ use crate::C32;
 use crate::fir::{kaiser_beta, kaiser_len, kaiser_window};
 use num_complex::Complex64;
 use rustfft::FftPlanner;
+use std::sync::{LazyLock, Mutex};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ChannelSpec {
@@ -76,7 +77,12 @@ pub fn design(spec: ChannelSpec, fs: f64, droop: Droop) -> Vec<C32> {
             }
         })
         .collect();
-    FftPlanner::new().plan_fft_inverse(l).process(&mut grid);
+    // one planner for the process: a filter is designed at every passband
+    // change, and a plan costs more than its use
+    static PLANNER: LazyLock<Mutex<FftPlanner<f64>>> =
+        LazyLock::new(|| Mutex::new(FftPlanner::new()));
+    let plan = PLANNER.lock().unwrap().plan_fft_inverse(l);
+    plan.process(&mut grid);
 
     // centre, window, scale (rustfft is unnormalised)
     let w = kaiser_window(n, kaiser_beta(spec.atten_db));

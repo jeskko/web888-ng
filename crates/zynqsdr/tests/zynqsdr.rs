@@ -174,6 +174,7 @@ fn stats_only_with_the_open_driver() {
         ext: 1,
         build_id: 0x2026_1022,
         adc_overflows: 5,
+        flags: 3 << 16 | 1,
         rx_frames_dropped: 2,
         rx_overruns: 1,
         rx_overrun_bytes: 4800,
@@ -186,6 +187,7 @@ fn stats_only_with_the_open_driver() {
         Some(HwStats {
             adc_overflows: 5,
             adc_peak: 0,
+            pll_unlocks: 3,
             rx_frames_dropped: 2,
             rx_overruns: 1,
             rx_overrun_bytes: 4800,

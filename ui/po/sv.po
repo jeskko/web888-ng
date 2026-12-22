@@ -10,7 +10,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/admin/admin.tsx:22 src/tdoa/main.tsx:409
+#: src/admin/admin.tsx:22 src/tdoa/main.tsx:413
 msgid "Status"
 msgstr "Status"
 
@@ -22,7 +22,7 @@ msgstr "Klocka"
 msgid "Sessions"
 msgstr "Sessioner"
 
-#: src/admin/admin.tsx:25 src/admin/admin.tsx:882 src/ctl/config.tsx:144 src/ctl/config.tsx:149 src/ctl/mobile.tsx:325
+#: src/admin/admin.tsx:25 src/admin/admin.tsx:887 src/ctl/config.tsx:144 src/ctl/config.tsx:149 src/ctl/mobile.tsx:325
 msgid "Configuration"
 msgstr "Konfiguration"
 
@@ -50,7 +50,7 @@ msgstr "Loggar"
 msgid "Restart web888d? Everyone is disconnected for a few seconds."
 msgstr "Starta om web888d? Alla kopplas från i några sekunder."
 
-#: src/admin/admin.tsx:66 src/admin/admin.tsx:87 src/admin/admin.tsx:1654
+#: src/admin/admin.tsx:66 src/admin/admin.tsx:87 src/admin/admin.tsx:1659
 msgid "web888d admin"
 msgstr "web888d-administration"
 
@@ -62,7 +62,7 @@ msgstr "Inget administratörslösenord är satt. Kör på enhetens konsol"
 msgid "or put the password (one line, at least 8 characters) in {file} on the SD card and restart."
 msgstr "eller lägg lösenordet (en rad, minst 8 tecken) i {file} på SD-kortet och starta om."
 
-#: src/admin/admin.tsx:90 src/admin/admin.tsx:91 src/admin/admin.tsx:914
+#: src/admin/admin.tsx:90 src/admin/admin.tsx:91 src/admin/admin.tsx:919
 msgid "Admin password"
 msgstr "Administratörslösenord"
 
@@ -75,11 +75,11 @@ msgstr "Logga in"
 msgid "Plain HTTP: the password crosses the network unencrypted. Use {https}."
 msgstr "Vanlig HTTP: lösenordet går okrypterat över nätverket. Använd {https}."
 
-#: src/admin/admin.tsx:110 src/tdoa/main.tsx:345
+#: src/admin/admin.tsx:110 src/tdoa/main.tsx:349
 msgid "Back to the receiver"
 msgstr "Tillbaka till mottagaren"
 
-#: src/admin/admin.tsx:146 src/admin/admin.tsx:677 src/admin/admin.tsx:1154 src/admin/admin.tsx:1645 src/admin/clock.tsx:885 src/admin/configform.tsx:241 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:146 src/admin/admin.tsx:682 src/admin/admin.tsx:1159 src/admin/admin.tsx:1650 src/admin/clock.tsx:885 src/admin/configform.tsx:241 src/ctl/info.tsx:141 src/ctl/licences.tsx:164 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr "Laddar…"
 
@@ -152,7 +152,7 @@ msgstr "Förlorade ramar"
 msgid "RX frames lost to ring overruns: the reader fell behind, a gap in every listener's audio"
 msgstr "RX-ramar förlorade när ringbufferten svämmade över: läsaren hann inte med, ett avbrott i varje lyssnares ljud"
 
-#: src/admin/admin.tsx:210 src/admin/admin.tsx:484
+#: src/admin/admin.tsx:210 src/admin/admin.tsx:487
 msgid "ADC overloads"
 msgstr "ADC-överstyrningar"
 
@@ -161,7 +161,7 @@ msgstr "ADC-överstyrningar"
 msgid "RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps."
 msgstr "RX-block lästa medan ADC:n klippte: starka signaler förvränger varje lyssnares ljud. RF-dämpsatsen hjälper."
 
-#: src/admin/admin.tsx:213 src/tdoa/main.tsx:735
+#: src/admin/admin.tsx:213 src/tdoa/main.tsx:739
 msgid "{n} block"
 msgid_plural "{n} blocks"
 msgstr[0] "{n} block"
@@ -210,7 +210,7 @@ msgstr "tapp rx/vf"
 msgid "Waterfall views"
 msgstr "Vattenfallsvyer"
 
-#: src/admin/admin.tsx:261 src/admin/admin.tsx:1049 src/admin/clock.tsx:351 src/admin/clock.tsx:801
+#: src/admin/admin.tsx:261 src/admin/admin.tsx:1054 src/admin/clock.tsx:351 src/admin/clock.tsx:801
 msgid "none"
 msgstr "inga"
 
@@ -308,825 +308,830 @@ msgid "PGA (+3.5 dB)"
 msgstr "PGA (+3,5 dB)"
 
 #. causes of an ADC overload; carrier = a steady unmodulated signal; impulse = a very short broadband pulse
-#: src/admin/admin.tsx:456
+#: src/admin/admin.tsx:459
 msgid "a carrier"
 msgstr "en bärvåg"
 
-#: src/admin/admin.tsx:457
+#: src/admin/admin.tsx:460
 msgid "several signals"
 msgstr "flera signaler"
 
-#: src/admin/admin.tsx:458
+#: src/admin/admin.tsx:461
 msgid "broadband (an impulse)"
 msgstr "bredbandig (en puls)"
 
-#: src/admin/admin.tsx:459
+#: src/admin/admin.tsx:462
 msgid "no single cause"
 msgstr "ingen enskild orsak"
 
-#: src/admin/admin.tsx:460
+#: src/admin/admin.tsx:463
 msgid "brief: a click or switching spike (too short to show in the band's power)"
 msgstr "kort: ett klick eller en kopplingsspik (för kort för att synas i bandets effekt)"
 
-#: src/admin/admin.tsx:468
+#: src/admin/admin.tsx:471
 msgid "carrier at {khz} kHz, {dbfs} dBFS"
 msgstr "bärvåg på {khz} kHz, {dbfs} dBFS"
 
 #. the percentage is the share of the overload's power at that frequency
-#: src/admin/admin.tsx:471
+#: src/admin/admin.tsx:474
 msgid "carrier near {mhz}, {dbfs} dBFS ({share} %)"
 msgstr "bärvåg nära {mhz}, {dbfs} dBFS ({share} %)"
 
-#: src/admin/admin.tsx:472
+#: src/admin/admin.tsx:475
 msgid "several: {list}"
 msgstr "flera: {list}"
 
 #. broadband = the noise level rises across the whole band by this many dB
-#: src/admin/admin.tsx:474
+#: src/admin/admin.tsx:477
 msgid "broadband, +{db} dB everywhere"
 msgstr "bredbandig, +{db} dB överallt"
 
-#: src/admin/admin.tsx:475
+#: src/admin/admin.tsx:478
 msgid "no single cause; strongest {mhz} ({share} %)"
 msgstr "ingen enskild orsak; starkast {mhz} ({share} %)"
 
-#: src/admin/admin.tsx:486
+#: src/admin/admin.tsx:489
 msgid "None since web888d started."
 msgstr "Inga sedan web888d startade."
 
-#: src/admin/admin.tsx:486
+#: src/admin/admin.tsx:489
 msgid "The last {n} (UTC)."
 msgstr "De senaste {n} (UTC)."
 
-#: src/admin/admin.tsx:487
+#: src/admin/admin.tsx:490
 msgid "Peak sample now: {level}."
 msgstr "Högsta sampel nu: {level}."
 
-#: src/admin/admin.tsx:487 src/tdoa/main.tsx:881
+#: src/admin/admin.tsx:490 src/tdoa/main.tsx:885
 msgid "unknown"
 msgstr "okänd"
 
 #. channelizer = the FPGA filter bank that splits the band into channels; the overload causes come from its spectrum
-#: src/admin/admin.tsx:489
+#: src/admin/admin.tsx:492
 msgid "No channelizer: the causes aren't analysed."
 msgstr "Ingen kanaliserare: orsakerna analyseras inte."
 
-#: src/admin/admin.tsx:495
+#. PLL = the FPGA's clock circuit locked to the ADC clock
+#: src/admin/admin.tsx:494
+msgid "The ADC clock's PLL lost its lock (times since power-on: {n})."
+msgstr "AD-omvandlarklockans PLL tappade låsningen (gånger sedan start: {n})."
+
+#: src/admin/admin.tsx:500
 msgid "When"
 msgstr "När"
 
-#: src/admin/admin.tsx:496
+#: src/admin/admin.tsx:501
 msgid "Length"
 msgstr "Längd"
 
 #. clocks = ADC sample clock cycles
-#: src/admin/admin.tsx:498
+#: src/admin/admin.tsx:503
 msgid "ADC clocks with the overflow pin high"
 msgstr "ADC-klockcykler med overflow-stiftet högt"
 
 #. clocks = ADC sample clock cycles
-#: src/admin/admin.tsx:498
+#: src/admin/admin.tsx:503
 msgid "Clocks"
 msgstr "Klockcykler"
 
-#: src/admin/admin.tsx:499
+#: src/admin/admin.tsx:504
 msgid "Cause"
 msgstr "Orsak"
 
 #. skimmer = a background decoder that listens to a band (FT8, WSPR...) and reports the spots it hears
-#: src/admin/admin.tsx:524 src/ctl/spots.tsx:17 src/map.ts:19
+#: src/admin/admin.tsx:529 src/ctl/spots.tsx:17 src/map.ts:19
 msgid "Skimmers"
 msgstr "Bakgrundsavkodare"
 
-#: src/admin/admin.tsx:526
+#: src/admin/admin.tsx:531
 msgid "None configured ([[skimmer]] in the config)."
 msgstr "Inga konfigurerade ([[skimmer]] i konfigurationen)."
 
 #. slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported
-#: src/admin/admin.tsx:532 src/ctl/map.tsx:677
+#: src/admin/admin.tsx:537 src/ctl/map.tsx:677
 msgid "band"
 msgstr "band"
 
-#: src/admin/admin.tsx:533 src/admin/clock.tsx:289
+#: src/admin/admin.tsx:538 src/admin/clock.tsx:289
 msgid "state"
 msgstr "tillstånd"
 
-#: src/admin/admin.tsx:534
+#: src/admin/admin.tsx:539
 msgid "spots/slot"
 msgstr "spots/period"
 
-#: src/admin/admin.tsx:535
+#: src/admin/admin.tsx:540
 msgid "CPU/slot"
 msgstr "CPU/period"
 
-#: src/admin/admin.tsx:536
+#: src/admin/admin.tsx:541
 msgctxt "skimmer"
 msgid "last"
 msgstr "senast"
 
 #. states of a skimmer; idle = outside its configured hours; waiting = no receiver channel free yet
-#: src/admin/admin.tsx:543
+#: src/admin/admin.tsx:548
 msgctxt "skimmer state"
 msgid "off"
 msgstr "av"
 
-#: src/admin/admin.tsx:545
+#: src/admin/admin.tsx:550
 msgid "idle (hours {hours})"
 msgstr "vilar (drifttid {hours})"
 
-#: src/admin/admin.tsx:547
+#: src/admin/admin.tsx:552
 msgctxt "skimmer state"
 msgid "running"
 msgstr "kör"
 
-#: src/admin/admin.tsx:548
+#: src/admin/admin.tsx:553
 msgctxt "skimmer state"
 msgid "waiting"
 msgstr "väntar"
 
-#: src/admin/admin.tsx:562 src/admin/admin.tsx:1235
+#: src/admin/admin.tsx:567 src/admin/admin.tsx:1240
 msgid "{when} ago"
 msgstr "för {when} sedan"
 
-#: src/admin/admin.tsx:571
+#: src/admin/admin.tsx:576
 msgid "Behind: {dropped} slots dropped, {cut} cut short by the deadline."
 msgstr "Ligger efter: {dropped} perioder tappade, {cut} avbrutna av tidsgränsen."
 
-#: src/admin/admin.tsx:581
+#: src/admin/admin.tsx:586
 msgid "Not uploading: [station] needs a callsign and a locator."
 msgstr "Laddar inte upp: [station] behöver en anropssignal och en lokator."
 
-#: src/admin/admin.tsx:582
+#: src/admin/admin.tsx:587
 msgid "Not uploading."
 msgstr "Laddar inte upp."
 
 #. "As": the callsign and locator the reports are sent under
-#: src/admin/admin.tsx:587
+#: src/admin/admin.tsx:592
 msgctxt "reporting identity"
 msgid "As"
 msgstr "Som"
 
-#: src/admin/admin.tsx:591 src/admin/admin.tsx:622
+#: src/admin/admin.tsx:596 src/admin/admin.tsx:627
 msgid "Sent"
 msgstr "Skickat"
 
 #. a datagram = one UDP packet sent to PSKReporter, carrying several reports
-#: src/admin/admin.tsx:595
+#: src/admin/admin.tsx:600
 msgid "{reports} reports in {datagrams} datagrams, last {when} ago"
 msgstr "{reports} rapporter i {datagrams} datagram, senast för {when} sedan"
 
-#: src/admin/admin.tsx:596
+#: src/admin/admin.tsx:601
 msgid "{reports} reports in {datagrams} datagrams"
 msgstr "{reports} rapporter i {datagrams} datagram"
 
-#: src/admin/admin.tsx:598 src/admin/admin.tsx:628
+#: src/admin/admin.tsx:603 src/admin/admin.tsx:633
 msgctxt "upload queue"
 msgid "Waiting"
 msgstr "Väntar"
 
-#: src/admin/admin.tsx:600
+#: src/admin/admin.tsx:605
 msgid "Not sent"
 msgstr "Inte skickat"
 
 #. reasons for not sending a spot: already reported in the last hour; decoded with low confidence and not heard again; the radio is not live (a recording)
-#: src/admin/admin.tsx:603
+#: src/admin/admin.tsx:608
 msgid "{recent} reported within the hour, {unconfirmed} uncertain and not heard again, {notlive} not live"
 msgstr "{recent} rapporterade inom timmen, {unconfirmed} osäkra och inte hörda igen, {notlive} inte live"
 
-#: src/admin/admin.tsx:611
+#: src/admin/admin.tsx:616
 msgid "Error"
 msgstr "Fel"
 
-#: src/admin/admin.tsx:619
+#: src/admin/admin.tsx:624
 msgid "Not uploading ([report] wsprnet)."
 msgstr "Laddar inte upp ([report] wsprnet)."
 
-#: src/admin/admin.tsx:625
+#: src/admin/admin.tsx:630
 msgid "{n} spot, last {when} ago"
 msgid_plural "{n} spots, last {when} ago"
 msgstr[0] "{n} spot, senast för {when} sedan"
 msgstr[1] "{n} spots, senast för {when} sedan"
 
-#: src/admin/admin.tsx:626
+#: src/admin/admin.tsx:631
 msgid "{n} spot"
 msgid_plural "{n} spots"
 msgstr[0] "{n} spot"
 msgstr[1] "{n} spots"
 
-#: src/admin/admin.tsx:632
+#: src/admin/admin.tsx:637
 msgid "Reply"
 msgstr "Svar"
 
-#: src/admin/admin.tsx:638
+#: src/admin/admin.tsx:643
 msgid "Failed"
 msgstr "Misslyckade"
 
-#: src/admin/admin.tsx:647
+#: src/admin/admin.tsx:652
 msgid "This radio isn't live (a recording or a simulation): no spots are uploaded."
 msgstr "Den här radion är inte live (en inspelning eller en simulering): inga spots laddas upp."
 
-#: src/admin/admin.tsx:654
+#: src/admin/admin.tsx:659
 msgid "channel {n}"
 msgstr "kanal {n}"
 
-#: src/admin/admin.tsx:654
+#: src/admin/admin.tsx:659
 msgid "#{n} in queue"
 msgstr "nr {n} i kön"
 
-#: src/admin/admin.tsx:666
+#: src/admin/admin.tsx:671
 msgid "Disconnect session {id} ({ip})?"
 msgstr "Koppla från session {id} ({ip})?"
 
-#: src/admin/admin.tsx:672
+#: src/admin/admin.tsx:677
 msgid "Ban {ip}? Its sessions end now and new ones are refused (Configuration: limits.blocked lifts it)."
 msgstr "Spärra {ip}? Dess sessioner avslutas nu och nya nekas (Konfiguration: limits.blocked häver det)."
 
-#: src/admin/admin.tsx:682
+#: src/admin/admin.tsx:687
 msgid "No web sessions."
 msgstr "Inga webbsessioner."
 
-#: src/admin/admin.tsx:688
+#: src/admin/admin.tsx:693
 msgid "address"
 msgstr "adress"
 
 #. class = the kind of session (listener, admin, ...)
-#: src/admin/admin.tsx:690
+#: src/admin/admin.tsx:695
 msgctxt "session"
 msgid "class"
 msgstr "typ"
 
 #. "for" = how long the session has lasted
-#: src/admin/admin.tsx:692
+#: src/admin/admin.tsx:697
 msgctxt "session duration"
 msgid "for"
 msgstr "tid"
 
-#: src/admin/admin.tsx:693
+#: src/admin/admin.tsx:698
 msgid "frequency"
 msgstr "frekvens"
 
-#: src/admin/admin.tsx:694
+#: src/admin/admin.tsx:699
 msgctxt "session"
 msgid "mode"
 msgstr "mod"
 
 #. receiver = which receiver channel the session uses, or its place in the queue
-#: src/admin/admin.tsx:696
+#: src/admin/admin.tsx:701
 msgctxt "session"
 msgid "receiver"
 msgstr "mottagare"
 
 #. shared = whether the listener shares their frequency with the others
-#: src/admin/admin.tsx:698
+#: src/admin/admin.tsx:703
 msgctxt "session"
 msgid "shared"
 msgstr "delad"
 
 #. drops a/wf = dropped audio and waterfall blocks
-#: src/admin/admin.tsx:700
+#: src/admin/admin.tsx:705
 msgid "drops a/wf"
 msgstr "tapp l/vf"
 
-#: src/admin/admin.tsx:709
+#: src/admin/admin.tsx:714
 msgid "{class} (token {name})"
 msgstr "{class} (token {name})"
 
-#: src/admin/admin.tsx:715
+#: src/admin/admin.tsx:720
 msgid "{rx}, listening to #{n}"
 msgstr "{rx}, lyssnar på nr {n}"
 
-#: src/admin/admin.tsx:718 src/admin/clock.tsx:220 src/admin/clock.tsx:929
+#: src/admin/admin.tsx:723 src/admin/clock.tsx:220 src/admin/clock.tsx:929
 msgid "yes"
 msgstr "ja"
 
-#: src/admin/admin.tsx:718 src/admin/clock.tsx:220 src/admin/clock.tsx:929
+#: src/admin/admin.tsx:723 src/admin/clock.tsx:220 src/admin/clock.tsx:929
 msgid "no"
 msgstr "nej"
 
-#: src/admin/admin.tsx:723
+#: src/admin/admin.tsx:728
 msgid "Kick"
 msgstr "Kasta ut"
 
-#: src/admin/admin.tsx:725
+#: src/admin/admin.tsx:730
 msgid "End its sessions and refuse its address from now on"
 msgstr "Avsluta dess sessioner och neka adressen från och med nu"
 
-#: src/admin/admin.tsx:726
+#: src/admin/admin.tsx:731
 msgid "Ban"
 msgstr "Spärra"
 
-#: src/admin/admin.tsx:761
+#: src/admin/admin.tsx:766
 msgid "Saved: {n} label from {file}."
 msgid_plural "Saved: {n} labels from {file}."
 msgstr[0] "Sparat: {n} etikett från {file}."
 msgstr[1] "Sparat: {n} etiketter från {file}."
 
-#: src/admin/admin.tsx:764
+#: src/admin/admin.tsx:769
 msgid "{file}: {error}. The list was not changed."
 msgstr "{file}: {error}. Listan ändrades inte."
 
-#: src/admin/admin.tsx:770
+#: src/admin/admin.tsx:775
 msgid "The station's labels"
 msgstr "Stationens etiketter"
 
 #. labels = the frequency labels (markers) on the receiver's scale
-#: src/admin/admin.tsx:772
+#: src/admin/admin.tsx:777
 msgid "{n} label. Listeners see them in yellow (Labels: Station)."
 msgid_plural "{n} labels. Listeners see them in yellow (Labels: Station)."
 msgstr[0] "{n} etikett. Lyssnarna ser dem i gult (Etiketter: Station)."
 msgstr[1] "{n} etiketter. Lyssnarna ser dem i gult (Etiketter: Station)."
 
-#: src/admin/admin.tsx:775
+#: src/admin/admin.tsx:780
 msgid "Download markers.csv"
 msgstr "Ladda ner markers.csv"
 
-#: src/admin/admin.tsx:779
+#: src/admin/admin.tsx:784
 msgid "Upload a new list"
 msgstr "Ladda upp en ny lista"
 
 #. the {..} placeholders are CSV column names, shown as code; keep them as they are
-#: src/admin/admin.tsx:785
+#: src/admin/admin.tsx:790
 msgid "A CSV file, as a spreadsheet saves it (comma or semicolon). The first line names the columns: {khz} and {name} are needed; {mode} (usb, lsb, cw or am; default am), {note}, {category}, {emission}, {schedule} and {dial_khz} may follow. An upload replaces the whole list."
 msgstr "En CSV-fil, så som ett kalkylprogram sparar den (komma eller semikolon). Första raden namnger kolumnerna: {khz} och {name} krävs; {mode} (usb, lsb, cw eller am; standard am), {note}, {category}, {emission}, {schedule} och {dial_khz} kan följa. En uppladdning ersätter hela listan."
 
-#: src/admin/admin.tsx:801
+#: src/admin/admin.tsx:806
 msgid "Bundled lists"
 msgstr "Medföljande listor"
 
-#: src/admin/admin.tsx:805
+#: src/admin/admin.tsx:810
 msgid "Broadcast (EiBi {season})"
 msgstr "Rundradio (EiBi {season})"
 
-#: src/admin/admin.tsx:809 src/markers.ts:63
+#: src/admin/admin.tsx:814 src/markers.ts:63
 msgid "Utility"
 msgstr "Utility"
 
-#: src/admin/admin.tsx:813 src/markers.ts:64
+#: src/admin/admin.tsx:818 src/markers.ts:64
 msgid "Amateur"
 msgstr "Amatörradio"
 
-#: src/admin/admin.tsx:819
+#: src/admin/admin.tsx:824
 msgid "Listeners choose what they see. The band ribbon and the amateur frequencies follow IARU region {region} (Configuration: markers.region) until a listener picks another."
 msgstr "Lyssnarna väljer själva vad de ser. Bandremsan och amatörfrekvenserna följer IARU-region {region} (Konfiguration: markers.region) tills en lyssnare väljer en annan."
 
-#: src/admin/admin.tsx:842
+#: src/admin/admin.tsx:847
 msgid "Saved {file}."
 msgstr "Sparade {file}."
 
-#: src/admin/admin.tsx:850
+#: src/admin/admin.tsx:855
 msgid "Remove the photo?"
 msgstr "Ta bort fotot?"
 
-#: src/admin/admin.tsx:857
+#: src/admin/admin.tsx:862
 msgid "Photo"
 msgstr "Foto"
 
-#: src/admin/admin.tsx:858 src/ctl/info.tsx:64
+#: src/admin/admin.tsx:863 src/ctl/info.tsx:64
 msgid "The receiver's photo"
 msgstr "Mottagarens foto"
 
-#: src/admin/admin.tsx:861
+#: src/admin/admin.tsx:866
 msgid "Replace it"
 msgstr "Byt ut det"
 
-#: src/admin/admin.tsx:861
+#: src/admin/admin.tsx:866
 msgid "Upload one"
 msgstr "Ladda upp ett"
 
-#: src/admin/admin.tsx:866 src/admin/admin.tsx:951 src/tdoa/main.tsx:466
+#: src/admin/admin.tsx:871 src/admin/admin.tsx:956 src/tdoa/main.tsx:470
 msgid "Remove"
 msgstr "Ta bort"
 
-#: src/admin/admin.tsx:871
+#: src/admin/admin.tsx:876
 msgid "JPEG, PNG or WebP, at most 3 MB: the antenna, the station, the view. Kept beside the configuration file."
 msgstr "JPEG, PNG eller WebP, högst 3 MB: antennen, stationen, utsikten. Sparas bredvid konfigurationsfilen."
 
-#: src/admin/admin.tsx:874
+#: src/admin/admin.tsx:879
 msgid "What it says"
 msgstr "Vad den visar"
 
-#: src/admin/admin.tsx:876
+#: src/admin/admin.tsx:881
 msgid "Listeners open it with {info} on the receiver page. It shows the receiver's name and location (Configuration: kiwi.name, kiwi.location), the station's callsign, locator and antenna (station), your words (info.description, info.contact), the photo, and the limits they meet (limits)."
 msgstr "Lyssnarna öppnar den med {info} på mottagarsidan. Den visar mottagarens namn och plats (Konfiguration: kiwi.name, kiwi.location), stationens anropssignal, lokator och antenn (station), dina egna ord (info.description, info.contact), fotot och de begränsningar som gäller för dem (limits)."
 
-#: src/admin/admin.tsx:878 src/ctl/info.tsx:157
+#: src/admin/admin.tsx:883 src/ctl/info.tsx:157
 msgid "Info"
 msgstr "Info"
 
-#: src/admin/admin.tsx:882
+#: src/admin/admin.tsx:887
 msgid "See it as listeners do"
 msgstr "Se den som lyssnarna gör"
 
-#: src/admin/admin.tsx:918
+#: src/admin/admin.tsx:923
 msgid "Admin password changed; other admin logins have ended."
 msgstr "Administratörslösenordet ändrat; andra administratörsinloggningar har avslutats."
 
-#: src/admin/admin.tsx:921 src/admin/admin.tsx:921
+#: src/admin/admin.tsx:926 src/admin/admin.tsx:926
 msgid "New password"
 msgstr "Nytt lösenord"
 
-#: src/admin/admin.tsx:922
+#: src/admin/admin.tsx:927
 msgid "New password again"
 msgstr "Nytt lösenord igen"
 
-#: src/admin/admin.tsx:922 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:985
+#: src/admin/admin.tsx:927 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:989
 msgid "Again"
 msgstr "Igen"
 
-#: src/admin/admin.tsx:924 src/admin/admin.tsx:947
+#: src/admin/admin.tsx:929 src/admin/admin.tsx:952
 msgid "Change"
 msgstr "Ändra"
 
-#: src/admin/admin.tsx:927
+#: src/admin/admin.tsx:932
 msgid "At least 8 characters."
 msgstr "Minst 8 tecken."
 
-#: src/admin/admin.tsx:928
+#: src/admin/admin.tsx:933
 msgid "The two differ."
 msgstr "De två skiljer sig åt."
 
-#: src/admin/admin.tsx:933
+#: src/admin/admin.tsx:938
 msgid "Listener password"
 msgstr "Lyssnarlösenord"
 
-#: src/admin/admin.tsx:936
+#: src/admin/admin.tsx:941
 msgid "Set: listeners need it (or the admin password) to use the receiver."
 msgstr "Satt: lyssnarna behöver det (eller administratörslösenordet) för att använda mottagaren."
 
-#: src/admin/admin.tsx:937
+#: src/admin/admin.tsx:942
 msgid "Not set: anyone who reaches the page can listen."
 msgstr "Inte satt: alla som når sidan kan lyssna."
 
-#: src/admin/admin.tsx:942
+#: src/admin/admin.tsx:947
 msgid "Listener password set; listeners logged in with the old one must log in again."
 msgstr "Lyssnarlösenordet satt; lyssnare som loggat in med det gamla måste logga in igen."
 
-#: src/admin/admin.tsx:945 src/admin/admin.tsx:945
+#: src/admin/admin.tsx:950 src/admin/admin.tsx:950
 msgid "New listener password"
 msgstr "Nytt lyssnarlösenord"
 
-#: src/admin/admin.tsx:947
+#: src/admin/admin.tsx:952
 msgctxt "password"
 msgid "Set"
 msgstr "Sätt"
 
-#: src/admin/admin.tsx:950
+#: src/admin/admin.tsx:955
 msgid "Listener password removed: the receiver is open."
 msgstr "Lyssnarlösenordet borttaget: mottagaren är öppen."
 
 #. what an API token's scope lets a program do
-#: src/admin/admin.tsx:964
+#: src/admin/admin.tsx:969
 msgid "read"
 msgstr "läsa"
 
 #. what an API token's scope lets a program do
-#: src/admin/admin.tsx:964
+#: src/admin/admin.tsx:969
 msgid "spots, labels, info and propagation; no receiver"
 msgstr "spottar, etiketter, info och utbredning; ingen mottagare"
 
-#: src/admin/admin.tsx:965
+#: src/admin/admin.tsx:970
 msgid "listen"
 msgstr "lyssna"
 
-#: src/admin/admin.tsx:965
+#: src/admin/admin.tsx:970
 msgid "also a receiver, as a listener"
 msgstr "också en mottagare, som en lyssnare"
 
-#: src/admin/admin.tsx:966 src/ctl/controls.tsx:1170
+#: src/admin/admin.tsx:971 src/ctl/controls.tsx:1170
 msgid "admin"
 msgstr "admin"
 
-#: src/admin/admin.tsx:966
+#: src/admin/admin.tsx:971
 msgid "also everything the admin can do"
 msgstr "också allt som administratören kan göra"
 
-#: src/admin/admin.tsx:1004
+#: src/admin/admin.tsx:1009
 msgid "Revoke the token {name}? Programs using it lose access, and its sessions end."
 msgstr "Återkalla token {name}? Program som använder den förlorar åtkomsten, och dess sessioner avslutas."
 
-#: src/admin/admin.tsx:1017
+#: src/admin/admin.tsx:1022
 msgid "API tokens"
 msgstr "API-token"
 
-#: src/admin/admin.tsx:1019
+#: src/admin/admin.tsx:1024
 msgid "For programs that use the receiver: they send the token as {header}. See {doc}."
 msgstr "För program som använder mottagaren: de skickar token som {header}. Se {doc}."
 
-#: src/admin/admin.tsx:1032
+#: src/admin/admin.tsx:1037
 msgid "name"
 msgstr "namn"
 
 #. scope = what an API token may do
-#: src/admin/admin.tsx:1034
+#: src/admin/admin.tsx:1039
 msgctxt "token"
 msgid "scope"
 msgstr "behörighet"
 
-#: src/admin/admin.tsx:1035
+#: src/admin/admin.tsx:1040
 msgid "made"
 msgstr "skapad"
 
-#: src/admin/admin.tsx:1036
+#: src/admin/admin.tsx:1041
 msgid "expires"
 msgstr "upphör"
 
 #. limits = the per-address, session and idle limits
-#: src/admin/admin.tsx:1038
+#: src/admin/admin.tsx:1043
 msgctxt "token"
 msgid "limits"
 msgstr "gränser"
 
-#: src/admin/admin.tsx:1048 src/admin/admin.tsx:1235
+#: src/admin/admin.tsx:1053 src/admin/admin.tsx:1240
 msgid "never"
 msgstr "aldrig"
 
-#: src/admin/admin.tsx:1049
+#: src/admin/admin.tsx:1054
 msgid "as listeners"
 msgstr "som för lyssnare"
 
-#: src/admin/admin.tsx:1051
+#: src/admin/admin.tsx:1056
 msgid "Revoke"
 msgstr "Återkalla"
 
-#: src/admin/admin.tsx:1058
+#: src/admin/admin.tsx:1063
 msgid "No tokens."
 msgstr "Inga token."
 
-#: src/admin/admin.tsx:1065 src/admin/admin.tsx:1065
+#: src/admin/admin.tsx:1070 src/admin/admin.tsx:1070
 msgid "Token name"
 msgstr "Tokenets namn"
 
-#: src/admin/admin.tsx:1066
+#: src/admin/admin.tsx:1071
 msgid "Scope"
 msgstr "Behörighet"
 
-#: src/admin/admin.tsx:1073
+#: src/admin/admin.tsx:1078
 msgid "Expires"
 msgstr "Upphör"
 
-#: src/admin/admin.tsx:1076
+#: src/admin/admin.tsx:1081
 msgid "expires in {n} day"
 msgid_plural "expires in {n} days"
 msgstr[0] "upphör om {n} dag"
 msgstr[1] "upphör om {n} dagar"
 
-#: src/admin/admin.tsx:1076
+#: src/admin/admin.tsx:1081
 msgid "never expires"
 msgstr "upphör aldrig"
 
-#: src/admin/admin.tsx:1080
+#: src/admin/admin.tsx:1085
 msgid "Its sessions skip the per-address, session, idle and daily limits (a recorder)"
 msgstr "Dess sessioner undantas från gränserna per adress, för session, inaktivitet och dag (en inspelare)"
 
-#: src/admin/admin.tsx:1081
+#: src/admin/admin.tsx:1086
 msgid "no limits"
 msgstr "inga gränser"
 
-#: src/admin/admin.tsx:1084
+#: src/admin/admin.tsx:1089
 msgid "Make"
 msgstr "Skapa"
 
-#: src/admin/admin.tsx:1089
+#: src/admin/admin.tsx:1094
 msgid "The token {name}: copy it now, it isn't shown again."
 msgstr "Token {name}: kopiera den nu, den visas inte igen."
 
-#: src/admin/admin.tsx:1090
+#: src/admin/admin.tsx:1095
 msgid "The new token"
 msgstr "Den nya token"
 
-#: src/admin/admin.tsx:1095
+#: src/admin/admin.tsx:1100
 msgid "Copied."
 msgstr "Kopierad."
 
-#: src/admin/admin.tsx:1096
+#: src/admin/admin.tsx:1101
 msgid "Copying didn't work: select the text and copy it."
 msgstr "Kopieringen fungerade inte: markera texten och kopiera den."
 
-#: src/admin/admin.tsx:1100
+#: src/admin/admin.tsx:1105
 msgid "Copy"
 msgstr "Kopiera"
 
-#: src/admin/admin.tsx:1159
+#: src/admin/admin.tsx:1164
 msgid "OS updates"
 msgstr "Systemuppdateringar"
 
-#: src/admin/admin.tsx:1160
+#: src/admin/admin.tsx:1165
 msgid "Not available: {why}."
 msgstr "Inte tillgängligt: {why}."
 
 #. root slot = one of the two A/B system partitions; the update is written to the one not running
-#: src/admin/admin.tsx:1170
+#: src/admin/admin.tsx:1175
 msgid "Install web888-ng {version} into the other root slot? The receiver keeps running; a reboot then starts the new system."
 msgstr "Installera web888-ng {version} på den andra systempartitionen? Mottagaren fortsätter att köra; en omstart startar sedan det nya systemet."
 
-#: src/admin/admin.tsx:1174
+#: src/admin/admin.tsx:1179
 msgid "Reboot the unit now? Everyone is disconnected; it is back in a minute or two."
 msgstr "Starta om enheten nu? Alla kopplas från; den är tillbaka inom en minut eller två."
 
-#: src/admin/admin.tsx:1186
+#: src/admin/admin.tsx:1191
 msgid "Rebooting"
 msgstr "Startar om"
 
-#: src/admin/admin.tsx:1189
+#: src/admin/admin.tsx:1194
 msgid "The unit is restarting into web888-ng {version}. This page reloads when it is back."
 msgstr "Enheten startar om med web888-ng {version}. Sidan laddas om när den är tillbaka."
 
-#: src/admin/admin.tsx:1190
+#: src/admin/admin.tsx:1195
 msgid "The unit is restarting. This page reloads when it is back."
 msgstr "Enheten startar om. Sidan laddas om när den är tillbaka."
 
-#: src/admin/admin.tsx:1193
+#: src/admin/admin.tsx:1198
 msgid "If the new system doesn't come up, the unit goes back to the old one by itself after three tries (a few minutes)."
 msgstr "Om det nya systemet inte kommer upp går enheten själv tillbaka till det gamla efter tre försök (några minuter)."
 
-#: src/admin/admin.tsx:1202
+#: src/admin/admin.tsx:1207
 msgctxt "operating system"
 msgid "OS"
 msgstr "OS"
 
-#: src/admin/admin.tsx:1204
+#: src/admin/admin.tsx:1209
 msgctxt "software version"
 msgid "Running"
 msgstr "Körs"
 
 #. slot = one of the two A/B system partitions (RAUC slots)
-#: src/admin/admin.tsx:1207
+#: src/admin/admin.tsx:1212
 msgid "web888-ng {version}, slot {slot}"
 msgstr "web888-ng {version}, partition {slot}"
 
-#: src/admin/admin.tsx:1209
+#: src/admin/admin.tsx:1214
 msgid "Newest release"
 msgstr "Senaste utgåva"
 
-#: src/admin/admin.tsx:1222
+#: src/admin/admin.tsx:1227
 msgid "({date}, {size}, pre-release)"
 msgstr "({date}, {size}, förhandsutgåva)"
 
-#: src/admin/admin.tsx:1223
+#: src/admin/admin.tsx:1228
 msgid "({date}, {size})"
 msgstr "({date}, {size})"
 
-#: src/admin/admin.tsx:1227
+#: src/admin/admin.tsx:1232
 msgid "none found"
 msgstr "ingen hittad"
 
-#: src/admin/admin.tsx:1229
+#: src/admin/admin.tsx:1234
 msgid "not looked yet"
 msgstr "inte sökt ännu"
 
 #. "Looked": when the server last checked GitHub for a new release
-#: src/admin/admin.tsx:1233
+#: src/admin/admin.tsx:1238
 msgid "Looked"
 msgstr "Senast sökt"
 
-#: src/admin/admin.tsx:1236
+#: src/admin/admin.tsx:1241
 msgid "(by itself every {n} h)"
 msgstr "(automatiskt med {n} h mellanrum)"
 
-#: src/admin/admin.tsx:1239
+#: src/admin/admin.tsx:1244
 msgid "Looking for releases failed: {error}"
 msgstr "Sökningen efter utgåvor misslyckades: {error}"
 
-#: src/admin/admin.tsx:1240
+#: src/admin/admin.tsx:1245
 msgid "Updates are off (Configuration: update.enabled)."
 msgstr "Uppdateringar är avstängda (Konfiguration: update.enabled)."
 
-#: src/admin/admin.tsx:1243
+#: src/admin/admin.tsx:1248
 msgid "Looking…"
 msgstr "Söker…"
 
-#: src/admin/admin.tsx:1243
+#: src/admin/admin.tsx:1248
 msgid "Look for a release"
 msgstr "Sök efter utgåva"
 
-#: src/admin/admin.tsx:1247 src/admin/admin.tsx:1278
+#: src/admin/admin.tsx:1252 src/admin/admin.tsx:1283
 msgid "Install {version}"
 msgstr "Installera {version}"
 
-#: src/admin/admin.tsx:1250
+#: src/admin/admin.tsx:1255
 msgid "Up to date."
 msgstr "Senaste versionen."
 
-#: src/admin/admin.tsx:1254
+#: src/admin/admin.tsx:1259
 msgid "{link} (into the other slot, as an update would)."
 msgstr "{link} (på den andra partitionen, som en uppdatering skulle göra)."
 
-#: src/admin/admin.tsx:1263
+#: src/admin/admin.tsx:1268
 msgid "Install {version} again"
 msgstr "Installera {version} igen"
 
-#: src/admin/admin.tsx:1271
+#: src/admin/admin.tsx:1276
 msgid "Release notes"
 msgstr "Versionsinformation"
 
-#: src/admin/admin.tsx:1285
+#: src/admin/admin.tsx:1290
 msgid "Streamed from the release and checked as it goes; the receiver keeps running."
 msgstr "Strömmas från utgåvan och kontrolleras under tiden; mottagaren fortsätter att köra."
 
-#: src/admin/admin.tsx:1292
+#: src/admin/admin.tsx:1297
 msgid "Installed in {n} min. Reboot to start it."
 msgstr "Installerat på {n} min. Starta om för att köra det."
 
-#: src/admin/admin.tsx:1293
+#: src/admin/admin.tsx:1298
 msgid "Installed. Reboot to start it."
 msgstr "Installerat. Starta om för att köra det."
 
-#: src/admin/admin.tsx:1297
+#: src/admin/admin.tsx:1302
 msgid "Reboot now"
 msgstr "Starta om nu"
 
-#: src/admin/admin.tsx:1300
+#: src/admin/admin.tsx:1305
 msgid "The new system boots first, with three tries; once web888d runs for a minute it is kept. Settings stay."
 msgstr "Det nya systemet startar först, med tre försök; när web888d har kört i en minut behålls det. Inställningarna finns kvar."
 
-#: src/admin/admin.tsx:1303
+#: src/admin/admin.tsx:1308
 msgid "Failed: {error}. The running system is unchanged."
 msgstr "Misslyckades: {error}. Det körande systemet är oförändrat."
 
 #. root slot = one of the two A/B system partitions (RAUC slots); the update goes to the one not running
-#: src/admin/admin.tsx:1314
+#: src/admin/admin.tsx:1319
 msgid "Root slots"
 msgstr "Systempartitioner"
 
-#: src/admin/admin.tsx:1319
+#: src/admin/admin.tsx:1324
 msgid "Slot"
 msgstr "Partition"
 
-#: src/admin/admin.tsx:1320
+#: src/admin/admin.tsx:1325
 msgid "State"
 msgstr "Tillstånd"
 
 #. Boot = the slot's boot status (good, bad, ...)
-#: src/admin/admin.tsx:1322
+#: src/admin/admin.tsx:1327
 msgctxt "slot"
 msgid "Boot"
 msgstr "Start"
 
-#: src/admin/admin.tsx:1323
+#: src/admin/admin.tsx:1328
 msgid "Version"
 msgstr "Version"
 
-#: src/admin/admin.tsx:1324
+#: src/admin/admin.tsx:1329
 msgid "Installed (UTC)"
 msgstr "Installerat (UTC)"
 
-#: src/admin/admin.tsx:1342
+#: src/admin/admin.tsx:1347
 msgid "An update goes into the slot not running; the old one stays as it was, to go back to. The boot loader on the card (BOOT.BIN, u-boot.img) is not part of it: see Boot loader below."
 msgstr "En uppdatering hamnar på partitionen som inte körs; den gamla lämnas som den var, att gå tillbaka till. Startladdaren på kortet (BOOT.BIN, u-boot.img) ingår inte: se Startladdare nedan."
 
-#: src/admin/admin.tsx:1361
+#: src/admin/admin.tsx:1366
 msgid "{file}: not a settings backup (JSON)"
 msgstr "{file}: inte en säkerhetskopia av inställningar (JSON)"
 
-#: src/admin/admin.tsx:1364
+#: src/admin/admin.tsx:1369
 msgid "Restore the settings from {file}? The configuration, the passwords and the own labels are replaced by the file's."
 msgstr "Återställa inställningarna från {file}? Konfigurationen, lösenorden och de egna etiketterna ersätts med filens."
 
 #. the parts are joined with "; " into one report
-#: src/admin/admin.tsx:1374
+#: src/admin/admin.tsx:1379
 msgid "Restored the settings saved by web888d {server} on {when} UTC"
 msgstr "Återställde inställningarna sparade av web888d {server} den {when} UTC"
 
-#: src/admin/admin.tsx:1375
+#: src/admin/admin.tsx:1380
 msgid "{n} own label"
 msgid_plural "{n} own labels"
 msgstr[0] "{n} egen etikett"
 msgstr[1] "{n} egna etiketter"
 
-#: src/admin/admin.tsx:1376
+#: src/admin/admin.tsx:1381
 msgid "restart web888d for: {what}"
 msgstr "starta om web888d för: {what}"
 
-#: src/admin/admin.tsx:1377
+#: src/admin/admin.tsx:1382
 msgid "left out (this server can't use them): {what}"
 msgstr "utelämnade (den här servern kan inte använda dem): {what}"
 
-#: src/admin/admin.tsx:1380
+#: src/admin/admin.tsx:1385
 msgid "Not restored: {error}"
 msgstr "Inte återställt: {error}"
 
-#: src/admin/admin.tsx:1388
+#: src/admin/admin.tsx:1393
 msgid "Backup"
 msgstr "Säkerhetskopia"
 
-#: src/admin/admin.tsx:1391
+#: src/admin/admin.tsx:1396
 msgid "Download the settings"
 msgstr "Ladda ner inställningarna"
 
-#: src/admin/admin.tsx:1395
+#: src/admin/admin.tsx:1400
 msgid "Restoring…"
 msgstr "Återställer…"
 
-#: src/admin/admin.tsx:1395
+#: src/admin/admin.tsx:1400
 msgid "Restore from a file"
 msgstr "Återställ från en fil"
 
-#: src/admin/admin.tsx:1410
+#: src/admin/admin.tsx:1415
 msgid "One file with this page's configuration, the passwords (as hashes: keep the file private) and the own labels. The card's own settings (network, tunnels, SSH key) are in web888.txt on the card, not here."
 msgstr "En fil med den här sidans konfiguration, lösenorden (som hashar: håll filen privat) och de egna etiketterna. Kortets egna inställningar (nätverk, tunnlar, SSH-nyckel) finns i web888.txt på kortet, inte här."
 
 #. boot loader = the first software the unit runs at power-up (SPL + U-Boot on the SD card)
-#: src/admin/admin.tsx:1446
+#: src/admin/admin.tsx:1451
 msgid ""
 "Write the boot loader to the card now?\n"
 "\n"
@@ -1140,118 +1145,118 @@ msgstr ""
 "\n"
 "Mottagaren fortsätter att köra; den nya startladdaren startar vid nästa omstart."
 
-#: src/admin/admin.tsx:1456
+#: src/admin/admin.tsx:1461
 msgid "done"
 msgstr "klart"
 
-#: src/admin/admin.tsx:1467
+#: src/admin/admin.tsx:1472
 msgid "Boot loader"
 msgstr "Startladdare"
 
-#: src/admin/admin.tsx:1469
+#: src/admin/admin.tsx:1474
 msgid "Not updated from here: {reason}."
 msgstr "Uppdateras inte härifrån: {reason}."
 
-#: src/admin/admin.tsx:1473
+#: src/admin/admin.tsx:1478
 msgid "On the card"
 msgstr "På kortet"
 
-#: src/admin/admin.tsx:1477
+#: src/admin/admin.tsx:1482
 msgid "this system's (web888-ng {version})"
 msgstr "det här systemets (web888-ng {version})"
 
-#: src/admin/admin.tsx:1477
+#: src/admin/admin.tsx:1482
 msgid "this system's"
 msgstr "det här systemets"
 
-#: src/admin/admin.tsx:1480
+#: src/admin/admin.tsx:1485
 msgid "another one"
 msgstr "en annan"
 
 #. SPL = the first-stage boot loader (secondary program loader); the values are short hashes of the two files
-#: src/admin/admin.tsx:1484 src/admin/admin.tsx:1493
+#: src/admin/admin.tsx:1489 src/admin/admin.tsx:1498
 msgid "SPL {spl}, U-Boot {uboot}"
 msgstr "SPL {spl}, U-Boot {uboot}"
 
-#: src/admin/admin.tsx:1489
+#: src/admin/admin.tsx:1494
 msgid "This system's"
 msgstr "Det här systemets"
 
-#: src/admin/admin.tsx:1500
+#: src/admin/admin.tsx:1505
 msgid "Kept"
 msgstr "Sparad"
 
-#: src/admin/admin.tsx:1501
+#: src/admin/admin.tsx:1506
 msgid "boot.bin.old, u-boot.img.old (the one before)"
 msgstr "boot.bin.old, u-boot.img.old (den föregående)"
 
-#: src/admin/admin.tsx:1507
+#: src/admin/admin.tsx:1512
 msgid "Not now: {reason}."
 msgstr "Inte nu: {reason}."
 
-#: src/admin/admin.tsx:1510
+#: src/admin/admin.tsx:1515
 msgid "Writing…"
 msgstr "Skriver…"
 
-#: src/admin/admin.tsx:1510
+#: src/admin/admin.tsx:1515
 msgid "Write it to the card…"
 msgstr "Skriv den till kortet…"
 
-#: src/admin/admin.tsx:1514
+#: src/admin/admin.tsx:1519
 msgid "Not needed for the system to run: a newer boot loader comes with some releases (their notes say why). Be prepared to re-image the card if something unexpected happens."
 msgstr "Behövs inte för att systemet ska fungera: en nyare startladdare följer med vissa utgåvor (deras versionsinformation säger varför). Var beredd att skriva om kortet med en ny avbild om något oväntat händer."
 
 #. log sources; "System (this boot)" = the system log since the unit last booted; Kernel = the operating system kernel's log
-#: src/admin/admin.tsx:1530
+#: src/admin/admin.tsx:1535
 msgid "System (this boot)"
 msgstr "System (denna start)"
 
-#: src/admin/admin.tsx:1531
+#: src/admin/admin.tsx:1536
 msgid "Kernel"
 msgstr "Kärna"
 
-#: src/admin/admin.tsx:1594
+#: src/admin/admin.tsx:1599
 msgid "not on this system"
 msgstr "finns inte på det här systemet"
 
-#: src/admin/admin.tsx:1601
+#: src/admin/admin.tsx:1606
 msgid "How many lines"
 msgstr "Antal rader"
 
-#: src/admin/admin.tsx:1603
+#: src/admin/admin.tsx:1608
 msgid "{n} lines"
 msgstr "{n} rader"
 
-#: src/admin/admin.tsx:1606
+#: src/admin/admin.tsx:1611
 msgid "Filter the lines"
 msgstr "Filtrera raderna"
 
-#: src/admin/admin.tsx:1606
+#: src/admin/admin.tsx:1611
 msgid "Filter"
 msgstr "Filter"
 
-#: src/admin/admin.tsx:1608
+#: src/admin/admin.tsx:1613
 msgid "Follow"
 msgstr "Följ"
 
-#: src/admin/admin.tsx:1611
+#: src/admin/admin.tsx:1616
 msgid "Download"
 msgstr "Ladda ner"
 
-#: src/admin/admin.tsx:1617
+#: src/admin/admin.tsx:1622
 msgid "No line matches the filter."
 msgstr "Ingen rad matchar filtret."
 
-#: src/admin/admin.tsx:1617
+#: src/admin/admin.tsx:1622
 msgid "No lines yet."
 msgstr "Inga rader ännu."
 
 #. the serial port the GPS receiver talks on
-#: src/admin/admin.tsx:1663 src/admin/clock.tsx:482 src/tdoa/main.tsx:992
+#: src/admin/admin.tsx:1668 src/admin/clock.tsx:482 src/tdoa/main.tsx:996
 msgid "Receiver"
 msgstr "Mottagare"
 
-#: src/admin/admin.tsx:1664
+#: src/admin/admin.tsx:1669
 msgid "Log out"
 msgstr "Logga ut"
 
@@ -1311,7 +1316,7 @@ msgid "stratum {n}"
 msgstr "stratum {n}"
 
 #. how far the system clock is from the reference now, and which way
-#: src/admin/clock.tsx:234 src/tdoa/main.tsx:997
+#: src/admin/clock.tsx:234 src/tdoa/main.tsx:1001
 msgid "Offset"
 msgstr "Avvikelse"
 
@@ -1589,7 +1594,7 @@ msgid "(set from 9600 at start)"
 msgstr "(ändrad från 9600 vid start)"
 
 #. the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT
-#: src/admin/clock.tsx:500 src/ctl/info.tsx:74 src/tdoa/main.tsx:408 src/tdoa/main.tsx:446 src/tdoa/main.tsx:996
+#: src/admin/clock.tsx:500 src/ctl/info.tsx:74 src/tdoa/main.tsx:412 src/tdoa/main.tsx:450 src/tdoa/main.tsx:1000
 msgid "Antenna"
 msgstr "Antenn"
 
@@ -1629,7 +1634,7 @@ msgid "{ms} ms after the pulse"
 msgstr "{ms} ms efter pulsen"
 
 #. where the GPS says the receiver is
-#: src/admin/clock.tsx:528 src/tdoa/main.tsx:406
+#: src/admin/clock.tsx:528 src/tdoa/main.tsx:410
 msgid "Position"
 msgstr "Position"
 
@@ -1706,7 +1711,7 @@ msgstr "ADC-klockans trimning"
 msgid "none: {why}"
 msgstr "ingen: {why}"
 
-#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961 src/tdoa/main.tsx:352
+#: src/admin/clock.tsx:621 src/admin/clock.tsx:792 src/admin/clock.tsx:961 src/tdoa/main.tsx:356
 msgid "off"
 msgstr "av"
 
@@ -3946,7 +3951,7 @@ msgstr "Glob"
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:1064
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:1068
 msgid "Band"
 msgstr "Band"
 
@@ -3982,7 +3987,7 @@ msgstr "Visade stationer"
 msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
 msgstr "Lokalisera signalen vid inställningen med den här och andra web888-mottagare (tidsskillnad vid ankomst)"
 
-#: src/ctl/map.tsx:617 src/tdoa/main.tsx:312
+#: src/ctl/map.tsx:617 src/tdoa/main.tsx:316
 msgid "TDoA"
 msgstr "TDoA"
 
@@ -4141,7 +4146,7 @@ msgid "now"
 msgstr "nu"
 
 #. what to record: the audio
-#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50 src/tdoa/main.tsx:339
+#: src/ctl/mobile.tsx:309 src/ctl/rec.tsx:50 src/tdoa/main.tsx:343
 msgid "Audio"
 msgstr "Ljud"
 
@@ -4641,7 +4646,7 @@ msgstr "Den här mottagaren är privat."
 msgid "Password"
 msgstr "Lösenord"
 
-#: src/main.tsx:122 src/tdoa/main.tsx:403 src/tdoa/main.tsx:424
+#: src/main.tsx:122 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
 msgid "Listen"
 msgstr "Lyssna"
 
@@ -4764,11 +4769,11 @@ msgstr "{schedule} UTC"
 msgid "{info}: click to tune"
 msgstr "{info}: klicka för att ställa in"
 
-#: src/net.ts:78
+#: src/net.ts:99
 msgid "session ended"
 msgstr "sessionen avslutad"
 
-#: src/net.ts:87
+#: src/net.ts:115
 msgid "reconnecting in {s} s"
 msgstr "återansluter om {s} s"
 
@@ -5561,39 +5566,43 @@ msgstr "lösenord krävs"
 msgid "login failed ({status})"
 msgstr "inloggningen misslyckades ({status})"
 
-#: src/state.ts:783 src/state.ts:2828
+#: src/state.ts:536
+msgid "The decoder stopped ({why}). Turn it off and on again."
+msgstr "Avkodaren stannade ({why}). Stäng av den och slå på den igen."
+
+#: src/state.ts:794 src/state.ts:2839
 msgid "nothing was received"
 msgstr "inget togs emot"
 
-#: src/state.ts:795
+#: src/state.ts:806
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s förlorade (nollor)"
 
-#: src/state.ts:796
+#: src/state.ts:807
 msgid ", times from {source}"
 msgstr ", tider från {source}"
 
-#: src/state.ts:797
+#: src/state.ts:808
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1304
+#: src/state.ts:1315
 msgid "named by the clock"
 msgstr "namngiven efter klockan"
 
-#: src/state.ts:2828
+#: src/state.ts:2839
 msgid "only silence was heard"
 msgstr "bara tystnad hördes"
 
-#: src/state.ts:2838
+#: src/state.ts:2849
 msgid ", {s} s of silence left out"
 msgstr ", {s} s tystnad utelämnad"
 
-#: src/state.ts:2839
+#: src/state.ts:2850
 msgid "; ended when the audio format changed"
 msgstr "; avslutad när ljudformatet ändrades"
 
-#: src/state.ts:2840
+#: src/state.ts:2851
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
@@ -5613,323 +5622,327 @@ msgstr "±10 kHz"
 msgid "the whole bin"
 msgstr "hela kanalen"
 
-#: src/tdoa/main.tsx:256
+#: src/tdoa/main.tsx:219
+msgid "The TDoA engine stopped ({why}). Reload the page."
+msgstr "TDoA-beräkningen stannade ({why}). Ladda om sidan."
+
+#: src/tdoa/main.tsx:260
 msgid "Two receivers with wide IQ, antenna times and positions are needed."
 msgstr "Det behövs två mottagare med bred IQ, antenntider och positioner."
 
-#: src/tdoa/main.tsx:260
+#: src/tdoa/main.tsx:264
 msgid "Collecting the first seconds…"
 msgstr "Samlar de första sekunderna…"
 
-#: src/tdoa/main.tsx:267
+#: src/tdoa/main.tsx:271
 msgid "The receivers' bands don't overlap at this dial."
 msgstr "Mottagarnas band överlappar inte vid den här frekvensen."
 
-#: src/tdoa/main.tsx:318
+#: src/tdoa/main.tsx:322
 msgid "Frequency (kHz)"
 msgstr "Frekvens (kHz)"
 
-#: src/tdoa/main.tsx:341
+#: src/tdoa/main.tsx:345
 msgid "Recompute the map every few seconds"
 msgstr "Räkna om kartan med några sekunders mellanrum"
 
-#: src/tdoa/main.tsx:342
+#: src/tdoa/main.tsx:346
 msgid "Live map"
 msgstr "Livekarta"
 
-#: src/tdoa/main.tsx:354 src/tdoa/main.tsx:384
+#: src/tdoa/main.tsx:358 src/tdoa/main.tsx:388
 msgid "KiwiSDRs (kiwi://…) need the desktop app (web888-desktop)."
 msgstr "KiwiSDR-mottagare (kiwi://…) kräver skrivbordsappen (web888-desktop)."
 
-#: src/tdoa/main.tsx:354
+#: src/tdoa/main.tsx:358
 msgid "bad address"
 msgstr "felaktig adress"
 
-#: src/tdoa/main.tsx:357
+#: src/tdoa/main.tsx:361
 msgid "not reachable"
 msgstr "går inte att nå"
 
-#: src/tdoa/main.tsx:357
+#: src/tdoa/main.tsx:361
 msgid "not reachable: is {origin} in its [web] allowed_origins?"
 msgstr "inte nåbar: finns {origin} i dess [web] allowed_origins?"
 
-#: src/tdoa/main.tsx:363
+#: src/tdoa/main.tsx:367
 msgid "no wide IQ on this receiver"
 msgstr "den här mottagaren har ingen bred IQ"
 
-#: src/tdoa/main.tsx:364
+#: src/tdoa/main.tsx:368
 msgid "waiting for a receiver ({n} in line)"
 msgstr "väntar på en mottagare ({n} i kön)"
 
-#: src/tdoa/main.tsx:365
+#: src/tdoa/main.tsx:369
 msgid "starting the wide IQ…"
 msgstr "startar den breda IQ:n…"
 
-#: src/tdoa/main.tsx:366
+#: src/tdoa/main.tsx:370
 msgid "no GPS times from this KiwiSDR"
 msgstr "ingen GPS-tid från denna KiwiSDR"
 
-#: src/tdoa/main.tsx:366
+#: src/tdoa/main.tsx:370
 msgid "no antenna times (server too old?)"
 msgstr "inga antenntider (för gammal server?)"
 
-#: src/tdoa/main.tsx:369
+#: src/tdoa/main.tsx:373
 msgid "clock"
 msgstr "klocka"
 
-#: src/tdoa/main.tsx:369
+#: src/tdoa/main.tsx:373
 msgid "lost {n}"
 msgstr "förlorade {n}"
 
-#: src/tdoa/main.tsx:384
+#: src/tdoa/main.tsx:388
 msgid "Address: HOST, HOST:PORT, a ws:// URL or kiwi://HOST"
 msgstr "Adress: HOST, HOST:PORT, en ws://-adress eller kiwi://HOST"
 
-#: src/tdoa/main.tsx:384
+#: src/tdoa/main.tsx:388
 msgid "Address: HOST, HOST:PORT or a ws:// URL"
 msgstr "Adress: VÄRD, VÄRD:PORT eller en ws://-URL"
 
-#: src/tdoa/main.tsx:388
+#: src/tdoa/main.tsx:392
 msgid "Position: \"lat, lon\" or a locator"
 msgstr "Position: \"lat, lon\" eller en lokator"
 
-#: src/tdoa/main.tsx:402 src/tdoa/main.tsx:421
+#: src/tdoa/main.tsx:406 src/tdoa/main.tsx:425
 msgid "On"
 msgstr "På"
 
-#: src/tdoa/main.tsx:404 src/tdoa/main.tsx:476
+#: src/tdoa/main.tsx:408 src/tdoa/main.tsx:480
 msgid "Name"
 msgstr "Namn"
 
-#: src/tdoa/main.tsx:405
+#: src/tdoa/main.tsx:409
 msgid "Address"
 msgstr "Adress"
 
-#: src/tdoa/main.tsx:407
+#: src/tdoa/main.tsx:411
 msgid "Delay µs"
 msgstr "Fördröjning µs"
 
-#: src/tdoa/main.tsx:429
+#: src/tdoa/main.tsx:433
 msgid "(this one)"
 msgstr "(den här)"
 
-#: src/tdoa/main.tsx:435 src/tdoa/main.tsx:482
+#: src/tdoa/main.tsx:439 src/tdoa/main.tsx:486
 msgid "lat, lon or locator"
 msgstr "lat, lon eller lokator"
 
-#: src/tdoa/main.tsx:447
+#: src/tdoa/main.tsx:451
 msgid "The receiving antenna: its gain at each sky-wave mode's elevation angle, in the calibration"
 msgstr "Mottagarantennen: dess förstärkning vid varje rymdvågsmods elevationsvinkel, i kalibreringen"
 
-#: src/tdoa/main.tsx:479
+#: src/tdoa/main.tsx:483
 msgid "host:port"
 msgstr "värd:port"
 
-#: src/tdoa/main.tsx:485
+#: src/tdoa/main.tsx:489
 msgid "Add receiver"
 msgstr "Lägg till mottagare"
 
-#: src/tdoa/main.tsx:492
+#: src/tdoa/main.tsx:496
 msgid "Add the app's receivers that aren't in the list"
 msgstr "Lägg till appens mottagare som inte finns i listan"
 
-#: src/tdoa/main.tsx:492
+#: src/tdoa/main.tsx:496
 msgid "Add this site's receivers that aren't in the list"
 msgstr "Lägg till den här webbplatsens mottagare som saknas i listan"
 
 #. button (desktop app): adds the receivers the app knows
-#: src/tdoa/main.tsx:495
+#: src/tdoa/main.tsx:499
 msgid "My receivers"
 msgstr "Mina mottagare"
 
 #. button (desktop app): adds the receivers the app knows
-#: src/tdoa/main.tsx:495
+#: src/tdoa/main.tsx:499
 msgid "Site's receivers"
 msgstr "Webbplatsens mottagare"
 
-#: src/tdoa/main.tsx:532
+#: src/tdoa/main.tsx:536
 msgid "bin {f} kHz"
 msgstr "kanal {f} kHz"
 
-#: src/tdoa/main.tsx:534
+#: src/tdoa/main.tsx:538
 msgid "listening"
 msgstr "lyssnar"
 
-#: src/tdoa/main.tsx:668
+#: src/tdoa/main.tsx:672
 msgid "Map of where the signal may come from"
 msgstr "Karta över var signalen kan komma ifrån"
 
-#: src/tdoa/main.tsx:732
+#: src/tdoa/main.tsx:736
 msgid "peak {lag} µs, {x}× the floor, {w} µs wide"
 msgstr "topp {lag} µs, {x}× golvet, {w} µs bred"
 
-#: src/tdoa/main.tsx:733
+#: src/tdoa/main.tsx:737
 msgid "no peak above the floor"
 msgstr "ingen topp över golvet"
 
-#: src/tdoa/main.tsx:739
+#: src/tdoa/main.tsx:743
 msgid "lag (µs) {a} to {b}; shaded: within the receivers' distance (±{m} µs)"
 msgstr "fördröjning (µs) {a} till {b}; skuggat: inom mottagarnas avstånd (±{m} µs)"
 
-#: src/tdoa/main.tsx:817
+#: src/tdoa/main.tsx:821
 msgid "this receiver"
 msgstr "den här mottagaren"
 
-#: src/tdoa/main.tsx:882
+#: src/tdoa/main.tsx:886
 msgid "vertical"
 msgstr "vertikal"
 
-#: src/tdoa/main.tsx:883
+#: src/tdoa/main.tsx:887
 msgid "wire at {m} m"
 msgstr "tråd på {m} m"
 
-#: src/tdoa/main.tsx:907
+#: src/tdoa/main.tsx:911
 msgid "no sky-wave mode"
 msgstr "ingen rymdvågsmod"
 
-#: src/tdoa/main.tsx:912
+#: src/tdoa/main.tsx:916
 msgid "VOACAP: {d} ms, the layer at {h} km, loss {l} dB"
 msgstr "VOACAP: {d} ms, skiktet på {h} km, dämpning {l} dB"
 
-#: src/tdoa/main.tsx:915
+#: src/tdoa/main.tsx:919
 msgid "also {mode} within 6 dB ({d} ms)"
 msgstr "även {mode} inom 6 dB ({d} ms)"
 
-#: src/tdoa/main.tsx:919
+#: src/tdoa/main.tsx:923
 msgid "Set the receiver's antenna in the receivers' table"
 msgstr "Ange mottagarens antenn i mottagartabellen"
 
-#: src/tdoa/main.tsx:953
+#: src/tdoa/main.tsx:957
 msgid "A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early), DCF77's and MSF's carrier drops (ground wave: by day; at night the sky wave moves them)"
 msgstr "En tidssignalstations sekundmarkeringar, mottagna av alla mottagare samtidigt, ger varje mottagares avvikelse: RWM:s bärvågspulser (minut 10–19 och 40–49), WWV:s och WWVH:s tick, BPM:s (sänds 20 ms i förväg), DCF77:s och MSF:s bärvågssänkningar (markvåg: dagtid; på natten flyttar rymdvågen dem)"
 
-#: src/tdoa/main.tsx:955
+#: src/tdoa/main.tsx:959
 msgid "Calibrate on"
 msgstr "Kalibrera mot"
 
-#: src/tdoa/main.tsx:973
+#: src/tdoa/main.tsx:977
 msgid "{station}'s marks, {a}-{b} UTC:"
 msgstr "{station}:s markeringar, {a}–{b} UTC:"
 
-#: src/tdoa/main.tsx:974
+#: src/tdoa/main.tsx:978
 msgid "Collecting {station}'s marks: {s} of {n} s…"
 msgstr "Samlar {station}:s markeringar: {s} av {n} s…"
 
-#: src/tdoa/main.tsx:978
+#: src/tdoa/main.tsx:982
 msgid "Waiting for {station}'s second marks at {time} UTC (in {min} min)…"
 msgstr "Väntar på {station}:s sekundmarkeringar kl. {time} UTC (om {min} min)…"
 
-#: src/tdoa/main.tsx:984
+#: src/tdoa/main.tsx:988
 msgid "Apply"
 msgstr "Använd"
 
-#: src/tdoa/main.tsx:986
+#: src/tdoa/main.tsx:990
 msgid "Back to {f} kHz"
 msgstr "Tillbaka till {f} kHz"
 
-#: src/tdoa/main.tsx:993
+#: src/tdoa/main.tsx:997
 msgid "Edge"
 msgstr "Flank"
 
-#: src/tdoa/main.tsx:994
+#: src/tdoa/main.tsx:998
 msgid "Model"
 msgstr "Modell"
 
-#: src/tdoa/main.tsx:995
+#: src/tdoa/main.tsx:999
 msgid "The strongest sky-wave mode at the receiver's antenna (VOACAP, the hour's median ionosphere): hops, layer, elevation angle"
 msgstr "Den starkaste rymdvågsmoden vid mottagarens antenn (VOACAP, timmens medianjonosfär): hopp, skikt, elevationsvinkel"
 
-#: src/tdoa/main.tsx:995
+#: src/tdoa/main.tsx:999
 msgid "Path mode"
 msgstr "Utbredningsmod"
 
-#: src/tdoa/main.tsx:996
+#: src/tdoa/main.tsx:1000
 msgid "The receiver's antenna toward that mode, over average ground (dB against free space)"
 msgstr "Mottagarens antenn mot den moden, över genomsnittlig mark (dB mot fritt rum)"
 
-#: src/tdoa/main.tsx:998
+#: src/tdoa/main.tsx:1002
 msgid "Step"
 msgstr "Steg"
 
-#: src/tdoa/main.tsx:1013
+#: src/tdoa/main.tsx:1017
 msgid "no timed IQ"
 msgstr "ingen tidsatt IQ"
 
-#: src/tdoa/main.tsx:1016
+#: src/tdoa/main.tsx:1020
 msgid "too little IQ ({s} s): the link dropped?"
 msgstr "för lite IQ ({s} s): bröts länken?"
 
-#: src/tdoa/main.tsx:1017
+#: src/tdoa/main.tsx:1021
 msgid "no pulses found"
 msgstr "inga pulser hittades"
 
-#: src/tdoa/main.tsx:1019
+#: src/tdoa/main.tsx:1023
 msgid "no position"
 msgstr "ingen position"
 
-#: src/tdoa/main.tsx:1021
+#: src/tdoa/main.tsx:1025
 msgid "weak"
 msgstr "svag"
 
-#: src/tdoa/main.tsx:1023
+#: src/tdoa/main.tsx:1027
 msgid "far from the model: another path?"
 msgstr "långt från modellen: en annan väg?"
 
-#: src/tdoa/main.tsx:1025
+#: src/tdoa/main.tsx:1029
 msgid "unsteady: try again"
 msgstr "ostadig: försök igen"
 
-#: src/tdoa/main.tsx:1034
+#: src/tdoa/main.tsx:1038
 msgid "Offset: how late a receiver's times run, from where the marks arrive against a sky-wave model (a 250 km layer, hops up to 3500 km); Apply sets it as each receiver's delay. Calibrate every receiver together: the layer's height moves every offset alike (by night and on short paths it is higher: 0.1-0.7 ms later), which TDoA doesn't see."
 msgstr "Avvikelse: hur sent en mottagares tider går, utifrån när markeringarna anländer jämfört med en rymdvågsmodell (ett skikt på 250 km, hopp upp till 3500 km); Använd sätter den som varje mottagares fördröjning. Kalibrera alla mottagare samtidigt: skiktets höjd flyttar alla avvikelser lika (på natten och på korta vägar ligger det högre: 0,1–0,7 ms senare), vilket TDoA inte märker."
 
-#: src/tdoa/main.tsx:1054
+#: src/tdoa/main.tsx:1058
 msgid "Window"
 msgstr "Fönster"
 
-#: src/tdoa/main.tsx:1074
+#: src/tdoa/main.tsx:1078
 msgid "Map reach"
 msgstr "Kartans räckvidd"
 
-#: src/tdoa/main.tsx:1083
+#: src/tdoa/main.tsx:1087
 msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
 msgstr "Fördröjningar som söks utöver mottagarnas avstånd: utrymme för rymdvågsvägar"
 
-#: src/tdoa/main.tsx:1084
+#: src/tdoa/main.tsx:1088
 msgid "Margin"
 msgstr "Marginal"
 
-#: src/tdoa/main.tsx:1093
+#: src/tdoa/main.tsx:1097
 msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
 msgstr "Vitat korsspektrum (GCC-PHAT): skarpare toppar för signaler vars effekt ligger på några få frekvenser"
 
-#: src/tdoa/main.tsx:1096
+#: src/tdoa/main.tsx:1100
 msgid "Locate now"
 msgstr "Lokalisera nu"
 
-#: src/tdoa/main.tsx:1104
+#: src/tdoa/main.tsx:1108
 msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
 msgstr "{s} s IQ från {n} mottagare, beräknat på {ms} ms, för {age} s sedan."
 
-#: src/tdoa/main.tsx:1105
+#: src/tdoa/main.tsx:1109
 msgid "{n} steady carrier left out."
 msgid_plural "{n} steady carriers left out."
 msgstr[0] "{n} stadig bärvåg utelämnad."
 msgstr[1] "{n} stadiga bärvågor utelämnade."
 
-#: src/tdoa/main.tsx:1109
+#: src/tdoa/main.tsx:1113
 msgid "best {lat}, {lon} (reaches {km} km)"
 msgstr "bäst {lat}, {lon} (sträcker sig {km} km)"
 
-#: src/tdoa/main.tsx:1121
+#: src/tdoa/main.tsx:1125
 msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
 msgstr "Kartan förutsätter vägar längs marken. HF-rymdvågsvägar är längre med ett belopp som jonosfären bestämmer, så en position kan vara tiotals till hundratals km fel; två mottagare ger en kurva, tre en position. En stadig bärvåg har ingen tidsinformation; smala signaler (CW, RTTY) ger breda eller inga toppar över korta baslinjer."
 
-#: src/tdoa/main.tsx:1143
+#: src/tdoa/main.tsx:1147
 msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr "Inställning {f} kHz. Klicka i ett vattenfall för att ställa in alla mottagare där."
 
-#: src/tdoa/main.tsx:1183
+#: src/tdoa/main.tsx:1187
 msgid "This receiver"
 msgstr "Den här mottagaren"
 

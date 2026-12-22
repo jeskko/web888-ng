@@ -448,6 +448,12 @@ fn hardware(o: &mut Out, sh: &Shared) {
         "ADC clocks with the overflow pin high.",
         n(&s.overflow_clocks),
     );
+    o.one(
+        "adc_pll_unlocks_total",
+        "counter",
+        "Times the ADC clock's PLL lost its lock since power-on.",
+        n(&s.pll_unlocks),
+    );
     let peak = s.adc_peak.load(Ordering::Relaxed);
     if peak > 0 {
         o.one(
@@ -767,6 +773,12 @@ fn skimmers(o: &mut Out, sh: &Shared) {
         "counter",
         "Slots not decoded: the band was shed (the decoders short of time).",
         &per(&|s| n(&s.shed_slots)),
+    );
+    o.put(
+        "skim_slots_failed_total",
+        "counter",
+        "Slots lost to a failure (a panic) of the decoder.",
+        &per(&|s| n(&s.failed)),
     );
     o.put(
         "skim_shed",

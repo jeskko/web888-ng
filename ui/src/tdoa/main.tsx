@@ -214,6 +214,10 @@ function tuneAll(hz: number, mode = settings.value.mode): void {
 // ---- the engine ----
 
 const worker = new Worker("tdoa-worker.js", { type: "module" });
+worker.onerror = (e) => {
+  busy = false;
+  engineNote.value = t("The TDoA engine stopped ({why}). Reload the page.", { why: e.message || "tdoa-worker.js" });
+};
 let busy = false;
 let reqId = 0;
 let pending: { box: Box; nlat: number; nlon: number; at: LatLon[]; names: string[] } | null = null;

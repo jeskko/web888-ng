@@ -945,6 +945,7 @@ async fn skimmers(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Json<Value> {
                 v["spots"] = json!(n(&st.spots));
                 v["cut_short"] = json!(n(&st.cut_short));
                 v["dropped"] = json!(n(&st.dropped));
+                v["failed"] = json!(n(&st.failed));
                 v["shed"] = json!(st.shed.load(Ordering::Relaxed));
                 v["shed_slots"] = json!(n(&st.shed_slots));
                 v["recent_per_min"] = json!(st.recent());

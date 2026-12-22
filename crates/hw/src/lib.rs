@@ -216,6 +216,9 @@ pub struct HwStatus {
     pub overload_blocks: AtomicU64,
     /// ADC clocks with the overflow pin high (open bitstream).
     pub overflow_clocks: AtomicU64,
+    /// Times the ADC clock's PLL lost its lock since power-on (open
+    /// bitstream).
+    pub pll_unlocks: AtomicU64,
     /// The largest |sample| over the last 2^24 ADC clocks (~0.14 s;
     /// full scale 32768; 0: not known).
     pub adc_peak: std::sync::atomic::AtomicU32,
@@ -709,6 +712,15 @@ impl HwLoop {
                         );
                     }
                 }
+                if last_stats.is_some_and(|l| s.pll_unlocks > l.pll_unlocks) {
+                    eprintln!(
+                        "hw: the ADC clock's PLL lost its lock ({} times)",
+                        s.pll_unlocks
+                    );
+                }
+                self.status
+                    .pll_unlocks
+                    .store(s.pll_unlocks as u64, Ordering::Relaxed);
                 self.status.adc_peak.store(s.adc_peak, Ordering::Relaxed);
                 last_stats = Some(s);
             }

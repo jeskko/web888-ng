@@ -29,11 +29,9 @@ web888-markers = { path = "crates/markers" }
 web888-prop = { path = "crates/prop" }
 web888-tdoa = { path = "crates/tdoa" }
 web888-clock = { path = "crates/clock" }
-web888-digi-wasm = { path = "crates/digi-wasm" }
 web888-cw = { path = "crates/cw" }
 web888-sigid = { path = "crates/sigid" }
 web888-nr = { path = "crates/nr" }
-web888-nr-wasm = { path = "crates/nr-wasm" }
 web888-fsk = { path = "crates/fsk" }
 web888-psk = { path = "crates/psk" }
 web888-dgps = { path = "crates/dgps" }

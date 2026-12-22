@@ -304,7 +304,7 @@ impl WfEngine {
                         self.acc[k] * self.scale[k]
                     })
                     .sum();
-                10.0 * (p * inv).max(1e-30).log10()
+                db10(p * inv)
             })
             .collect();
         let fft_bin = self.spec.fs / n as f64;

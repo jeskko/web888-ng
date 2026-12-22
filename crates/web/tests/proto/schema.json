@@ -599,7 +599,7 @@
           "default": "self-signed"
         },
         "tls_cert": {
-          "description": "tls = files: the certificate (PEM).",
+          "description": "tls = files: the certificate (PEM). A renewed one is used within a\nminute, without a restart.",
           "type": [
             "string",
             "null"

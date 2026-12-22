@@ -447,6 +447,9 @@ interface Ovl {
   spectrum: boolean;
   blocks: number;
   clocks: number;
+  /** The ADC clock's PLL lost its lock (open bitstream; absent: an older
+   * web888d). */
+  pll_unlocks?: number;
   peak_dbfs: number | null;
   events: OvlEvent[];
 }
@@ -487,6 +490,8 @@ function OvlCard({ o }: { o: Ovl }) {
         {t("Peak sample now: {level}.", { level: o.peak_dbfs === null ? t("unknown") : `${o.peak_dbfs.toFixed(1)} dBFS` })}
         {/* i18n: channelizer = the FPGA filter bank that splits the band into channels; the overload causes come from its spectrum */}
         {!o.spectrum && " " + t("No channelizer: the causes aren't analysed.")}
+        {/* i18n: PLL = the FPGA's clock circuit locked to the ADC clock */}
+        {!!o.pll_unlocks && <span class="warn"> {t("The ADC clock's PLL lost its lock (times since power-on: {n}).", { n: o.pll_unlocks })}</span>}
       </p>
       {o.events.length > 0 && (
         <table class="ovl-events">

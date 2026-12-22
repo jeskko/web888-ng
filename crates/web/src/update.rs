@@ -594,6 +594,13 @@ fn rauc_status(rauc: &Path) -> Result<Value, String> {
     serde_json::from_slice(&out.stdout).map_err(|e| format!("rauc status: {e}"))
 }
 
+/// How long after a look for releases the next one is due (s): one that
+/// failed (the network down, the server busy) is tried again sooner.
+fn check_every(check_hours: u32, failed: bool) -> f64 {
+    let every = check_hours as f64 * 3600.0;
+    if failed { every.min(1800.0) } else { every }
+}
+
 /// Look for releases every `check_hours` while enabled, on a system with
 /// RAUC. Runs until the configuration's sender is gone.
 pub async fn run(mut live: watch::Receiver<Arc<Config>>) {
@@ -618,12 +625,18 @@ pub async fn run(mut live: watch::Receiver<Arc<Config>>) {
             wait = Duration::from_secs(3600);
             continue;
         }
-        let every = c.check_hours as f64 * 3600.0;
-        let since = u.lock().checked.map_or(f64::INFINITY, |t| unix_now() - t);
+        let (since, failed) = {
+            let st = u.lock();
+            let since = st.checked.map_or(f64::INFINITY, |t| unix_now() - t);
+            (since, st.check_error.is_some())
+        };
+        let every = check_every(c.check_hours, failed);
         if since >= every {
-            if let Err(e) = u.check(&c).await {
+            let r = u.check(&c).await;
+            if let Err(e) = &r {
                 eprintln!("update: looking for releases: {e}");
             }
+            let every = check_every(c.check_hours, r.is_err());
             wait = Duration::from_secs_f64(every.clamp(600.0, 6.0 * 3600.0));
         } else {
             wait = Duration::from_secs_f64((every - since).clamp(60.0, 3600.0));
@@ -710,6 +723,12 @@ async fn reboot(_: AdminOnly) -> Response {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_failed_look_is_repeated_sooner() {
+        assert_eq!(check_every(24, false), 86_400.0);
+        assert_eq!(check_every(24, true), 1800.0);
+    }
 
     #[test]
     fn versions_in_order() {

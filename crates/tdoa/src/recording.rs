@@ -46,6 +46,24 @@ fn sinc(x: f64) -> f64 {
     }
 }
 
+/// Steps of a sample's fraction in the interpolator's table.
+const STEPS: usize = 1024;
+
+/// [`kernel`]'s `2 * TAPS` weights at each of `STEPS + 1` fractions: worked
+/// out once, not a sine and two cosines per tap and sample. Between two
+/// rows linear: within 2e-6 of the kernel (-114 dB).
+fn table() -> &'static [[f64; 2 * TAPS]] {
+    static T: std::sync::OnceLock<Vec<[f64; 2 * TAPS]>> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        (0..=STEPS)
+            .map(|k| {
+                let frac = k as f64 / STEPS as f64;
+                std::array::from_fn(|j| kernel(frac - (j as f64 + 1.0 - TAPS as f64), TAPS))
+            })
+            .collect()
+    })
+}
+
 /// Blackman-windowed sinc weight at offset `x` (samples) for a kernel of
 /// `half` taps each side; 0 outside.
 pub(crate) fn kernel(x: f64, half: usize) -> f64 {
@@ -83,6 +101,7 @@ impl Recording {
     pub fn resample(&self, t0: f64, fs: f64, n: usize) -> (Vec<C32>, Vec<bool>) {
         let mut out = vec![C32::new(0.0, 0.0); n];
         let mut ok = vec![false; n];
+        let table = table();
         for (k, seg) in self.segments.iter().enumerate() {
             let (a, b) = (seg.start, self.seg_end(k));
             if b < a + 2 * TAPS + 2 {
@@ -101,10 +120,12 @@ impl Recording {
                 let frac = p - c;
                 let c = c as usize;
                 let (mut re, mut im) = (0.0f64, 0.0f64);
-                for j in 0..2 * TAPS {
-                    let s = c + j + 1 - TAPS; // c-TAPS+1 ..= c+TAPS
-                    let w = kernel(frac - (j as f64 + 1.0 - TAPS as f64), TAPS);
-                    let v = self.iq[s];
+                let x = frac * STEPS as f64;
+                let k = (x as usize).min(STEPS - 1);
+                let (a, b, x) = (&table[k], &table[k + 1], x - k as f64);
+                let src = &self.iq[c + 1 - TAPS..=c + TAPS];
+                for ((v, a), b) in src.iter().zip(a).zip(b) {
+                    let w = a + x * (b - a);
                     re += w * v.re as f64;
                     im += w * v.im as f64;
                 }
@@ -119,6 +140,23 @@ impl Recording {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_table_is_the_kernel() {
+        let t = table();
+        let mut worst: f64 = 0.0;
+        for n in 0..5000 {
+            let frac = (n as f64 * 0.618_034).fract();
+            let x = frac * STEPS as f64;
+            let k = x as usize;
+            for j in 0..2 * TAPS {
+                let w = t[k][j] + (x - k as f64) * (t[k + 1][j] - t[k][j]);
+                let want = kernel(frac - (j as f64 + 1.0 - TAPS as f64), TAPS);
+                worst = worst.max((w - want).abs());
+            }
+        }
+        assert!(worst < 2e-6, "{worst}");
+    }
 
     fn tone(f: f64, fs: f64, n: usize, t0: f64) -> Vec<C32> {
         (0..n)

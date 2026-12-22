@@ -986,6 +986,7 @@ impl<R: Radio + BinRadio> Radio for BinRx<R> {
         Ok(self.inner.hw_stats()?.map(|s| HwStats {
             adc_overflows: s.adc_overflows,
             adc_peak: s.adc_peak,
+            pll_unlocks: s.pll_unlocks,
             ..HwStats::default()
         }))
     }

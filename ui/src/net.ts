@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The WebSocket to web888d: JSON messages and binary frames, reconnect
 // with backoff (not when the receiver is busy, nor after the server ended
-// the session by its time or idle limit), ping for latency.
+// the session by its time or idle limit), ping for latency and to notice
+// a connection that died without a word (Wi-Fi gone, the unit's power cut:
+// the browser itself may take many minutes).
 
 import { t } from "./i18n.ts";
 import { parseFrame, PROTO, type AudioFrame, type ClientMsg, type IqFrame, type ServerMsg, type WfLine } from "./proto.ts";
@@ -13,6 +15,12 @@ const CLOSE_TIME_LIMIT = 4001;
 const CLOSE_IDLE = 4002;
 /** The address's daily time used (`[limits] daily_minutes`). */
 const CLOSE_DAILY = 4003;
+
+/** Pings (every `PING_MS`) without anything received since, before the
+ * connection is given up. Counted, not timed: a page in the background or
+ * a computer waking up runs its timers late. */
+const PING_MS = 5000;
+const SILENT_PINGS = 4;
 
 export interface ConnHandlers {
   /** `opened`: closed after it had opened (else the connect failed). */
@@ -45,6 +53,7 @@ export class Conn {
     this.busy = false;
     this.stopped = false;
     let opened = false;
+    let silent = 0;
     this.h.onState("connecting");
     const ws = new WebSocket(this.url);
     ws.binaryType = "arraybuffer";
@@ -54,9 +63,21 @@ export class Conn {
       this.retry = 0;
       this.h.onState("open");
       this.send({ type: "hello", proto: PROTO, codecs: ["opus", "mulaw", "pcm16"] });
-      this.pinger = window.setInterval(() => this.send({ type: "ping", t: performance.now() }), 5000);
+      silent = 0;
+      this.pinger = window.setInterval(() => {
+        if (silent++ >= SILENT_PINGS) {
+          // its close event may take as long as the browser's own notice
+          clearInterval(this.pinger);
+          ws.onclose = ws.onmessage = null;
+          ws.close();
+          if (this.ws === ws) this.again(true);
+          return;
+        }
+        this.send({ type: "ping", t: performance.now() });
+      }, PING_MS);
     };
     ws.onmessage = (e) => {
+      silent = 0;
       if (typeof e.data === "string") {
         const m = JSON.parse(e.data) as ServerMsg;
         if (m.type === "busy") this.busy = true;
@@ -82,10 +103,16 @@ export class Conn {
         this.h.onState("busy");
         return;
       }
-      const delay = [1000, 2000, 5000, 10000][Math.min(this.retry++, 3)];
-      this.timer = window.setTimeout(() => this.connect(), delay);
-      this.h.onState("closed", t("reconnecting in {s} s", { s: delay / 1000 }), opened);
+      this.again(opened);
     };
+  }
+
+  /** Lost: connect again after a while. */
+  private again(opened: boolean): void {
+    this.ws = null;
+    const delay = [1000, 2000, 5000, 10000][Math.min(this.retry++, 3)];
+    this.timer = window.setTimeout(() => this.connect(), delay);
+    this.h.onState("closed", t("reconnecting in {s} s", { s: delay / 1000 }), opened);
   }
 
   /** No more reconnecting (until `connect`). */

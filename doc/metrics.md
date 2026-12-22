@@ -53,6 +53,7 @@ Prometheus); `$__rate_interval` then follows it.
 | `audio_frames_dropped_total`, `wf_frames_dropped_total` | counter | `protocol` | frames dropped: the client didn't keep up |
 | `adc_overloads_total` | counter | | blocks with an ADC overload |
 | `adc_overflow_clocks_total` | counter | | ADC clocks with the overflow pin high |
+| `adc_pll_unlocks_total` | counter | | times the ADC clock's PLL lost its lock since power-on (the FPGA's own count, up to 65535; open bitstream) |
 | `adc_peak_dbfs` | gauge | | the largest ADC sample over the last 0.14 s (dBFS; absent where the gateware doesn't measure it) |
 | `rx_frames_total` | counter | | RX frames from the hardware |
 | `rx_lost_frames_total` | counter | | RX frames lost to ring overruns (a gap in every listener's audio) |
@@ -68,7 +69,7 @@ Prometheus); `$__rate_interval` then follows it.
 | `wf_views_open` | gauge | | waterfall views |
 | `wf_views`, `wf_view_sessions`, `wf_view_fps` | gauge | `decim` | views, sessions watching them and lines per second, by span (the ADC rate over the span's) |
 | `skim_slots_total`, `skim_spots_total` | counter | `mode`, `dial` (Hz), `band` | slots decoded and spots per skimmer band |
-| `skim_slots_dropped_total`, `skim_slots_cut_total`, `skim_slots_shed_total` | counter | same | slots dropped (decoders behind), cut short by the deadline, not decoded (band shed) |
+| `skim_slots_dropped_total`, `skim_slots_cut_total`, `skim_slots_shed_total`, `skim_slots_failed_total` | counter | same | slots dropped (decoders behind), cut short by the deadline, not decoded (band shed), lost to a failure of the decoder |
 | `skim_shed`, `skim_granted` | gauge | same | the band is shed now; it has an RX channel |
 | `skim_cpu_seconds_total` | counter | same | decoder CPU time |
 | `pskreporter_enabled`, `_pending`, `_last_sent_seconds` | gauge | | PSKReporter uploading |

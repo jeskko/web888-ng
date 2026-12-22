@@ -776,7 +776,8 @@ pub struct Web {
     /// The web UI's files.
     pub ui_dir: PathBuf,
     pub tls: TlsMode,
-    /// tls = files: the certificate (PEM).
+    /// tls = files: the certificate (PEM). A renewed one is used within a
+    /// minute, without a restart.
     pub tls_cert: Option<PathBuf>,
     /// tls = files: the private key (PEM).
     pub tls_key: Option<PathBuf>,

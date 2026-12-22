@@ -120,6 +120,9 @@ pub struct HwStats {
     /// Open bitstream: the largest |sample| over the last 2^24 ADC clocks
     /// (full scale 32768).
     pub adc_peak: u32,
+    /// Open bitstream: times the ADC clock's PLL lost its lock since
+    /// power-on (up to 65535): each restarts the FPGA's datapath.
+    pub pll_unlocks: u32,
     /// Open bitstream: RX frames lost in the FPGA FIFO since RX start.
     pub rx_frames_dropped: u32,
     /// Driver: times the reader was lapped and the driver skipped ahead.

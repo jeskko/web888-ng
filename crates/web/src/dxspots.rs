@@ -321,6 +321,12 @@ fn unix_now() -> f64 {
         .map_or(0.0, |d| d.as_secs_f64())
 }
 
+/// Until `[dxspots]` isn't `c` any more; false when the configuration's
+/// sender is gone. Any other change leaves the connection and its spots.
+async fn reconfigured(live: &mut watch::Receiver<Arc<Config>>, c: &DxSpots) -> bool {
+    live.wait_for(|n| n.dxspots != *c).await.is_ok()
+}
+
 /// Follow `[dxspots]` as it is configured (live), for a receiver covering
 /// `rf_lo..rf_hi` Hz. Runs until the configuration's sender is gone.
 pub async fn run(mut live: watch::Receiver<Arc<Config>>, rf_lo: f64, rf_hi: f64) {
@@ -333,7 +339,7 @@ pub async fn run(mut live: watch::Receiver<Arc<Config>>, rf_lo: f64, rf_hi: f64)
         dx.connected.store(false, Ordering::Relaxed);
         if !c.enabled {
             dx.clear();
-            if live.changed().await.is_err() {
+            if !reconfigured(&mut live, &c).await {
                 return;
             }
             continue;
@@ -341,8 +347,8 @@ pub async fn run(mut live: watch::Receiver<Arc<Config>>, rf_lo: f64, rf_hi: f64)
         let started = Instant::now();
         let r = tokio::select! {
             r = follow(dx, &c, rf_lo, rf_hi) => r,
-            ch = live.changed() => {
-                if ch.is_err() {
+            more = reconfigured(&mut live, &c) => {
+                if !more {
                     return;
                 }
                 // a new configuration: start over with it
@@ -372,10 +378,11 @@ pub async fn run(mut live: watch::Receiver<Arc<Config>>, rf_lo: f64, rf_hi: f64)
         };
         tokio::select! {
             _ = tokio::time::sleep(wait) => {}
-            ch = live.changed() => {
-                if ch.is_err() {
+            more = reconfigured(&mut live, &c) => {
+                if !more {
                     return;
                 }
+                dx.clear();
                 retry = FIRST_RETRY;
             }
         }
@@ -859,6 +866,22 @@ impl Sse {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[tokio::test]
+    async fn only_its_own_section_restarts_it() {
+        let (tx, mut rx) = watch::channel(Arc::new(Config::default()));
+        let c = rx.borrow().dxspots.clone();
+        let soon = Duration::from_millis(50);
+        // another setting saved: nothing to do
+        tx.send_modify(|n| Arc::make_mut(n).web.enabled ^= true);
+        let r = tokio::time::timeout(soon, reconfigured(&mut rx, &c)).await;
+        assert!(r.is_err());
+        tx.send_modify(|n| Arc::make_mut(n).dxspots.max_age_minutes += 1);
+        assert!(reconfigured(&mut rx, &c).await);
+        let c = rx.borrow().dxspots.clone();
+        drop(tx);
+        assert!(!reconfigured(&mut rx, &c).await);
+    }
 
     fn spot(id: &str, dx: &str, hz: f64, time: f64) -> DxSpot {
         DxSpot::from_json(&json!({

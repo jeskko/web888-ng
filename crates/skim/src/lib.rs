@@ -94,6 +94,8 @@ pub struct BandStatus {
     pub cut_short: AtomicU64,
     /// Slots dropped because the decoders were behind.
     pub dropped: AtomicU64,
+    /// Slots lost to a panic in the decoder.
+    pub failed: AtomicU64,
     /// Decoder CPU time, microseconds: in all, and of the last slot.
     pub cpu_us: AtomicU64,
     pub last_cpu_us: AtomicU64,
@@ -394,6 +396,13 @@ fn decode_wspr(
     out
 }
 
+/// `f`'s result, or none when it panicked: one bad slot mustn't end the
+/// decoder thread (with it all spots, on a board with one, while the
+/// receiver seems well).
+fn survive<T>(f: impl FnOnce() -> T) -> Option<T> {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).ok()
+}
+
 fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
     idle_priority();
     let mut ft8 = web888_ftx::ft8::Decoder::new(Default::default());
@@ -472,7 +481,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                 })
                 .collect()
         };
-        let ds: Vec<Spot> = match w.band.cfg.mode {
+        let ds = survive(|| match w.band.cfg.mode {
             SkimMode::Ft8 => ftx(
                 "FT8",
                 ft8.decode_until(&w.audio, &mut held(&w.band.calls.ftx), Some(deadline)),
@@ -491,7 +500,21 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                         ..spot("WSPR", d.freq, d.snr, d.dt, m.text, m.call, m.grid, false)
                     }
                 })
-                .collect(),
+                .collect::<Vec<Spot>>(),
+        });
+        let Some(ds) = ds else {
+            // (the panic's own message is in the log)
+            eprintln!(
+                "skim: {} slot {}: the decoder failed, the slot is lost",
+                w.band.label,
+                w.start as u64 % 86_400
+            );
+            st.failed.fetch_add(1, Ordering::Relaxed);
+            // what they were left holding isn't to be trusted
+            ft8 = web888_ftx::ft8::Decoder::new(Default::default());
+            ft4 = web888_ftx::ft4::Decoder::new(Default::default());
+            wspr = web888_wspr::Decoder::new(Default::default());
+            continue;
         };
         let cpu = (thread_cpu() - cpu0).as_micros() as u64;
         st.cpu_us.fetch_add(cpu, Ordering::Relaxed);
@@ -700,6 +723,13 @@ impl Drop for Skimmers {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_panicking_slot_is_survived() {
+        assert_eq!(survive(|| 3), Some(3));
+        let none: Option<u8> = survive(|| panic!("a bad slot (this test's)"));
+        assert_eq!(none, None);
+    }
 
     #[test]
     fn earliest_deadline_then_cheapest_band() {

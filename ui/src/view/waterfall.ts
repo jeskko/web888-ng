@@ -71,10 +71,10 @@ function split(hz: number): [number, number] {
 export class Waterfall {
   private canvas: HTMLCanvasElement;
   private gl: WebGL2RenderingContext;
-  private prog: WebGLProgram;
-  private hist: WebGLTexture;
-  private params: WebGLTexture;
-  private lut: WebGLTexture;
+  private prog!: WebGLProgram;
+  private hist!: WebGLTexture;
+  private params!: WebGLTexture;
+  private lut!: WebGLTexture;
   /** Each history row's time (Unix ms; NaN: none), for the time marks. */
   private times = new Float64Array(ROWS).fill(NaN);
   private u: Record<string, WebGLUniformLocation | null> = {};
@@ -83,10 +83,13 @@ export class Waterfall {
   private tested = false;
   private debug = new URLSearchParams(location.search).has("wfdebug");
   private lastLog = 0;
+  private released = false;
+  private palette: Palette | null = null;
 
   /** Give the graphics memory back (8 MB of history, and one of the few
    * contexts a page may have) without waiting for the garbage collector. */
   release(): void {
+    this.released = true;
     this.gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 
@@ -95,6 +98,24 @@ export class Waterfall {
     const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: false });
     if (!gl) throw new Error("WebGL2 is not available");
     this.gl = gl;
+    this.setup();
+    // the graphics driver restarted, or the browser took the context for
+    // another page: asked for back, and begun anew (the history is gone)
+    canvas.addEventListener("webglcontextlost", (e) => {
+      if (!this.released) e.preventDefault();
+    });
+    canvas.addEventListener("webglcontextrestored", () => {
+      this.head = -1;
+      this.count = 0;
+      this.times.fill(NaN);
+      this.setup();
+      if (this.palette) this.setPalette(this.palette);
+    });
+  }
+
+  /** The context's program, buffer and textures. */
+  private setup(): void {
+    const gl = this.gl;
     this.prog = link(gl, VS, FS);
     gl.useProgram(this.prog);
     for (const n of ["uHist", "uParams", "uLut", "uViewBlk", "uViewLo", "uSpan", "uWidth", "uHeight", "uMin", "uMax", "uHead", "uCount", "uDebug"])
@@ -122,6 +143,7 @@ export class Waterfall {
 
   /** Draw with another palette (the history is kept: it holds levels). */
   setPalette(p: Palette): void {
+    this.palette = p;
     const gl = this.gl;
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, this.lut);

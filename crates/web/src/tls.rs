@@ -4,11 +4,15 @@
 //! survive restarts).
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime};
 use tokio_rustls::TlsAcceptor;
 use tokio_rustls::rustls::ServerConfig;
+use tokio_rustls::rustls::crypto::CryptoProvider;
 use tokio_rustls::rustls::pki_types::pem::PemObject;
 use tokio_rustls::rustls::pki_types::{CertificateDer, PrivateKeyDer};
+use tokio_rustls::rustls::server::{ClientHello, ResolvesServerCert};
+use tokio_rustls::rustls::sign::{CertifiedKey, SingleCertAndKey};
 use web888_config::TlsMode;
 
 #[derive(Clone, Debug)]
@@ -73,7 +77,7 @@ pub fn self_signed() -> AnyResult<(String, String)> {
 fn load_or_create(dir: &Path) -> AnyResult<(String, String)> {
     let (cp, kp) = (dir.join("cert.pem"), dir.join("key.pem"));
     if let (Ok(c), Ok(k)) = (std::fs::read_to_string(&cp), std::fs::read_to_string(&kp)) {
-        match server_config(&c, &k) {
+        match certified(&c, &k) {
             Ok(_) => {
                 owner_only(&kp);
                 return Ok((c, k));
@@ -124,28 +128,111 @@ fn owner_only(path: &Path) {
 }
 
 pub fn acceptor(tls: &Tls) -> AnyResult<Option<TlsAcceptor>> {
-    let (cert, key) = match tls {
+    let certs: Arc<dyn ResolvesServerCert> = match tls {
         Tls::Off => return Ok(None),
-        Tls::SelfSigned(dir) => load_or_create(dir)?,
-        Tls::Files { cert, key } => (
-            std::fs::read_to_string(cert).map_err(|e| format!("{}: {e}", cert.display()))?,
-            std::fs::read_to_string(key).map_err(|e| format!("{}: {e}", key.display()))?,
-        ),
+        Tls::SelfSigned(dir) => {
+            let (cert, key) = load_or_create(dir)?;
+            Arc::new(SingleCertAndKey::from(certified(&cert, &key)?))
+        }
+        Tls::Files { cert, key } => Arc::new(Renewed::new(cert, key)?),
     };
-    Ok(Some(TlsAcceptor::from(Arc::new(server_config(
-        &cert, &key,
-    )?))))
+    Ok(Some(TlsAcceptor::from(Arc::new(server_config(certs)?))))
+}
+
+fn provider() -> CryptoProvider {
+    tokio_rustls::rustls::crypto::ring::default_provider()
 }
 
 /// A certificate (chain) and its key (PEM), when they load and match.
-fn server_config(cert: &str, key: &str) -> AnyResult<ServerConfig> {
+fn certified(cert: &str, key: &str) -> AnyResult<CertifiedKey> {
     let certs = CertificateDer::pem_slice_iter(cert.as_bytes()).collect::<Result<Vec<_>, _>>()?;
     let key = PrivateKeyDer::from_pem_slice(key.as_bytes())?;
-    let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
-    let mut cfg = ServerConfig::builder_with_provider(provider)
+    Ok(CertifiedKey::from_der(certs, key, &provider())?)
+}
+
+/// How often the certificate's files are looked at (when somebody connects).
+const LOOK: Duration = Duration::from_secs(60);
+
+/// Certificate files that may be renewed (certbot, every two months or
+/// so): new ones are used for the connections after, without a restart.
+#[derive(Debug)]
+struct Renewed {
+    cert: PathBuf,
+    key: PathBuf,
+    now: Mutex<InUse>,
+}
+
+/// The files' times and lengths.
+type Stamp = [Option<(SystemTime, u64)>; 2];
+
+#[derive(Debug)]
+struct InUse {
+    pair: Arc<CertifiedKey>,
+    stamp: Stamp,
+    looked: Instant,
+}
+
+impl Renewed {
+    fn new(cert: &Path, key: &Path) -> AnyResult<Renewed> {
+        let stamp = Renewed::stamp(cert, key);
+        Ok(Renewed {
+            cert: cert.into(),
+            key: key.into(),
+            now: Mutex::new(InUse {
+                pair: Arc::new(Renewed::read(cert, key)?),
+                stamp,
+                looked: Instant::now(),
+            }),
+        })
+    }
+
+    fn stamp(cert: &Path, key: &Path) -> Stamp {
+        [cert, key].map(|p| {
+            let m = std::fs::metadata(p).ok()?;
+            Some((m.modified().ok()?, m.len()))
+        })
+    }
+
+    fn read(cert: &Path, key: &Path) -> AnyResult<CertifiedKey> {
+        let file =
+            |p: &Path| std::fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()));
+        certified(&file(cert)?, &file(key)?)
+    }
+
+    /// The pair to use, the files looked at when the last look is `LOOK`
+    /// ago. New ones that don't load or match (one of the two written so
+    /// far) aren't used; they are read again once they change again.
+    fn pair(&self, at: Instant) -> Arc<CertifiedKey> {
+        let mut u = self.now.lock().unwrap_or_else(|e| e.into_inner());
+        if at.saturating_duration_since(u.looked) >= LOOK {
+            u.looked = at;
+            let stamp = Renewed::stamp(&self.cert, &self.key);
+            if stamp != u.stamp {
+                u.stamp = stamp;
+                match Renewed::read(&self.cert, &self.key) {
+                    Ok(p) => {
+                        eprintln!("web: new certificate from {}", self.cert.display());
+                        u.pair = Arc::new(p);
+                    }
+                    Err(e) => eprintln!("web: new certificate not used, the old one stays: {e}"),
+                }
+            }
+        }
+        u.pair.clone()
+    }
+}
+
+impl ResolvesServerCert for Renewed {
+    fn resolve(&self, _: ClientHello<'_>) -> Option<Arc<CertifiedKey>> {
+        Some(self.pair(Instant::now()))
+    }
+}
+
+fn server_config(certs: Arc<dyn ResolvesServerCert>) -> AnyResult<ServerConfig> {
+    let mut cfg = ServerConfig::builder_with_provider(Arc::new(provider()))
         .with_safe_default_protocol_versions()?
         .with_no_client_auth()
-        .with_single_cert(certs, key)?;
+        .with_cert_resolver(certs);
     // WebSockets need HTTP/1.1 (hyper has no RFC 8441 extended CONNECT here)
     cfg.alpn_protocols = vec![b"http/1.1".to_vec()];
     Ok(cfg)
@@ -154,6 +241,41 @@ fn server_config(cert: &str, key: &str) -> AnyResult<ServerConfig> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn renewed_files_are_used_without_a_restart() {
+        let dir = std::env::temp_dir().join(format!("web888-renew-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (cp, kp) = (dir.join("fullchain.pem"), dir.join("privkey.pem"));
+        let (a, b) = (self_signed().unwrap(), self_signed().unwrap());
+        let der = |pem: &str| CertificateDer::from_pem_slice(pem.as_bytes()).unwrap();
+        // (times a second apart, whatever the file system's resolution)
+        let put = |p: &Path, s: &str, t: u64| {
+            std::fs::write(p, s).unwrap();
+            let f = std::fs::File::options().write(true).open(p).unwrap();
+            f.set_modified(SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000 + t))
+                .unwrap();
+        };
+        put(&cp, &a.0, 0);
+        put(&kp, &a.1, 0);
+        let r = Renewed::new(&cp, &kp).unwrap();
+        let t0 = Instant::now();
+        let at = |n: u32| r.pair(t0 + n * (LOOK + Duration::from_secs(1))).cert[0].clone();
+        assert_eq!(at(1), der(&a.0));
+        // only the certificate so far: the old pair stays
+        put(&cp, &b.0, 1);
+        assert_eq!(at(2), der(&a.0));
+        put(&kp, &b.1, 2);
+        // not looked at again at once
+        assert_eq!(
+            r.pair(t0 + 2 * (LOOK + Duration::from_secs(1))).cert[0],
+            der(&a.0)
+        );
+        assert_eq!(at(3), der(&b.0));
+        // gone: what is loaded stays
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(at(4), der(&b.0));
+    }
 
     #[test]
     fn self_signed_pair_is_reused() {
