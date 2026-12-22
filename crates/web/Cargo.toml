@@ -30,6 +30,8 @@ num-complex.workspace = true
 web888-prop.workspace = true
 rustfft.workspace = true
 tower = { version = "0.5.3", features = ["util"] }
+# large answers' gzip (what tower-http's uses)
+flate2 = "1.1.10"
 argon2 = "0.6.0"
 blake2 = "0.11.0"
 getrandom = "0.4.3"

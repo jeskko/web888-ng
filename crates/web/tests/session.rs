@@ -594,6 +594,14 @@ async fn spots_come_recent_first_then_new() {
     c.read_to_string(&mut r).await.unwrap();
     assert!(r.starts_with("HTTP/1.1 200"), "{r}");
     assert!(r.contains("K2ABC") && !r.contains("K1ABC"), "{r}");
+    // the newest one only
+    let mut c = tokio::net::TcpStream::connect(addr).await.unwrap();
+    c.write_all(b"GET /api/spots?limit=1 HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n")
+        .await
+        .unwrap();
+    let mut r = String::new();
+    c.read_to_string(&mut r).await.unwrap();
+    assert!(r.contains("K3NEW") && !r.contains("K2ABC"), "{r}");
     stop.store(true, std::sync::atomic::Ordering::Relaxed);
 }
 

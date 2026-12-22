@@ -7,6 +7,7 @@
 pub mod admin;
 pub mod auth;
 pub mod backup;
+mod big;
 pub mod binview;
 pub mod bootloader;
 pub mod clockview;
@@ -491,6 +492,8 @@ struct SpotQuery {
     since: Option<f64>,
     mode: Option<String>,
     band: Option<String>,
+    /// At most this many, the newest.
+    limit: Option<usize>,
 }
 
 /// Recent spots (`doc/m4-skimmers.md` §5), oldest first; with a listener
@@ -513,23 +516,23 @@ async fn spots(
             .as_secs_f64()
             - 1800.0
     });
-    let list: Vec<proto::SpotMsg> = sk
-        .bus
-        .recent(since)
-        .iter()
-        .map(|s| proto::SpotMsg::from(&**s))
-        .filter(|s| {
-            q.mode
-                .as_ref()
-                .is_none_or(|m| s.mode.eq_ignore_ascii_case(m))
-        })
-        .filter(|s| {
-            q.band
-                .as_ref()
-                .is_none_or(|b| s.band.eq_ignore_ascii_case(b))
-        })
-        .collect();
-    Json(serde_json::json!({ "spots": list })).into_response()
+    let recent = sk.bus.recent(since);
+    // up to the whole ring (10 000 spots): not on this thread
+    big::json(&headers, move || {
+        let is = |want: &Option<String>, v: &str| {
+            want.as_ref().is_none_or(|w| v.eq_ignore_ascii_case(w))
+        };
+        let mut list: Vec<proto::SpotMsg> = recent
+            .iter()
+            .rev()
+            .map(|s| proto::SpotMsg::from(&**s))
+            .filter(|s| is(&q.mode, &s.mode) && is(&q.band, &s.band))
+            .take(q.limit.unwrap_or(usize::MAX))
+            .collect();
+        list.reverse();
+        serde_json::json!({ "spots": list })
+    })
+    .await
 }
 
 /// Connections at most: in all, and from one address (IPv6: its /64;

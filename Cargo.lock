@@ -2056,6 +2056,7 @@ dependencies = [
  "axum",
  "blake2",
  "crossbeam-channel",
+ "flate2",
  "futures-util",
  "getrandom 0.4.3",
  "hyper-util",

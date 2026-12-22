@@ -1118,6 +1118,15 @@
               "type": "string"
             },
             "description": "such as 40m"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "at most this many, the newest (default: all; since v0.24.0)"
           }
         ]
       }

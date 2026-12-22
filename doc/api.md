@@ -276,7 +276,7 @@ The machine-readable form is `GET /api/openapi.json` (§8.4).
 | `GET /api/version` | `server`, `version`, `proto`, `proto_min`, `features` (no login) | yes |
 | `GET /api/openapi.json` | this section as OpenAPI 3.1 (no login) | yes |
 | `GET /api/status` | `radio`, `sessions`, `adc_overloads`, `clock_ppm`, `hw_rate_ok`, `rx_frames`, `rx_lost_frames` | yes |
-| `GET /api/spots?since=&mode=&band=` | `{spots: [...]}` as §5.2, oldest first; `since` UTC s (default: 30 min ago) | yes |
+| `GET /api/spots?since=&mode=&band=&limit=` | `{spots: [...]}` as §5.2, oldest first; `since` UTC s (default: 30 min ago); `limit`: only the newest so many (since v0.24.0; use it, 30 min can be 10 000) | yes |
 | `GET /api/markers?lo=&hi=&src=&region=` | frequency labels in `lo..hi` Hz; `src` any of `eibi,utility,amateur,own,dx` | yes |
 | `GET /api/markers/info` | the label sources, region, EiBi season | yes |
 | `GET /api/bandplan?region=` | a region's amateur band plan and other services' bands | yes |
