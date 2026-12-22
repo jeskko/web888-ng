@@ -552,12 +552,15 @@ impl Sstv {
     }
 }
 
+/// Y, B-Y, R-Y to RGB as the "Dayton paper" (SSTV mode specifications,
+/// Barber 2000, appendix B) gives them for the Robot and PD modes: Y from
+/// 16 (black) to 235 (white), the differences about 128 (16-240).
 fn push_yuv(out: &mut Vec<u8>, y: &[f32], u: &[f32], v: &[f32]) {
     for x in 0..y.len() {
-        let (yy, uu, vv) = (y[x], u[x] - 128.0, v[x] - 128.0);
-        let r = yy + 1.402 * vv;
-        let g = yy - 0.344_136 * uu - 0.714_136 * vv;
-        let b = yy + 1.772 * uu;
+        let (yy, uu, vv) = (1.164_38 * (y[x] - 16.0), u[x] - 128.0, v[x] - 128.0);
+        let r = yy + 1.596_03 * vv;
+        let g = yy - 0.391_76 * uu - 0.812_97 * vv;
+        let b = yy + 2.017_23 * uu;
         out.extend([
             r.clamp(0.0, 255.0) as u8,
             g.clamp(0.0, 255.0) as u8,
@@ -642,8 +645,11 @@ pub fn encode(mode: &Mode, rgb: &dyn Fn(usize, usize) -> [u8; 3], rate: f64) -> 
     let to_f = |v: f32| 1500.0 + v.clamp(0.0, 255.0) / 255.0 * 800.0;
     let yuv = |x: usize, y: usize| {
         let [r, g, b] = rgb(x, y).map(|v| v as f32);
-        let yy = 0.299 * r + 0.587 * g + 0.114 * b;
-        (yy, 128.0 + (b - yy) / 1.772, 128.0 + (r - yy) / 1.402)
+        (
+            16.0 + (65.738 * r + 129.057 * g + 25.064 * b) / 256.0,
+            128.0 + (-37.945 * r - 74.494 * g + 112.439 * b) / 256.0,
+            128.0 + (112.439 * r - 94.154 * g - 18.285 * b) / 256.0,
+        )
     };
     // fill each sync period: porch 1500, sync 1200, scans
     for k in 0..mode.syncs() {
@@ -693,4 +699,24 @@ pub fn encode(mode: &Mode, rgb: &dyn Fn(usize, usize) -> [u8; 3], rate: f64) -> 
         out.push(if tm < s + d { f((tm - s) / d) } else { 1500.0 });
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The Dayton paper's black, white and full red.
+    #[test]
+    fn robot_and_pd_colours() {
+        let mut out = Vec::new();
+        push_yuv(
+            &mut out,
+            &[16.0, 235.0, 81.8],
+            &[128.0, 128.0, 90.2],
+            &[128.0, 128.0, 240.0],
+        );
+        for (got, want) in out.iter().zip([0u8, 0, 0, 255, 255, 255, 255, 0, 0]) {
+            assert!(got.abs_diff(want) <= 2, "{out:?}");
+        }
+    }
 }

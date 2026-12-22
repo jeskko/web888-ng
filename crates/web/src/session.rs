@@ -81,6 +81,14 @@ fn utc_day() -> u64 {
         / 86_400
 }
 
+/// Of a session that listened `d` until now (Unix time): what counts for
+/// today, and today's UTC day number. (Over midnight, only the part since:
+/// the day before's allowance is gone with it.)
+fn today(d: Duration, now: Duration) -> (Duration, u64) {
+    let day = now.as_secs() / 86_400;
+    (d.min(now - Duration::from_secs(day * 86_400)), day)
+}
+
 impl Ips {
     fn roll(&mut self, day: u64) {
         if day != self.day {
@@ -597,7 +605,11 @@ impl Drop for Admission<'_> {
         let key = crate::limit_key(self.ip);
         if let Some(t) = self.since {
             // (the limit is in `limit_unit`s of real time: tests shorten them)
-            ips.add(key, t.elapsed(), utc_day());
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap_or_default();
+            let (d, day) = today(t.elapsed(), now);
+            ips.add(key, d, day);
         }
         if let Some(n) = ips.count.get_mut(&key) {
             *n -= 1;
@@ -1550,5 +1562,14 @@ mod tests {
         let mut t = Timeouts::default();
         l.idle_minutes = 1;
         assert_eq!(t.check(&l, m, m, m / 2), None);
+    }
+
+    #[test]
+    fn a_session_over_midnight_counts_from_midnight() {
+        let (day, s) = (20_000u64, Duration::from_secs);
+        let at = |secs| s(day * 86_400 + secs);
+        // two hours until 01:00: one of them today
+        assert_eq!(today(s(7200), at(3600)), (s(3600), day));
+        assert_eq!(today(s(7200), at(43_200)), (s(7200), day));
     }
 }

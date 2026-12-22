@@ -93,9 +93,23 @@ pub fn format(
 }
 
 enum Link {
-    Udp(UdpSocket, SocketAddr),
-    Tcp(Option<TcpStream>, SocketAddr, Option<Instant>),
+    Udp {
+        sock: UdpSocket,
+        addr: SocketAddr,
+        server: String,
+        /// When the name was last looked up.
+        looked_up: Instant,
+    },
+    Tcp {
+        conn: Option<TcpStream>,
+        server: String,
+        retry_at: Option<Instant>,
+    },
 }
+
+/// How often a UDP server's name is looked up again (datagrams to an
+/// address it has left go nowhere, without an error).
+const LOOK_UP: Duration = Duration::from_secs(600);
 
 fn resolve(server: &str) -> std::io::Result<SocketAddr> {
     let with_port = if server
@@ -113,36 +127,83 @@ fn resolve(server: &str) -> std::io::Result<SocketAddr> {
         .ok_or_else(|| std::io::Error::other(format!("{server}: no address")))
 }
 
+fn udp_socket(addr: &SocketAddr) -> std::io::Result<UdpSocket> {
+    UdpSocket::bind(if addr.is_ipv4() {
+        "0.0.0.0:0"
+    } else {
+        "[::]:0"
+    })
+}
+
 impl Link {
     fn open(c: &Syslog) -> std::io::Result<Link> {
         let addr = resolve(&c.server)?;
         Ok(match c.transport {
-            SyslogTransport::Udp => {
-                let bind = if addr.is_ipv4() {
-                    "0.0.0.0:0"
-                } else {
-                    "[::]:0"
-                };
-                Link::Udp(UdpSocket::bind(bind)?, addr)
-            }
-            SyslogTransport::Tcp => Link::Tcp(None, addr, None),
+            SyslogTransport::Udp => Link::Udp {
+                sock: udp_socket(&addr)?,
+                addr,
+                server: c.server.clone(),
+                looked_up: Instant::now(),
+            },
+            SyslogTransport::Tcp => Link::Tcp {
+                conn: None,
+                server: c.server.clone(),
+                retry_at: None,
+            },
         })
+    }
+
+    /// Follow the server's name to another address (UDP; TCP looks it up
+    /// at each connection). A failed look-up keeps the old one.
+    fn look_up(&mut self) {
+        if let Link::Udp {
+            sock,
+            addr,
+            server,
+            looked_up,
+        } = self
+        {
+            *looked_up = Instant::now();
+            if let Ok(a) = resolve(server)
+                && a != *addr
+                && let Ok(s) = udp_socket(&a)
+            {
+                (*sock, *addr) = (s, a);
+            }
+        }
     }
 
     /// False if it didn't go.
     fn send(&mut self, msg: &str) -> bool {
         let st = &crate::sink::SYSLOG;
+        if matches!(self, Link::Udp { looked_up, .. } if looked_up.elapsed() >= LOOK_UP) {
+            self.look_up();
+        }
         match self {
-            Link::Udp(s, a) => {
-                let ok = s.send_to(msg.as_bytes(), *a).is_ok();
+            Link::Udp {
+                sock,
+                addr,
+                looked_up,
+                ..
+            } => {
+                let ok = sock.send_to(msg.as_bytes(), *addr).is_ok();
                 if !ok {
                     st.count(&st.errors, 1);
+                    if looked_up.elapsed() >= RECONNECT {
+                        self.look_up();
+                    }
                 }
                 ok
             }
-            Link::Tcp(conn, addr, retry_at) => {
+            Link::Tcp {
+                conn,
+                server,
+                retry_at,
+            } => {
                 if conn.is_none() && retry_at.is_none_or(|t| Instant::now() >= t) {
-                    match TcpStream::connect_timeout(addr, Duration::from_secs(5)) {
+                    match resolve(server)
+                        .and_then(|a| TcpStream::connect_timeout(&a, Duration::from_secs(5)))
+                    {
                         Ok(s) => {
                             s.set_write_timeout(Some(Duration::from_secs(5))).ok();
                             *conn = Some(s);
@@ -179,12 +240,19 @@ pub fn spawn(
         .name("syslog".into())
         .spawn(move || {
             let mut link: Option<(Syslog, Link)> = None;
+            // a server that wasn't found, and when to try it again
+            let mut failed: Option<(Syslog, Instant)> = None;
             let mut warned = String::new();
             loop {
                 let c = config();
                 if c.server.is_empty() {
                     link = None;
-                } else if link.as_ref().is_none_or(|(l, _)| *l != c) {
+                    failed = None;
+                } else if link.as_ref().is_none_or(|(l, _)| *l != c)
+                    && failed
+                        .as_ref()
+                        .is_none_or(|(f, at)| *f != c || Instant::now() >= *at)
+                {
                     link = match Link::open(&c) {
                         Ok(l) => Some((c.clone(), l)),
                         Err(e) => {
@@ -194,6 +262,7 @@ pub fn spawn(
                                 eprintln!("{w}");
                                 warned = w;
                             }
+                            failed = Some((c.clone(), Instant::now() + RECONNECT));
                             None
                         }
                     };
@@ -256,8 +325,8 @@ pub fn spawn(
                 st.state(
                     !c.server.is_empty(),
                     match &link {
-                        Some((_, Link::Tcp(conn, ..))) => conn.is_some(),
-                        Some((_, Link::Udp(..))) => true,
+                        Some((_, Link::Tcp { conn, .. })) => conn.is_some(),
+                        Some((_, Link::Udp { .. })) => true,
                         None => false,
                     },
                 );
@@ -355,5 +424,35 @@ mod tests {
         assert_eq!(resolve("127.0.0.1").unwrap().port(), 514);
         assert_eq!(resolve("127.0.0.1:1514").unwrap().port(), 1514);
         assert_eq!(resolve("[::1]:1514").unwrap().port(), 1514);
+    }
+
+    /// The server's name led elsewhere when the link was made.
+    #[test]
+    fn a_moved_udp_server_is_found_again() {
+        let there = UdpSocket::bind("127.0.0.1:0").unwrap();
+        there
+            .set_read_timeout(Some(Duration::from_secs(5)))
+            .unwrap();
+        let mut l = Link::open(&Syslog {
+            server: there.local_addr().unwrap().to_string(),
+            transport: SyslogTransport::Udp,
+            ..Default::default()
+        })
+        .unwrap();
+        let old = UdpSocket::bind("127.0.0.1:0").unwrap();
+        if let Link::Udp { addr, .. } = &mut l {
+            *addr = old.local_addr().unwrap();
+        }
+        assert!(l.send("before"));
+        let Some(long_ago) = Instant::now().checked_sub(LOOK_UP) else {
+            return; // (the machine started less than that ago)
+        };
+        if let Link::Udp { looked_up, .. } = &mut l {
+            *looked_up = long_ago;
+        }
+        assert!(l.send("after"));
+        let mut buf = [0u8; 64];
+        let n = there.recv(&mut buf).unwrap();
+        assert_eq!(&buf[..n], b"after");
     }
 }

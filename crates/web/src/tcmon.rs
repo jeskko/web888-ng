@@ -1089,10 +1089,13 @@ impl ClockCorr {
                 None => self.minutes.push_back((r.t, vec![p])),
             }
         }
-        // the last minutes only (after a gap, none of the older ones)
-        let newest = self.minutes.iter().map(|m| m.0).max().unwrap_or(0);
-        self.minutes
-            .retain(|m| m.0 > newest - 60 * CORR_MINUTES as i64);
+        // the last minutes only (after a gap, none of the older ones; and
+        // after the host's clock was set back, none of the "later" ones,
+        // which would keep every new minute out)
+        if let Some(now) = reports.iter().map(|(_, r)| r.t).max() {
+            self.minutes
+                .retain(|m| (m.0 - now).abs() < 60 * CORR_MINUTES as i64);
+        }
         let on = self.live.borrow().timecode.correct_clock;
         if on {
             if let Some(ppm) = self.estimate() {
@@ -1392,6 +1395,14 @@ mod tests {
         c.reports(&[rep(1_004_000, "DCF77", Some(-0.35))]);
         assert!(sent().is_empty());
         assert_eq!(c.minutes.len(), 1);
+        // the host's clock was set back an hour: the later minutes don't
+        // keep the new ones out
+        for k in 0..5 {
+            c.reports(&[rep(1_000_800 + 60 * k, "DCF77", Some(-0.31))]);
+        }
+        let s = sent();
+        assert_eq!(s.len(), 1);
+        assert!((s[0].unwrap() + 0.31).abs() < 1e-9, "{s:?}");
     }
 
     #[test]

@@ -329,7 +329,8 @@ export function formatPos(p: LatLon): string {
   return `${p[0].toFixed(5)}, ${p[1].toFixed(5)}`;
 }
 
-/** The map's box: around the receivers, `km` beyond them on every side. */
+/** The map's box: around the receivers, `km` beyond them on every side;
+ * across 180° when that is the shorter way round (its edges run past ±180). */
 export interface Box {
   lat0: number;
   lon0: number;
@@ -339,18 +340,39 @@ export interface Box {
 
 export function boxAround(points: LatLon[], km: number): Box {
   const lats = points.map((p) => p[0]);
-  const lons = points.map((p) => p[1]);
+  const [west, east] = lonSpan(points.map((p) => p[1]));
   const lat0 = Math.min(...lats);
   const lat1 = Math.max(...lats);
   const dlat = km / 111.2;
   const mid = Math.max(0.2, Math.cos((((lat0 + lat1) / 2) * Math.PI) / 180));
-  const dlon = km / (111.3 * mid);
+  // at most once round
+  const dlon = Math.min(km / (111.3 * mid), (360 - (east - west)) / 2);
   return {
     lat0: Math.max(-85, lat0 - dlat),
     lat1: Math.min(85, lat1 + dlat),
-    lon0: Math.max(-180, Math.min(...lons) - dlon),
-    lon1: Math.min(180, Math.max(...lons) + dlon),
+    lon0: west - dlon,
+    lon1: east + dlon,
   };
+}
+
+/** The shortest stretch of longitude holding all of `lons`: its west and
+ * east ends, the east over 180 when it crosses there. */
+function lonSpan(lons: number[]): [number, number] {
+  const s = [...lons].sort((a, b) => a - b);
+  let gap = s[0] + 360 - s[s.length - 1];
+  let span: [number, number] = [s[0], s[s.length - 1]];
+  for (let i = 1; i < s.length; i++) {
+    if (s[i] - s[i - 1] > gap) {
+      gap = s[i] - s[i - 1];
+      span = [s[i], s[i - 1] + 360];
+    }
+  }
+  return span;
+}
+
+/** `lon` as the box counts it: 0-360° east of its west edge. */
+export function boxLon(b: Box, lon: number): number {
+  return b.lon0 + ((((lon - b.lon0) % 360) + 360) % 360);
 }
 
 /** The grid's size for a box: about `cells` cells, square in km. */

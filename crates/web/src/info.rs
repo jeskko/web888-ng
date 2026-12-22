@@ -217,10 +217,13 @@ async fn photo_put(_: AdminOnly, State(sh): State<Arc<Shared>>, body: Bytes) -> 
     };
     // written aside, then renamed; the other formats' files go
     let tmp = path.with_extension("new");
-    if let Err(e) = tokio::fs::write(&tmp, &body)
-        .await
-        .and(tokio::fs::rename(&tmp, &path).await)
-    {
+    let kept = match tokio::fs::write(&tmp, &body).await {
+        Ok(()) => tokio::fs::rename(&tmp, &path).await,
+        // (a full disk: the part written mustn't replace the photo there)
+        Err(e) => Err(e),
+    };
+    if let Err(e) = kept {
+        let _ = tokio::fs::remove_file(&tmp).await;
         return fail(StatusCode::INTERNAL_SERVER_ERROR, e.to_string());
     }
     for &(other, _) in &FORMATS {

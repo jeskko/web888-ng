@@ -12,7 +12,9 @@ pub const FIGS: u32 = 27;
 pub const LTRS: u32 = 31;
 pub const SPACE: u32 = 4;
 
-/// CCIR 476 (7-bit, four marks): code → (letter, figure).
+/// CCIR 476 (7-bit, four marks): code → (letter, figure). The figures are
+/// the international ones (ITA2: S ', V =, Z +); where those have none (F,
+/// G, H, D: national use or "who are you") or a bell (J), the US ones.
 pub const C476: &[(u32, u8, u8)] = &[
     (0x17, b'J', b'\''),
     (0x1b, b'F', b'!'),
@@ -25,9 +27,9 @@ pub const C476: &[(u32, u8, u8)] = &[
     (0x35, b'G', b'&'),
     (0x39, b'M', b'.'),
     (0x3a, b'X', b'/'),
-    (0x3c, b'V', b';'),
+    (0x3c, b'V', b'='),
     (0x47, b'A', b'-'),
-    (0x4b, b'S', 0x07),
+    (0x4b, b'S', b'\''),
     (0x4d, b'I', b'8'),
     (0x4e, b'U', b'7'),
     (0x53, b'D', b'$'),
@@ -35,7 +37,7 @@ pub const C476: &[(u32, u8, u8)] = &[
     (0x56, b'E', b'3'),
     (0x59, b'N', b','),
     (0x5c, b' ', b' '),
-    (0x63, b'Z', b'"'),
+    (0x63, b'Z', b'+'),
     (0x65, b'L', b')'),
     (0x69, b'H', b'#'),
     (0x6c, b'\n', b'\n'),
@@ -298,7 +300,8 @@ pub fn ccir476_encode(text: &str) -> Vec<u32> {
                 figs = false;
             }
             out.push(e.0);
-        } else if let Some(e) = C476.iter().find(|e| e.2 == c && c != 0x07) {
+        } else if let Some(e) = C476.iter().rfind(|e| e.2 == c) {
+            // (the last: ' on S, not on J)
             if !figs {
                 out.push(C476_FIGS);
                 figs = true;
@@ -389,6 +392,14 @@ mod tests {
             .filter_map(|&c| d.char(c))
             .collect();
         assert_eq!(s, "ZCZC EA12 GALE 8");
+        // figures S, V, Z, J
+        let mut d = Ccir476::default();
+        let s: String = [C476_FIGS, 0x4b, 0x3c, 0x63, 0x17]
+            .iter()
+            .filter_map(|&c| d.char(c))
+            .collect();
+        assert_eq!(s, "'=+'");
+        assert_eq!(ccir476_encode("'"), [C476_LTRS, C476_FIGS, 0x4b]);
         assert!(C476.iter().all(|e| w4(e.0)));
     }
 

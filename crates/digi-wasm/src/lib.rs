@@ -145,8 +145,13 @@ impl Decoders {
         })
     }
 
+    /// Forget the calls heard (another receiver or band); the WSPR
+    /// decoders keep theirs inside.
     pub fn reset(&mut self) {
         self.hashes = CallHashes::default();
+        for d in self.wspr.iter_mut().flatten() {
+            d.hashes = Default::default();
+        }
     }
 }
 
@@ -268,6 +273,23 @@ mod tests {
             to_json(0.0, true, &[]),
             r#"{"ms":0.0,"cut":true,"decodes":[]}"#
         );
+    }
+
+    #[test]
+    fn reset_forgets_the_wspr_calls() {
+        use web888_wspr::msg;
+        let mut ds = Decoders::default();
+        let mut d = web888_wspr::Decoder::new(Default::default());
+        let data = msg::pack("K1ABC FN42 37").unwrap();
+        msg::unpack(&data, &mut d.hashes).unwrap();
+        let known = |ds: &Decoders| {
+            let d = ds.wspr[1].as_ref().unwrap();
+            d.hashes.get(msg::call_hash("K1ABC")).is_some()
+        };
+        ds.wspr[1] = Some(d);
+        assert!(known(&ds));
+        ds.reset();
+        assert!(!known(&ds));
     }
 
     #[test]

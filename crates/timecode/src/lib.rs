@@ -1672,11 +1672,22 @@ fn decode(station: Station, frame: &[Second], next_t: f64) -> Option<Minute> {
             if b[16] == 1 {
                 notes.push("summer time change at the hour".into());
             }
-            if b[19] == 1 {
-                notes.push("leap second at the hour".into());
-            }
-            if b[15] == 1 {
-                notes.push("call bit".into());
+            if station == Station::Tdf {
+                // its own warnings, in the hour before (bit 19 always 0,
+                // 15 without a meaning)
+                if b[1] == 1 {
+                    notes.push("leap second at the hour".into());
+                }
+                if b[2] == 1 {
+                    notes.push("leap second (removed) at the hour".into());
+                }
+            } else {
+                if b[19] == 1 {
+                    notes.push("leap second at the hour".into());
+                }
+                if b[15] == 1 {
+                    notes.push("call bit".into());
+                }
             }
         }
         Station::Msf => {
@@ -1796,12 +1807,14 @@ fn decode(station: Station, frame: &[Second], next_t: f64) -> Option<Minute> {
                     && parity(&b, 12..=18) == b[36]
                     && parity(&b, 1..=8) == b[37];
                 weekday = Some(num(&b, &[(50, 4), (51, 2), (52, 1)]) as i64);
+                // LS1: one within the month; LS2: inserted (1) or removed
+                // (0) (NICT's table)
                 if b[53] == 1 {
                     notes.push(
                         if b[54] == 1 {
-                            "leap second (removed) at the end of the month"
-                        } else {
                             "leap second at the end of the month"
+                        } else {
+                            "leap second (removed) at the end of the month"
                         }
                         .into(),
                     );
@@ -2343,4 +2356,53 @@ pub fn encode(station: Station, utc: i64) -> Vec<char> {
         }
     }
     syms
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The notes of a minute with some of its bits set to 1.
+    fn notes(station: Station, ones: &[usize]) -> Vec<String> {
+        let utc = days_from_civil(2026, 12, 31) * 86_400 + 23 * 3600 + 20 * 60;
+        let mut syms = encode(station, utc);
+        for &i in ones {
+            syms[i] = '1';
+        }
+        let frame: Vec<Second> = syms
+            .iter()
+            .enumerate()
+            .map(|(i, &sym)| Second {
+                t: i as f64,
+                sym,
+                quality: 1.0,
+                index: Some(i as u8),
+                levels: vec![],
+            })
+            .collect();
+        decode(station, &frame, 60.0).expect("a minute").notes
+    }
+
+    #[test]
+    fn leap_second_warnings() {
+        // JJY: LS1, and LS2 for an inserted one
+        assert!(notes(Station::Jjy, &[]).is_empty());
+        assert_eq!(
+            notes(Station::Jjy, &[53, 54]),
+            ["leap second at the end of the month"]
+        );
+        assert_eq!(
+            notes(Station::Jjy, &[53]),
+            ["leap second (removed) at the end of the month"]
+        );
+        // TDF has its own bits, not DCF77's
+        assert!(notes(Station::Tdf, &[15, 19]).is_empty());
+        assert_eq!(notes(Station::Tdf, &[1]), ["leap second at the hour"]);
+        assert_eq!(
+            notes(Station::Tdf, &[2]),
+            ["leap second (removed) at the hour"]
+        );
+        assert_eq!(notes(Station::Dcf77, &[19]), ["leap second at the hour"]);
+        assert!(notes(Station::Dcf77, &[1, 2]).is_empty());
+    }
 }

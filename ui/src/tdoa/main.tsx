@@ -21,6 +21,7 @@ import { apiUrl } from "../url.ts";
 import type { Mode } from "../proto.ts";
 import {
   boxAround,
+  boxLon,
   carriers,
   formatPos,
   gridFor,
@@ -620,8 +621,9 @@ function MapView() {
         for (let x = 0; x < pw; x++) {
           const ll = proj.invert!([(x + 0.5) * (W / pw), (y + 0.5) * (H / ph)]);
           if (!ll) continue;
-          const [lon, lat] = ll;
-          if (lat < lat0 || lat > lat1 || lon < lon0 || lon > lon1) continue;
+          const lat = ll[1];
+          const lon = boxLon(res.box, ll[0]);
+          if (lat < lat0 || lat > lat1 || lon > lon1) continue;
           const row = Math.round(((lat1 - lat) / (lat1 - lat0)) * (res.nlat - 1));
           const col = Math.round(((lon - lon0) / (lon1 - lon0)) * (res.nlon - 1));
           const i = 4 * (row * res.nlon + col);

@@ -214,3 +214,12 @@ fn errors() {
         Error::NoOverlap
     );
 }
+
+/// Receivers on both sides of 180° (Auckland, Honolulu, and Tokyo): the
+/// box goes across the Pacific, not round the other way.
+#[test]
+fn the_box_across_the_date_line() {
+    assert_eq!(crate::lon_span(vec![174.8, -157.9, 139.7]), (139.7, 202.1));
+    assert_eq!(crate::lon_span(vec![20.0, -10.0]), (-10.0, 20.0));
+    assert_eq!(crate::lon_span(vec![5.0]), (5.0, 5.0));
+}

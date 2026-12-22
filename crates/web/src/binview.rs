@@ -236,7 +236,15 @@ impl Jobs {
             })
             .collect();
         let tags = tap.submit_zoom(&jobs, std::mem::take(&mut self.stale));
-        self.tags.extend(tags.into_iter().zip(0..));
+        self.outstanding(&tags);
+    }
+
+    /// Tags given to the parts, in order. One of them still outstanding
+    /// here had its result lost (the tap frees a tag after a while): its
+    /// old part must not take the new job's result.
+    fn outstanding(&mut self, tags: &[u8]) {
+        self.tags.retain(|t| !tags.contains(&t.0));
+        self.tags.extend(tags.iter().copied().zip(0..));
     }
 }
 
@@ -1346,5 +1354,31 @@ mod tests {
         };
         // bins below the centre wrap: 255 is 8.57 MHz
         assert_eq!(view_bins(&iq, 8.55e6, 8.65e6), vec![254, 255, 0, 1, 2]);
+    }
+
+    /// A result lost: its tag, given again to another part, brings that
+    /// part's levels, not the old one's.
+    #[test]
+    fn a_lost_result_leaves_no_old_part_behind() {
+        let now = Instant::now();
+        // 257 bins of 8 points: two jobs
+        let view: Vec<usize> = (100..357).collect();
+        let mut j = Jobs::new(&CAPS, &ZoomCaps::ENGINE, &view, 3, now);
+        assert_eq!(j.parts.len(), 2);
+        j.outstanding(&[7, 8]);
+        // 7's result never came; the next spectrum's second job gets it
+        j.outstanding(&[9, 7]);
+        let p = j.parts[1];
+        j.result(
+            ZoomResult {
+                tag: 7,
+                saturated: false,
+                frame: 0,
+                power: vec![1.0; p.bins << 2],
+            },
+            now,
+        );
+        assert!(j.acc.has(p.at) && !j.acc.has(0));
+        assert_eq!(j.tags.len(), 2);
     }
 }

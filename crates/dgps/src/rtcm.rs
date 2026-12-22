@@ -54,7 +54,9 @@ pub struct Sat {
     /// User differential range error class 0-3 (≤1, 1-4, 4-8, >8 m).
     pub udre: u32,
     /// Pseudorange correction (m) and its rate (m/s); None: the station
-    /// says don't use this satellite.
+    /// says don't use this satellite (either field at its most negative
+    /// value, outside the ranges the standard gives, ±655.34 m and
+    /// ±0.254 m/s; the rate is 0 then).
     pub prc: Option<f64>,
     pub rrc: f64,
 }
@@ -175,12 +177,18 @@ fn body(kind: u32, words: &[Option<u32>]) -> Body {
                     // scale factor: 0.02 m and 0.002 m/s, or 16 times
                     let k = if field(&w, a, 1) == 1 { 16.0 } else { 1.0 };
                     let prc = field(&w, a + 8, 16);
+                    let rrc = field(&w, a + 24, 8);
+                    let bad = prc == 0x8000 || rrc == 0x80;
                     Sat {
                         prn: if prn == 0 && kind < 31 { 32 } else { prn },
                         udre: field(&w, a + 1, 2),
                         iod: field(&w, a + 32, 8),
-                        prc: (prc != 0x8000).then(|| signed(prc, 16) as f64 * 0.02 * k),
-                        rrc: signed(field(&w, a + 24, 8), 8) as f64 * 0.002 * k,
+                        prc: (!bad).then(|| signed(prc, 16) as f64 * 0.02 * k),
+                        rrc: if bad {
+                            0.0
+                        } else {
+                            signed(rrc, 8) as f64 * 0.002 * k
+                        },
                     }
                 })
                 .collect();
@@ -191,6 +199,12 @@ fn body(kind: u32, words: &[Option<u32>]) -> Body {
         }
         3 if bits >= 96 => {
             let c = |k: usize| signed(field(&w, 32 * k, 32), 32) as f64 * 0.01;
+            // on the ground, or it's no position (all zeros has no
+            // latitude at all: NaN)
+            let r = (c(0).powi(2) + c(1).powi(2) + c(2).powi(2)).sqrt();
+            if !(6.33e6..6.40e6).contains(&r) {
+                return Body::None;
+            }
             let (lat, lon, h) = geodetic(c(0), c(1), c(2));
             Body::Pos { lat, lon, h }
         }
@@ -379,5 +393,31 @@ impl Framer {
         let mut m = self.msg.take()?;
         m.body = body(m.kind, &m.words);
         Some(m)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn no_position_is_no_position() {
+        // all zeros (a station that wasn't set up) has no latitude
+        assert_eq!(body(3, &[Some(0); 4]), Body::None);
+    }
+
+    #[test]
+    fn a_satellite_not_to_be_used() {
+        // scale, UDRE 0, PRN 5; correction; rate; IOD 9 (40 bits, 2 words)
+        let sat = |prc: u32, rrc: u32| {
+            let (a, b) = ((5 << 16) | prc, (rrc << 16) | (9 << 8));
+            let Body::Corr { sats, .. } = body(1, &[Some(a), Some(b)]) else {
+                panic!()
+            };
+            (sats[0].prn, sats[0].iod, sats[0].prc, sats[0].rrc)
+        };
+        assert_eq!(sat(50, 0xff), (5, 9, Some(1.0), -0.002));
+        assert_eq!(sat(0x8000, 1), (5, 9, None, 0.0));
+        assert_eq!(sat(50, 0x80), (5, 9, None, 0.0));
     }
 }

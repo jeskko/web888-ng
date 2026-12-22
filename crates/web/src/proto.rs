@@ -649,6 +649,7 @@ mod tests {
             },
             label: String::new(),
             status: Default::default(),
+            calls: Default::default(),
             offset_hz: 0.0,
         };
         let ft8 = band(web888_config::SkimMode::Ft8, 7_074_000.0);

@@ -159,7 +159,10 @@ fn resolve(server: &str) -> std::io::Result<SocketAddr> {
 
 struct Conn {
     sock: TcpStream,
-    last_tx: Instant,
+    next_ping: Instant,
+    /// A PINGREQ the broker hasn't answered yet, and when it went.
+    pinged: Option<Instant>,
+    keepalive: Duration,
 }
 
 impl Conn {
@@ -193,7 +196,9 @@ impl Conn {
         sock.set_nonblocking(true).map_err(|e| e.to_string())?;
         Ok(Conn {
             sock,
-            last_tx: Instant::now(),
+            next_ping: Instant::now() + Duration::from_secs(KEEPALIVE as u64 / 2),
+            pinged: None,
+            keepalive: Duration::from_secs(KEEPALIVE as u64),
         })
     }
 
@@ -201,23 +206,36 @@ impl Conn {
         self.sock.set_nonblocking(false)?;
         let r = self.sock.write_all(p);
         self.sock.set_nonblocking(true)?;
-        self.last_tx = Instant::now();
         r
     }
 
-    /// Keep the connection alive and see that it still is.
+    /// Keep the connection alive and see that it still is. Asked every
+    /// half keepalive whatever else is sent: a broker gone without a word
+    /// lets spots pile up in the socket for many minutes before TCP gives
+    /// up, and only a missing answer shows it.
     fn tend(&mut self) -> std::io::Result<()> {
-        if self.last_tx.elapsed() >= Duration::from_secs(KEEPALIVE as u64 / 2) {
-            self.send(&[0xc0, 0])?; // PINGREQ
-        }
         let mut buf = [0u8; 256];
         loop {
             match self.sock.read(&mut buf) {
                 Ok(0) => return Err(std::io::Error::other("the broker closed the connection")),
-                Ok(_) => {} // PINGRESP
-                Err(e) if e.kind() == ErrorKind::WouldBlock => return Ok(()),
+                // PINGRESP: nothing else comes to a client that subscribes
+                // to nothing
+                Ok(_) => self.pinged = None,
+                Err(e) if e.kind() == ErrorKind::WouldBlock => break,
                 Err(e) => return Err(e),
             }
+        }
+        match self.pinged {
+            Some(t) if t.elapsed() >= self.keepalive / 2 => {
+                Err(std::io::Error::other("the broker doesn't answer"))
+            }
+            None if self.next_ping <= Instant::now() => {
+                self.send(&[0xc0, 0])?; // PINGREQ
+                self.pinged = Some(Instant::now());
+                self.next_ping = Instant::now() + self.keepalive / 2;
+                Ok(())
+            }
+            _ => Ok(()),
         }
     }
 }
@@ -450,5 +468,55 @@ mod tests {
         assert!(text.contains("t/statusonline"), "{text}");
         assert!(text.contains("t/spot/FT8{\"timestamp\""), "{text}");
         assert!(!text.contains("N0FT4"), "FT4 isn't asked for: {text}");
+    }
+
+    /// A broker that takes the connection and then goes quiet (`answers`
+    /// PINGREQs answered first): the client gives it up.
+    #[test]
+    fn a_silent_broker_is_given_up() {
+        for answers in [0, 2] {
+            let l = TcpListener::bind("127.0.0.1:0").unwrap();
+            let addr = l.local_addr().unwrap().to_string();
+            let h = std::thread::spawn(move || {
+                let (mut c, _) = l.accept().unwrap();
+                let mut buf = [0u8; 4096];
+                let _ = c.read(&mut buf).unwrap();
+                c.write_all(&[0x20, 2, 0, 0]).unwrap();
+                let mut pings = 0;
+                while let Ok(n) = c.read(&mut buf)
+                    && n > 0
+                {
+                    for _ in buf[..n].windows(2).filter(|w| *w == [0xc0, 0]) {
+                        pings += 1;
+                        if pings <= answers {
+                            c.write_all(&[0xd0, 0]).unwrap();
+                        }
+                    }
+                }
+                pings
+            });
+            let c = Mqtt {
+                server: addr,
+                ..Default::default()
+            };
+            let mut k = Conn::open(&c, "c", "t").unwrap();
+            k.keepalive = Duration::from_millis(200);
+            k.next_ping = Instant::now();
+            let t0 = Instant::now();
+            let err = loop {
+                // spots going out all the while don't hide it
+                if let Err(e) = k
+                    .send(&publish_packet("t", b"x", false))
+                    .and_then(|_| k.tend())
+                {
+                    break e;
+                }
+                assert!(t0.elapsed() < Duration::from_secs(5), "never given up");
+                std::thread::sleep(Duration::from_millis(10));
+            };
+            assert_eq!(err.to_string(), "the broker doesn't answer");
+            drop(k);
+            assert_eq!(h.join().unwrap(), answers + 1);
+        }
     }
 }

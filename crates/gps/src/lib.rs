@@ -211,9 +211,35 @@ fn now_s() -> f64 {
 /// fix is lost), for the station's locator.
 pub type OnFix = Box<dyn Fn(u8, Option<String>) + Send>;
 
+impl Status {
+    /// The receiver has gone silent (or its port is gone): what it said
+    /// last no longer holds. Its last place and its texts stay, and the
+    /// counts. Whether there was a fix until now.
+    fn gone_quiet(&mut self) -> bool {
+        self.satellites.clear();
+        self.antenna = None;
+        self.fix.used = 0;
+        self.fix.mode = 0;
+        self.fix.hdop = None;
+        self.pps.steady = 0;
+        self.pps.offset_s = None;
+        self.pps.last_pair = None;
+        std::mem::take(&mut self.fix.valid)
+    }
+}
+
 struct Shared {
     status: Arc<Mutex<Status>>,
     pairer: Mutex<pair::Pairer>,
+}
+
+impl Shared {
+    fn gone_quiet(&self, on_fix: &OnFix) {
+        self.pairer.lock().unwrap().reset();
+        if self.status.lock().unwrap().gone_quiet() {
+            on_fix(0, None);
+        }
+    }
 }
 
 /// The reader: follows `config()` (re-read every few seconds; an empty
@@ -296,9 +322,9 @@ fn serial_loop(config: &(dyn Fn() -> Gps + Sync), sh: &Shared, on_fix: OnFix) {
                 }
                 warned.clear();
                 let r = read_port(f, baud, &cfg, config, sh, &mut holder, &on_fix);
+                sh.gone_quiet(&on_fix);
                 let mut s = sh.status.lock().unwrap();
                 s.open = false;
-                s.fix.valid = false;
                 if let Err(e) = r {
                     s.last_error = Some(e.clone());
                     drop(s);
@@ -361,8 +387,8 @@ fn read_port(
             }
             if quiet_since.elapsed() > Duration::from_secs(5) {
                 // a port that says nothing: no receiver, or the wrong speed
+                sh.gone_quiet(on_fix);
                 let mut s = sh.status.lock().unwrap();
-                s.fix.valid = false;
                 if s.last_error.is_none() {
                     s.last_error = Some("no data".into());
                 }
@@ -828,6 +854,23 @@ mod e2e {
                 .iter()
                 .any(|(m, l)| *m == 3 && l.as_deref() == Some("FN42li"))
         );
+        // the receiver falls silent: what it said last no longer holds
+        let t0 = Instant::now();
+        while sh.status.lock().unwrap().fix.valid {
+            assert!(t0.elapsed() < Duration::from_secs(15));
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let st = sh.status.lock().unwrap().clone();
+        assert_eq!((st.fix.mode, st.fix.used, st.satellites.len()), (0, 0, 0));
+        assert_eq!((st.pps.steady, st.pps.offset_s), (0, None));
+        assert_eq!(st.antenna, None);
+        assert_eq!(st.pps.sent, 3, "the counts stay");
+        assert_eq!(st.fix.locator.as_deref(), Some("FN42li"), "and the place");
+        let t0 = Instant::now();
+        while fixes.lock().unwrap().last() != Some(&(0, None)) {
+            assert!(t0.elapsed() < Duration::from_secs(5));
+            std::thread::sleep(Duration::from_millis(10));
+        }
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

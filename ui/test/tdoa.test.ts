@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boxAround, current, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, CAL_STATIONS, calWindow, skyDelay, pathDelay, pulseEdge, calOffset, type Seg, antennaGainDb, strongestMode, modesAt, modeName, type SkyMode } from "../src/tdoa/core.ts";
+import { boxAround, boxLon, current, carriers, resolveTarget, gridFor, heatRgba, IqBuffer, maxLag, parsePos, parseTarget, shift, targetUrl, type TimedFrame, common, isKiwi, RWM, CAL_STATIONS, calWindow, skyDelay, pathDelay, pulseEdge, calOffset, type Seg, antennaGainDb, strongestMode, modesAt, modeName, type SkyMode } from "../src/tdoa/core.ts";
 
 const near = (a: number, b: number, eps: number) => assert.ok(Math.abs(a - b) <= eps, `${a} vs ${b}`);
 const RATE = 60_000;
@@ -107,6 +107,17 @@ test("the map's box, grid and the heatmap's rows", () => {
   const score = new Float32Array([0, 0, 1, 1]); // 2x2, north row best
   const img = heatRgba(score, 2, 2, new Uint8Array(1024).fill(255));
   assert.ok(img[3] > 0 && img[3 + 8] === 0);
+});
+
+test("the box across 180 degrees", () => {
+  // Auckland and Honolulu: 27 degrees over the date line, not 333 the other way
+  const b = boxAround([[-36.8, 174.8], [21.3, -157.9]], 100);
+  assert.ok(b.lon0 < 174.8 && b.lon0 > 172 && b.lon1 > 202.1 && b.lon1 < 205);
+  near(boxLon(b, -170), 190, 1e-9);
+  near(boxLon(b, 175), 175, 1e-9);
+  assert.ok(boxLon(b, 100) > b.lon1);
+  const all = boxAround([[0, -100], [0, 100]], 30_000);
+  near(all.lon1 - all.lon0, 360, 1e-9);
 });
 
 test("steady carriers found in the band", () => {

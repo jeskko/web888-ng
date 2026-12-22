@@ -124,11 +124,28 @@ impl BandStatus {
 /// Weight of a slot in a band's recent decode rate.
 const RECENT_ALPHA: f64 = 0.25;
 
+/// The calls heard on a band, for the hashes later messages give in their
+/// place. The band's, not the decoder thread's: whichever thread takes a
+/// slot must know the calls of the ones before (a WSPR station with a long
+/// call or locator sends it in one slot and its hash in the next), and a
+/// short hash means the call last heard with it on this band.
+#[derive(Default)]
+pub struct Calls {
+    ftx: Mutex<web888_ftx::msg::CallHashes>,
+    wspr: Mutex<web888_wspr::msg::HashTable>,
+}
+
+/// The lock, whatever a decoder that panicked with it left behind.
+fn held<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// A band: its config and status.
 pub struct Band {
     pub cfg: Skimmer,
     pub label: String,
     pub status: BandStatus,
+    pub calls: Calls,
     /// A converter's offset added to the spots' frequencies (Hz).
     pub offset_hz: f64,
 }
@@ -361,12 +378,27 @@ fn idle_priority() {
     }
 }
 
+/// A WSPR slot with the band's calls (the decoder keeps them inside).
+fn decode_wspr(
+    d: &mut web888_wspr::Decoder,
+    calls: &Calls,
+    audio: &[f32],
+    deadline: Instant,
+) -> Vec<web888_wspr::Decode> {
+    // (a band's slots don't overlap in the decoders: each is done before
+    // the next one's end)
+    let mut c = held(&calls.wspr);
+    std::mem::swap(&mut d.hashes, &mut c);
+    let out = d.decode_until(audio, Some(deadline));
+    std::mem::swap(&mut d.hashes, &mut c);
+    out
+}
+
 fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
     idle_priority();
     let mut ft8 = web888_ftx::ft8::Decoder::new(Default::default());
     let mut ft4 = web888_ftx::ft4::Decoder::new(Default::default());
     let mut wspr = web888_wspr::Decoder::new(Default::default());
-    let mut hashes = web888_ftx::msg::CallHashes::default();
     loop {
         let (w, waiting, others) = {
             let mut q = queue.work.lock().unwrap();
@@ -443,14 +475,13 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
         let ds: Vec<Spot> = match w.band.cfg.mode {
             SkimMode::Ft8 => ftx(
                 "FT8",
-                ft8.decode_until(&w.audio, &mut hashes, Some(deadline)),
+                ft8.decode_until(&w.audio, &mut held(&w.band.calls.ftx), Some(deadline)),
             ),
             SkimMode::Ft4 => ftx(
                 "FT4",
-                ft4.decode_until(&w.audio, &mut hashes, Some(deadline)),
+                ft4.decode_until(&w.audio, &mut held(&w.band.calls.ftx), Some(deadline)),
             ),
-            SkimMode::Wspr => wspr
-                .decode_until(&w.audio, Some(deadline))
+            SkimMode::Wspr => decode_wspr(&mut wspr, &w.band.calls, &w.audio, deadline)
                 .into_iter()
                 .map(|d| {
                     let m = d.message;
@@ -588,6 +619,7 @@ impl Skimmers {
                 cfg: w.clone(),
                 label: label.clone(),
                 status: BandStatus::default(),
+                calls: Calls::default(),
                 offset_hz: f64::from_bits(self.offset_bits.load(Ordering::Relaxed)),
             });
             let stop = Arc::new(AtomicBool::new(false));
@@ -616,7 +648,8 @@ impl Skimmers {
             }));
             running.push(Running { band, stop });
         }
-        self.queue.shedder.lock().unwrap().bands = running.iter().map(|r| r.band.clone()).collect();
+        let bands = running.iter().map(|r| r.band.clone()).collect();
+        self.queue.shedder.lock().unwrap().set_bands(bands);
     }
 
     /// Whether the radio can tune `s`'s passband (the dial and 3 kHz
@@ -684,5 +717,39 @@ mod tests {
         // 60 s of work in 28 s of room: a 6 s band gets 2.8 s, a 0.6 s one 0.28 s
         assert!((share(14.0, 2, 6.0, 54.0) - 2.8).abs() < 1e-9);
         assert!((share(14.0, 2, 0.6, 59.4) - 0.28).abs() < 1e-9);
+    }
+
+    /// 114 s of a WSPR signal on 1500 Hz.
+    fn wspr_audio(text: &str) -> Vec<f32> {
+        use web888_wspr::msg;
+        let sym = msg::channel_symbols(&msg::pack(text).unwrap());
+        let mut x = vec![0.0; 114 * 12_000];
+        let mut ph = 0.0f64;
+        for (k, s) in x[12_000..12_000 + 162 * 8192].iter_mut().enumerate() {
+            let f = 1500.0 + (f64::from(sym[k / 8192]) - 1.5) * 12_000.0 / 8192.0;
+            ph += std::f64::consts::TAU * f / 12_000.0;
+            *s = 0.1 * ph.sin() as f32;
+        }
+        x
+    }
+
+    /// A band's slots go to whichever decoder is free: the call from one
+    /// slot fills in the hash in the next, on that band and no other.
+    #[test]
+    fn a_bands_calls_are_known_to_every_decoder() {
+        let (here, elsewhere) = (Calls::default(), Calls::default());
+        let new = || web888_wspr::Decoder::new(Default::default());
+        let (mut a, mut b) = (new(), new());
+        let by = Instant::now() + Duration::from_secs(60);
+        let text = |d: &mut web888_wspr::Decoder, c: &Calls, x: &[f32]| {
+            let ds = decode_wspr(d, c, x, by);
+            assert_eq!(ds.len(), 1);
+            ds[0].message.text.clone()
+        };
+        let first = wspr_audio("K1ABC FN42 37");
+        let then = wspr_audio("<K1ABC> FN42AX 37");
+        assert_eq!(text(&mut a, &here, &first), "K1ABC FN42 37");
+        assert_eq!(text(&mut b, &here, &then), "<K1ABC> FN42AX 37");
+        assert_eq!(text(&mut a, &elsewhere, &then), "<...> FN42AX 37");
     }
 }

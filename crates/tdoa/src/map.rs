@@ -233,7 +233,8 @@ impl Geometry<'_> {
                 / 1e3;
             out.push(Fix {
                 lat,
-                lon,
+                // (an area across 180° runs past it)
+                lon: (lon + 180.0).rem_euclid(360.0) - 180.0,
                 score,
                 extent_km,
             });

@@ -52,6 +52,8 @@ Prometheus); `$__rate_interval` then follows it.
 | `lease_queue` | gauge | `class` | lease requests waiting |
 | `audio_frames_dropped_total`, `wf_frames_dropped_total` | counter | `protocol` | frames dropped: the client didn't keep up |
 | `adc_overloads_total` | counter | | blocks with an ADC overload |
+| `adc_overflow_clocks_total` | counter | | ADC clocks with the overflow pin high |
+| `adc_peak_dbfs` | gauge | | the largest ADC sample over the last 0.14 s (dBFS; absent where the gateware doesn't measure it) |
 | `rx_frames_total` | counter | | RX frames from the hardware |
 | `rx_lost_frames_total` | counter | | RX frames lost to ring overruns (a gap in every listener's audio) |
 | `clock_ppm` | gauge | | the ADC clock's error as corrected: by the GPS PPS, else by the time-code stations with `[timecode] correct_clock` (0: not corrected) |
@@ -71,7 +73,7 @@ Prometheus); `$__rate_interval` then follows it.
 | `skim_cpu_seconds_total` | counter | same | decoder CPU time |
 | `pskreporter_enabled`, `_pending`, `_last_sent_seconds` | gauge | | PSKReporter uploading |
 | `pskreporter_reports_total`, `_datagrams_total` | counter | | spots and datagrams sent |
-| `pskreporter_skipped_total` | counter | `reason` (not_live, recent) | spots not sent |
+| `pskreporter_skipped_total` | counter | `reason` (not_live, recent, unconfirmed) | spots not sent |
 | `wsprnet_enabled`, `_pending`, `_error`, `_last_sent_seconds` | gauge | | WSPRnet uploading; the last upload failed |
 | `wsprnet_spots_total`, `_failed_total`, `_skipped_total` | counter | | spots sent, given up on, not sent (not live) |
 | `gps_open`, `gps_fix_mode`, `gps_satellites_used`, `gps_satellites_tracked`, `gps_antenna_ok` | gauge | | the board's GPS receiver (`[gps]`): its port open, the fix (0 none reported, 1 none, 2 2D, 3 3D), satellites used and tracked (with a C/N0), the antenna as it reports it (absent until it does); no position |
@@ -98,7 +100,7 @@ Prometheus); `$__rate_interval` then follows it.
 | `timecode_decoded`, `timecode_late_seconds` | gauge | `station` | the last minute decoded and confirmed by earlier ones (1/0; the checks alone pass some wrong times, DCF77's hours above all); the last confirmed minute's start, late by the receiver's clock (s: the path, the receiver's delays, the decoder's own offset, the clock's error) |
 | `timecode_adc_ppm` | gauge | `station` | the ADC clock's error from the carrier's frequency over the last minute (ppm, + fast) |
 | `timecode_minutes_total` | counter | `station`, `result` (ok, unconfirmed, failed) | minutes confirmed, decoded but not confirmed (a first minute, or a wrong time), or not decoded |
-| `timecode_floor_dbfs_hz` | gauge | `q` (median, p90) | the bin's noise floor over the last minute's seconds (dBFS/Hz); p90 rises with local bursts |
+| `timecode_floor_dbfs_hz` | gauge | `q` (median, p90), `bin_khz` (the bin's centre) | the bin's noise floor over the last minute's seconds (dBFS/Hz); p90 rises with local bursts |
 | `timecode_system_clock_ppm` | gauge | `clock` (raw, realtime) | the system's clocks over the last minute against the ADC clock (ppm, + fast; add `timecode_adc_ppm` for the error against UTC): `raw` is the PS crystal as it runs (`CLOCK_MONOTONIC_RAW`, what the clock would do without NTP but for the kernel's correction), `realtime` the clock NTP steers |
 | `timecode_offset_seconds`, `timecode_offset_sigma_seconds` | gauge | `station` | the system clock's error by the station's last confirmed minute (s, true minus system: the lateness less the path and the decoder's calibrated delay); the scatter of its last 15 minutes (s) |
 | `timecode_shed` | gauge | `station` | the station is shed for now (1: the monitor short of CPU with the skimmers' bands all shed) |
@@ -106,7 +108,8 @@ Prometheus); `$__rate_interval` then follows it.
 | `timesync_source_offset_seconds`, `timesync_source_sigma_seconds` | gauge | `source` | a time source's last offset of the system clock (s, true minus system, `[timesync] trim_ms` applied) and standard error, as combined for chrony (`[timesync]`) |
 | `timesync_source_minutes_total` | counter | `source`, `result` (used, rejected) | minutes a source was in the combined sample, or left out (an outlier, or a large offset no other source agreed with) |
 | `timesync_offset_seconds`, `timesync_sigma_seconds`, `timesync_sources` | gauge | | the last combined sample sent toward chrony: offset (s), standard error (s), sources in it |
-| `timesync_samples_total` | counter | `result` (sent, error, rejected, stale) | combined samples sent to chrony's socket; sends failed (no chrony); minutes with samples but none usable; minutes whose samples were too old to send |
+| `timesync_samples_total` | counter | `result` (sent, error, rejected, stale, dropped) | combined samples sent to chrony's socket; sends failed (no chrony); minutes with samples but none usable; minutes whose samples were too old to send |
+| `timesync_pooled_minutes` | gauge | | minutes waiting to be pooled into a sure enough sample (`[timesync] max_sigma_ms`) |
 | `kernel_clock_freq_ppm` | gauge | | the kernel's frequency correction of the system clock (set by the NTP daemon, ppm) |
 | `system_cpu_seconds_total` | counter | `mode` (busy, idle) | all CPUs |
 | `temperature_celsius` | gauge | | the SoC's |

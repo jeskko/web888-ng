@@ -96,6 +96,10 @@ impl Watch {
             self.told = true;
             self.hold = None;
         } else {
+            // The commands before the one that failed went through: after a
+            // failed `Exclude` chrony may have the refclock out, so it's to
+            // be let back whether or not the exclusion is tried again.
+            self.told &= act != Act::Exclude;
             self.hold = Some(now + RETRY);
         }
     }
@@ -255,6 +259,19 @@ mod tests {
         w.done(at(t0, 30), a, false);
         assert_eq!(w.next(at(t0, 31), 31, 31), None);
         assert_eq!(w.next(at(t0, 90), 90, 90), Some(Act::Include));
+    }
+
+    /// `+noselect` went through and `reselect` didn't, and the GPS is back
+    /// before the retry: chrony must still hear `-noselect`.
+    #[test]
+    fn a_half_failed_exclusion_is_undone() {
+        let (mut w, t0) = (Watch::default(), Instant::now());
+        let steps: Vec<_> = (0..40).map(|s| (s, s, s as u32)).collect();
+        assert_eq!(run(&mut w, t0, &steps), vec![(30, Act::Include)]);
+        assert_eq!(w.next(at(t0, 49), 39, 0), Some(Act::Exclude));
+        w.done(at(t0, 49), Act::Exclude, false);
+        let steps: Vec<_> = (50..150).map(|s| (s, s, (s - 50) as u32)).collect();
+        assert_eq!(run(&mut w, t0, &steps), vec![(109, Act::Include)]);
     }
 
     #[test]

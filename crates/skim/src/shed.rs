@@ -56,8 +56,8 @@ pub enum Change {
 
 pub struct Shedder {
     pressure: f64,
-    /// The bands running (the service keeps it current).
-    pub bands: Vec<Arc<Band>>,
+    /// The bands running ([`Shedder::set_bands`]).
+    bands: Vec<Arc<Band>>,
     /// Bands shed, the last at the end.
     shed: Vec<Arc<Band>>,
     last_change: Option<Instant>,
@@ -98,6 +98,15 @@ fn shed_order(a: &Band, b: &Band) -> std::cmp::Ordering {
 }
 
 impl Shedder {
+    /// The bands now running. Published at once: after the last one stops
+    /// no slot goes by any more, and [`bands_left`] would stay true.
+    pub fn set_bands(&mut self, bands: Vec<Arc<Band>>) {
+        self.bands = bands;
+        self.shed
+            .retain(|b| self.bands.iter().any(|x| Arc::ptr_eq(x, b)));
+        self.publish();
+    }
+
     /// A slot was decoded (`cut`: short of time) or dropped (`cut`).
     pub fn observe(&mut self, cut: bool, now: Instant) -> Option<Change> {
         self.shed
@@ -211,6 +220,7 @@ mod tests {
             },
             label: label.into(),
             status: BandStatus::default(),
+            calls: Default::default(),
             offset_hz: 0.0,
         });
         b.status.granted.store(true, Ordering::Relaxed);
@@ -373,5 +383,16 @@ mod tests {
             vec![shed("10m"), Change::Resumed("10m".into()), shed("10m")]
         );
         assert_eq!(s.hold, 2 * HOLD);
+    }
+
+    /// The last skimmer stopped: no slot goes by any more, and the
+    /// time-code monitor must still learn there's no band left.
+    #[test]
+    fn no_bands_left_when_the_last_stops() {
+        let mut s = Shedder::default();
+        s.set_bands(vec![band("40m", 1.0)]);
+        s.publish();
+        s.set_bands(vec![]);
+        assert!(!bands_left());
     }
 }

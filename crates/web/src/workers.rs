@@ -393,21 +393,22 @@ impl AudioJob {
             self.wf = None;
             return;
         };
+        // FFT bins at least as fine as the view asks for
+        let df = v.span_hz / v.bins as f64;
+        let bins = ((self.rx_rate / df).ceil() as usize)
+            .next_power_of_two()
+            .clamp(256, 4096);
         if let Some(w) = &mut self.wf {
             let s = w.engine.spec();
-            if v.bins == w.view.bins && v.fps == w.view.fps && s.budget == v.budget.max(1) {
-                // a retune or a shifted view: same engine, new place
+            if bins == s.bins && v.fps == w.view.fps && s.budget == v.budget.max(1) {
+                // a retune, a shifted view or a small zoom: same engine,
+                // new place
                 w.new_gen |= v.dial_hz != w.view.dial_hz;
                 w.contiguous &= v.dial_hz == w.view.dial_hz;
                 w.view = v;
                 return;
             }
         }
-        // FFT bins at least as fine as the view asks for
-        let df = v.span_hz / v.bins as f64;
-        let bins = ((self.rx_rate / df).ceil() as usize)
-            .next_power_of_two()
-            .clamp(256, 4096);
         self.wf = Some(ChanWf {
             view: v,
             engine: WfEngine::new(WfSpec {

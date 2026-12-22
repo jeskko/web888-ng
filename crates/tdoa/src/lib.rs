@@ -178,22 +178,40 @@ impl Analysis {
         }
     }
 
-    /// A box around the receivers, `km` beyond them on every side.
+    /// A box around the receivers, `km` beyond them on every side; across
+    /// 180° when that is the shorter way round (`lon1` over 180 then).
     pub fn area_around(&self, km: f64) -> Area {
         let lat0 = self.receivers.iter().map(|r| r.lat).fold(90.0, f64::min);
         let lat1 = self.receivers.iter().map(|r| r.lat).fold(-90.0, f64::max);
-        let lon0 = self.receivers.iter().map(|r| r.lon).fold(180.0, f64::min);
-        let lon1 = self.receivers.iter().map(|r| r.lon).fold(-180.0, f64::max);
+        let (lon0, lon1) = lon_span(self.receivers.iter().map(|r| r.lon).collect());
         let dlat = km / 111.2;
         let mid = ((lat0 + lat1) / 2.0).to_radians().cos().max(0.2);
-        let dlon = km / (111.3 * mid);
+        // (at most once round)
+        let dlon = (km / (111.3 * mid)).min((360.0 - (lon1 - lon0)) / 2.0);
         Area {
             lat0: (lat0 - dlat).max(-89.0),
-            lon0: (lon0 - dlon).max(-180.0),
+            lon0: lon0 - dlon,
             lat1: (lat1 + dlat).min(89.0),
-            lon1: (lon1 + dlon).min(180.0),
+            lon1: lon1 + dlon,
         }
     }
+}
+
+/// The shortest stretch of longitude holding all of `lons` (-180..180):
+/// from its west end, the east end over 180 when it crosses there.
+fn lon_span(mut lons: Vec<f64>) -> (f64, f64) {
+    lons.sort_by(f64::total_cmp);
+    let (Some(&first), Some(&last)) = (lons.first(), lons.last()) else {
+        return (-180.0, 180.0);
+    };
+    let (mut gap, mut span) = (first + 360.0 - last, (first, last));
+    for w in lons.windows(2) {
+        if w[1] - w[0] > gap {
+            gap = w[1] - w[0];
+            span = (w[1], w[0] + 360.0);
+        }
+    }
+    span
 }
 
 #[cfg(test)]
