@@ -975,12 +975,15 @@ impl Reloader {
                 pga: n.adc_pga,
             });
         }
+        // what waits for a restart stays as it runs: the admin page
+        // compares with this
+        let now = running.applied(&new);
         if ch.live {
             eprintln!("config: reloaded");
-            self.channels.set_policy(Policy::from_limits(&new.limits));
-            let _ = self.tx.send(Arc::new(new.clone()));
+            self.channels.set_policy(Policy::from_limits(&now.limits));
+            let _ = self.tx.send(Arc::new(now.clone()));
         }
-        *running = new;
+        *running = now;
         Ok(())
     }
 }

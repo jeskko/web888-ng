@@ -1356,6 +1356,41 @@ impl Config {
         Ok(())
     }
 
+    /// What runs after `new` was applied to `self` (running) without a
+    /// restart: what [`Self::changes`] lists under `restart` stays as it
+    /// was, so that it is still listed until then.
+    pub fn applied(&self, new: &Config) -> Config {
+        let mut c = new.clone();
+        c.radio = Radio {
+            atten_db: new.radio.atten_db,
+            adc_dither: new.radio.adc_dither,
+            adc_pga: new.radio.adc_pga,
+            ..self.radio.clone()
+        };
+        c.hpsdr = self.hpsdr.clone();
+        c.web = Web {
+            default_freq: new.web.default_freq,
+            wf_budget: new.web.wf_budget,
+            metrics: new.web.metrics,
+            metrics_allow: new.web.metrics_allow.clone(),
+            trusted_proxies: new.web.trusted_proxies.clone(),
+            allowed_origins: new.web.allowed_origins.clone(),
+            ..self.web.clone()
+        };
+        c.timecode = Timecode {
+            correct_clock: new.timecode.correct_clock,
+            ..self.timecode.clone()
+        };
+        c.timesync = Timesync {
+            serve_lan: new.timesync.serve_lan,
+            ..self.timesync.clone()
+        };
+        if (self.ext_clk.mode == ExtClkMode::In) != (new.ext_clk.mode == ExtClkMode::In) {
+            c.ext_clk = self.ext_clk.clone();
+        }
+        c
+    }
+
     /// Classify the differences from `self` (running) to `new`.
     pub fn changes(&self, new: &Config) -> Changes {
         let mut c = Changes::default();
@@ -1680,6 +1715,40 @@ mod tests {
         b.web.listen = "0.0.0.0:80".into();
         b.radio.backend = Backend::Sim;
         assert_eq!(a.changes(&b).restart, ["radio", "web"]);
+    }
+
+    /// A restart still due is listed after later live changes too.
+    #[test]
+    fn a_pending_restart_stays_listed() {
+        let a = Config::default();
+        let mut b = a.clone();
+        b.web.listen = "0.0.0.0:80".into();
+        b.radio.backend = Backend::Sim;
+        b.radio.atten_db = 10.0;
+        b.hpsdr.atten = true;
+        b.timecode.centre_hz += 1.0;
+        b.timecode.correct_clock = !a.timecode.correct_clock;
+        b.timesync.pool_minutes += 1;
+        b.timesync.serve_lan = !a.timesync.serve_lan;
+        b.ext_clk.mode = ExtClkMode::In;
+        b.limits.per_ip = 9;
+        let all = a.changes(&b).restart;
+        assert_eq!(all.len(), 6, "{all:?}");
+        let run = a.applied(&b);
+        // everything live is in, nothing that waits
+        assert_eq!(a.changes(&run).restart, Vec::<&str>::new());
+        assert_eq!(
+            run.changes(&b),
+            Changes {
+                live: false,
+                restart: all.clone()
+            }
+        );
+        // a live change later
+        b.limits.per_ip = 3;
+        assert_eq!(run.applied(&b).changes(&b).restart, all);
+        // and taken back: nothing waits
+        assert_eq!(run.changes(&a).restart, Vec::<&str>::new());
     }
 
     #[test]
