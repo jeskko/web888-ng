@@ -161,7 +161,7 @@ msgstr "ADC-ylikuormitukset"
 msgid "RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps."
 msgstr "RX-lohkot, jotka luettiin ADC:n leikatessa: voimakkaat signaalit säröyttävät jokaisen kuuntelijan äänen. RF-vaimennin auttaa."
 
-#: src/admin/admin.tsx:213 src/tdoa/main.tsx:732
+#: src/admin/admin.tsx:213 src/tdoa/main.tsx:733
 msgid "{n} block"
 msgid_plural "{n} blocks"
 msgstr[0] "{n} lohko"
@@ -362,7 +362,7 @@ msgstr "Viimeiset {n} (UTC)."
 msgid "Peak sample now: {level}."
 msgstr "Suurin näyte nyt: {level}."
 
-#: src/admin/admin.tsx:487 src/tdoa/main.tsx:878
+#: src/admin/admin.tsx:487 src/tdoa/main.tsx:879
 msgid "unknown"
 msgstr "tuntematon"
 
@@ -729,7 +729,7 @@ msgstr "Uusi salasana"
 msgid "New password again"
 msgstr "Uusi salasana uudelleen"
 
-#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:982
+#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:983
 msgid "Again"
 msgstr "Uudelleen"
 
@@ -1247,7 +1247,7 @@ msgid "No lines yet."
 msgstr "Ei vielä rivejä."
 
 #. the serial port the GPS receiver talks on
-#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482 src/tdoa/main.tsx:989
+#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482 src/tdoa/main.tsx:990
 msgid "Receiver"
 msgstr "Vastaanotin"
 
@@ -1311,7 +1311,7 @@ msgid "stratum {n}"
 msgstr "stratum {n}"
 
 #. how far the system clock is from the reference now, and which way
-#: src/admin/clock.tsx:234 src/tdoa/main.tsx:994
+#: src/admin/clock.tsx:234 src/tdoa/main.tsx:995
 msgid "Offset"
 msgstr "Poikkeama"
 
@@ -1589,7 +1589,7 @@ msgid "(set from 9600 at start)"
 msgstr "(asetettu 9600:sta käynnistyksessä)"
 
 #. the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT
-#: src/admin/clock.tsx:500 src/ctl/info.tsx:74 src/tdoa/main.tsx:407 src/tdoa/main.tsx:445 src/tdoa/main.tsx:993
+#: src/admin/clock.tsx:500 src/ctl/info.tsx:74 src/tdoa/main.tsx:407 src/tdoa/main.tsx:445 src/tdoa/main.tsx:994
 msgid "Antenna"
 msgstr "Antenni"
 
@@ -1996,20 +1996,20 @@ msgstr "kokonaisluku vaaditaan"
 msgid "not a text field"
 msgstr "ei tekstikenttä"
 
-#: src/ctl/afspec.tsx:156
+#: src/ctl/afspec.tsx:157
 msgid "Audio spectrum"
 msgstr "Äänispektri"
 
-#: src/ctl/afspec.tsx:158 src/ctl/afspec.tsx:158 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:235 src/ctl/sigid.tsx:78 src/ctl/sigid.tsx:78 src/ctl/spots.tsx:82 src/ctl/spots.tsx:82
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:235 src/ctl/sigid.tsx:78 src/ctl/sigid.tsx:78 src/ctl/spots.tsx:82 src/ctl/spots.tsx:82
 msgid "Close"
 msgstr "Sulje"
 
-#: src/ctl/afspec.tsx:162
+#: src/ctl/afspec.tsx:163
 msgid "Audio spectrum and waterfall"
 msgstr "Äänen spektri ja vesiputous"
 
 #. kS/s = thousand samples per second; passband = the range of audio frequencies the receiver lets through; IQ = complex baseband samples (both sides of the dial)
-#: src/ctl/afspec.tsx:165
+#: src/ctl/afspec.tsx:166
 msgid "The audio as it arrives (before this page's volume), ~23 Hz a point at 12 kS/s; the passband shaded. In IQ, both sides of the dial."
 msgstr "Ääni sellaisena kuin se saapuu (ennen tämän sivun äänenvoimakkuutta), ~23 Hz pistettä kohti näytetaajuudella 12 kS/s; päästökaista varjostettuna. IQ-tilassa viritystaajuuden molemmat puolet."
 
@@ -3946,7 +3946,7 @@ msgstr "Maapallo"
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:1061
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:1062
 msgid "Band"
 msgstr "Kaista"
 
@@ -5730,196 +5730,206 @@ msgid "Add receiver"
 msgstr "Lisää vastaanotin"
 
 #: src/tdoa/main.tsx:491
+msgid "Add the app's receivers that aren't in the list"
+msgstr "Lisää sovelluksen vastaanottimet, jotka puuttuvat luettelosta"
+
+#: src/tdoa/main.tsx:491
 msgid "Add this site's receivers that aren't in the list"
 msgstr "Lisää tämän sivuston vastaanottimet, jotka puuttuvat listasta"
 
-#: src/tdoa/main.tsx:493
+#. button (desktop app): adds the receivers the app knows
+#: src/tdoa/main.tsx:494
+msgid "My receivers"
+msgstr "Omat vastaanottimet"
+
+#. button (desktop app): adds the receivers the app knows
+#: src/tdoa/main.tsx:494
 msgid "Site's receivers"
 msgstr "Sivuston vastaanottimet"
 
-#: src/tdoa/main.tsx:530
+#: src/tdoa/main.tsx:531
 msgid "bin {f} kHz"
 msgstr "kaista {f} kHz"
 
-#: src/tdoa/main.tsx:532
+#: src/tdoa/main.tsx:533
 msgid "listening"
 msgstr "kuunnellaan"
 
-#: src/tdoa/main.tsx:665
+#: src/tdoa/main.tsx:666
 msgid "Map of where the signal may come from"
 msgstr "Kartta siitä, mistä signaali voi tulla"
 
-#: src/tdoa/main.tsx:729
+#: src/tdoa/main.tsx:730
 msgid "peak {lag} µs, {x}× the floor, {w} µs wide"
 msgstr "huippu {lag} µs, {x}× pohjataso, {w} µs leveä"
 
-#: src/tdoa/main.tsx:730
+#: src/tdoa/main.tsx:731
 msgid "no peak above the floor"
 msgstr "ei huippua pohjatason yllä"
 
-#: src/tdoa/main.tsx:736
+#: src/tdoa/main.tsx:737
 msgid "lag (µs) {a} to {b}; shaded: within the receivers' distance (±{m} µs)"
 msgstr "viive (µs) {a}…{b}; varjostettu: vastaanotinten etäisyyden sisällä (±{m} µs)"
 
-#: src/tdoa/main.tsx:814
+#: src/tdoa/main.tsx:815
 msgid "this receiver"
 msgstr "tämä vastaanotin"
 
-#: src/tdoa/main.tsx:879
+#: src/tdoa/main.tsx:880
 msgid "vertical"
 msgstr "vertikaali"
 
-#: src/tdoa/main.tsx:880
+#: src/tdoa/main.tsx:881
 msgid "wire at {m} m"
 msgstr "lanka {m} m:ssä"
 
-#: src/tdoa/main.tsx:904
+#: src/tdoa/main.tsx:905
 msgid "no sky-wave mode"
 msgstr "ei ionosfäärimoodia"
 
-#: src/tdoa/main.tsx:909
+#: src/tdoa/main.tsx:910
 msgid "VOACAP: {d} ms, the layer at {h} km, loss {l} dB"
 msgstr "VOACAP: {d} ms, kerros {h} km:ssä, vaimennus {l} dB"
 
-#: src/tdoa/main.tsx:912
+#: src/tdoa/main.tsx:913
 msgid "also {mode} within 6 dB ({d} ms)"
 msgstr "myös {mode} 6 dB:n sisällä ({d} ms)"
 
-#: src/tdoa/main.tsx:916
+#: src/tdoa/main.tsx:917
 msgid "Set the receiver's antenna in the receivers' table"
 msgstr "Aseta vastaanottimen antenni vastaanotintaulukossa"
 
-#: src/tdoa/main.tsx:950
+#: src/tdoa/main.tsx:951
 msgid "A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early), DCF77's and MSF's carrier drops (ground wave: by day; at night the sky wave moves them)"
 msgstr "Aikamerkkiaseman sekuntimerkit, jotka kaikki vastaanottimet vastaanottavat yhtä aikaa, antavat kunkin vastaanottimen poikkeaman: RWM:n kantoaaltopulssit (minuutit 10–19 ja 40–49), WWV:n ja WWVH:n tikitykset, BPM:n (lähetetään 20 ms etuajassa), DCF77:n ja MSF:n kantoaallon pudotukset (pinta-aalto: päivällä; yöllä avaruusaalto siirtää niitä)"
 
-#: src/tdoa/main.tsx:952
+#: src/tdoa/main.tsx:953
 msgid "Calibrate on"
 msgstr "Kalibroi asemalla"
 
-#: src/tdoa/main.tsx:970
+#: src/tdoa/main.tsx:971
 msgid "{station}'s marks, {a}-{b} UTC:"
 msgstr "{station}:n merkit, {a}–{b} UTC:"
 
-#: src/tdoa/main.tsx:971
+#: src/tdoa/main.tsx:972
 msgid "Collecting {station}'s marks: {s} of {n} s…"
 msgstr "Kerätään {station}:n merkkejä: {s}/{n} s…"
 
-#: src/tdoa/main.tsx:975
+#: src/tdoa/main.tsx:976
 msgid "Waiting for {station}'s second marks at {time} UTC (in {min} min)…"
 msgstr "Odotetaan {station}:n sekuntimerkkejä klo {time} UTC ({min} min kuluttua)…"
 
-#: src/tdoa/main.tsx:981
+#: src/tdoa/main.tsx:982
 msgid "Apply"
 msgstr "Käytä"
 
-#: src/tdoa/main.tsx:983
+#: src/tdoa/main.tsx:984
 msgid "Back to {f} kHz"
 msgstr "Takaisin {f} kHz:iin"
 
-#: src/tdoa/main.tsx:990
+#: src/tdoa/main.tsx:991
 msgid "Edge"
 msgstr "Reuna"
 
-#: src/tdoa/main.tsx:991
+#: src/tdoa/main.tsx:992
 msgid "Model"
 msgstr "Malli"
 
-#: src/tdoa/main.tsx:992
+#: src/tdoa/main.tsx:993
 msgid "The strongest sky-wave mode at the receiver's antenna (VOACAP, the hour's median ionosphere): hops, layer, elevation angle"
 msgstr "Voimakkain ionosfäärimoodi vastaanottimen antennissa (VOACAP, tunnin mediaani-ionosfääri): hypyt, kerros, korotuskulma"
 
-#: src/tdoa/main.tsx:992
+#: src/tdoa/main.tsx:993
 msgid "Path mode"
 msgstr "Etenemismoodi"
 
-#: src/tdoa/main.tsx:993
+#: src/tdoa/main.tsx:994
 msgid "The receiver's antenna toward that mode, over average ground (dB against free space)"
 msgstr "Vastaanottimen antenni sen moodin suuntaan, keskimääräisen maan yllä (dB vapaaseen tilaan nähden)"
 
-#: src/tdoa/main.tsx:995
+#: src/tdoa/main.tsx:996
 msgid "Step"
 msgstr "Nousu"
 
-#: src/tdoa/main.tsx:1010
+#: src/tdoa/main.tsx:1011
 msgid "no timed IQ"
 msgstr "ei aikaleimattua IQ:ta"
 
-#: src/tdoa/main.tsx:1013
+#: src/tdoa/main.tsx:1014
 msgid "too little IQ ({s} s): the link dropped?"
 msgstr "liian vähän IQ:ta ({s} s): katkesiko yhteys?"
 
-#: src/tdoa/main.tsx:1014
+#: src/tdoa/main.tsx:1015
 msgid "no pulses found"
 msgstr "pulsseja ei löytynyt"
 
-#: src/tdoa/main.tsx:1016
+#: src/tdoa/main.tsx:1017
 msgid "no position"
 msgstr "ei sijaintia"
 
-#: src/tdoa/main.tsx:1018
+#: src/tdoa/main.tsx:1019
 msgid "weak"
 msgstr "heikko"
 
-#: src/tdoa/main.tsx:1020
+#: src/tdoa/main.tsx:1021
 msgid "far from the model: another path?"
 msgstr "kaukana mallista: toinen reitti?"
 
-#: src/tdoa/main.tsx:1022
+#: src/tdoa/main.tsx:1023
 msgid "unsteady: try again"
 msgstr "epävakaa: yritä uudelleen"
 
-#: src/tdoa/main.tsx:1031
+#: src/tdoa/main.tsx:1032
 msgid "Offset: how late a receiver's times run, from where the marks arrive against a sky-wave model (a 250 km layer, hops up to 3500 km); Apply sets it as each receiver's delay. Calibrate every receiver together: the layer's height moves every offset alike (by night and on short paths it is higher: 0.1-0.7 ms later), which TDoA doesn't see."
 msgstr "Poikkeama: kuinka paljon vastaanottimen ajat ovat myöhässä, merkkien saapumisesta verrattuna ionosfäärimalliin (250 km:n kerros, hypyt enintään 3500 km); Käytä asettaa sen kunkin vastaanottimen viiveeksi. Kalibroi kaikki vastaanottimet yhdessä: kerroksen korkeus siirtää kaikkia poikkeamia samoin (yöllä ja lyhyillä reiteillä se on korkeammalla: 0,1–0,7 ms myöhemmin), mikä ei näy TDoA:ssa."
 
-#: src/tdoa/main.tsx:1051
+#: src/tdoa/main.tsx:1052
 msgid "Window"
 msgstr "Ikkuna"
 
-#: src/tdoa/main.tsx:1071
+#: src/tdoa/main.tsx:1072
 msgid "Map reach"
 msgstr "Kartan ulottuvuus"
 
-#: src/tdoa/main.tsx:1080
+#: src/tdoa/main.tsx:1081
 msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
 msgstr "Viiveet, joita haetaan vastaanotinten etäisyyden yli: tilaa ionosfääriteille"
 
-#: src/tdoa/main.tsx:1081
+#: src/tdoa/main.tsx:1082
 msgid "Margin"
 msgstr "Marginaali"
 
-#: src/tdoa/main.tsx:1090
+#: src/tdoa/main.tsx:1091
 msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
 msgstr "Valkaistu ristispektri (GCC-PHAT): terävämmät huiput signaaleille, joiden teho on muutamalla taajuudella"
 
-#: src/tdoa/main.tsx:1093
+#: src/tdoa/main.tsx:1094
 msgid "Locate now"
 msgstr "Paikanna nyt"
 
-#: src/tdoa/main.tsx:1101
+#: src/tdoa/main.tsx:1102
 msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
 msgstr "{s} s IQ:ta {n} vastaanottimelta, laskettu {ms} ms:ssa, {age} s sitten."
 
-#: src/tdoa/main.tsx:1102
+#: src/tdoa/main.tsx:1103
 msgid "{n} steady carrier left out."
 msgid_plural "{n} steady carriers left out."
 msgstr[0] "{n} tasainen kantoaalto jätetty pois."
 msgstr[1] "{n} tasaista kantoaaltoa jätetty pois."
 
-#: src/tdoa/main.tsx:1106
+#: src/tdoa/main.tsx:1107
 msgid "best {lat}, {lon} (reaches {km} km)"
 msgstr "paras {lat}, {lon} (ulottuu {km} km)"
 
-#: src/tdoa/main.tsx:1118
+#: src/tdoa/main.tsx:1119
 msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
 msgstr "Kartta olettaa maata pitkin kulkevat tiet. HF-ionosfääritiet ovat ionosfäärin määräämän verran pidempiä, joten paikannus voi olla kymmeniä tai satoja kilometrejä pielessä; kaksi vastaanotinta antaa käyrän, kolme paikan. Tasaisessa kantoaallossa ei ole ajoitusta; kapeat signaalit (CW, RTTY) antavat lyhyillä kantaväleillä leveitä huippuja tai ei lainkaan."
 
-#: src/tdoa/main.tsx:1140
+#: src/tdoa/main.tsx:1141
 msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr "Viritys {f} kHz. Napsauta vesiputousta virittääksesi kaikki vastaanottimet siihen."
 
-#: src/tdoa/main.tsx:1180
+#: src/tdoa/main.tsx:1181
 msgid "This receiver"
 msgstr "Tämä vastaanotin"
 

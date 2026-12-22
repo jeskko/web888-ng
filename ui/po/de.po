@@ -161,7 +161,7 @@ msgstr "ADC-Übersteuerungen"
 msgid "RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps."
 msgstr "RX-Blöcke, die gelesen wurden, während der ADC übersteuert war: Starke Signale verzerren das Audio aller Hörer. Der HF-Abschwächer hilft."
 
-#: src/admin/admin.tsx:213 src/tdoa/main.tsx:732
+#: src/admin/admin.tsx:213 src/tdoa/main.tsx:733
 msgid "{n} block"
 msgid_plural "{n} blocks"
 msgstr[0] "{n} Block"
@@ -362,7 +362,7 @@ msgstr "Die letzten {n} (UTC)."
 msgid "Peak sample now: {level}."
 msgstr "Aktueller Spitzenwert: {level}."
 
-#: src/admin/admin.tsx:487 src/tdoa/main.tsx:878
+#: src/admin/admin.tsx:487 src/tdoa/main.tsx:879
 msgid "unknown"
 msgstr "unbekannt"
 
@@ -729,7 +729,7 @@ msgstr "Neues Passwort"
 msgid "New password again"
 msgstr "Neues Passwort wiederholen"
 
-#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:982
+#: src/admin/admin.tsx:918 src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:983
 msgid "Again"
 msgstr "Wiederholen"
 
@@ -1247,7 +1247,7 @@ msgid "No lines yet."
 msgstr "Noch keine Zeilen."
 
 #. the serial port the GPS receiver talks on
-#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482 src/tdoa/main.tsx:989
+#: src/admin/admin.tsx:1659 src/admin/clock.tsx:482 src/tdoa/main.tsx:990
 msgid "Receiver"
 msgstr "Empfänger"
 
@@ -1311,7 +1311,7 @@ msgid "stratum {n}"
 msgstr "Stratum {n}"
 
 #. how far the system clock is from the reference now, and which way
-#: src/admin/clock.tsx:234 src/tdoa/main.tsx:994
+#: src/admin/clock.tsx:234 src/tdoa/main.tsx:995
 msgid "Offset"
 msgstr "Abweichung"
 
@@ -1589,7 +1589,7 @@ msgid "(set from 9600 at start)"
 msgstr "(beim Start von 9600 umgestellt)"
 
 #. the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT
-#: src/admin/clock.tsx:500 src/ctl/info.tsx:74 src/tdoa/main.tsx:407 src/tdoa/main.tsx:445 src/tdoa/main.tsx:993
+#: src/admin/clock.tsx:500 src/ctl/info.tsx:74 src/tdoa/main.tsx:407 src/tdoa/main.tsx:445 src/tdoa/main.tsx:994
 msgid "Antenna"
 msgstr "Antenne"
 
@@ -1996,20 +1996,20 @@ msgstr "eine ganze Zahl ist erforderlich"
 msgid "not a text field"
 msgstr "kein Textfeld"
 
-#: src/ctl/afspec.tsx:156
+#: src/ctl/afspec.tsx:157
 msgid "Audio spectrum"
 msgstr "Audiospektrum"
 
-#: src/ctl/afspec.tsx:158 src/ctl/afspec.tsx:158 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:235 src/ctl/sigid.tsx:78 src/ctl/sigid.tsx:78 src/ctl/spots.tsx:82 src/ctl/spots.tsx:82
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:235 src/ctl/sigid.tsx:78 src/ctl/sigid.tsx:78 src/ctl/spots.tsx:82 src/ctl/spots.tsx:82
 msgid "Close"
 msgstr "Schließen"
 
-#: src/ctl/afspec.tsx:162
+#: src/ctl/afspec.tsx:163
 msgid "Audio spectrum and waterfall"
 msgstr "Audiospektrum und Wasserfall"
 
 #. kS/s = thousand samples per second; passband = the range of audio frequencies the receiver lets through; IQ = complex baseband samples (both sides of the dial)
-#: src/ctl/afspec.tsx:165
+#: src/ctl/afspec.tsx:166
 msgid "The audio as it arrives (before this page's volume), ~23 Hz a point at 12 kS/s; the passband shaded. In IQ, both sides of the dial."
 msgstr "Das Audio, wie es ankommt (vor der Lautstärke dieser Seite), ~23 Hz je Punkt bei 12 kS/s; der Durchlassbereich ist schattiert. In IQ beide Seiten der Abstimmfrequenz."
 
@@ -3946,7 +3946,7 @@ msgstr "Globus"
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:1061
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:287 src/tdoa/main.tsx:1062
 msgid "Band"
 msgstr "Band"
 
@@ -5730,196 +5730,206 @@ msgid "Add receiver"
 msgstr "Empfänger hinzufügen"
 
 #: src/tdoa/main.tsx:491
+msgid "Add the app's receivers that aren't in the list"
+msgstr "Die Empfänger der App hinzufügen, die nicht in der Liste stehen"
+
+#: src/tdoa/main.tsx:491
 msgid "Add this site's receivers that aren't in the list"
 msgstr "Die Empfänger dieser Seite hinzufügen, die in der Liste fehlen"
 
-#: src/tdoa/main.tsx:493
+#. button (desktop app): adds the receivers the app knows
+#: src/tdoa/main.tsx:494
+msgid "My receivers"
+msgstr "Meine Empfänger"
+
+#. button (desktop app): adds the receivers the app knows
+#: src/tdoa/main.tsx:494
 msgid "Site's receivers"
 msgstr "Empfänger der Seite"
 
-#: src/tdoa/main.tsx:530
+#: src/tdoa/main.tsx:531
 msgid "bin {f} kHz"
 msgstr "Kanal {f} kHz"
 
-#: src/tdoa/main.tsx:532
+#: src/tdoa/main.tsx:533
 msgid "listening"
 msgstr "wird gehört"
 
-#: src/tdoa/main.tsx:665
+#: src/tdoa/main.tsx:666
 msgid "Map of where the signal may come from"
 msgstr "Karte, woher das Signal kommen kann"
 
-#: src/tdoa/main.tsx:729
+#: src/tdoa/main.tsx:730
 msgid "peak {lag} µs, {x}× the floor, {w} µs wide"
 msgstr "Spitze {lag} µs, {x}× der Grundpegel, {w} µs breit"
 
-#: src/tdoa/main.tsx:730
+#: src/tdoa/main.tsx:731
 msgid "no peak above the floor"
 msgstr "keine Spitze über dem Grundpegel"
 
-#: src/tdoa/main.tsx:736
+#: src/tdoa/main.tsx:737
 msgid "lag (µs) {a} to {b}; shaded: within the receivers' distance (±{m} µs)"
 msgstr "Verzögerung (µs) {a} bis {b}; schattiert: innerhalb des Abstands der Empfänger (±{m} µs)"
 
-#: src/tdoa/main.tsx:814
+#: src/tdoa/main.tsx:815
 msgid "this receiver"
 msgstr "dieser Empfänger"
 
-#: src/tdoa/main.tsx:879
+#: src/tdoa/main.tsx:880
 msgid "vertical"
 msgstr "Vertikal"
 
-#: src/tdoa/main.tsx:880
+#: src/tdoa/main.tsx:881
 msgid "wire at {m} m"
 msgstr "Draht in {m} m"
 
-#: src/tdoa/main.tsx:904
+#: src/tdoa/main.tsx:905
 msgid "no sky-wave mode"
 msgstr "keine Raumwellen-Mode"
 
-#: src/tdoa/main.tsx:909
+#: src/tdoa/main.tsx:910
 msgid "VOACAP: {d} ms, the layer at {h} km, loss {l} dB"
 msgstr "VOACAP: {d} ms, die Schicht in {h} km, Dämpfung {l} dB"
 
-#: src/tdoa/main.tsx:912
+#: src/tdoa/main.tsx:913
 msgid "also {mode} within 6 dB ({d} ms)"
 msgstr "auch {mode} innerhalb 6 dB ({d} ms)"
 
-#: src/tdoa/main.tsx:916
+#: src/tdoa/main.tsx:917
 msgid "Set the receiver's antenna in the receivers' table"
 msgstr "Die Antenne des Empfängers in der Empfängertabelle einstellen"
 
-#: src/tdoa/main.tsx:950
+#: src/tdoa/main.tsx:951
 msgid "A time station's second marks, received by every receiver at once, give each receiver's offset: RWM's carrier pulses (minutes 10-19 and 40-49), WWV's and WWVH's ticks, BPM's (sent 20 ms early), DCF77's and MSF's carrier drops (ground wave: by day; at night the sky wave moves them)"
 msgstr "Die Sekundenmarken eines Zeitzeichensenders, von allen Empfängern zugleich empfangen, ergeben den Versatz jedes Empfängers: die Trägerpulse von RWM (Minuten 10–19 und 40–49), die Ticks von WWV und WWVH, die von BPM (20 ms früher gesendet), die Trägerabsenkungen von DCF77 und MSF (Bodenwelle: tagsüber; nachts verschiebt die Raumwelle sie)"
 
-#: src/tdoa/main.tsx:952
+#: src/tdoa/main.tsx:953
 msgid "Calibrate on"
 msgstr "Kalibrieren mit"
 
-#: src/tdoa/main.tsx:970
+#: src/tdoa/main.tsx:971
 msgid "{station}'s marks, {a}-{b} UTC:"
 msgstr "Marken von {station}, {a}–{b} UTC:"
 
-#: src/tdoa/main.tsx:971
+#: src/tdoa/main.tsx:972
 msgid "Collecting {station}'s marks: {s} of {n} s…"
 msgstr "Sammle Marken von {station}: {s} von {n} s…"
 
-#: src/tdoa/main.tsx:975
+#: src/tdoa/main.tsx:976
 msgid "Waiting for {station}'s second marks at {time} UTC (in {min} min)…"
 msgstr "Warte auf die Sekundenmarken von {station} um {time} UTC (in {min} min)…"
 
-#: src/tdoa/main.tsx:981
+#: src/tdoa/main.tsx:982
 msgid "Apply"
 msgstr "Übernehmen"
 
-#: src/tdoa/main.tsx:983
+#: src/tdoa/main.tsx:984
 msgid "Back to {f} kHz"
 msgstr "Zurück auf {f} kHz"
 
-#: src/tdoa/main.tsx:990
+#: src/tdoa/main.tsx:991
 msgid "Edge"
 msgstr "Flanke"
 
-#: src/tdoa/main.tsx:991
+#: src/tdoa/main.tsx:992
 msgid "Model"
 msgstr "Modell"
 
-#: src/tdoa/main.tsx:992
+#: src/tdoa/main.tsx:993
 msgid "The strongest sky-wave mode at the receiver's antenna (VOACAP, the hour's median ionosphere): hops, layer, elevation angle"
 msgstr "Die stärkste Raumwellen-Mode an der Antenne des Empfängers (VOACAP, die mittlere Ionosphäre der Stunde): Sprünge, Schicht, Erhebungswinkel"
 
-#: src/tdoa/main.tsx:992
+#: src/tdoa/main.tsx:993
 msgid "Path mode"
 msgstr "Ausbreitungsmode"
 
-#: src/tdoa/main.tsx:993
+#: src/tdoa/main.tsx:994
 msgid "The receiver's antenna toward that mode, over average ground (dB against free space)"
 msgstr "Die Antenne des Empfängers in Richtung dieser Mode, über durchschnittlichem Boden (dB gegen den freien Raum)"
 
-#: src/tdoa/main.tsx:995
+#: src/tdoa/main.tsx:996
 msgid "Step"
 msgstr "Sprung"
 
-#: src/tdoa/main.tsx:1010
+#: src/tdoa/main.tsx:1011
 msgid "no timed IQ"
 msgstr "kein zeitgestempeltes IQ"
 
-#: src/tdoa/main.tsx:1013
+#: src/tdoa/main.tsx:1014
 msgid "too little IQ ({s} s): the link dropped?"
 msgstr "zu wenig IQ ({s} s): Verbindung abgebrochen?"
 
-#: src/tdoa/main.tsx:1014
+#: src/tdoa/main.tsx:1015
 msgid "no pulses found"
 msgstr "keine Pulse gefunden"
 
-#: src/tdoa/main.tsx:1016
+#: src/tdoa/main.tsx:1017
 msgid "no position"
 msgstr "keine Position"
 
-#: src/tdoa/main.tsx:1018
+#: src/tdoa/main.tsx:1019
 msgid "weak"
 msgstr "schwach"
 
-#: src/tdoa/main.tsx:1020
+#: src/tdoa/main.tsx:1021
 msgid "far from the model: another path?"
 msgstr "weit vom Modell entfernt: ein anderer Pfad?"
 
-#: src/tdoa/main.tsx:1022
+#: src/tdoa/main.tsx:1023
 msgid "unsteady: try again"
 msgstr "unstet: noch einmal versuchen"
 
-#: src/tdoa/main.tsx:1031
+#: src/tdoa/main.tsx:1032
 msgid "Offset: how late a receiver's times run, from where the marks arrive against a sky-wave model (a 250 km layer, hops up to 3500 km); Apply sets it as each receiver's delay. Calibrate every receiver together: the layer's height moves every offset alike (by night and on short paths it is higher: 0.1-0.7 ms later), which TDoA doesn't see."
 msgstr "Versatz: wie spät die Zeiten eines Empfängers laufen, aus der Ankunft der Marken gegenüber einem Raumwellenmodell (eine Schicht in 250 km, Sprünge bis 3500 km); Übernehmen setzt ihn als Verzögerung jedes Empfängers. Alle Empfänger zusammen kalibrieren: die Höhe der Schicht verschiebt jeden Versatz gleich (nachts und auf kurzen Pfaden liegt sie höher: 0,1–0,7 ms später), was TDoA nicht bemerkt."
 
-#: src/tdoa/main.tsx:1051
+#: src/tdoa/main.tsx:1052
 msgid "Window"
 msgstr "Fenster"
 
-#: src/tdoa/main.tsx:1071
+#: src/tdoa/main.tsx:1072
 msgid "Map reach"
 msgstr "Kartenreichweite"
 
-#: src/tdoa/main.tsx:1080
+#: src/tdoa/main.tsx:1081
 msgid "Lags searched beyond the receivers' distance: room for sky-wave paths"
 msgstr "Verzögerungen, die über den Abstand der Empfänger hinaus gesucht werden: Platz für Raumwellenwege"
 
-#: src/tdoa/main.tsx:1081
+#: src/tdoa/main.tsx:1082
 msgid "Margin"
 msgstr "Spielraum"
 
-#: src/tdoa/main.tsx:1090
+#: src/tdoa/main.tsx:1091
 msgid "Whitened cross-spectrum (GCC-PHAT): sharper peaks for signals whose power sits in a few frequencies"
 msgstr "Geweißtes Kreuzspektrum (GCC-PHAT): schärfere Spitzen für Signale, deren Leistung auf wenigen Frequenzen liegt"
 
-#: src/tdoa/main.tsx:1093
+#: src/tdoa/main.tsx:1094
 msgid "Locate now"
 msgstr "Jetzt orten"
 
-#: src/tdoa/main.tsx:1101
+#: src/tdoa/main.tsx:1102
 msgid "{s} s of IQ from {n} receivers, computed in {ms} ms, {age} s ago."
 msgstr "{s} s IQ von {n} Empfängern, berechnet in {ms} ms, vor {age} s."
 
-#: src/tdoa/main.tsx:1102
+#: src/tdoa/main.tsx:1103
 msgid "{n} steady carrier left out."
 msgid_plural "{n} steady carriers left out."
 msgstr[0] "{n} gleichmäßiger Träger ausgelassen."
 msgstr[1] "{n} gleichmäßige Träger ausgelassen."
 
-#: src/tdoa/main.tsx:1106
+#: src/tdoa/main.tsx:1107
 msgid "best {lat}, {lon} (reaches {km} km)"
 msgstr "am besten {lat}, {lon} (reicht {km} km)"
 
-#: src/tdoa/main.tsx:1118
+#: src/tdoa/main.tsx:1119
 msgid "The map assumes paths along the ground. HF sky-wave paths are longer by an amount set by the ionosphere, so a fix can be tens to hundreds of km off; two receivers give a curve, three a fix. A steady carrier has no timing in it; narrow signals (CW, RTTY) give wide or no peaks over short baselines."
 msgstr "Die Karte nimmt Wege entlang des Bodens an. KW-Raumwellenwege sind um einen von der Ionosphäre bestimmten Betrag länger, daher kann eine Ortung zehn bis hunderte km danebenliegen; zwei Empfänger ergeben eine Kurve, drei einen Ort. Ein gleichmäßiger Träger enthält keine Zeitinformation; schmale Signale (CW, RTTY) ergeben über kurze Basislinien breite oder keine Spitzen."
 
-#: src/tdoa/main.tsx:1140
+#: src/tdoa/main.tsx:1141
 msgid "Dial {f} kHz. Click a waterfall to tune every receiver there."
 msgstr "Abstimmung {f} kHz. Ein Klick in einen Wasserfall stimmt alle Empfänger dorthin ab."
 
-#: src/tdoa/main.tsx:1180
+#: src/tdoa/main.tsx:1181
 msgid "This receiver"
 msgstr "Dieser Empfänger"
 

@@ -37,7 +37,8 @@ export function AfPanel() {
       c.width = Math.round(c.clientWidth * dpr);
       c.height = Math.round(c.clientHeight * dpr);
       const rows = Math.max(1, c.height - (SPEC_PX + AXIS_PX) * dpr);
-      ring = ctx.createImageData(c.width, rows);
+      // squeezed to nothing by the panels beside it: nothing to draw
+      ring = c.width ? ctx.createImageData(c.width, rows) : null;
       head = 0;
     };
     size();

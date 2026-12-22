@@ -109,7 +109,7 @@ function load(): Settings {
 const SELF: RxConf = { id: "self", addr: "", name: "", pos: "", delayUs: 0, on: true };
 
 /** A site's own receivers (`receivers.json` next to the page, on a site
- * of its own; doc/m9-tdoa.md §2.4): `{"receivers": [{"name", "url",
+ * of its own, or the desktop app's; doc/m9-tdoa.md §2.4): `{"receivers": [{"name", "url",
  * "pos", "delay_us"}]}`, `pos` "lat, lon" or a locator. */
 async function siteReceivers(): Promise<RxConf[]> {
   try {
@@ -488,9 +488,10 @@ function Receivers() {
                     save({ receivers: [...s.receivers, ...siteList.value.filter((x) => !s.receivers.some((c) => c.addr === x.addr))] });
                     syncReceivers();
                   }}
-                  title={t("Add this site's receivers that aren't in the list")}
+                  title={native ? t("Add the app's receivers that aren't in the list") : t("Add this site's receivers that aren't in the list")}
                 >
-                  {t("Site's receivers")}
+                  {/* i18n: button (desktop app): adds the receivers the app knows */}
+                  {native ? t("My receivers") : t("Site's receivers")}
                 </button>
               )}{" "}
               <span class="bad">{err.value}</span>
