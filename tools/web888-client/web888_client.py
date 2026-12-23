@@ -391,6 +391,9 @@ class SigMF:
             if t is not None:
                 c["core:datetime"] = iso(t)
             self.captures.append(c)
+        elif t is not None and "core:datetime" not in last:
+            # its first frames came before the server had times on
+            last["core:datetime"] = iso(t - (self.n - last["core:sample_start"]) / self.rate)
         self.data.write(packed)
         self.n += samples
         self.next_t = None if t is None else t + samples / self.rate
@@ -501,6 +504,7 @@ def cmd_audio(a):
     channels = 2 if st["mode"] in ("iq", "sas") else 1
     frames = gaps = 0
     t0 = None
+    before = 0.0
     for m in s.messages(a.seconds):
         if not isinstance(m, bytes) or m[0] != KIND_AUDIO:
             continue
@@ -510,7 +514,10 @@ def cmd_audio(a):
         if f["flags"] & F_GAP and frames:
             gaps += 1
         if t0 is None:
-            t0 = f["time"]
+            # the first frames may be untimed: back to the first sample
+            if f["time"] is not None:
+                t0 = f["time"] - before
+            before += len(f["pcm"]) // (2 if f["stereo"] else 1) / f["rate"]
         packed = struct.pack(f"<{len(f['pcm'])}h", *f["pcm"])
         if a.out and wav is None:
             wav = wave.open(a.out, "wb")
