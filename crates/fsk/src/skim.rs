@@ -207,6 +207,18 @@ fn rank(p: &FskParams) -> u8 {
     }
 }
 
+/// How long (s) a frequency where nothing was decoded is left alone:
+/// shorter at SITOR-B's shift, as a NAVTEX station starts at any minute on
+/// a channel whose noise or last station was looked at just before, and
+/// its message's start is lost meanwhile.
+fn retry(s: &Sig) -> f64 {
+    if (s.hi - s.lo - 170.0).abs() < 30.0 {
+        20.0
+    } else {
+        120.0
+    }
+}
+
 impl Skimmer {
     /// Signals between `lo` and `hi` Hz of 12 kS/s audio.
     pub fn new(lo: f64, hi: f64) -> Self {
@@ -479,7 +491,8 @@ impl Skimmer {
                         continue;
                     }
                     if s.tries >= 3 || (r.params.is_none() && on >= 6.0) {
-                        self.drop(i, 120.0);
+                        let ig = retry(s);
+                        self.drop(i, ig);
                         continue;
                     }
                 }
@@ -489,7 +502,7 @@ impl Skimmer {
                     let ig = if s.ident {
                         600.0
                     } else if s.heard {
-                        120.0
+                        retry(s)
                     } else {
                         0.0
                     };

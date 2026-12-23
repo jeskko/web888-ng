@@ -94,27 +94,19 @@ export function RttyPanel() {
                 )}
               </div>
               {x.p.mode === "sitor" &&
-                navtex(x.text).map((m) => (
+                navtex(x.text, x.weak).map((m) => (
                   <details class="navtex">
                     <summary>
-                      NAVTEX {m.station}
-                      {m.subject}
-                      {m.number} · {NAVTEX_SUBJECTS[m.subject] ? t(NAVTEX_SUBJECTS[m.subject]) : "?"}
+                      NAVTEX <Runs text={m.station + m.subject + m.number} weak={m.weakHead ? "1111" : ""} n={4} /> · {NAVTEX_SUBJECTS[m.subject] ? t(NAVTEX_SUBJECTS[m.subject]) : "?"}
                     </summary>
-                    <pre class="rtty-text">{m.text}</pre>
+                    <pre class="rtty-text">
+                      <Runs text={m.text} weak={m.weak} n={m.text.length} />
+                    </pre>
                   </details>
                 ))}
               {x.text && (
                 <pre class="rtty-text">
-                  {textRuns(x.text, x.weak, SHOWN).map((r) =>
-                    r.weak ? (
-                      <span class="weak" title={t("Read weakly: a bit near the threshold, it may have been another character")}>
-                        {r.s}
-                      </span>
-                    ) : (
-                      r.s
-                    ),
-                  )}
+                  <Runs text={x.text} weak={x.weak} n={SHOWN} />
                 </pre>
               )}
             </div>
@@ -122,5 +114,22 @@ export function RttyPanel() {
         )}
       </div>
     </aside>
+  );
+}
+
+/** Text with its weakly read characters dimmed. */
+function Runs({ text, weak, n }: { text: string; weak: string; n: number }) {
+  return (
+    <>
+      {textRuns(text, weak, n).map((r) =>
+        r.weak ? (
+          <span class="weak" title={t("Read weakly: a bit near the threshold, it may have been another character")}>
+            {r.s}
+          </span>
+        ) : (
+          r.s
+        ),
+      )}
+    </>
   );
 }

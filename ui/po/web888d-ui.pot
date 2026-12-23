@@ -4519,7 +4519,7 @@ msgstr ""
 msgid "identified, not decoded"
 msgstr ""
 
-#: src/ctl/rtty.tsx:111
+#: src/ctl/rtty.tsx:126
 msgid "Read weakly: a bit near the threshold, it may have been another character"
 msgstr ""
 

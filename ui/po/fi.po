@@ -4315,7 +4315,7 @@ msgstr "{pct} % kehysvirheitä"
 msgid "identified, not decoded"
 msgstr "tunnistettu, ei dekoodattu"
 
-#: src/ctl/rtty.tsx:111
+#: src/ctl/rtty.tsx:126
 msgid "Read weakly: a bit near the threshold, it may have been another character"
 msgstr "Heikosti luettu: bitti lähellä kynnystä, merkki on voinut olla toinen"
 

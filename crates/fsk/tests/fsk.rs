@@ -258,6 +258,158 @@ fn sitor_b() {
     );
 }
 
+/// SITOR-B with its parameters known: the text, `~` before each weak
+/// character.
+fn sitor_text(x: &[Complex32]) -> String {
+    let mut p = FskParams::new(-85.0, 85.0, 100.0);
+    p.mode = Mode::Sitor;
+    let mut dec = FskDecoder::new(FS, p, 0.0);
+    let mut out = String::new();
+    for b in x.chunks(700) {
+        for it in dec.feed(b) {
+            if FskDecoder::weak(&it) {
+                out.push('~');
+            }
+            out.push_str(&it.1);
+        }
+    }
+    out
+}
+
+fn sure(t: &str) -> String {
+    let mut out = String::new();
+    let mut it = t.chars();
+    while let Some(c) = it.next() {
+        if c == '~' {
+            it.next();
+        } else {
+            out.push(c);
+        }
+    }
+    out
+}
+
+/// 100 Bd in slow fading: a bit clock led by the noise in the fades gains
+/// or loses bits, and all that follows is garbage (a third of the text was
+/// right).
+#[test]
+fn sitor_in_fading() {
+    let t = "GALE WARNING 24 NORTHERN BALTIC\n".repeat(12);
+    let mut seg = synth::sitor_bits(&t, 16);
+    seg.push((1, 300.0));
+    for seed in 0..4 {
+        let c = Cond {
+            snr_db: Some(6.0),
+            spread_hz: 0.3,
+            ..Cond::new(0.0)
+        };
+        let text = sitor_text(&run(&seg, 100.0, 170.0, &c, seed));
+        // most lines whole, weak characters and all
+        let lines = text
+            .replace('~', "")
+            .matches(t.lines().next().unwrap())
+            .count();
+        assert!(lines >= 4, "{seed}: {lines} lines: {text}");
+        assert!(
+            sure(&text).len() as f64 > 0.5 * t.len() as f64,
+            "{seed}: {text}"
+        );
+        // what it is sure of is right
+        let wrong = text
+            .split_whitespace()
+            .filter(|w| !w.contains('~') && !t.contains(w))
+            .count();
+        assert!(wrong == 0, "{seed}: {wrong} words wrong: {text}");
+    }
+}
+
+/// Two stations after each other on one frequency, their bits and slots
+/// unrelated, and a clock 200 ppm off.
+#[test]
+fn sitor_next_station() {
+    let c = Cond {
+        snr_db: Some(6.0),
+        ..Cond::new(0.0)
+    };
+    let mut x = run(&synth::sitor_bits(&text(), 16), 100.0, 170.0, &c, 1);
+    x.extend(run(&vec![(1, 7.37)], 100.0, 170.0, &c, 2));
+    x.extend(run(&synth::sitor_bits(&text(), 16), 100.02, 170.0, &c, 3));
+    x.extend(run(&vec![(1, 400.0)], 100.0, 170.0, &c, 4));
+    let t = sitor_text(&x);
+    assert_eq!(t.matches(FOX).count(), 6, "{t}");
+}
+
+/// Both copies of a character lost: `*`, not a guess and not a gap; one
+/// lost: the other is read.
+#[test]
+fn sitor_lost_copies() {
+    let msg = "ALFA BRAVO CHARLIE DELTA ECHO FOXTROT GOLF HOTEL INDIA JULIETT KILO LIMA ";
+    // (the decoder reads some 2 s behind)
+    let mut seg = synth::sitor_bits(msg, 16);
+    seg.push((1, 300.0));
+    let c = Cond {
+        snr_db: Some(12.0),
+        ..Cond::new(0.0)
+    };
+    let clean = run(&seg, 100.0, 170.0, &c, 1);
+    let noise = run(
+        &seg,
+        100.0,
+        170.0,
+        &Cond {
+            snr_db: Some(-25.0),
+            ..c.clone()
+        },
+        2,
+    );
+    let g = 10f32.powf(-37.0 / 20.0);
+    let lose = |slots: &[usize]| {
+        let mut x = clean.clone();
+        for &s in slots {
+            for i in s * 280..(s + 1) * 280 {
+                x[i] = noise[i] * g;
+            }
+        }
+        sitor_text(&x)
+    };
+    // the 21st character (the letters' LTRS first): DX slot 2 (16 + 21)
+    let dx = 2 * (16 + 21);
+    assert!(sure(&lose(&[])).contains(msg.trim_end()), "{}", lose(&[]));
+    let one = lose(&[dx]).replace('~', "");
+    assert!(one.contains(msg.trim_end()), "{one}");
+    let both = lose(&[dx, dx + 5]);
+    assert!(both.contains("~*"), "{both}");
+    assert_eq!(
+        both.replace('~', "").len(),
+        lose(&[]).replace('~', "").len()
+    );
+}
+
+/// 100 Bd signals that are not SITOR-B aren't taken for it.
+#[test]
+fn not_sitor() {
+    for seed in 0..5 {
+        let mut r = Rng::new(seed);
+        let seg: synth::Seg = (0..2400)
+            .map(|_| (u8::from(r.uniform() > 0.5), 1.0))
+            .collect();
+        for snr in [15.0, 0.0, -4.0] {
+            let c = Cond {
+                snr_db: Some(snr),
+                ..Cond::new(0.0)
+            };
+            let x = run(&seg, 100.0, 170.0, &c, seed);
+            for tones in [None, Some((-85.0, 85.0))] {
+                let r = analyze(&x, FS, tones, 0.0);
+                assert!(
+                    r.params.is_none_or(|p| p.mode != Mode::Sitor),
+                    "{seed} {snr}"
+                );
+            }
+        }
+    }
+}
+
 #[test]
 fn reversals_and_noise() {
     let seg: synth::Seg = (0..2000).map(|i| ((i & 1) as u8, 1.0)).collect();

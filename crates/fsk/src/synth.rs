@@ -46,10 +46,12 @@ pub fn async_simple(codes: &[u32], ndata: u32, parity: Parity, stop: f64) -> Seg
     async_bits(codes, ndata, parity, stop, &mut || 0.0, 4.0, 4.0)
 }
 
-/// SITOR-B FEC bit stream: DX/RX slots, RX = DX delayed 5 slots.
+/// SITOR-B FEC bit stream (ITU-R M.625): DX/RX slots, RX = DX delayed 5
+/// slots; phasing signal 2 (RQ) in DX and 1 (idle α) in RX before, idle α
+/// after.
 pub fn sitor_bits(text: &str, phasing: usize) -> Seg {
     let msg = charset::ccir476_encode(text);
-    let mut dx = vec![C476_ALPHA; phasing];
+    let mut dx = vec![C476_REP; phasing];
     dx.extend(&msg);
     dx.extend([C476_ALPHA; 4]);
     let mut seg = Vec::new();
@@ -58,7 +60,7 @@ pub fn sitor_bits(text: &str, phasing: usize) -> Seg {
         let rx = if k >= 0 && (k as usize) < msg.len() {
             msg[k as usize]
         } else {
-            C476_REP
+            C476_ALPHA
         };
         for s in [c, rx] {
             for i in 0..7 {

@@ -4315,7 +4315,7 @@ msgstr "{pct} % ramfel"
 msgid "identified, not decoded"
 msgstr "identifierad, inte avkodad"
 
-#: src/ctl/rtty.tsx:111
+#: src/ctl/rtty.tsx:126
 msgid "Read weakly: a bit near the threshold, it may have been another character"
 msgstr "Svagt läst: en bit nära tröskeln, det kan ha varit ett annat tecken"
 

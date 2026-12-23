@@ -196,15 +196,27 @@ export interface NavtexMsg {
   subject: string;
   /** B3B4: the serial number. */
   number: string;
+  /** One of these four was read weakly: they may be wrong. */
+  weakHead: boolean;
   text: string;
+  /** As [`FskSignal.weak`], for `text`. */
+  weak: string;
 }
 
-/** Complete NAVTEX messages (ZCZC B1B2B3B4 ... NNNN) in decoded text. */
-export function navtex(text: string): NavtexMsg[] {
+/** Complete NAVTEX messages (ZCZC B1B2B3B4 ... NNNN) in decoded text;
+ * `weak` as [`FskSignal.weak`]. */
+export function navtex(text: string, weak = ""): NavtexMsg[] {
   const out: NavtexMsg[] = [];
-  const re = /ZCZC ?([A-Z])([A-Z])(\d\d)\s*([\s\S]*?)NNNN/g;
+  const re = /ZCZC ?([A-Z])([A-Z])(\d\d)\s*([\s\S]*?)\s*NNNN/dg;
   for (let m = re.exec(text); m; m = re.exec(text)) {
-    out.push({ station: m[1], subject: m[2], number: m[3], text: m[4].replace(/\r/g, "").trim() });
+    const [h, b] = [m.indices![1]![0], m.indices![4]![0]];
+    let [body, w] = ["", ""];
+    for (let i = 0; i < m[4].length; i++) {
+      if (m[4][i] === "\r") continue;
+      body += m[4][i];
+      w += weak[b + i] === "1" ? "1" : "0";
+    }
+    out.push({ station: m[1], subject: m[2], number: m[3], weakHead: weak.slice(h, h + 4).includes("1"), text: body, weak: w });
   }
   return out;
 }

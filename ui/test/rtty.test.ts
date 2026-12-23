@@ -58,7 +58,13 @@ test("weak characters follow the text, capped with it", () => {
 test("NAVTEX messages from SITOR-B text", () => {
   const t = "XXZCZC EA12\nGALE WARNING 8 BALTIC\nNNNN\nZCZC IB01 SEA AREA FORECAST\nNNNN ZCZC EA13 (cut off";
   assert.deepEqual(navtex(t), [
-    { station: "E", subject: "A", number: "12", text: "GALE WARNING 8 BALTIC" },
-    { station: "I", subject: "B", number: "01", text: "SEA AREA FORECAST" },
+    { station: "E", subject: "A", number: "12", weakHead: false, text: "GALE WARNING 8 BALTIC", weak: "0".repeat(21) },
+    { station: "I", subject: "B", number: "01", weakHead: false, text: "SEA AREA FORECAST", weak: "0".repeat(17) },
   ]);
+});
+
+test("NAVTEX messages keep what was read weakly, lost characters as *", () => {
+  const t = "ZCZC EA12\r\nGA*E 8\r\nNNNN";
+  const w = "0000000010" + "0" + "001000" + "0".repeat(6);
+  assert.deepEqual(navtex(t, w), [{ station: "E", subject: "A", number: "12", weakHead: true, text: "GA*E 8", weak: "001000" }]);
 });

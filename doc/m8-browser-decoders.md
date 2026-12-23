@@ -159,8 +159,8 @@ Everything detected from the signal, with manual overrides:
   against its tracked levels), so while one tone is faded the other
   decides alone against its own midpoint: 5269 right, 304 errors (with
   both tones up the decision is unchanged; on synthetic white noise it
-  costs a little, −7 dB 2.9 %). Done for async; SITOR-B keeps the boxcar
-  its bit alignment is found with.
+  costs a little, −7 dB 2.9 %). Done for async; SITOR-B keeps the
+  boxcar.
 * **Weak characters shown, not guessed**: a character whose bits came
   near the threshold (smallest |soft decision| under 0.3, or a framing
   error) is reported weak (`Event::Text` `weak`, `"weak"` in the worker
@@ -171,6 +171,41 @@ Everything detected from the signal, with manual overrides:
   dimmed too. Not done on purpose: correcting a weak character from the
   words a station repeats (a guess, wrong for a call heard once or the
   operator's own typo).
+* **SITOR-B / NAVTEX read again from the start (2026-12-23)**: the bit
+  clock was led by every zero crossing, so in a fade or near the noise
+  it gained and lost whole bits; the 7-bit grid was then wrong for good.
+  On synthetic signals bits were 1 % wrong by time and 30 % by count.
+  Now (`crates/fsk/src/sitor.rs`): the clock is the phase of the last
+  2.5 s of crossings, each weighed by its clarity; which of the 14
+  alignments holds is judged again at every word from the next 12, so a
+  lost bit costs a few characters and the next station is read from its
+  phasing; and a character is read from the sum of both copies' soft
+  bits (the most likely of the code's 35 words, and its probability). At
+  0.99 it is believed, down to 0.6 shown weak, below that `*` (not in
+  the alphabet; NAVTEX receivers print it for a lost character too).
+  After a LTRS or FIGS that may have been missed, characters are weak
+  until the next certain one. Nothing is guessed from the text. The
+  skimmer also tries the code at exactly 170 Hz and 100 Bd where a weak
+  signal's rate doesn't show, and comes back to such a frequency after
+  20 s, not 120. Characters right / wrong but believed (`--example
+  sitor`; SNR in 2500 Hz):
+
+  | channel | before | now |
+  |---|---|---|
+  | steady, −4 dB | 65 / 22 % | 97 / 0 % |
+  | steady, −6 dB | 8 / 46 % | 87 / 0 % |
+  | fading 0.2 Hz, 8 dB | 33 / 37 % | 86 / 0 % |
+  | fading 1 Hz, 0 dB | 4 / 42 % | 71 / 0 % |
+  | selective 0.5 Hz, 4 dB | 6 / 46 % | 89 / 0 % |
+
+  On air (518 kHz, three warnings of station B on two receivers, the
+  text known from the better one; the old decoder told the parameters
+  and alignment, as it never found the signal itself): readable signal
+  97 / 0.9 % before, 96 / 0 % now; the same with 3 dB more noise 66 /
+  3.9 against 75 / 0 % (and 13 % right but weak); on the other receiver
+  27 / 6.4 against 37 / 0 % (and 43 % right but weak). Other modes'
+  output on the RTTY, PSK and CW recordings is the same, but for the
+  earlier return: some stations are read sooner.
 * **Overs with pauses (2026-11-16)**: a contest station on 7092 kHz,
   strong (~20 dB over the noise in 240 Hz) and sending 5-12 s overs
   with pauses, was hardly decoded on the unit. The skimmer looks every

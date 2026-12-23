@@ -6,6 +6,7 @@
 
 use crate::charset::{self, Ccir476, Ita2, Ita2Auto};
 use crate::demod::{self, STD_BAUD, ToneDemod, crossings, estimate_baud, snr_2500, transitions};
+use crate::sitor::{Bit, Clock, Llr, Reader, Word};
 use num_complex::Complex32;
 use rustfft::FftPlanner;
 use web888_cw::dsp;
@@ -50,8 +51,6 @@ pub struct FskParams {
     pub msb_first: bool,
     /// ITA2 unshift on space.
     pub usos: bool,
-    pub sitor_off: usize,
-    pub sitor_dx: usize,
     /// Framing error rate (async) / invalid code rate (SITOR).
     pub fe_rate: f64,
     /// Text plausibility 0..1.
@@ -74,8 +73,6 @@ impl FskParams {
             charset: "ITA2".into(),
             msb_first: false,
             usos: true,
-            sitor_off: 0,
-            sitor_dx: 0,
             fe_rate: 0.0,
             score: 0.0,
             snr: -99.0,
@@ -711,8 +708,9 @@ pub fn sitor_dx_parity(codes: &[u32]) -> (usize, f64) {
 // ------------------------------------------------------- streaming decoder
 
 /// A decoded character: (time s, text, framed correctly, margin: the
-/// smallest |soft bit|, see [`Char::margin`]; infinite for SITOR, whose
-/// characters are checked by their code).
+/// smallest |soft bit|, see [`Char::margin`]). SITOR-B's margin is
+/// infinite for a character read with certainty, else 0; a lost one is `*`
+/// (not in its alphabet), as framed wrongly.
 pub type Item = (f64, String, bool, f32);
 
 enum Cs {
@@ -748,8 +746,19 @@ pub struct FskDecoder {
     tbit: Option<f64>,
     bits: Vec<u8>,
     bit_t: Vec<f64>,
-    bit_lv: Vec<(f32, f32)>,
-    slot_done: usize,
+    clock: Clock,
+    /// Crossings up to here are in `clock`.
+    crossed: f64,
+    llr: Llr,
+    reader: Reader,
+    /// The case is in doubt: a word that may have been LTRS or FIGS was
+    /// not read with certainty.
+    unshifted: bool,
+    /// The times of the words since the squelch closed.
+    faded: Vec<f64>,
+    /// SITOR-B words so far, and those that fit the code well (squelched
+    /// or not).
+    words: (usize, usize),
     dsc: crate::dsc::Scanner,
 }
 
@@ -770,6 +779,14 @@ impl FskDecoder {
     /// A character with a bit nearer the threshold than this (or a
     /// framing error) is reported weak: it may have read otherwise.
     pub const WEAK: f32 = 0.3;
+    /// SITOR-B: a word at least this probable is read, else `*`; and not
+    /// weak from SURE on.
+    pub const READ: f32 = 0.6;
+    pub const SURE: f32 = 0.99;
+    /// As the analysis counts words to tell SITOR-B from anything else.
+    const FIND: f32 = 0.97;
+    /// The longest fade (words of 140 ms) shown as that many `*`.
+    const FADE: usize = 30;
 
     /// Whether an item is weak (see [`FskDecoder::WEAK`]).
     pub fn weak(it: &Item) -> bool {
@@ -784,8 +801,8 @@ impl FskDecoder {
     /// tones weighed, or the 1-bit boxcar unweighed (as before) for 0.
     pub fn with_span(fs: f64, p: FskParams, t0: f64, span: f64) -> Self {
         let t = fs / p.baud;
-        // async: the Hann window (QRM); SITOR keeps the boxcar its bit
-        // alignment was found with
+        // async: the Hann window (QRM); SITOR, DSC: the boxcar, whose bits
+        // don't lean on their neighbours
         let dem = if p.mode == Mode::Async && span > 0.0 {
             let mut d = ToneDemod::hann(fs, p.f_lo, p.f_hi, t, span);
             d.set_weighing(true, Self::RELEASE);
@@ -826,8 +843,14 @@ impl FskDecoder {
             tbit: None,
             bits: Vec::new(),
             bit_t: Vec::new(),
-            bit_lv: Vec::new(),
-            slot_done: 0,
+            clock: Clock::new(t),
+            crossed: 0.0,
+            llr: Llr::default(),
+            reader: Reader::default(),
+            unshifted: false,
+            // (closed at the start: none lost)
+            faded: vec![f64::NAN; Self::FADE + 1],
+            words: (0, 0),
             dsc: crate::dsc::Scanner::default(),
         }
     }
@@ -1015,73 +1038,136 @@ impl FskDecoder {
         out
     }
 
+    /// SITOR-B: see [`crate::sitor`].
     fn sitor(&mut self) -> Vec<Item> {
         let base = self.base as f64;
-        let tb = *self.tbit.get_or_insert(base + 0.5 * self.t);
-        let (vals, pos, t) = sync_bits(&self.d, self.t, tb - base, self.d.len(), 0.15);
-        self.tbit = Some(t + base);
-        self.pos = t + base - 2.0 * self.t;
-        let n = self.a.len();
-        for &q in &pos {
-            let i = (q.round().max(0.0) as usize).min(n - 1);
-            self.bit_lv
-                .push((self.a[i].max(self.b[i]), self.a[i].min(self.b[i])));
-            self.bit_t.push(self.time(q + base - self.lag));
-        }
-        self.bits.extend(vals.iter().map(|&v| u8::from(v > 0.0)));
-        let mut out = Vec::new();
-        let off = self.p.sitor_off;
-        while (self.slot_done + 6) * 7 + off <= self.bits.len() {
-            let i = self.slot_done;
-            self.slot_done += 1;
-            if (i & 1) != self.p.sitor_dx {
-                continue;
-            }
-            let a = off + 7 * i;
-            let b = a + 35;
-            let word = |s: usize| {
-                (0..7)
-                    .map(|k| u32::from(self.bits[s + k]) << k)
-                    .sum::<u32>()
-            };
-            let (ca, cb) = (word(a), word(b));
-            let mut on: Vec<f32> = self.bit_lv[a..a + 7].iter().map(|v| v.0).collect();
-            let mut offv: Vec<f32> = self.bit_lv[a..a + 7].iter().map(|v| v.1).collect();
-            let (on, offm) = (median(&mut on), median(&mut offv));
-            if !self.squelch(on, offm) {
-                continue;
-            }
-            let code = if charset::w4(ca) {
-                Some(ca)
-            } else if charset::w4(cb) {
-                Some(cb)
-            } else {
-                None
-            };
-            self.last_good = self.bit_t[a];
-            if matches!(code, Some(c) if [charset::C476_ALPHA, charset::C476_REP, charset::C476_BETA, charset::C476_C32].contains(&c))
-            {
-                continue; // phasing, idle
-            }
-            self.recent.push(code.is_none());
-            self.n_chars += 1;
-            if let Some(c) = code {
-                self.levels.push((on, offm));
-                if let Some(s) = self.c476.char(c) {
-                    out.push((self.bit_t[a], s.to_string(), true, f32::INFINITY));
+        let t = self.t;
+        let n = self.d.len();
+        let sgn = if self.p.mark_high { 1.0 } else { -1.0 };
+        // the clock needs its first seconds of transitions
+        let mut e = match self.tbit {
+            Some(e) => e - base,
+            None if (n as f64) < 150.0 * t => return Vec::new(),
+            None => {
+                for c in crossings(&self.d[..(150.0 * t) as usize]) {
+                    self.clock.crossing(c + base, clarity(&self.d, c, t));
                 }
+                self.crossed = 150.0 * t + base;
+                let mid = 0.5 * t;
+                (mid + self.clock.error(mid + base)).rem_euclid(t) + 0.5 * t
+            }
+        };
+        // a crossing's clarity takes half a bit after it
+        let from = (self.crossed - base).max(0.0) as usize;
+        let to = (n as f64 - 0.5 * t - 2.0).max(0.0) as usize;
+        let cr: Vec<f64> = if to > from {
+            crossings(&self.d[from..to + 1])
+                .into_iter()
+                .map(|c| c + from as f64)
+                .collect()
+        } else {
+            Vec::new()
+        };
+        self.crossed = self.crossed.max(to as f64 + base);
+        let mut k = 0;
+        let mut out = Vec::new();
+        while e + t < to as f64 {
+            while k < cr.len() && cr[k] < e {
+                let w = clarity(&self.d, cr[k], t);
+                self.clock.crossing(cr[k] + base, w);
+                k += 1;
+            }
+            self.clock.fade();
+            // crossings are half a bit before the bits' ends
+            let err = self.clock.error(e - 0.5 * t + base);
+            e += err.clamp(-0.05 * t, 0.05 * t);
+            let i = (e.round().max(0.0) as usize).min(n - 1);
+            let (lo, hi) = (self.a[i], self.b[i]);
+            let v = self.llr.bit(lo, hi) * sgn;
+            self.reader.push(Bit {
+                v,
+                on: lo.max(hi),
+                off: lo.min(hi),
+                t: self.time(e + base - self.lag),
+            });
+            e += t;
+            while let Some((w, b)) = self.reader.pop() {
+                self.sitor_word(w, &b, &mut out);
             }
         }
-        let drop = (self.slot_done.saturating_sub(2) / 2) * 14; // whole slot pairs
-        if drop > 400 {
-            self.bits.drain(..drop);
-            self.bit_t.drain(..drop);
-            self.bit_lv.drain(..drop);
-            self.slot_done -= drop / 7;
+        for &c in &cr[k..] {
+            self.clock.crossing(c + base, clarity(&self.d, c, t));
         }
+        self.tbit = Some(e + base);
+        self.pos = e + base - 2.0 * t;
         trim(&mut self.recent, 200);
         trim(&mut self.levels, 200);
         out
+    }
+
+    fn sitor_word(&mut self, w: Word, b: &[Bit; 14], out: &mut Vec<Item>) {
+        self.words.0 += 1;
+        self.words.1 += usize::from(w.p >= Self::FIND);
+        // the better copy opens the squelch
+        let level = |b: &[Bit]| {
+            let mut on: Vec<f32> = b.iter().map(|v| v.on).collect();
+            let mut off: Vec<f32> = b.iter().map(|v| v.off).collect();
+            (median(&mut on), median(&mut off))
+        };
+        let (dx, rx) = (level(&b[..7]), level(&b[7..]));
+        let (on, off) = if rx.0 > dx.0 { rx } else { dx };
+        if !self.squelch(on, off) {
+            // a fade or the end; LTRS and FIGS are missed too
+            self.unshifted = true;
+            if self.faded.len() <= Self::FADE {
+                self.faded.push(b[0].t);
+            }
+            return;
+        }
+        // back within a few seconds: characters were lost
+        if self.faded.len() <= Self::FADE {
+            out.extend(self.faded.iter().map(|&t| (t, "*".into(), false, 0.0)));
+        }
+        self.faded.clear();
+        self.last_good = b[0].t;
+        let read = w.p >= Self::READ;
+        self.recent.push(!read);
+        self.n_chars += 1;
+        if read {
+            self.levels.push((on, off));
+        }
+        let sure = w.p >= Self::SURE;
+        match w.code {
+            _ if !read => {
+                self.unshifted |= w.shift > 0.01;
+                out.push((b[0].t, "*".into(), false, 0.0));
+            }
+            None => {}
+            Some(c) => {
+                if [charset::C476_LTRS, charset::C476_FIGS].contains(&c) {
+                    self.unshifted = !sure;
+                } else if !sure && w.shift > 0.01 {
+                    self.unshifted = true;
+                }
+                if let Some(s) = self.c476.char(c) {
+                    let weak = !sure || (self.unshifted && !s.is_whitespace());
+                    let margin = if weak { 0.0 } else { f32::INFINITY };
+                    out.push((b[0].t, s.to_string(), true, margin));
+                }
+            }
+        }
+    }
+}
+
+/// How clear a zero crossing of d at c is: the smaller of the decisions
+/// half a bit either side, 0 when they agree.
+fn clarity(d: &[f32], c: f64, t: f64) -> f64 {
+    let at = |x: f64| d[(x.round().max(0.0) as usize).min(d.len() - 1)] as f64;
+    let (x, y) = (at(c - 0.5 * t), at(c + 0.5 * t));
+    if x * y < 0.0 {
+        x.abs().min(y.abs()).min(1.0)
+    } else {
+        0.0
     }
 }
 
@@ -1371,40 +1457,69 @@ fn sync_snr(d: &[f32], a: &[f32], b: &[f32], t: f64, bw: f64) -> f64 {
 /// fs) and decode it. With tones, the pair is known roughly (refined
 /// here); otherwise the strongest alternating pair is used.
 pub fn analyze(x: &[Complex32], fs: f64, tones: Option<(f64, f64)>, t0: f64) -> FskResult {
+    let (r, tones) = analyze_tones(x, fs, tones, t0);
+    if let Some((lo, hi)) = tones
+        && (hi - lo - 170.0).abs() < 30.0
+        && !is_valid(&r, 12)
+    {
+        // a weak signal's rate may not show and its tones are found some
+        // Hz off, but SITOR-B's rate and shift are always the same, and its
+        // code tells
+        let c = 0.5 * (lo + hi);
+        for d in [0.0, -8.0, 8.0] {
+            if let Some(r) = try_sitor(x, fs, c + d - 85.0, c + d + 85.0, t0) {
+                return r;
+            }
+        }
+    }
+    r
+}
+
+/// [`analyze`]'s work, and the tones it was done at.
+fn analyze_tones(
+    x: &[Complex32],
+    fs: f64,
+    tones: Option<(f64, f64)>,
+    t0: f64,
+) -> (FskResult, Option<(f64, f64)>) {
     let (f_lo, f_hi) = match tones {
         Some(t) => t,
         None => {
             let (s, f) = spectrogram(x, fs, 16.0);
             if s.len() < 8 {
-                return FskResult {
+                let r = FskResult {
                     notes: vec!["too short".into()],
                     ..Default::default()
                 };
+                return (r, None);
             }
             let (fp, lv, p) = find_peaks(&s, &f, 8.0, None);
             let pr = pair_peaks(&fp, &lv, &p, 60.0, 1100.0, 14.0);
             let Some(p0) = pr.first() else {
-                return FskResult {
+                let r = FskResult {
                     notes: vec!["no FSK tone pair".into()],
                     ..Default::default()
                 };
+                return (r, None);
             };
             (p0.0, p0.1)
         }
     };
     let (f_lo, f_hi) = refine_tones(x, fs, f_lo, f_hi);
     if f_hi - f_lo < 20.0 {
-        return FskResult {
+        let r = FskResult {
             notes: vec!["tones too close".into()],
             ..Default::default()
         };
+        return (r, None);
     }
     let (baud, fit) = baud_of(x, fs, f_lo, f_hi);
     if baud == 0.0 {
-        return FskResult {
+        let r = FskResult {
             notes: vec![format!("tones {f_lo:+.0}/{f_hi:+.0} Hz, no symbol rate")],
             ..Default::default()
         };
+        return (r, Some((f_lo, f_hi)));
     }
     let mut res = analyze_at(x, fs, f_lo, f_hi, baud, fit, t0);
     if !STD_BAUD.contains(&baud) {
@@ -1421,7 +1536,42 @@ pub fn analyze(x: &[Complex32], fs: f64, tones: Option<(f64, f64)>, t0: f64) -> 
             }
         }
     }
-    res
+    (res, Some((f_lo, f_hi)))
+}
+
+/// SITOR-B (100 Bd, every character twice, 4 marks in 7 bits) between
+/// these tones, if its words fit that code: 0.9 or more of them on a clear
+/// signal, at most 0.15 on anything else.
+fn try_sitor(x: &[Complex32], fs: f64, f_lo: f64, f_hi: f64, t0: f64) -> Option<FskResult> {
+    let share = |d: &FskDecoder| d.words.1 as f64 / d.words.0.max(12) as f64;
+    let (dec, items) = [true, false]
+        .map(|mark_high| {
+            let mut p = FskParams::new(f_lo, f_hi, 100.0);
+            p.mode = Mode::Sitor;
+            p.charset = "CCIR476".into();
+            p.ndata = 7;
+            p.stop = 0.0;
+            p.mark_high = mark_high;
+            let mut dec = FskDecoder::new(fs, p, t0);
+            let items = dec.feed(x);
+            (dec, items)
+        })
+        .into_iter()
+        .max_by(|a, b| share(&a.0).total_cmp(&share(&b.0)))?;
+    if share(&dec) < 0.35 {
+        return None;
+    }
+    let mut p = dec.p.clone();
+    p.fe_rate = if dec.n_chars > 0 { dec.fe_rate() } else { 1.0 };
+    p.snr = dec.snr();
+    let text: String = items.iter().map(|i| i.1.as_str()).collect();
+    p.score = charset::text_score(&text);
+    Some(FskResult {
+        params: Some(p),
+        text,
+        chars: items,
+        ..Default::default()
+    })
 }
 
 fn rank(r: &FskResult) -> (i32, i32, i64, i32) {
@@ -1511,7 +1661,14 @@ fn analyze_at(
         p.parity = fr.par;
         (p.charset, p.msb_first, p.usos) = fr.cs.clone();
     } else {
-        // synchronous 4-of-7 (SITOR-B: CCIR 476, each character repeated)
+        if (baud - 100.0).abs() < 3.0
+            && let Some(mut r) = try_sitor(x, fs, f_lo, f_hi, t0)
+        {
+            r.baud_fit = fit;
+            r.notes = notes;
+            return r;
+        }
+        // other synchronous 4-of-7 codes
         let mut sitor: Option<(i32, usize, f64, Vec<u8>)> = None;
         for sp in [1, -1] {
             let dd: Vec<f32> = d.iter().map(|v| v * sp as f32).collect();
@@ -1596,9 +1753,7 @@ fn analyze_at(
         p.ndata = 7;
         p.parity = Parity::None;
         p.stop = 0.0;
-        let (dx, reps) = sitor_dx_parity(&codes);
-        p.sitor_dx = dx;
-        p.sitor_off = off;
+        let (_, reps) = sitor_dx_parity(&codes);
         if reps < 0.5 {
             // 4-of-7 words without the FEC repetition (SITOR-A, ARQ-E...): identified only
             p.mode = Mode::Sync;
@@ -1650,15 +1805,18 @@ pub fn is_valid(r: &FskResult, min_chars: usize) -> bool {
         // a call read (its ECC right), or the code seen and the signal clear
         return r.chars.iter().any(|c| c.2) || p.snr >= 6.0;
     }
+    if p.mode == Mode::Sitor {
+        // its code says what it is, in the phasing before any text too
+        return p.fe_rate <= 0.35;
+    }
     let n = r.chars.iter().filter(|c| !c.1.trim().is_empty()).count();
-    let lim = if p.mode == Mode::Async { 0.12 } else { 0.25 };
     if p.charset == "raw" {
         return n >= min_chars && p.fe_rate <= 0.02;
     }
     if !STD_BAUD.contains(&p.baud) {
         return n >= min_chars && p.fe_rate <= 0.05 && p.score >= 0.7;
     }
-    n >= min_chars && p.fe_rate <= lim && p.score >= 0.45
+    n >= min_chars && p.fe_rate <= 0.12 && p.score >= 0.45
 }
 
 /// The same as `demod::snap_baud` (re-exported for callers).

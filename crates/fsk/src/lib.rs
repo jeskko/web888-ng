@@ -18,6 +18,7 @@ pub mod analyze;
 pub mod charset;
 pub mod demod;
 pub mod dsc;
+pub mod sitor;
 pub mod skim;
 #[cfg(feature = "synth")]
 pub mod synth;
