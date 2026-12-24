@@ -15,6 +15,12 @@
 //!   timebase (the path from the station, the receiver's delays and the
 //!   clock's error).
 //!
+//! With a tuner of 64 receivers ([`CHANNELS_FROM`]) each station has an RX
+//! channel of its own instead (12 kS/s, its carrier at 0 Hz: no mixer, a
+//! filter a fifth as long and no bins to read), tuned by the nominal clock
+//! ([`HwCmd::TuneNominal`]) so its carrier still shows the ADC clock's
+//! error. "The bin" below is then the station's channel.
+//!
 //! Once a second the bin's spectrum (4096 points) gives the noise floor
 //! (the median over the clean ±20 kHz, dBFS/Hz): per minute its median
 //! and 90th percentile over the seconds (local bursts, such as power-line
@@ -38,17 +44,25 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use web888_config::Timecode;
+use web888_core::leases::{Class, Lease};
 use web888_dsp::binrx::{BinTap, TapMsg};
 use web888_dsp::mixer::Mixer;
-use web888_hw::HwCmd;
+use web888_hw::{HwCmd, HwStatus};
 use web888_radio::Iq32;
+use web888_radio::block::RxBlock;
 use web888_radio::chan::RX_SINE_FULL_SCALE;
 use web888_timecode::{Event, Minute, Receiver, Station};
 
 /// The decoders' audio rate and the carrier's tone in it.
 const FS: f64 = 4_000.0;
 const TONE: f64 = 1000.0;
-const TAPS: usize = 128;
+/// The filter's length at a channelizer bin's 60 kS/s.
+const TAPS_60K: usize = 128;
+/// RX channels from which each station takes one of its own: enough left
+/// for the listeners and skimmers.
+const CHANNELS_FROM: usize = 64;
+/// Frames of an RX channel handed to a monitor at a time (50 ms).
+const CHANNEL_RUN: usize = 600;
 /// The bin's clean half-width (Hz).
 const CLEAN_HZ: f64 = 21_000.0;
 const FFT_N: usize = 4096;
@@ -189,8 +203,10 @@ struct Chain {
     station: Station,
     fc: f64,
     /// The station's carrier to 0 Hz (at 60 kHz most repeat within a few
-    /// samples: MSF 1, RBU 9, DCF77 24).
-    mixer: Mixer,
+    /// samples: MSF 1, RBU 9, DCF77 24); none when it is there already.
+    mixer: Option<Mixer>,
+    /// The filter's length.
+    ntaps: usize,
     /// The mixed samples: the filter's history and the run's (linear, so
     /// each output's window is a slice); `next`: the index of the next
     /// output's newest sample.
@@ -248,13 +264,15 @@ impl Chain {
 
     fn build(station: Station, fc: f64, centre: f64, rate: f64) -> Self {
         let u = 2.0 * PI * TONE / FS;
+        let ntaps = taps(rate);
         Chain {
             station,
             fc,
-            mixer: Mixer::new(-(fc - centre) / rate),
-            buf: vec![Complex32::default(); TAPS - 1],
+            mixer: (fc != centre).then(|| Mixer::new(-(fc - centre) / rate)),
+            ntaps,
+            buf: vec![Complex32::default(); ntaps - 1],
             // the first output at the decimation's last input
-            next: TAPS - 2 + (rate / FS).round() as usize,
+            next: ntaps - 2 + (rate / FS).round() as usize,
             n: 0,
             up: Complex64::new(1.0, 0.0),
             up_step: Complex64::new(u.cos(), u.sin()),
@@ -282,12 +300,16 @@ impl Chain {
 
     fn push(&mut self, iq: &[Complex32], decim: usize, taps: &[f32]) {
         let start = self.buf.len();
-        self.buf.resize(start + iq.len(), Complex32::default());
-        self.mixer.run(iq, &mut self.buf[start..]);
+        if let Some(m) = &mut self.mixer {
+            self.buf.resize(start + iq.len(), Complex32::default());
+            m.run(iq, &mut self.buf[start..]);
+        } else {
+            self.buf.extend_from_slice(iq);
+        }
         while self.next < self.buf.len() {
-            let w0 = self.next + 1 - TAPS;
+            let w0 = self.next + 1 - self.ntaps;
             self.next += decim;
-            let acc = web888_dsp::fir::dot_real(&self.buf[w0..w0 + TAPS], taps);
+            let acc = web888_dsp::fir::dot_real(&self.buf[w0..w0 + self.ntaps], taps);
             let y = Complex64::new(acc.re as f64, acc.im as f64);
             self.n += 1;
             self.sec.0 += y;
@@ -321,7 +343,7 @@ impl Chain {
             self.up *= self.up_step;
         }
         // keep the history only (now and then: the copy costs by its size)
-        let keep = self.next + 1 - TAPS;
+        let keep = self.next + 1 - self.ntaps;
         if keep >= 4096 {
             self.buf.drain(..keep);
             self.next -= keep;
@@ -376,12 +398,19 @@ impl Chain {
     }
 }
 
+/// The decimating filter's length at `rate`: the same time, hence the same
+/// response, at any (2.1 ms).
+fn taps(rate: f64) -> usize {
+    (TAPS_60K as f64 * rate / 60_000.0).round() as usize
+}
+
 /// The decimating filter: windowed sinc (Blackman), 1 kHz cut-off at
 /// `rate`, unity gain.
 fn lowpass(rate: f64) -> Vec<f32> {
     let fc = 1000.0 / rate;
-    let m = (TAPS - 1) as f64;
-    let mut h: Vec<f64> = (0..TAPS)
+    let n = taps(rate);
+    let m = (n - 1) as f64;
+    let mut h: Vec<f64> = (0..n)
         .map(|i| {
             let x = i as f64 - m / 2.0;
             let s = if x == 0.0 {
@@ -474,6 +503,15 @@ fn scatter(v: &std::collections::VecDeque<f64>) -> f64 {
     (1.2533 * mad).max(SCATTER_MIN_MS)
 }
 
+/// The station's carrier nearest `centre`, within a bin's clean part of it.
+fn carrier_near(st: Station, centre: f64) -> Option<f64> {
+    st.carriers()
+        .iter()
+        .copied()
+        .filter(|c| (c - centre).abs() <= CLEAN_HZ)
+        .min_by(|a, b| (a - centre).abs().total_cmp(&(b - centre).abs()))
+}
+
 /// The stations and the bin, from the bin source.
 pub struct Monitor {
     chains: Vec<Chain>,
@@ -514,12 +552,7 @@ impl Monitor {
         for s in stations {
             let st = Station::from_name(s).ok_or_else(|| format!("unknown station {s:?}"))?;
             // the nearest (JJY's 40 kHz is within reach of a bin at 60)
-            let fc = st
-                .carriers()
-                .iter()
-                .copied()
-                .filter(|c| (c - centre).abs() <= CLEAN_HZ)
-                .min_by(|a, b| (a - centre).abs().total_cmp(&(b - centre).abs()))
+            let fc = carrier_near(st, centre)
                 .ok_or_else(|| format!("{s}: no carrier within {CLEAN_HZ} Hz of {centre} Hz"))?;
             chains.push(Chain::new(st, fc, centre, rate));
         }
@@ -762,8 +795,8 @@ impl Monitor {
                 .filter_map(|m| {
                     // its first sample's bin frame: the decimated sample,
                     // back by the filter's delay
-                    let f =
-                        self.frame0 as f64 + m.t * FS * self.decim as f64 - (TAPS - 1) as f64 / 2.0;
+                    let f = self.frame0 as f64 + m.t * FS * self.decim as f64
+                        - (self.taps.len() - 1) as f64 / 2.0;
                     let u = now(f).or_else(|| utc(f))?;
                     // a station without a time code (BPM): the minute
                     // nearest the clock, when the clock is that close
@@ -936,8 +969,46 @@ pub fn spawn(
     if rx.is_none() {
         eprintln!("timecode: no [station] locator: no offsets for the system clock");
     }
+    let channels = sh.channels.channels() >= CHANNELS_FROM;
+    if channels {
+        // each station alone, its carrier at the centre
+        let all = std::mem::take(&mut groups);
+        for name in all
+            .into_iter()
+            .flat_map(|(b, v)| v.into_iter().map(move |n| (b, n)))
+        {
+            groups.push((name.0, vec![name.1]));
+        }
+    }
     let mut mons = Vec::new();
+    let mut leases = Vec::new();
     for (bin, names) in groups {
+        if channels {
+            let Some((st, fc)) = Station::from_name(&names[0])
+                .and_then(|st| Some((st, carrier_near(st, caps.freq(bin))?)))
+            else {
+                eprintln!(
+                    "timecode: {}: no carrier in reach; not watching it",
+                    names[0]
+                );
+                continue;
+            };
+            let rate = web888_radio::chan::rx_rate(sh.radio.adc_hz, sh.rx_r2);
+            match Monitor::new(&names, fc, rate) {
+                Ok(mut m) => {
+                    if let Some(rx) = rx {
+                        m.set_receiver(rx);
+                    }
+                    eprintln!("timecode: {} on an RX channel", m.describe());
+                    // nobody takes the clock's channels
+                    let label = format!("time code {}", st.name());
+                    leases.push(sh.channels.acquire_nominal(Class::Admin, &label, fc));
+                    mons.push((mons.len(), m));
+                }
+                Err(e) => eprintln!("timecode: {e}; not watching it"),
+            }
+            continue;
+        }
         let centre = caps.freq(bin);
         match Monitor::new(&names, centre, caps.frame_rate) {
             Ok(mut m) => {
@@ -962,7 +1033,26 @@ pub fn spawn(
     std::thread::Builder::new().name("timecode".into()).spawn({
         let live = sh.live.clone();
         let locator = locator.to_string();
-        move || run(tap, mons, locator, log, ClockCorr::new(hw, live))
+        let status = sh.status.clone();
+        let blocks = channels.then(|| {
+            let (sub, rx, _) = web888_hw::Subscriber::new(128);
+            let _ = hw.send(HwCmd::SubscribeRx(sub));
+            rx
+        });
+        let out = Out {
+            locator,
+            log,
+            clocks: ClockMeter::default(),
+            shedding: Shedding::default(),
+            cpu0: None,
+            minute: 0,
+            last: vec![Vec::new(); mons.len()],
+            corr: ClockCorr::new(hw, live),
+        };
+        move || match blocks {
+            Some(rx) => run_channels(&status, &rx, mons, &leases, out),
+            None => run(tap, mons, out),
+        }
     })?;
     Ok(())
 }
@@ -1167,22 +1257,155 @@ fn only_low_carriers_correct_the_clock() {
     assert!(!corrects("nonsense"));
 }
 
-fn run(
-    tap: BinTap,
-    mut mons: Vec<(usize, Monitor)>,
-    mut locator: String,
+/// What the monitors' minutes go to.
+struct Out {
+    locator: String,
     log: Option<PathBuf>,
-    mut corr: ClockCorr,
+    clocks: ClockMeter,
+    shedding: Shedding,
+    /// The thread's CPU time and the time at the last minute.
+    cpu0: Option<(f64, std::time::Instant)>,
+    /// The minute whose clocks were read.
+    minute: i64,
+    /// Each monitor's last reports.
+    last: Vec<Vec<Report>>,
+    corr: ClockCorr,
+}
+
+impl Out {
+    /// The live settings' changes.
+    fn follow(&mut self, mons: &mut [(usize, Monitor)]) {
+        if self.corr.live.has_changed().unwrap_or(false) {
+            let now = self.corr.live.borrow_and_update().station.locator.clone();
+            follow_locator(&now, &mut self.locator, mons);
+        }
+    }
+
+    /// The monitors read up to now, with these reports (by monitor);
+    /// `rate`: the frames' the clocks were read against.
+    fn reports(&mut self, mons: &mut [(usize, Monitor)], reports: Vec<(usize, Report)>, rate: f64) {
+        self.shedding.check(mons);
+        self.cpu0
+            .get_or_insert_with(|| (thread_cpu_s(), std::time::Instant::now()));
+        let Some(t) = reports.iter().map(|r| r.1.t).max() else {
+            return;
+        };
+        // a minute's end: the clocks once for all monitors
+        let (raw, sys) = if t != self.minute {
+            self.minute = t;
+            self.clocks.minute(rate)
+        } else {
+            (None, None)
+        };
+        let kf = crate::sysstat::kernel_freq_ppm().map(|v| (v * 1e3).round() / 1e3);
+        let temp = crate::sysstat::temperature().map(|t| (t as f64 * 10.0).round() / 10.0);
+        let cpu1 = (thread_cpu_s(), std::time::Instant::now());
+        let cpu = self.cpu0.and_then(|cpu0| {
+            let wall = (cpu1.1 - cpu0.1).as_secs_f64();
+            (wall > 30.0).then(|| ((cpu1.0 - cpu0.0) / wall * 1e4).round() / 100.0)
+        });
+        if cpu.is_some() {
+            self.cpu0 = Some(cpu1);
+        }
+        let mut fresh: Vec<Vec<Report>> = vec![Vec::new(); mons.len()];
+        self.corr.reports(&reports);
+        for (k, mut r) in reports {
+            (r.raw_ppm, r.sys_ppm, r.kernel_freq_ppm, r.temp_c, r.cpu_pct) =
+                (raw, sys, kf, temp, cpu);
+            if let (Some(o), Some(sg)) = (r.offset_ms, r.sigma_ms) {
+                crate::timesync::submit(crate::timesync::Sample {
+                    source: r.station.clone(),
+                    offset: o / 1e3,
+                    at: r.at.unwrap_or(r.t as f64),
+                    sigma: sg / 1e3,
+                });
+            }
+            fresh[k].push(r);
+        }
+        for (k, f) in fresh.into_iter().enumerate() {
+            if f.is_empty() {
+                continue;
+            }
+            if let Some(p) = &self.log {
+                write_log(p, &f);
+            }
+            self.last[k] = f;
+        }
+        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
+        *s = Some(State {
+            reports: self.last.concat(),
+            counts: mons.iter().flat_map(|m| m.1.counts.clone()).collect(),
+        });
+    }
+}
+
+/// Each monitor on its lease's RX channel.
+fn run_channels(
+    status: &HwStatus,
+    rx: &std::sync::mpsc::Receiver<Arc<RxBlock>>,
+    mut mons: Vec<(usize, Monitor)>,
+    leases: &[Lease],
+    mut out: Out,
 ) {
+    let tb = || status.timebase.lock().unwrap_or_else(|e| e.into_inner());
+    let rate = mons[0].1.rate;
+    // each monitor's channel, and its samples of the blocks from `first`
+    let mut held: Vec<(Option<usize>, Vec<Iq32>)> = vec![(None, Vec::new()); mons.len()];
+    let mut first = 0u64;
+    let mut end = 0u64;
+    loop {
+        let b = match rx.recv_timeout(Duration::from_secs(5)) {
+            Ok(b) => b,
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => continue,
+            Err(_) => return,
+        };
+        let gap = b.first_frame != end;
+        let mut reports = Vec::new();
+        if gap || (end - first) as usize >= CHANNEL_RUN {
+            out.follow(&mut mons);
+            let ppm = tb().info().adc_ppm;
+            for (k, ((_, mon), (_, iq))) in mons.iter_mut().zip(&mut held).enumerate() {
+                if iq.is_empty() {
+                    continue;
+                }
+                let r = mon.push(
+                    first,
+                    iq,
+                    |fr| tb().utc(fr),
+                    |r| tb().recent(RECENT_S, r),
+                    ppm,
+                );
+                reports.extend(r.into_iter().map(|r| (k, r)));
+                iq.clear();
+            }
+            first = b.first_frame;
+            out.reports(&mut mons, reports, rate);
+        }
+        for ((ch, iq), lease) in held.iter_mut().zip(leases) {
+            let now = lease.channel();
+            if now != *ch {
+                // another channel: from the next run on (this one short: the
+                // monitor sees a gap and starts anew)
+                if iq.is_empty() {
+                    *ch = now;
+                } else {
+                    continue;
+                }
+            }
+            if let Some(c) = *ch {
+                iq.extend(b.iq.iter().skip(c).step_by(b.nch));
+            }
+        }
+        end = b.end_frame();
+        out.clocks.run(end, rate);
+    }
+}
+
+fn run(tap: BinTap, mut mons: Vec<(usize, Monitor)>, mut out: Out) {
     let (handle, rx) = tap.subscribe();
     handle.want(mons.iter().map(|m| m.0).collect(), 0.0);
     let mut iq: Vec<Iq32> = Vec::new();
-    let mut clocks = ClockMeter::default();
-    let mut shedding = Shedding::default();
     let rate = tap.caps().frame_rate;
-    let mut cpu0 = (thread_cpu_s(), std::time::Instant::now());
-    // each bin's last reports
-    let mut last: Vec<Vec<Report>> = vec![Vec::new(); mons.len()];
     loop {
         let m = match rx.recv_timeout(Duration::from_secs(5)) {
             Ok(m) => m,
@@ -1190,10 +1413,7 @@ fn run(
             Err(_) => return,
         };
         let TapMsg::Frames(runs) = m else { continue };
-        if corr.live.has_changed().unwrap_or(false) {
-            let now = corr.live.borrow_and_update().station.locator.clone();
-            follow_locator(&now, &mut locator, &mut mons);
-        }
+        out.follow(&mut mons);
         // the lock only for each look-up: the bin reader takes it too
         let ppm = tap.timebase().info().adc_ppm;
         let mut reports = Vec::new();
@@ -1247,55 +1467,8 @@ fn run(
             );
         }
         let Some(end) = end else { continue };
-        clocks.run(end, rate);
-        shedding.check(&mut mons);
-        if reports.is_empty() {
-            continue;
-        }
-        // a minute's end: the clocks once for all bins (the first bin's
-        // report starts the minute)
-        let (raw, sys) = if reports.iter().any(|r| r.0 == 0) {
-            clocks.minute(rate)
-        } else {
-            (None, None)
-        };
-        let kf = crate::sysstat::kernel_freq_ppm().map(|v| (v * 1e3).round() / 1e3);
-        let temp = crate::sysstat::temperature().map(|t| (t as f64 * 10.0).round() / 10.0);
-        let cpu1 = (thread_cpu_s(), std::time::Instant::now());
-        let wall = (cpu1.1 - cpu0.1).as_secs_f64();
-        let cpu = (wall > 30.0).then(|| ((cpu1.0 - cpu0.0) / wall * 1e4).round() / 100.0);
-        if cpu.is_some() {
-            cpu0 = cpu1;
-        }
-        let mut fresh: Vec<Vec<Report>> = vec![Vec::new(); mons.len()];
-        corr.reports(&reports);
-        for (k, mut r) in reports {
-            (r.raw_ppm, r.sys_ppm, r.kernel_freq_ppm, r.temp_c, r.cpu_pct) =
-                (raw, sys, kf, temp, cpu);
-            if let (Some(o), Some(sg)) = (r.offset_ms, r.sigma_ms) {
-                crate::timesync::submit(crate::timesync::Sample {
-                    source: r.station.clone(),
-                    offset: o / 1e3,
-                    at: r.at.unwrap_or(r.t as f64),
-                    sigma: sg / 1e3,
-                });
-            }
-            fresh[k].push(r);
-        }
-        for (k, f) in fresh.into_iter().enumerate() {
-            if f.is_empty() {
-                continue;
-            }
-            if let Some(p) = &log {
-                write_log(p, &f);
-            }
-            last[k] = f;
-        }
-        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
-        *s = Some(State {
-            reports: last.concat(),
-            counts: mons.iter().flat_map(|m| m.1.counts.clone()).collect(),
-        });
+        out.clocks.run(end, rate);
+        out.reports(&mut mons, reports, rate);
     }
 }
 
@@ -1497,6 +1670,28 @@ mod tests {
             assert_eq!(r.at, Some(start as f64 + (minutes as f64 - 1.0) * 60.0));
         }
         assert!(mon.counts.iter().all(|c| c[0] >= 2), "{:?}", mon.counts);
+    }
+
+    /// The filter's response is the same at an RX channel's rate as at a
+    /// bin's.
+    #[test]
+    fn the_filter_at_both_rates() {
+        let gain = |rate: f64, f: f64| {
+            let h = lowpass(rate);
+            let g: Complex64 = h
+                .iter()
+                .enumerate()
+                .map(|(k, &v)| Complex64::from_polar(v as f64, -2.0 * PI * f * k as f64 / rate))
+                .sum();
+            20.0 * g.norm().max(1e-9).log10()
+        };
+        for f in [0.0, 100.0, 300.0, 600.0, 1000.0] {
+            let (a, b) = (gain(60_000.0, f), gain(12_000.0, f));
+            assert!((a - b).abs() < 0.3, "{f} Hz: {a:.2} and {b:.2} dB");
+        }
+        for f in (3000..6000).step_by(100) {
+            assert!(gain(12_000.0, f as f64) < -60.0, "{f} Hz");
+        }
     }
 
     /// One station keyed as sent, alone in a stream of `rate` S/s centred

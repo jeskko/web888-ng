@@ -19,6 +19,12 @@ pub enum HwCmd {
         ch: usize,
         hz: f64,
     },
+    /// The same by the ADC clock's nominal rate: its error, corrected in
+    /// the other channels, stays in this one (what measures the clock).
+    TuneNominal {
+        ch: usize,
+        hz: f64,
+    },
     /// Channel `ch` is free (`Radio::idle_rx`).
     IdleRx {
         ch: usize,
@@ -667,6 +673,8 @@ impl HwLoop {
         let caps = self.radio.caps();
         let n = caps.rx_channels;
         let mut tuned: Vec<Option<f64>> = vec![None; n];
+        // the channels tuned by the nominal clock (`HwCmd::TuneNominal`)
+        let mut nominal: Vec<Option<f64>> = vec![None; n];
         let mut wf: Vec<Slot> = (0..caps.wf_channels).map(|_| Slot::default()).collect();
         let mut rx_out = Fanout::<RxBlock>::default();
         let mut wf_out = Fanout::<WfBlock>::default();
@@ -699,9 +707,17 @@ impl HwLoop {
                 let res = match c {
                     HwCmd::Tune { ch, hz } => self.radio.tune_rx(ch, hz).map(|()| {
                         tuned[ch] = Some(hz);
+                        nominal[ch] = None;
                     }),
+                    HwCmd::TuneNominal { ch, hz } => {
+                        tuned[ch] = None;
+                        nominal[ch] = Some(hz);
+                        self.radio
+                            .tune_rx(ch, hz * self.radio.adc_hz() / caps.adc_hz)
+                    }
                     HwCmd::IdleRx { ch } => self.radio.idle_rx(ch).map(|()| {
                         tuned[ch] = None;
+                        nominal[ch] = None;
                     }),
                     HwCmd::Atten { db } => {
                         fe.atten_db = (db.clamp(0.0, 31.5) * 2.0).round() / 2.0;
@@ -838,6 +854,14 @@ impl HwLoop {
                 if Instant::now() >= at {
                     restart = None;
                     self.radio.set_rx_rate(self.radio.rx_r2())?;
+                    for ch in 0..n {
+                        if let Some(hz) = tuned[ch] {
+                            self.radio.tune_rx(ch, hz)?;
+                        } else if let Some(hz) = nominal[ch] {
+                            let hz = hz * self.radio.adc_hz() / caps.adc_hz;
+                            self.radio.tune_rx(ch, hz)?;
+                        }
+                    }
                     let rate = web888_radio::chan::rx_rate(caps.adc_hz, self.radio.rx_r2());
                     let lost = (last_block.elapsed().as_secs_f64() * rate).ceil() as u64;
                     frames += lost.max(1);
@@ -1055,7 +1079,10 @@ mod tests {
         starts: Arc<AtomicU64>,
         /// The captures armed: the first broken, the second good.
         armed: u32,
+        tunes: Tunes,
     }
+
+    type Tunes = Arc<std::sync::Mutex<Vec<(usize, f64)>>>;
 
     /// The fake capture's ring, its oldest sample's place.
     const RING: usize = 200_000;
@@ -1082,6 +1109,7 @@ mod tests {
             self.sim.rx_delay()
         }
         fn tune_rx(&mut self, ch: usize, f_hz: f64) -> Result<()> {
+            self.tunes.lock().unwrap().push((ch, f_hz));
             self.sim.tune_rx(ch, f_hz)
         }
         fn read_rx(&mut self, buf: &mut [Iq32]) -> Result<usize> {
@@ -1158,6 +1186,7 @@ mod tests {
                 unlock_at: u32::MAX,
                 starts: Arc::default(),
                 armed: 0,
+                tunes: Tunes::default(),
             }),
             ctl: rx,
             stop: stop.clone(),
@@ -1192,6 +1221,7 @@ mod tests {
                 unlock_at: u32::MAX,
                 starts: Arc::default(),
                 armed: 0,
+                tunes: Tunes::default(),
             }),
             ctl: rx,
             stop: stop.clone(),
@@ -1219,6 +1249,60 @@ mod tests {
         assert_eq!(status.rx_lost_frames.load(Ordering::Relaxed), 100);
     }
 
+    /// A channel tuned by the nominal clock keeps the clock's error: no
+    /// correction retunes it, and one in force when it is tuned is undone.
+    #[test]
+    fn a_nominal_channel_keeps_the_clocks_error() {
+        let (tx, rx) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let tunes = Tunes::default();
+        let hw = HwLoop {
+            radio: Box::new(Lossy {
+                sim: SimRadio::new(SimConfig::hf(Scene::new(), Pacing::RealTime)),
+                reads: 0,
+                at: u32::MAX,
+                lose: 0,
+                unlock_at: u32::MAX,
+                starts: Arc::default(),
+                armed: 0,
+                tunes: tunes.clone(),
+            }),
+            ctl: rx,
+            stop: stop.clone(),
+            status: Arc::default(),
+            verbose: false,
+            edge_utc: None,
+        };
+        tx.send(HwCmd::Tune {
+            ch: 0,
+            hz: 77_500.0,
+        })
+        .unwrap();
+        tx.send(HwCmd::TuneNominal {
+            ch: 1,
+            hz: 77_500.0,
+        })
+        .unwrap();
+        tx.send(HwCmd::ClockRef { ppm: Some(2.0) }).unwrap();
+        tx.send(HwCmd::TuneNominal {
+            ch: 2,
+            hz: 77_500.0,
+        })
+        .unwrap();
+        let t = std::thread::spawn(move || hw.run());
+        let until = Instant::now() + Duration::from_secs(5);
+        while tunes.lock().unwrap().len() < 4 && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        stop.store(true, Ordering::Relaxed);
+        t.join().unwrap().unwrap();
+        let v = tunes.lock().unwrap().clone();
+        let f: Vec<(usize, f64)> = v.iter().map(|t| (t.0, t.1 / 77_500.0 - 1.0)).collect();
+        assert_eq!(f[..3], [(0, 0.0), (1, 0.0), (0, 0.0)], "{f:?}");
+        assert_eq!(f.len(), 4);
+        assert!(f[3].0 == 2 && (f[3].1 - 2e-6).abs() < 1e-9, "{f:?}");
+    }
+
     /// The PLL loses its lock: the RX stream starts over once, the frames in
     /// between skipped in the blocks' numbers.
     #[test]
@@ -1236,6 +1320,7 @@ mod tests {
                 unlock_at: 5,
                 starts: starts.clone(),
                 armed: 0,
+                tunes: Tunes::default(),
             }),
             ctl: rx,
             stop: stop.clone(),

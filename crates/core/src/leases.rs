@@ -112,6 +112,19 @@ impl Policy {
 pub struct Tune {
     pub ch: usize,
     pub hz: f64,
+    /// By the nominal clock (`HwCmd::TuneNominal`).
+    pub nominal: bool,
+}
+
+impl Tune {
+    fn command(self) -> HwCmd {
+        let Tune { ch, hz, nominal } = self;
+        if nominal {
+            HwCmd::TuneNominal { ch, hz }
+        } else {
+            HwCmd::Tune { ch, hz }
+        }
+    }
 }
 
 /// One lease, for listings (admin page).
@@ -128,6 +141,7 @@ struct Entry {
     class: Class,
     label: String,
     hz: f64,
+    nominal: bool,
     /// Arrival order; an evicted lease keeps its own, so it waits in
     /// front of later arrivals of its class.
     requested: u64,
@@ -167,6 +181,16 @@ impl Manager {
     /// Ask for a channel tuned to `hz`; it is granted at once if the
     /// policy allows (see [`Manager::state`]), else queued.
     pub fn acquire(&mut self, class: Class, label: &str, hz: f64) -> (LeaseId, Vec<Tune>) {
+        self.request(class, label, hz, false)
+    }
+
+    fn request(
+        &mut self,
+        class: Class,
+        label: &str,
+        hz: f64,
+        nominal: bool,
+    ) -> (LeaseId, Vec<Tune>) {
         let id = self.next_id;
         self.next_id += 1;
         let requested = self.tick();
@@ -176,6 +200,7 @@ impl Manager {
                 class,
                 label: label.into(),
                 hz,
+                nominal,
                 requested,
                 granted: None,
             },
@@ -198,7 +223,8 @@ impl Manager {
     pub fn tune(&mut self, id: LeaseId, hz: f64) -> Option<Tune> {
         let e = self.leases.get_mut(&id)?;
         e.hz = hz;
-        e.granted.map(|(ch, _)| Tune { ch, hz })
+        let nominal = e.nominal;
+        e.granted.map(|(ch, _)| Tune { ch, hz, nominal })
     }
 
     /// New limits apply to later grants; channels already held over a
@@ -260,7 +286,11 @@ impl Manager {
         self.owner[ch] = Some(id);
         let e = self.leases.get_mut(&id).expect("granted lease exists");
         e.granted = Some((ch, t));
-        Tune { ch, hz: e.hz }
+        Tune {
+            ch,
+            hz: e.hz,
+            nominal: e.nominal,
+        }
     }
 
     /// The channel to take for a request of `class`: the lowest class
@@ -342,7 +372,7 @@ impl Inner {
     /// grant gets blocks from the new tuning soon after.
     fn apply(&mut self, tunes: Vec<Tune>) {
         for t in tunes {
-            let _ = self.hw.send(HwCmd::Tune { ch: t.ch, hz: t.hz });
+            let _ = self.hw.send(t.command());
         }
         for (id, tx) in &self.watchers {
             if let Some(s) = self.mgr.state(*id) {
@@ -369,8 +399,18 @@ impl Channels {
 
     /// Ask for a channel; see the lease's state for the answer.
     pub fn acquire(self: &Arc<Self>, class: Class, label: &str, hz: f64) -> Lease {
+        self.request(class, label, hz, false)
+    }
+
+    /// A channel whose frequency isn't corrected for the ADC clock's error
+    /// (`HwCmd::TuneNominal`): what measures the clock by a carrier.
+    pub fn acquire_nominal(self: &Arc<Self>, class: Class, label: &str, hz: f64) -> Lease {
+        self.request(class, label, hz, true)
+    }
+
+    fn request(self: &Arc<Self>, class: Class, label: &str, hz: f64, nominal: bool) -> Lease {
         let mut g = self.inner.lock().unwrap();
-        let (id, tunes) = g.mgr.acquire(class, label, hz);
+        let (id, tunes) = g.mgr.request(class, label, hz, nominal);
         let (tx, mut rx) = watch::channel(LeaseState::Closed);
         g.watchers.insert(id, tx);
         g.apply(tunes);
@@ -417,7 +457,7 @@ impl Channels {
     fn tune(&self, id: LeaseId, hz: f64) {
         let g = &mut *self.inner.lock().unwrap();
         if let Some(t) = g.mgr.tune(id, hz) {
-            let _ = g.hw.send(HwCmd::Tune { ch: t.ch, hz: t.hz });
+            let _ = g.hw.send(t.command());
         }
     }
 }
@@ -467,6 +507,14 @@ impl Drop for Lease {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn tuned(ch: usize, hz: f64) -> Tune {
+        Tune {
+            ch,
+            hz,
+            nominal: false,
+        }
+    }
     use LeaseState::*;
 
     fn policy(preempt: bool, quotas: &[(Class, usize)]) -> Policy {
@@ -553,12 +601,12 @@ mod tests {
     fn grants_free_channels_and_tunes_them() {
         let mut m = Manager::new(2, Policy::default());
         let (a, t) = m.acquire(Class::Web, "a", 7.0e6);
-        assert_eq!(t, [Tune { ch: 0, hz: 7.0e6 }]);
+        assert_eq!(t, [tuned(0, 7.0e6)]);
         let (b, t) = m.acquire(Class::Web, "b", 14.0e6);
-        assert_eq!(t, [Tune { ch: 1, hz: 14.0e6 }]);
+        assert_eq!(t, [tuned(1, 14.0e6)]);
         assert_eq!(m.state(a), Some(Granted { ch: 0 }));
         assert_eq!(m.state(b), Some(Granted { ch: 1 }));
-        assert_eq!(m.tune(a, 7.1e6), Some(Tune { ch: 0, hz: 7.1e6 }));
+        assert_eq!(m.tune(a, 7.1e6), Some(tuned(0, 7.1e6)));
     }
 
     #[test]
@@ -571,7 +619,7 @@ mod tests {
         assert_eq!(m.state(c), Some(Waiting { position: 2 }));
         // a waiting lease keeps its tuning for the grant, no hw command now
         assert_eq!(m.tune(b, 2.5e6), None);
-        assert_eq!(m.release(a), [Tune { ch: 0, hz: 2.5e6 }]);
+        assert_eq!(m.release(a), [tuned(0, 2.5e6)]);
         assert_eq!(m.state(b), Some(Granted { ch: 0 }));
         assert_eq!(m.state(c), Some(Waiting { position: 1 }));
         assert_eq!(m.state(a), None);
@@ -609,7 +657,7 @@ mod tests {
         assert_eq!(m.state(p2), Some(Waiting { position: 1 }));
         // ...but one of its own class does
         let t = m.release(p1);
-        assert_eq!(t, [Tune { ch: 0, hz: 2.0 }]);
+        assert_eq!(t, [tuned(0, 2.0)]);
         assert_eq!(m.state(p2), Some(Granted { ch: 0 }));
     }
 
@@ -620,7 +668,7 @@ mod tests {
         let p2 = take(&mut m, Class::Protocol, 2.0);
         assert_eq!(m.state(p2), Some(Waiting { position: 1 }));
         let t = m.set_policy(policy(false, &[(Class::Protocol, 2)]));
-        assert_eq!(t, [Tune { ch: 1, hz: 2.0 }]);
+        assert_eq!(t, [tuned(1, 2.0)]);
         // lowering it keeps the channels already held
         assert_eq!(m.set_policy(policy(false, &[(Class::Protocol, 0)])), []);
         assert_eq!(m.state(p2), Some(Granted { ch: 1 }));
@@ -645,7 +693,7 @@ mod tests {
         assert_eq!(m.state(w3), Some(Waiting { position: 1 }));
         let (a, t) = m.acquire(Class::Admin, "admin", 5.0);
         // w2 is the newest web lease; the protocol one is a higher class
-        assert_eq!(t, [Tune { ch: 2, hz: 5.0 }]);
+        assert_eq!(t, [tuned(2, 5.0)]);
         assert_eq!(m.state(a), Some(Granted { ch: 2 }));
         assert_eq!(m.state(w1), Some(Granted { ch: 0 }));
         assert_eq!(m.state(p), Some(Granted { ch: 1 }));
@@ -653,7 +701,7 @@ mod tests {
         assert_eq!(m.state(w2), Some(Waiting { position: 1 }));
         assert_eq!(m.state(w3), Some(Waiting { position: 2 }));
         // and gets the next free channel, at its own tuning
-        assert_eq!(m.release(w1), [Tune { ch: 0, hz: 3.0 }]);
+        assert_eq!(m.release(w1), [tuned(0, 3.0)]);
         assert_eq!(m.state(w2), Some(Granted { ch: 0 }));
     }
 
@@ -682,7 +730,7 @@ mod tests {
         let mut m = Manager::new(1, Policy::default());
         let w = take(&mut m, Class::Web, 1.0);
         let p = take(&mut m, Class::Protocol, 2.0);
-        assert_eq!(m.set_policy(policy(true, &[])), [Tune { ch: 0, hz: 2.0 }]);
+        assert_eq!(m.set_policy(policy(true, &[])), [tuned(0, 2.0)]);
         assert_eq!(m.state(p), Some(Granted { ch: 0 }));
         assert_eq!(m.state(w), Some(Waiting { position: 1 }));
     }

@@ -495,6 +495,12 @@ own oscillators meanwhile:
 * **Proposed:** `station` in `timebase` for a time-code reference; the
   waterfall's line times from the same timebase.
 
+(2026-12-24: with a tuner of 64 receivers each station has an RX channel
+of its own, 12 kS/s with the carrier at 0 Hz, instead of a share of a
+60 kS/s bin: most of the monitor's CPU was mixing and filtering that. The
+channel is tuned by the ADC clock's nominal rate, so its carrier shows the
+clock's error as a bin does. The rest below is the same.)
+
 **Time-code stations on the unit.** **Built (measuring):** with
 `[timecode] enabled`, web888d watches the bin nearest `centre_hz` (60 kHz:
 MSF, RBU, DCF77) and reports each station's minute: carrier level and
