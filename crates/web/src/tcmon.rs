@@ -793,9 +793,11 @@ impl Monitor {
                 .iter()
                 .filter(|m| m.ok && m.confirmed)
                 .filter_map(|m| {
-                    // its first sample's bin frame: the decimated sample,
-                    // back by the filter's delay
-                    let f = self.frame0 as f64 + m.t * FS * self.decim as f64
+                    // its first sample's bin frame: the newest frame in
+                    // the decimated sample (the last of its `decim`), back
+                    // by the filter's delay
+                    let f = self.frame0 as f64 + (m.t * FS + 1.0) * self.decim as f64
+                        - 1.0
                         - (self.taps.len() - 1) as f64 / 2.0;
                     let u = now(f).or_else(|| utc(f))?;
                     // a station without a time code (BPM): the minute

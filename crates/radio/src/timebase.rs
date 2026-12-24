@@ -131,7 +131,9 @@ pub struct Timebase {
 
 impl Timebase {
     /// A block ending at frame `end` (frames numbered since the stream
-    /// started, at `nominal` per second) was read at host time `now`.
+    /// started, at `nominal` per second) was read at host time `now` (less
+    /// the stream's delay): its last frame, `end - 1`, is that old at
+    /// least, as with [`Timebase::anchor`]'s positions.
     pub fn observe(&mut self, end: u64, now: f64, nominal: f64) {
         if nominal <= 0.0 || now <= 0.0 {
             return;
@@ -140,7 +142,7 @@ impl Timebase {
             self.reset(nominal);
         }
         self.now = now;
-        let f = end as f64;
+        let f = end as f64 - 1.0;
         let o = now - f / self.nominal;
         // earlier than the clock allows (it stepped back, or the frames
         // restarted from a later point): a new time base
@@ -381,6 +383,16 @@ impl Timebase {
             h = keep;
         }
         Some((fa, mean(&h)))
+    }
+
+    /// How much later (s) the host clock saw the last seconds' frames than
+    /// GPS dates them: with the host clock right, the reads' own delay and
+    /// what the stream's stated delay is off by.
+    pub fn read_late(&self, n: usize) -> Option<f64> {
+        let g = self.gps_now()?;
+        let rate = 1.0 / (1.0 / self.nominal + g.b);
+        let (f, host) = self.recent(n, rate)?;
+        Some(host - (g.a + g.b * (f - g.f_ref) + f / self.nominal))
     }
 
     /// The stream's frames per second by the host clock.

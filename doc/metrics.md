@@ -85,6 +85,7 @@ Prometheus); `$__rate_interval` then follows it.
 | `pps_periods_total`, `pps_rejected_total`, `pps_last_period_clocks` | counter, counter, gauge | | the FPGA's PPS periods (ADC clocks between edges), those the ADC clock loop rejected, the last one (absent before the first) |
 | `timebase_source` | gauge | | where the RX frames' times come from: 0 none, 1 the host clock (NTP), 2 holdover, 3 GPS |
 | `timebase_uncertainty_seconds` | gauge | | one standard uncertainty of an RX frame's UTC |
+| `timebase_read_late_seconds` | gauge | `stream` (rx, bins) | with GPS stamps: how much later the system clock saw the stream's last 20 s of frames than GPS dates them (s). The time-code stations measure the system clock through it; with that clock right it is the reads' own delay |
 | `timebase_adc_ppm` | gauge | | the RX stream's rate against its time source, ppm from nominal: the ADC clock as it runs, near 0 once disciplined (absent until the fit spans a minute) |
 | `clock_oscillator_ppb` | gauge | | the board oscillator's error (ppb, + fast) from the PPS periods, held without GPS (zynqsdr; absent before the first estimate) |
 | `adc_trim_ppb`, `adc_residual_ppb` | gauge | | the ADC clock's PLL trim (`[gps] discipline_adc`; ppb the clock runs below the oscillator's rate) and what the clock is still off by (ppb, + fast: the PLL's finest step, up to 16 ppb next to the integer ratio); absent when not trimmed here (an external reference, a PLLA not on the board's plan) |

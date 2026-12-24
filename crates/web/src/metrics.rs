@@ -557,6 +557,22 @@ fn hardware(o: &mut Out, sh: &Shared) {
             ppm,
         );
     }
+    let late = |t: &web888_radio::timebase::Timebase| t.read_late(crate::tcmon::RECENT_S);
+    let mut rows = Vec::new();
+    if let Some(v) = late(&s.timebase.lock().unwrap_or_else(|e| e.into_inner())) {
+        rows.push((labels(&[("stream", "rx")]), v));
+    }
+    if let Some(v) = sh.waterfalls.tap().and_then(|t| late(&t.timebase())) {
+        rows.push((labels(&[("stream", "bins")]), v));
+    }
+    if !rows.is_empty() {
+        o.put(
+            "timebase_read_late_seconds",
+            "gauge",
+            "How much later the system clock saw a stream's last frames than GPS dates them (s): the reads' delay, with the system clock right.",
+            &rows,
+        );
+    }
     if let Some(x) = crate::extclk::snapshot() {
         extclk_metrics(o, &x);
     }

@@ -829,7 +829,9 @@ impl<R: Radio + BinRadio> BinRx<R> {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0.0, |d| d.as_secs_f64());
             // before the frames go out: their readers find their time
-            t.timebase().observe(end, now, self.bins.frame_rate);
+            // less the channelizer's delay, as with the PPS stamps
+            let delay = PFB_DELAY_CLOCKS / self.inner.adc_hz();
+            t.timebase().observe(end, now - delay, self.bins.frame_rate);
             self.bins_end = Some(end);
         }
         // the bursts end after their last frames went out
