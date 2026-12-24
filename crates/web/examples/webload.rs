@@ -8,7 +8,8 @@
 //!   cargo run --release -p web888-web --example webload -- \
 //!       ws://HOST:8073/ws [--sessions 13] [--secs 10] \
 //!       [--views mixed|same|distinct] [--base 7000000] [--bins 1024] \
-//!       [--zoom 256] [--warmup 1.5]
+//!       [--zoom 256] [--warmup 1.5] \
+//!       [--browser]
 //!
 //! Views: `same`: everyone on the default full view (one shared capture);
 //! `distinct`: everyone 480 kHz around their own dial (as many captures
@@ -19,6 +20,8 @@
 //! `--zoom`: the distinct views' decimation (256: 480 kHz, 512: 240 kHz).
 //! `--warmup`: seconds not counted after the sessions start (with many
 //! sessions at once, the start has its own gaps: setups, queueing).
+//! `--browser`: Opus audio and packed waterfall lines, as the web UI asks
+//! for by default (else PCM and plain lines: less CPU, more network).
 //! The server must allow the sessions from one address (`limits.per_ip`).
 //! With `WEBLOAD_DUMP=FILE`, session 0's fresh waterfall lines, averaged
 //! (power), go to FILE as `Hz dB sd` lines (sd: the bin's standard
@@ -85,6 +88,7 @@ struct Opts {
     bins: u32,
     zoom: u16,
     warmup: f64,
+    browser: bool,
 }
 
 async fn session(url: String, k: usize, o: Opts) -> Stats {
@@ -95,6 +99,7 @@ async fn session(url: String, k: usize, o: Opts) -> Stats {
         bins,
         zoom,
         warmup,
+        browser,
     } = o;
     let (dial, view, what) = plan(k, views, base, zoom);
     let mut st = Stats {
@@ -109,9 +114,14 @@ async fn session(url: String, k: usize, o: Opts) -> Stats {
         }
     };
     let mut msgs = vec![format!(r#"{{"type":"tune","hz":{dial}}}"#)];
+    if browser {
+        msgs.push(r#"{"type":"audio","codec":"opus"}"#.into());
+    }
+    // the default full view is there without asking, but not packed
+    let view = view.or(browser.then_some((30.72e6, 2)));
     if let Some((c, d)) = view {
         msgs.push(format!(
-            r#"{{"type":"wf","center_hz":{c},"decim":{d},"bins":{bins},"fps":20}}"#
+            r#"{{"type":"wf","center_hz":{c},"decim":{d},"bins":{bins},"fps":20,"pack":{browser}}}"#
         ));
     }
     for m in msgs {
@@ -192,6 +202,7 @@ async fn main() {
     let mut bins = 1024u32;
     let mut zoom = 256u16;
     let mut warmup = 1.5f64;
+    let mut browser = false;
     while let Some(a) = args.next() {
         let mut val = || args.next().expect("option value");
         match a.as_str() {
@@ -201,6 +212,7 @@ async fn main() {
             "--bins" => bins = val().parse().expect("--bins N"),
             "--zoom" => zoom = val().parse().expect("--zoom DECIM"),
             "--warmup" => warmup = val().parse().expect("--warmup SECS"),
+            "--browser" => browser = true,
             "--views" => {
                 views = match val().as_str() {
                     "same" => Views::Same,
@@ -221,6 +233,7 @@ async fn main() {
         bins,
         zoom,
         warmup,
+        browser,
     };
     let tasks: Vec<_> = (0..n)
         .map(|k| tokio::spawn(session(url.clone(), k, o)))
