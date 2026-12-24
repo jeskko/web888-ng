@@ -666,7 +666,7 @@ mod tests {
         assert_eq!(p.add(Box::new(Count { seen: s, limit: 1 })).worker, 0);
     }
 
-    /// Takes 20 ms a tick; records the shed level it's told.
+    /// Takes 50 ms a tick; records the shed level it's told.
     struct Hog(Arc<std::sync::atomic::AtomicU32>);
 
     impl Job for Hog {
@@ -675,7 +675,7 @@ mod tests {
         }
         fn tick(&mut self, _: Instant, ctx: Ctx) -> bool {
             self.0.store(ctx.shed, Ordering::Relaxed);
-            std::thread::sleep(Duration::from_millis(20));
+            std::thread::sleep(Duration::from_millis(50));
             true
         }
     }
@@ -685,7 +685,8 @@ mod tests {
         let (p, mut hw, _) = pool(1);
         let level = Arc::new(std::sync::atomic::AtomicU32::new(0));
         p.add(Box::new(Hog(level.clone())));
-        // blocks every 2 ms, a round takes 20: it falls behind
+        // blocks every 2 ms (more on a busy machine), a tick 50 at least
+        // every STARVED + 1 of them: it falls behind
         let t = Instant::now();
         let mut k = 0;
         while level.load(Ordering::Relaxed) == 0 {

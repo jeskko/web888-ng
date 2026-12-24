@@ -519,8 +519,8 @@ from a synthetic test: MSF about 0 ms, DCF77 about +4.6 ms. Each
 confirmed minute also gives the system clock's error by that station
 (`offset_ms`: true minus system time, the lateness less the path from
 the transmitter, by `[station] locator`, and the decoder's and
-receiver's own delay, calibrated on the remote unit against NTP:
-RBU 0.23 ms, MSF 0.94 ms, DCF77 3.43 ms: the last two set against DCF39 on 2026-11-22) and its scatter over the last
+receiver's own delay, calibrated against GPS on 2026-12-24, on RX
+channels: RBU -0.1 ms, MSF 2.6 ms, DCF77 2.0 ms, TDF -17.2 ms) and its scatter over the last
 15 minutes (`sigma_ms`; on the unit RBU about 0.3 ms, MSF and DCF77 2-3
 ms: their keying's 5 ms steps, gone since server 61f1ed9: the second's
 phase is interpolated between the envelope's 5 ms frames).
