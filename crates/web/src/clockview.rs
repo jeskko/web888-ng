@@ -101,7 +101,7 @@ fn ntp_server(sh: &Shared) -> Value {
 
 /// `chronyc -c ARGS`' lines, its fields split; none when chronyc isn't
 /// there or doesn't answer within 3 s (chronyd not running).
-fn chronyc(args: &[&str]) -> Option<Vec<Vec<String>>> {
+pub(crate) fn chronyc(args: &[&str]) -> Option<Vec<Vec<String>>> {
     let mut child = Command::new("chronyc")
         .arg("-c")
         .args(args)

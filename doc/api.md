@@ -639,7 +639,13 @@ and when the monitor loses data (it fell behind) the skimmers shed
 bands first, a band every 15 s while the losses go on, down to none (a
 shed band stops its channel's DSP too); only then does the monitor
 shed its own noisiest station (`shed`), keeping one, back after 30
-minutes without a loss. A bin centred at 60 kHz
+minutes without a loss. With another usable source in chrony (GPS, NTP)
+the stations also give way to the listeners (`Yielding` in
+`crates/web/src/tcmon.rs`): one, the noisiest first, whenever a listener
+would have to wait for an RX channel that a station holds, or when the DSP
+workers have been short of CPU (shed level 2 or more) for 10 s. One always
+stays. They come back one a minute after 10 minutes without need, with
+8 channels to spare, and all at once if the other source is lost. A bin centred at 60 kHz
 covers MSF (60 kHz), RBU (66.67 kHz, phase-modulated: 10 bits a second,
 each on the tenth of a second after a 5 ms gap in the carrier) and
 DCF77 (77.5 kHz) at once;

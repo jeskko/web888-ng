@@ -176,7 +176,7 @@ fn timecode(o: &mut Out) {
     o.put(
         "timecode_shed",
         "gauge",
-        "The station is shed for now (1): the monitor short of CPU",
+        "The station is shed for now (1): for the listeners, or the monitor short of CPU",
         &rows(&|r| Some(flag(r.shed))),
     );
     o.put(

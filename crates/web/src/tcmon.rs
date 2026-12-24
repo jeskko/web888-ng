@@ -598,11 +598,15 @@ impl Monitor {
         }
     }
 
-    /// The stations decoded: index, scatter of their minutes (ms).
+    /// The stations decoded: index, scatter of their minutes (ms;
+    /// infinite without any).
     pub fn active(&self) -> Vec<(usize, f64)> {
         (0..self.chains.len())
             .filter(|&i| !self.chains[i].shed)
-            .map(|i| (i, scatter(&self.chains[i].lates)))
+            .map(|i| match &self.chains[i].lates {
+                l if l.is_empty() => (i, f64::INFINITY),
+                l => (i, scatter(l)),
+            })
             .collect()
     }
 
@@ -610,6 +614,17 @@ impl Monitor {
     pub fn set_shed(&mut self, i: usize, shed: bool) -> String {
         self.chains[i].shed = shed;
         self.chains[i].station.name().into()
+    }
+
+    /// Its (first) station's name and carrier.
+    fn first(&self) -> (&'static str, f64) {
+        (self.chains[0].station.name(), self.chains[0].fc)
+    }
+
+    /// The next frames don't follow the last ones, and that is no loss.
+    fn restart(&mut self) {
+        self.next = None;
+        self.minute = None;
     }
 
     pub fn any_shed(&self) -> bool {
@@ -986,8 +1001,8 @@ pub fn spawn(
     let mut leases = Vec::new();
     for (bin, names) in groups {
         if channels {
-            let Some((st, fc)) = Station::from_name(&names[0])
-                .and_then(|st| Some((st, carrier_near(st, caps.freq(bin))?)))
+            let Some(fc) =
+                Station::from_name(&names[0]).and_then(|st| carrier_near(st, caps.freq(bin)))
             else {
                 eprintln!(
                     "timecode: {}: no carrier in reach; not watching it",
@@ -1002,9 +1017,7 @@ pub fn spawn(
                         m.set_receiver(rx);
                     }
                     eprintln!("timecode: {} on an RX channel", m.describe());
-                    // nobody takes the clock's channels
-                    let label = format!("time code {}", st.name());
-                    leases.push(sh.channels.acquire_nominal(Class::Admin, &label, fc));
+                    leases.push(Some(channel_for(&sh.channels, &m)));
                     mons.push((mons.len(), m));
                 }
                 Err(e) => eprintln!("timecode: {e}; not watching it"),
@@ -1042,6 +1055,11 @@ pub fn spawn(
             rx
         });
         let out = Out {
+            sh: sh.clone(),
+            channels,
+            yielding: Yielding::default(),
+            other: OtherTime::new()?,
+            looked: None,
             locator,
             log,
             clocks: ClockMeter::default(),
@@ -1052,7 +1070,7 @@ pub fn spawn(
             corr: ClockCorr::new(hw, live),
         };
         move || match blocks {
-            Some(rx) => run_channels(&status, &rx, mons, &leases, out),
+            Some(rx) => run_channels(&status, &rx, mons, leases, out),
             None => run(tap, mons, out),
         }
     })?;
@@ -1081,7 +1099,9 @@ struct Shedding {
 }
 
 impl Shedding {
-    fn check(&mut self, mons: &mut [(usize, Monitor)]) {
+    /// `yielded`: stations are shed for others' sake ([`Yielding`]), and
+    /// come back by its rules first.
+    fn check(&mut self, mons: &mut [(usize, Monitor)], yielded: bool) {
         use web888_skim::events::{Level, emit};
         let now = std::time::Instant::now();
         let since = |t: Option<std::time::Instant>| t.map_or(Duration::MAX, |t| now - t);
@@ -1097,27 +1117,19 @@ impl Shedding {
         if self.losses.len() >= LOSSES_TO_SHED
             && !web888_skim::shed::bands_left()
             && since(self.last_change) >= Duration::from_secs(60)
+            && let Some((k, i)) = noisiest(mons)
         {
-            // the noisiest station of all, keeping one
-            let on: Vec<(usize, usize, f64)> = mons
-                .iter()
-                .enumerate()
-                .flat_map(|(k, m)| m.1.active().into_iter().map(move |(i, sc)| (k, i, sc)))
-                .collect();
-            if on.len() >= 2
-                && let Some(&(k, i, _)) = on.iter().max_by(|a, b| a.2.total_cmp(&b.2))
-            {
-                let name = mons[k].1.set_shed(i, true);
-                emit(
-                    Level::Notice,
-                    "timecode",
-                    format!("shed {name}: the monitor is short of CPU"),
-                );
-                self.last_change = Some(now);
-                self.losses.clear();
-            }
+            let name = mons[k].1.set_shed(i, true);
+            emit(
+                Level::Notice,
+                "timecode",
+                format!("shed {name}: the monitor is short of CPU"),
+            );
+            self.last_change = Some(now);
+            self.losses.clear();
         }
-        if since(self.losses.back().copied()) >= RESUME_AFTER
+        if !yielded
+            && since(self.losses.back().copied()) >= RESUME_AFTER
             && since(self.last_change) >= RESUME_AFTER
             && let Some(m) = mons.iter_mut().find(|m| m.1.any_shed())
             && let Some(name) = m.1.resume_one()
@@ -1259,8 +1271,166 @@ fn only_low_carriers_correct_the_clock() {
     assert!(!corrects("nonsense"));
 }
 
+/// The noisiest station decoded (monitor, station in it) when there are
+/// others: one is always kept.
+fn noisiest(mons: &[(usize, Monitor)]) -> Option<(usize, usize)> {
+    let on: Vec<(usize, usize, f64)> = mons
+        .iter()
+        .enumerate()
+        .flat_map(|(k, m)| m.1.active().into_iter().map(move |(i, sc)| (k, i, sc)))
+        .collect();
+    let &(k, i, _) = on.iter().max_by(|a, b| a.2.total_cmp(&b.2))?;
+    (on.len() >= 2).then_some((k, i))
+}
+
+/// The DSP workers' shed level from which they are short of CPU (as for
+/// Opus, `crate::codec`), and for how long before a station goes.
+const BUSY_SHED: u32 = 2;
+const BUSY_FOR: Duration = Duration::from_secs(10);
+/// Between two stations given up for a waiting listener.
+const YIELD_GAP: Duration = Duration::from_secs(1);
+/// Stations given up come back after this long without need, one per
+/// `BACK_GAP`, while this many channels stay to spare.
+const BACK_AFTER: Duration = Duration::from_secs(600);
+const BACK_GAP: Duration = Duration::from_secs(60);
+const BACK_SPARE: usize = 8;
+
+/// What the stations could be given up for.
+#[derive(Clone, Copy, Debug, Default)]
+struct Pressure {
+    /// A listener waits for a channel, and the stations hold some.
+    waiting: bool,
+    /// The DSP workers are short of CPU.
+    busy: bool,
+    /// Channels are left over.
+    spare: bool,
+    /// chrony has another source than the stations (none: not known yet).
+    other: Option<bool>,
+}
+
+/// Stations given up for the listeners: with the time from elsewhere (GPS,
+/// NTP) they are a second opinion, and a full receiver needs their RX
+/// channels and CPU more. The noisiest goes first and one always stays,
+/// so chrony has it should the others fail; then all come back at once.
+#[derive(Default)]
+struct Yielding {
+    /// The monitors of the stations given up, the last one last.
+    given: Vec<usize>,
+    needed: Option<std::time::Instant>,
+    busy: Option<std::time::Instant>,
+    changed: Option<std::time::Instant>,
+}
+
+#[derive(Debug, PartialEq)]
+enum Step {
+    Give(&'static str),
+    Back,
+}
+
+impl Yielding {
+    fn step(&mut self, now: std::time::Instant, p: Pressure) -> Option<Step> {
+        let since = |t: Option<std::time::Instant>| t.map_or(Duration::MAX, |t| now - t);
+        if p.waiting || p.busy {
+            self.needed = Some(now);
+        }
+        self.busy = p.busy.then(|| self.busy.unwrap_or(now));
+        let changed = since(self.changed);
+        let step = match p.other {
+            Some(true) if p.waiting && changed >= YIELD_GAP => {
+                Some(Step::Give("a listener waits for its channel"))
+            }
+            Some(true) if self.busy.is_some_and(|t| now - t >= BUSY_FOR) && changed >= BUSY_FOR => {
+                Some(Step::Give("the DSP workers are short of CPU"))
+            }
+            Some(false) if !self.given.is_empty() => Some(Step::Back),
+            Some(true)
+                if !self.given.is_empty()
+                    && p.spare
+                    && since(self.needed) >= BACK_AFTER
+                    && changed >= BACK_GAP =>
+            {
+                Some(Step::Back)
+            }
+            _ => None,
+        };
+        if step.is_some() {
+            self.changed = Some(now);
+        }
+        step
+    }
+}
+
+/// The refid of the stations' own reference clock in chrony.conf.
+const OWN_REFID: &str = "LF";
+
+/// `chronyc -c sources`: one that isn't the stations' is usable (selected,
+/// combined or could be) and answers.
+fn other_source(rows: &[Vec<String>]) -> bool {
+    rows.iter().any(|v| {
+        let f = |i: usize| v.get(i).map_or("", String::as_str);
+        matches!(f(1), "*" | "+" | "-") && f(2) != OWN_REFID && f(5) != "0"
+    })
+}
+
+/// Whether chrony has another source, asked by a thread of its own
+/// (chronyc may take seconds, the monitor's blocks don't wait) and only
+/// while it matters.
+struct OtherTime {
+    state: Arc<Mutex<(bool, Option<bool>)>>,
+    thread: std::thread::Thread,
+}
+
+impl OtherTime {
+    const EVERY: Duration = Duration::from_secs(30);
+
+    fn new() -> std::io::Result<Self> {
+        let state = Arc::new(Mutex::new((false, None)));
+        let s = state.clone();
+        let h = std::thread::Builder::new()
+            .name("tc-chrony".into())
+            .spawn(move || {
+                loop {
+                    let asked = s.lock().unwrap_or_else(|e| e.into_inner()).0;
+                    if !asked {
+                        std::thread::park();
+                        continue;
+                    }
+                    let rows = crate::clockview::chronyc(&["-n", "sources"]);
+                    let other = rows.is_some_and(|r| other_source(&r));
+                    let mut g = s.lock().unwrap_or_else(|e| e.into_inner());
+                    g.1 = g.0.then_some(other);
+                    drop(g);
+                    std::thread::park_timeout(Self::EVERY);
+                }
+            })?;
+        Ok(OtherTime {
+            state,
+            thread: h.thread().clone(),
+        })
+    }
+
+    /// The answer, if it is needed now.
+    fn get(&self, needed: bool) -> Option<bool> {
+        let mut g = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        if g.0 != needed {
+            *g = (needed, None);
+            if needed {
+                self.thread.unpark();
+            }
+        }
+        g.1
+    }
+}
+
 /// What the monitors' minutes go to.
 struct Out {
+    sh: Arc<Shared>,
+    /// Each station has an RX channel of its own.
+    channels: bool,
+    yielding: Yielding,
+    other: OtherTime,
+    /// When the pressure was looked at.
+    looked: Option<std::time::Instant>,
     locator: String,
     log: Option<PathBuf>,
     clocks: ClockMeter,
@@ -1283,10 +1453,83 @@ impl Out {
         }
     }
 
+    /// Give a station up for the listeners, or take one back (once a
+    /// second).
+    fn give_way(&mut self, mons: &mut [(usize, Monitor)]) {
+        use web888_skim::events::{Level, emit};
+        let now = std::time::Instant::now();
+        if self
+            .looked
+            .is_some_and(|t| now - t < Duration::from_secs(1))
+        {
+            return;
+        }
+        self.looked = Some(now);
+        let (wanted, spare) = self.sh.channels.demand();
+        let mut p = Pressure {
+            waiting: wanted && self.channels,
+            busy: self.sh.pool.stats().iter().any(|w| w.shed >= BUSY_SHED),
+            spare: spare >= BACK_SPARE,
+            other: None,
+        };
+        let on: usize = mons.iter().map(|m| m.1.active().len()).sum();
+        let given = !self.yielding.given.is_empty();
+        p.other = self.other.get(given || (on > 1 && (p.waiting || p.busy)));
+        match self.yielding.step(now, p) {
+            Some(Step::Give(why)) => {
+                let Some((k, i)) = noisiest(mons) else { return };
+                let name = mons[k].1.set_shed(i, true);
+                self.yielding.given.push(k);
+                emit(Level::Notice, "timecode", format!("shed {name}: {why}"));
+            }
+            Some(Step::Back) => {
+                if let Some(k) = self.yielding.given.pop()
+                    && let Some(name) = mons[k].1.resume_one()
+                {
+                    emit(Level::Notice, "timecode", format!("resume {name}"));
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// A shed station without its channel reports no more: its last report
+    /// says so.
+    fn mark_shed(&mut self, mons: &[(usize, Monitor)]) {
+        if !self.channels {
+            return;
+        }
+        let mut new = false;
+        for ((_, m), last) in mons.iter().zip(&mut self.last) {
+            if m.any_shed() && !last.first().is_some_and(|r| r.shed) {
+                *last = vec![Report {
+                    t: self.minute,
+                    station: m.first().0.into(),
+                    bin_khz: m.centre / 1e3,
+                    shed: true,
+                    ..Report::default()
+                }];
+                new = true;
+            }
+        }
+        if new {
+            self.publish(mons);
+        }
+    }
+
+    fn publish(&self, mons: &[(usize, Monitor)]) {
+        *STATE.lock().unwrap_or_else(|e| e.into_inner()) = Some(State {
+            reports: self.last.concat(),
+            counts: mons.iter().flat_map(|m| m.1.counts.clone()).collect(),
+        });
+    }
+
     /// The monitors read up to now, with these reports (by monitor);
     /// `rate`: the frames' the clocks were read against.
     fn reports(&mut self, mons: &mut [(usize, Monitor)], reports: Vec<(usize, Report)>, rate: f64) {
-        self.shedding.check(mons);
+        self.give_way(mons);
+        self.shedding.check(mons, !self.yielding.given.is_empty());
+        self.mark_shed(mons);
         self.cpu0
             .get_or_insert_with(|| (thread_cpu_s(), std::time::Instant::now()));
         let Some(t) = reports.iter().map(|r| r.1.t).max() else {
@@ -1333,20 +1576,23 @@ impl Out {
             }
             self.last[k] = f;
         }
-        let mut s = STATE.lock().unwrap_or_else(|e| e.into_inner());
-        *s = Some(State {
-            reports: self.last.concat(),
-            counts: mons.iter().flat_map(|m| m.1.counts.clone()).collect(),
-        });
+        self.publish(mons);
     }
 }
 
-/// Each monitor on its lease's RX channel.
+/// An RX channel for `m`'s station. Nobody takes it: the monitor gives it
+/// up itself ([`Yielding`]).
+fn channel_for(chans: &Arc<web888_core::leases::Channels>, m: &Monitor) -> Lease {
+    let (name, fc) = m.first();
+    chans.acquire_nominal(Class::Admin, &format!("time code {name}"), fc)
+}
+
+/// Each monitor on its lease's RX channel (none while its station is shed).
 fn run_channels(
     status: &HwStatus,
     rx: &std::sync::mpsc::Receiver<Arc<RxBlock>>,
     mut mons: Vec<(usize, Monitor)>,
-    leases: &[Lease],
+    mut leases: Vec<Option<Lease>>,
     mut out: Out,
 ) {
     let tb = || status.timebase.lock().unwrap_or_else(|e| e.into_inner());
@@ -1382,9 +1628,19 @@ fn run_channels(
             }
             first = b.first_frame;
             out.reports(&mut mons, reports, rate);
+            for ((_, mon), lease) in mons.iter_mut().zip(&mut leases) {
+                match (mon.any_shed(), lease.is_some()) {
+                    (true, true) => *lease = None,
+                    (false, false) => {
+                        mon.restart();
+                        *lease = Some(channel_for(&out.sh.channels, mon));
+                    }
+                    _ => {}
+                }
+            }
         }
-        for ((ch, iq), lease) in held.iter_mut().zip(leases) {
-            let now = lease.channel();
+        for ((ch, iq), lease) in held.iter_mut().zip(&leases) {
+            let now = lease.as_ref().and_then(Lease::channel);
             if now != *ch {
                 // another channel: from the next run on (this one short: the
                 // monitor sees a gap and starts anew)
@@ -1590,6 +1846,103 @@ mod tests {
         assert!(s > 1.5 && s < 3.0, "{s}");
         let steady: std::collections::VecDeque<f64> = std::iter::repeat_n(1206.3, 10).collect();
         assert_eq!(scatter(&steady), SCATTER_MIN_MS);
+    }
+
+    #[test]
+    fn stations_give_way_only_with_the_time_from_elsewhere() {
+        let t0 = std::time::Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        let mut y = Yielding::default();
+        let calm = Pressure {
+            spare: true,
+            other: Some(true),
+            ..Pressure::default()
+        };
+        let waiting = Pressure {
+            waiting: true,
+            spare: false,
+            ..calm
+        };
+        let busy = Pressure { busy: true, ..calm };
+        assert_eq!(y.step(at(0), calm), None);
+        // the stations are the only clock, or chrony hasn't answered
+        for other in [Some(false), None] {
+            assert_eq!(y.step(at(1), Pressure { other, ..waiting }), None);
+        }
+        assert!(matches!(y.step(at(2), waiting), Some(Step::Give(_))));
+        y.given.push(3);
+        assert!(matches!(y.step(at(3), waiting), Some(Step::Give(_))));
+        y.given.push(1);
+        // back after BACK_AFTER without need, one a minute, with room only
+        assert_eq!(y.step(at(600), calm), None);
+        let full = Pressure {
+            spare: false,
+            ..calm
+        };
+        assert_eq!(y.step(at(604), full), None);
+        assert_eq!(y.step(at(605), calm), Some(Step::Back));
+        y.given.pop();
+        assert_eq!(y.step(at(606), calm), None);
+        assert_eq!(y.step(at(665), calm), Some(Step::Back));
+        y.given.pop();
+        assert_eq!(y.step(at(800), calm), None);
+        // a moment's shedding is nothing, ten seconds' is
+        assert_eq!(y.step(at(900), busy), None);
+        assert_eq!(y.step(at(905), calm), None);
+        assert_eq!(y.step(at(906), busy), None);
+        assert_eq!(y.step(at(915), busy), None);
+        assert!(matches!(y.step(at(916), busy), Some(Step::Give(_))));
+        y.given.push(0);
+        assert_eq!(y.step(at(917), busy), None);
+        // the other source lost: at once, need or not
+        let lost = Pressure {
+            other: Some(false),
+            ..waiting
+        };
+        assert_eq!(y.step(at(918), lost), Some(Step::Back));
+    }
+
+    #[test]
+    fn the_noisiest_station_goes_and_one_stays() {
+        let mut mons: Vec<(usize, Monitor)> = ["MSF", "DCF39", "TDF"]
+            .iter()
+            .enumerate()
+            .map(|(k, n)| {
+                let fc = Station::from_name(n).unwrap().carriers()[0];
+                (k, Monitor::new(&[n.to_string()], fc, 12_000.0).unwrap())
+            })
+            .collect();
+        // MSF noisy, DCF39 steady, TDF not heard
+        mons[0].1.chains[0].lates = (0..LATES).map(|k| (k % 2) as f64 * 20.0).collect();
+        mons[1].1.chains[0].lates = std::iter::repeat_n(1.0, LATES).collect();
+        for want in [Some((2, 0)), Some((0, 0)), None] {
+            let got = noisiest(&mons);
+            assert_eq!(got, want);
+            if let Some((k, i)) = got {
+                mons[k].1.set_shed(i, true);
+            }
+        }
+    }
+
+    #[test]
+    fn another_source_than_the_stations() {
+        let rows = |s: &str| -> Vec<Vec<String>> {
+            s.lines()
+                .map(|l| l.split(',').map(String::from).collect())
+                .collect()
+        };
+        let lf = "#,*,LF,0,6,377,17,-0.0003,-0.0003,0.011\n";
+        assert!(!other_source(&rows(lf)));
+        assert!(!other_source(&rows("")));
+        for (row, usable) in [
+            ("#,*,GPS,0,4,377,8,0.0,0.0,0.000001", true),
+            ("^,-,192.0.2.1,1,10,377,230,0.0,0.0,0.009", true),
+            ("^,-,192.0.2.1,1,10,0,230,0.0,0.0,0.009", false),
+            ("^,?,192.0.2.1,1,10,1,230,0.0,0.0,0.009", false),
+            ("^,x,192.0.2.1,1,10,377,230,0.0,0.0,0.009", false),
+        ] {
+            assert_eq!(other_source(&rows(&format!("{lf}{row}"))), usable, "{row}");
+        }
     }
 
     #[test]

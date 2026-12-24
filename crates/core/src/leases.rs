@@ -234,6 +234,26 @@ impl Manager {
         self.schedule()
     }
 
+    /// Someone other than a skimmer waits for a channel (not for its own
+    /// class' quota).
+    pub fn wanted(&self) -> bool {
+        self.leases.values().any(|e| {
+            e.granted.is_none()
+                && e.class != Class::Skimmer
+                && self.held(e.class) < self.policy.quota(e.class)
+        })
+    }
+
+    /// Channels a new user could have: the free ones, and the skimmers'
+    /// when they yield.
+    pub fn spare(&self) -> usize {
+        let free = self.owner.iter().filter(|o| o.is_none()).count();
+        match self.policy.skimmers_yield {
+            true => free + self.held(Class::Skimmer),
+            false => free,
+        }
+    }
+
     /// The lease holding channel `ch`.
     pub fn holder(&self, ch: usize) -> Option<LeaseId> {
         self.owner.get(ch).copied().flatten()
@@ -435,6 +455,12 @@ impl Channels {
         self.inner.lock().unwrap().mgr.leases()
     }
 
+    /// [`Manager::wanted`] and [`Manager::spare`].
+    pub fn demand(&self) -> (bool, usize) {
+        let g = self.inner.lock().unwrap();
+        (g.mgr.wanted(), g.mgr.spare())
+    }
+
     /// RX channels managed.
     pub fn channels(&self) -> usize {
         self.inner.lock().unwrap().mgr.channels()
@@ -561,6 +587,28 @@ mod tests {
         assert!(
             m.state(s1).unwrap().channel().is_some() || m.state(s2).unwrap().channel().is_some()
         );
+    }
+
+    #[test]
+    fn wanted_and_spare_channels() {
+        let mut p = yielding();
+        p.quota.insert(Class::Guest, 1);
+        let mut m = Manager::new(4, p);
+        take(&mut m, Class::Skimmer, 7.074e6);
+        take(&mut m, Class::Guest, 1e6);
+        assert_eq!((m.wanted(), m.spare()), (false, 3));
+        // over its quota: another channel wouldn't help it
+        take(&mut m, Class::Guest, 2e6);
+        assert_eq!((m.wanted(), m.spare()), (false, 3));
+        for _ in 0..3 {
+            take(&mut m, Class::Web, 3e6);
+        }
+        // the skimmer waits: nobody's concern
+        assert_eq!((m.wanted(), m.spare()), (false, 0));
+        let w = take(&mut m, Class::Web, 4e6);
+        assert!(m.wanted());
+        m.release(w);
+        assert!(!m.wanted());
     }
 
     #[test]
