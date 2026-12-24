@@ -120,6 +120,9 @@ pub struct ZynqsdrRadio<D: Device> {
     /// (the buffer only grows, so it is zeroed once, not per read).
     rx_stage: Vec<u8>,
     rx_have: usize,
+    /// Of the mapped RX ring: bytes taken, to be given back with the next
+    /// read.
+    rx_taken: usize,
     wf: Vec<WfState>,
     gpio: u32,
     /// From GET_STATS at open (open driver + open bitstream).
@@ -196,6 +199,14 @@ impl Pfb {
         if self.streams & PFB_POWER == 0 {
             return Ok(());
         }
+        let mut done = 0;
+        while let Some(data) = dev.ring_next(PFB_POWER, done).map_err(io)? {
+            if data.is_empty() {
+                return Ok(());
+            }
+            self.power.push(data);
+            done = data.len();
+        }
         loop {
             let got = dev.pfb_read(PFB_POWER, &mut self.buf).map_err(io)?;
             self.power.push(&self.buf[..got]);
@@ -250,6 +261,17 @@ pub fn tuner_r2(signature: u32) -> u16 {
     match (signature >> 8) & 0xf {
         1 => 32,
         _ => TUNER_R2,
+    }
+}
+
+/// RX ring words `{Q, I}` as samples.
+fn samples(bytes: &[u8], out: &mut [Iq32]) {
+    for (c, s) in bytes.as_chunks::<8>().0.iter().zip(out) {
+        let w = u64::from_le_bytes(*c);
+        *s = Iq32 {
+            i: w as i32,
+            q: (w >> 32) as i32,
+        };
     }
 }
 
@@ -324,6 +346,7 @@ impl<D: Device> ZynqsdrRadio<D> {
             words: vec![0; rx_ch],
             rx_stage: Vec::new(),
             rx_have: 0,
+            rx_taken: 0,
             wf: (0..wf_ch)
                 .map(|_| WfState {
                     decim: 1,
@@ -451,6 +474,7 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
         self.r2 = r2;
         // the ring restarts at offset 0 with frame 0
         self.rx_have = 0;
+        self.rx_taken = 0;
         Ok(())
     }
 
@@ -462,7 +486,7 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
         if self.pfb.is_some() {
             // the bins tuner's receivers, not the DDCs
             (
-                web888_radio::TUNER_DELAY_CLOCKS,
+                web888_radio::tuner_delay_clocks(self.rx_ch),
                 web888_radio::PFB_DELAY_ALLOWANCE_CLOCKS,
             )
         } else {
@@ -491,6 +515,17 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
             return Err(Error::BadBuffer);
         }
         let frame_bytes = 8 * n;
+        // the channelizer's tuner: its ring mapped, if the driver can (a
+        // whole number of frames, so a frame never lies over the end)
+        if self.pfb.is_some() && RX_RING_BYTES.is_multiple_of(frame_bytes) {
+            let done = std::mem::take(&mut self.rx_taken);
+            if let Some(data) = self.dev.ring_next(RING_RX, done).map_err(io)? {
+                let frames = (data.len() / frame_bytes).min(buf.len() / n);
+                self.rx_taken = frames * frame_bytes;
+                samples(&data[..self.rx_taken], buf);
+                return Ok(frames);
+            }
+        }
         let want = buf.len() * 8;
         if self.rx_stage.len() < want {
             self.rx_stage.resize(want, 0);
@@ -505,12 +540,7 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
         }
         let frames = (self.rx_have / frame_bytes).min(buf.len() / n);
         let bytes = frames * frame_bytes;
-        for (k, c) in self.rx_stage[..bytes].as_chunks::<8>().0.iter().enumerate() {
-            buf[k] = Iq32 {
-                i: i32::from_le_bytes(c[0..4].try_into().unwrap()),
-                q: i32::from_le_bytes(c[4..8].try_into().unwrap()),
-            };
-        }
+        samples(&self.rx_stage[..bytes], buf);
         self.rx_stage.copy_within(bytes..self.rx_have, 0);
         self.rx_have -= bytes;
         Ok(frames)
@@ -714,6 +744,14 @@ impl<D: Device> BinRadio for ZynqsdrRadio<D> {
             return Ok(0);
         }
         let mut n = 0;
+        let mut done = 0;
+        while let Some(data) = self.dev.ring_next(PFB_BINS, done).map_err(io)? {
+            if data.is_empty() {
+                return Ok(n);
+            }
+            n += p.bins.push(data, out);
+            done = data.len();
+        }
         loop {
             let got = self.dev.pfb_read(PFB_BINS, &mut p.buf).map_err(io)?;
             n += p.bins.push(&p.buf[..got], out);

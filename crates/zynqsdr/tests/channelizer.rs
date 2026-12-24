@@ -18,6 +18,8 @@ use web888_zynqsdr::{
 const SIG: u32 = 0x0E5D_0010;
 /// With the bins tuner: 32 users.
 const SIG_TUNER: u32 = 0x0E5D_2010;
+/// 64 users.
+const SIG_TUNER64: u32 = 0x0E5D_4010;
 /// The VHF build (clock plan 1: 98.304 MHz, the tuner by 4).
 const SIG_VHF: u32 = 0x0E5D_2110;
 
@@ -46,6 +48,12 @@ struct FakePfb {
     jobs: VecDeque<u32>,
     /// `PFB_ZOOM` calls: (count, accepted).
     zoom_calls: Vec<(usize, usize)>,
+    /// The driver maps its rings; bytes handed out of each (bins, power,
+    /// RX), and the RX ring's data.
+    mapped: bool,
+    held: [usize; 3],
+    rx_q: Vec<u8>,
+    reads: usize,
 }
 
 impl FakePfb {
@@ -69,6 +77,10 @@ impl FakePfb {
             zoom: Some(4),
             jobs: VecDeque::new(),
             zoom_calls: vec![],
+            mapped: false,
+            held: [0; 3],
+            rx_q: vec![],
+            reads: 0,
         }
     }
 }
@@ -210,7 +222,28 @@ impl Device for FakePfb {
         self.streams = streams;
         Ok(())
     }
+    fn ring_next(&mut self, ring: u32, release: usize) -> io::Result<Option<&[u8]>> {
+        if !self.mapped {
+            return Ok(None);
+        }
+        let i = ring.trailing_zeros() as usize;
+        assert!(release <= self.held[i], "more given back than handed out");
+        // something new each time a reader comes back for it
+        if release == 0 && ring != RING_RX && [&self.bins_q, &self.power_q][i].is_empty() {
+            self.produce();
+        }
+        let q = match ring {
+            PFB_BINS => &mut self.bins_q,
+            PFB_POWER => &mut self.power_q,
+            _ => &mut self.rx_q,
+        };
+        q.drain(..release);
+        // whole words, not whole frames
+        self.held[i] = q.len().min(1000);
+        Ok(Some(&q[..self.held[i]]))
+    }
     fn pfb_read(&mut self, stream: u32, dst: &mut [u8]) -> io::Result<usize> {
+        self.reads += 1;
         // the streams not read lose their data, as a ring lapped
         let empty = if stream == PFB_BINS {
             self.bins_q.is_empty()
@@ -316,6 +349,54 @@ fn the_tuner_is_the_rx() {
     assert_eq!(buf[33], Iq32 { i: 1, q: -1 });
     // the bins are still there for the waterfall
     assert_eq!(r.bin_caps().bins, 2047);
+}
+
+#[test]
+fn mapped_rings_are_read_in_place() {
+    // the same frames and lines as through the driver's copies
+    let run = |mapped: bool| {
+        let mut r = radio();
+        r.device().mapped = mapped;
+        r.set_bins(&(100..160).collect::<Vec<_>>()).unwrap();
+        r.set_power(3).unwrap();
+        let mut out = vec![];
+        let mut n = 0;
+        while n < 30 {
+            n += r.read_bins(&mut out).unwrap();
+        }
+        let mut line = vec![];
+        let mut lines = vec![];
+        while lines.len() < 3 {
+            if let Some(num) = r.read_power(&mut line).unwrap() {
+                lines.push((num, line.clone()));
+            }
+        }
+        assert_eq!(r.device().reads == 0, mapped);
+        let iq: Vec<Iq32> = out.iter().flat_map(|b| b.iq.clone()).collect();
+        (iq[..30 * 60].to_vec(), lines)
+    };
+    let (a, b) = (run(false), run(true));
+    assert_eq!(a.0, b.0);
+    assert_eq!(a.1[0].1, b.1[0].1);
+
+    // the 64-user tuner: frames in order, what isn't taken comes again
+    let mut dev = FakePfb::new();
+    dev.sig = SIG_TUNER64;
+    dev.mapped = true;
+    let mut r = ZynqsdrRadio::new(dev, ZynqConfig::default()).unwrap();
+    assert_eq!(r.caps().rx_channels, 64);
+    // the pass over 64 users ends later than over 32
+    assert_eq!(r.rx_delay().0, tuner_delay_clocks(64));
+    r.device().rx_q = (0..7 * 64i32)
+        .flat_map(|w| [w.to_le_bytes(), (-w).to_le_bytes()].concat())
+        .collect();
+    let mut buf = vec![Iq32::default(); 64];
+    for f in 0..7 {
+        assert_eq!(r.read_rx(&mut buf).unwrap(), 1);
+        let w = f * 64 + 63;
+        assert_eq!(buf[63], Iq32 { i: w, q: -w });
+    }
+    assert_eq!(r.read_rx(&mut buf).unwrap(), 0);
 }
 
 #[test]

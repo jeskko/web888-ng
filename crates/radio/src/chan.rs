@@ -63,10 +63,12 @@ pub const PFB_DELAY_ALLOWANCE_CLOCKS: f64 = 2048.0;
 /// a frame (linear phase).
 pub const TUNER_TAPS: f64 = 120.0;
 /// ADC clocks from the start of the tuner's decimator pass to its frame
-/// leaving: 32 users of `TUNER_TAPS` taps, a tap a clock, and the
-/// mixer's pass over the newest frame before it (32 users) with the
-/// pipelines' registers (~16 clocks).
-pub const TUNER_PASS_CLOCKS: f64 = 32.0 * TUNER_TAPS + 32.0 + 16.0;
+/// leaving: `users` (32, or 64 from hw v0.7.0) of `TUNER_TAPS` taps, a tap
+/// a clock, and the mixer's pass over the newest frame before it (a user
+/// a clock) with the pipelines' registers (~16 clocks).
+fn tuner_pass_clocks(users: usize) -> f64 {
+    users as f64 * (TUNER_TAPS + 1.0) + 16.0
+}
 /// ADC clocks a bins tuner RX frame is late by when its ring counter
 /// moves (the PPS stamp's RX position): the newest bins frame's
 /// lateness ([`PFB_DELAY_CLOCKS`]), the decimator's group delay over the
@@ -74,8 +76,9 @@ pub const TUNER_PASS_CLOCKS: f64 = 32.0 * TUNER_TAPS + 32.0 + 16.0;
 /// The same in clocks at either ADC clock (frames are 2048 clocks in both
 /// builds). Uncertain by [`PFB_DELAY_ALLOWANCE_CLOCKS`] (the FFT's latency
 /// and where the tuner sees a frame against its header), until measured.
-pub const TUNER_DELAY_CLOCKS: f64 =
-    PFB_DELAY_CLOCKS + (TUNER_TAPS - 1.0) / 2.0 * PFB_FRAME_CLOCKS + TUNER_PASS_CLOCKS;
+pub fn tuner_delay_clocks(users: usize) -> f64 {
+    PFB_DELAY_CLOCKS + (TUNER_TAPS - 1.0) / 2.0 * PFB_FRAME_CLOCKS + tuner_pass_clocks(users)
+}
 /// What a stamped edge's time may be off by beyond the stream's delay
 /// (s): the receiver's pulse, the pin's synchronisation, the chain's
 /// registers, the ADC's latency. Until measured.
@@ -127,10 +130,13 @@ mod tests {
         // (206 us) left the tuner's stamps ~1 ms late
         let us = |c: f64| c / ADC_HZ_HF * 1e6;
         assert!((us(rx_delay_clocks(40)) - 206.24).abs() < 0.01);
-        assert!((us(TUNER_DELAY_CLOCKS) - 1223.3).abs() < 0.1);
+        assert!((us(tuner_delay_clocks(32)) - 1223.3).abs() < 0.1);
+        // 64 users: the pass takes 31.5 us more
+        assert!((us(tuner_delay_clocks(64)) - 1254.8).abs() < 0.1);
         // the decimator's part: 59.5 frames of 2048 clocks
         assert!(
-            (us(TUNER_DELAY_CLOCKS - PFB_DELAY_CLOCKS - TUNER_PASS_CLOCKS) - 991.67).abs() < 0.01
+            (us(tuner_delay_clocks(32) - PFB_DELAY_CLOCKS - tuner_pass_clocks(32)) - 991.67).abs()
+                < 0.01
         );
     }
 

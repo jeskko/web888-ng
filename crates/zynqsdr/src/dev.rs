@@ -43,6 +43,14 @@ pub trait Device: Send {
     fn pfb_read(&mut self, _stream: u32, _dst: &mut [u8]) -> io::Result<usize> {
         Err(io::ErrorKind::Unsupported.into())
     }
+    /// A ring read where it lies (`PFB_BINS`, `PFB_POWER`, `RING_RX`):
+    /// gives back the first `release` bytes of what the call before handed
+    /// out, and hands out what is new, up to the ring's end at most (the
+    /// rest with the next call; bytes not given back come again). `None`:
+    /// the driver can't map its rings.
+    fn ring_next(&mut self, _ring: u32, _release: usize) -> io::Result<Option<&[u8]>> {
+        Ok(None)
+    }
     fn pfb_status(&mut self) -> io::Result<PfbStatus> {
         Err(io::ErrorKind::Unsupported.into())
     }
@@ -60,6 +68,34 @@ pub trait Device: Send {
 /// buffer addresses as u32.
 pub struct ZynqsdrDev {
     fd: std::os::fd::OwnedFd,
+    /// The bins, power and RX rings.
+    rings: [Ring; 3],
+}
+
+#[derive(Default)]
+enum Ring {
+    #[default]
+    Untried,
+    /// The driver can't.
+    No,
+    Mapped(Map),
+}
+
+/// A ring, mapped read-only.
+struct Map {
+    at: std::ptr::NonNull<u8>,
+    len: usize,
+}
+
+// SAFETY: a plain memory mapping, not tied to the thread that made it.
+unsafe impl Send for Map {}
+
+impl Drop for Map {
+    fn drop(&mut self) {
+        // SAFETY: mapped with this length, and no slice of it outlives the
+        // device (`ring_next` borrows it).
+        unsafe { libc::munmap(self.at.as_ptr().cast(), self.len) };
+    }
 }
 
 impl ZynqsdrDev {
@@ -78,7 +114,10 @@ impl ZynqsdrDev {
             .write(true)
             .custom_flags(libc::O_SYNC | libc::O_CLOEXEC)
             .open(path)?;
-        Ok(ZynqsdrDev { fd: f.into() })
+        Ok(ZynqsdrDev {
+            fd: f.into(),
+            rings: Default::default(),
+        })
     }
 
     fn raw(&self) -> libc::c_int {
@@ -95,6 +134,26 @@ impl ZynqsdrDev {
         } else {
             Ok(r)
         }
+    }
+
+    fn map(&self, ring: u32, len: usize) -> io::Result<Ring> {
+        // SAFETY: a new shared read-only mapping of the driver's ring; the
+        // driver checks the offset and the length.
+        let p = unsafe {
+            libc::mmap(
+                std::ptr::null_mut(),
+                len,
+                libc::PROT_READ,
+                libc::MAP_SHARED,
+                self.raw(),
+                (ring << 24) as libc::off_t,
+            )
+        };
+        if p == libc::MAP_FAILED {
+            return Err(io::Error::last_os_error());
+        }
+        let at = std::ptr::NonNull::new(p.cast()).ok_or_else(|| io::Error::other("mmap: null"))?;
+        Ok(Ring::Mapped(Map { at, len }))
     }
 
     fn ioctl_ptr<T>(&self, cmd: u32, arg: &mut T) -> io::Result<()> {
@@ -202,6 +261,42 @@ impl Device for ZynqsdrDev {
         };
         self.ioctl_ptr(PFB_READ, &mut r)?;
         Ok((r.readed as usize).min(dst.len()))
+    }
+
+    fn ring_next(&mut self, ring: u32, release: usize) -> io::Result<Option<&[u8]>> {
+        let i = ring.trailing_zeros() as usize;
+        if matches!(self.rings[i], Ring::Untried) {
+            let len = match ring {
+                PFB_BINS => self.pfb_info()?.bins_ring_bytes as usize,
+                PFB_POWER => self.pfb_info()?.power_ring_bytes as usize,
+                _ => RX_RING_BYTES,
+            };
+            self.rings[i] = match self.map(ring, len) {
+                // the drivers before have no mmap
+                Err(e) if e.raw_os_error() == Some(libc::ENODEV) => Ring::No,
+                r => r?,
+            };
+        }
+        let Ring::Mapped(m) = &self.rings[i] else {
+            return Ok(None);
+        };
+        let mut r = RingNext {
+            ring,
+            release: release as u32,
+            ..Default::default()
+        };
+        self.ioctl_ptr(RING_NEXT, &mut r)?;
+        let (at, n) = (r.offset as usize, r.length as usize);
+        if at + n > m.len {
+            return Err(io::Error::other("a ring's data past its end"));
+        }
+        // SAFETY: inside the mapping, which lives as long as `self`. The
+        // FPGA writes the ring, but only what was given back: a reader a
+        // whole ring behind (65 ms) sees new data in place of old, which
+        // the parsers check for (any bytes are valid u8).
+        Ok(Some(unsafe {
+            std::slice::from_raw_parts(m.at.as_ptr().add(at), n)
+        }))
     }
 
     fn pfb_status(&mut self) -> io::Result<PfbStatus> {

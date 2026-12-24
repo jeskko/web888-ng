@@ -35,6 +35,15 @@ pub const PFB_STATUS: u32 = 0x801C_5A25; // -> PfbStatus
 /// before it knows neither (ENOTTY).
 pub const PFB_ZOOM: u32 = 0xC048_5A26; // PfbZoom
 pub const PFB_ZOOM_INFO: u32 = 0x8014_5A27; // -> PfbZoomInfo
+
+/// The rings mapped (open driver, web888-ng-hw from 2026-12-24; ENOTTY
+/// before): hand back `release` bytes, get what is new.
+pub const RING_NEXT: u32 = 0xC010_5A29; // RingNext
+/// Its rings: [`PFB_BINS`], [`PFB_POWER`], and RX (the channelizer's
+/// tuner). A ring is mapped at offset `ring << 24`.
+pub const RING_RX: u32 = 1 << 2;
+/// The RX ring's bytes.
+pub const RX_RING_BYTES: usize = 0x7_FC00;
 /// The streams' positions at the last GPS PPS edge (open driver and
 /// bitstream; ENODEV with the stock bitstream, ENOTTY with an older
 /// driver, EAGAIN if an edge kept moving the words while they were read).
@@ -203,6 +212,17 @@ pub struct PpsStamp {
     pub phase: [u32; 2],
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct RingNext {
+    pub ring: u32,
+    /// Bytes done with, of those handed out before.
+    pub release: u32,
+    /// Out: the new data in the ring.
+    pub offset: u32,
+    pub length: u32,
+}
+
 /// The size field of an ioctl number (bits 29:16).
 pub const fn ioc_size(cmd: u32) -> usize {
     ((cmd >> 16) & 0x3fff) as usize
@@ -246,6 +266,7 @@ mod tests {
         assert_eq!(size_of::<PfbZoomInfo>(), ioc_size(PFB_ZOOM_INFO));
         assert_eq!(size_of::<PpsStamp>(), 32);
         assert_eq!(size_of::<PpsStamp>(), ioc_size(PPS_STAMP));
+        assert_eq!(size_of::<RingNext>(), ioc_size(RING_NEXT));
         assert_eq!(std::mem::offset_of!(PpsStamp, sample), 8);
         assert_eq!(std::mem::offset_of!(PpsStamp, phase), 24);
         // _IOR/_IOW/_IOWR('Z', nr, size): direction, size, type, number
@@ -257,6 +278,7 @@ mod tests {
             (PFB_STATUS, 2, 0x25),
             (PFB_ZOOM, 3, 0x26),
             (PFB_ZOOM_INFO, 2, 0x27),
+            (RING_NEXT, 3, 0x29),
             (PPS_STAMP, 2, 0x28),
         ] {
             assert_eq!((cmd >> 30, (cmd >> 8) & 0xff, cmd & 0xff), (dir, 0x5a, nr));
