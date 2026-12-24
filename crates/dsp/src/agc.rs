@@ -90,6 +90,9 @@ const HOLD_S: f64 = 0.0125;
 /// noise costs ~0.14 s of audio instead of the slow detector's hang and
 /// recovery.
 const FAST_DECAY_DB_S: f64 = 400.0;
+/// How finely the level that lasted is followed (a queue's work per step
+/// rather than per sample: it was a fifth of an A9 core at 57 sessions).
+const STEP_S: f64 = 1.0 / 1200.0;
 
 /// A peak AGC with two detectors. The fast one follows every peak at once
 /// and lets go within ~0.1 s; the slow one, with the spec's hang and
@@ -110,7 +113,13 @@ pub struct Agc {
     fast_decay: f32,
     fast_hang: u32,
     fast_hang_left: u32,
-    /// The input's peak over the last `hold` samples (sample index, value;
+    /// The level that lasted moves in steps of this many samples
+    /// ([`STEP_S`]): this step's peak so far, and its samples to come.
+    step: u32,
+    left: u32,
+    peak: f32,
+    lasted: f32,
+    /// The input's peak over the last `hold` steps (step index, value;
     /// values falling from the front)...
     maxes: VecDeque<(u64, f32)>,
     hold: u64,
@@ -124,7 +133,9 @@ pub struct Agc {
 impl Agc {
     pub fn new(spec: AgcSpec, fs: f64) -> Self {
         let min_env = spec.target / 10f32.powf(spec.max_gain_db / 20.0);
-        let hold = ((HOLD_S * fs) as u64).max(1);
+        let step = (STEP_S * fs).round().max(1.0);
+        let steps = |s: f64| ((s * fs / step).round() as u64).max(1);
+        let hold = steps(HOLD_S);
         Agc {
             target: spec.target,
             min_env,
@@ -135,12 +146,16 @@ impl Agc {
             env: min_env,
             fast: min_env,
             fast_decay: 10f64.powf(-FAST_DECAY_DB_S / 20.0 / fs) as f32,
-            fast_hang: hold as u32,
+            fast_hang: ((HOLD_S * fs) as u32).max(1),
             fast_hang_left: 0,
+            step: step as u32,
+            left: step as u32,
+            peak: 0.0,
+            lasted: 0.0,
             maxes: VecDeque::new(),
             hold,
             mins: VecDeque::new(),
-            window: hold + ((IMPULSE_S * fs) as u64).max(1),
+            window: hold + steps(IMPULSE_S),
             n: 0,
         }
     }
@@ -150,20 +165,10 @@ impl Agc {
         20.0 * (self.target / self.env.max(self.fast)).log10()
     }
 
-    /// One sample's magnitude in; the gain for it out.
-    #[inline]
-    fn step(&mut self, a: f32) -> f32 {
-        // fast detector: attack, hang, quick decay
-        if a > self.fast {
-            self.fast += self.attack * (a - self.fast);
-            self.fast_hang_left = self.fast_hang;
-        } else if self.fast_hang_left > 0 {
-            self.fast_hang_left -= 1;
-        } else {
-            self.fast = (self.fast * self.fast_decay).max(self.min_env);
-        }
-        // the level that lasted: running max over `hold`, its running min
-        // over `window`
+    /// A step's peak in: the running max over `hold`, its running min over
+    /// `window`, the level that lasted.
+    fn step_done(&mut self) {
+        let a = std::mem::take(&mut self.peak);
         let n = self.n;
         self.n += 1;
         while self.maxes.back().is_some_and(|&(_, v)| v <= a) {
@@ -185,39 +190,70 @@ impl Agc {
         {
             self.mins.pop_front();
         }
-        let lasted = if self.n >= self.window {
-            self.mins.front().map_or(0.0, |&(_, v)| v)
-        } else {
-            0.0
-        };
-        // slow detector on it: the spec's attack, hang and decay
-        if lasted > self.env {
-            self.env += self.attack * (lasted - self.env);
-            self.hang_left = self.hang;
-        } else if self.hang_left > 0 {
-            self.hang_left -= 1;
-        } else {
-            self.env = (self.env * self.decay).max(self.min_env);
+        if self.n >= self.window {
+            self.lasted = self.mins.front().map_or(0.0, |&(_, v)| v);
         }
-        self.target / self.env.max(self.fast)
+    }
+
+    /// The gain on frames of `C` samples (the envelope follows `mag` of
+    /// each), a step's worth at a time: the state in registers, and the
+    /// level that lasted the same throughout.
+    #[inline(always)]
+    fn run<const C: usize>(&mut self, buf: &mut [f32], mag: impl Fn(&[f32; C]) -> f32) {
+        let mut rest = buf.as_chunks_mut::<C>().0;
+        while !rest.is_empty() {
+            let k = (self.left as usize).min(rest.len());
+            let (now, later) = rest.split_at_mut(k);
+            rest = later;
+            let (mut fast, mut env, mut peak) = (self.fast, self.env, self.peak);
+            let (mut fast_hang, mut hang) = (self.fast_hang_left, self.hang_left);
+            let lasted = self.lasted;
+            for p in now {
+                let a = mag(p);
+                peak = peak.max(a);
+                // fast detector: attack, hang, quick decay
+                if a > fast {
+                    fast += self.attack * (a - fast);
+                    fast_hang = self.fast_hang;
+                } else if fast_hang > 0 {
+                    fast_hang -= 1;
+                } else {
+                    fast = (fast * self.fast_decay).max(self.min_env);
+                }
+                // slow detector on the level that lasted: the spec's
+                // attack, hang and decay
+                if lasted > env {
+                    env += self.attack * (lasted - env);
+                    hang = self.hang;
+                } else if hang > 0 {
+                    hang -= 1;
+                } else {
+                    env = (env * self.decay).max(self.min_env);
+                }
+                let g = self.target / env.max(fast);
+                for x in p {
+                    *x = (*x * g).clamp(-1.0, 1.0);
+                }
+            }
+            (self.fast, self.env, self.peak) = (fast, env, peak);
+            (self.fast_hang_left, self.hang_left) = (fast_hang, hang);
+            self.left -= k as u32;
+            if self.left == 0 {
+                self.left = self.step;
+                self.step_done();
+            }
+        }
     }
 
     /// Apply the AGC in place; the output is clipped to +-1.
     pub fn process(&mut self, buf: &mut [f32]) {
-        for x in buf {
-            let g = self.step(x.abs());
-            *x = (*x * g).clamp(-1.0, 1.0);
-        }
+        self.run::<1>(buf, |p| p[0].abs());
     }
 
     /// The same for interleaved I/Q pairs: the envelope follows |I + jQ|,
     /// so both parts get the same gain (and the timing is per pair).
     pub fn process_iq(&mut self, buf: &mut [f32]) {
-        for p in buf.as_chunks_mut::<2>().0 {
-            let g = self.step(p[0].hypot(p[1]));
-            p[0] = (p[0] * g).clamp(-1.0, 1.0);
-            p[1] = (p[1] * g).clamp(-1.0, 1.0);
-        }
+        self.run::<2>(buf, |p| p[0].hypot(p[1]));
     }
 }
 

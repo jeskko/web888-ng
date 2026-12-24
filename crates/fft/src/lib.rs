@@ -51,6 +51,68 @@ pub fn plan(n: usize, inverse: bool) -> Arc<dyn Fft<f32>> {
     }
 }
 
+/// Tell the cache `p` is wanted soon (any address will do; nothing on
+/// other targets than 32-bit ARM).
+#[inline(always)]
+pub fn prefetch<T>(p: *const T) {
+    // SAFETY: a hint; it never faults
+    #[cfg(target_arch = "arm")]
+    unsafe {
+        std::arch::asm!("pld [{}]", in(reg) p, options(nostack, preserves_flags));
+    }
+    #[cfg(not(target_arch = "arm"))]
+    let _ = p;
+}
+
+/// `x[k] *= h[k]`: a filter on a spectrum.
+pub fn mul_assign(x: &mut [C32], h: &[C32]) {
+    assert_eq!(x.len(), h.len());
+    #[cfg(target_arch = "arm")]
+    let done = {
+        let fours = x.len() / 4;
+        if fours > 0 {
+            // SAFETY: 4 * `fours` values of each are there
+            unsafe { mul_neon(x.as_mut_ptr(), h.as_ptr(), fours) };
+        }
+        4 * fours
+    };
+    #[cfg(not(target_arch = "arm"))]
+    let done = 0;
+    for (x, h) in x[done..].iter_mut().zip(&h[done..]) {
+        *x *= h;
+    }
+}
+
+/// Four products a turn; d0-d15 only, so nothing to save.
+///
+/// # Safety
+/// `x` and `h` hold 4 `fours` values, `fours` > 0.
+#[cfg(target_arch = "arm")]
+unsafe fn mul_neon(x: *mut C32, h: *const C32, fours: usize) {
+    unsafe {
+        std::arch::asm!(
+            ".fpu neon",
+            "2:",
+            "vld2.32 {{d0-d3}}, [{x}]",
+            "vld2.32 {{d4-d7}}, [{h}]!",
+            "vmul.f32 q4, q0, q2",
+            "vmul.f32 q5, q0, q3",
+            "vmls.f32 q4, q1, q3",
+            "vmla.f32 q5, q1, q2",
+            "vst2.32 {{d8-d11}}, [{x}]!",
+            "subs {c}, {c}, #1",
+            "bne 2b",
+            c = inout(reg) fours => _,
+            x = inout(reg) x => _,
+            h = inout(reg) h => _,
+            out("d0") _, out("d1") _, out("d2") _, out("d3") _,
+            out("d4") _, out("d5") _, out("d6") _, out("d7") _,
+            out("d8") _, out("d9") _, out("d10") _, out("d11") _,
+            options(nostack),
+        );
+    }
+}
+
 fn stockham_wanted() -> bool {
     static FORCE: OnceLock<bool> = OnceLock::new();
     cfg!(target_arch = "arm")
@@ -1248,6 +1310,22 @@ mod tests {
             assert_eq!(p.len(), n);
             let mut x = signal(n, 7);
             p.process(&mut x);
+        }
+    }
+
+    #[test]
+    fn spectra_multiply() {
+        for n in [1usize, 3, 4, 7, 512, 1023] {
+            let x: Vec<C32> = (0..n).map(|k| C32::new(k as f32, 1.0 - k as f32)).collect();
+            let h: Vec<C32> = (0..n)
+                .map(|k| C32::new(0.5 - k as f32 * 0.01, 0.25))
+                .collect();
+            let mut y = x.clone();
+            mul_assign(&mut y, &h);
+            for (k, y) in y.iter().enumerate() {
+                let w = x[k] * h[k];
+                assert!((y - w).norm() <= 1e-6 * w.norm().max(1.0), "{n} {k}");
+            }
         }
     }
 }

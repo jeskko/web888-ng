@@ -23,6 +23,12 @@
 //! idle at 32 clients on the unit: preemption counted as load; the
 //! workers' CPU time let them saturate the box at 16, and audio broke up.)
 //!
+//! Audio goes before drawing: with more than [`YIELD`] blocks waiting, the
+//! jobs still to tick wait for a later round ([`Turn`]), at most
+//! [`STARVED`] rounds without a tick. Jobs that didn't all get theirs for
+//! [`LATE_TURN`] count as being behind, so the waterfalls slow down then
+//! too.
+//!
 //! A worker admits one new job a round: many sessions arriving at once
 //! (their first ticks set up filters and FFTs) don't stall it.
 //!
@@ -114,6 +120,12 @@ pub const TICK: Duration = Duration::from_millis(10);
 /// many views' lines leaves 10 or so waiting: normal, harmless.
 pub const BEHIND: u64 = 32;
 pub const CAUGHT_UP: u64 = 16;
+/// RX blocks waiting above which they go before the jobs' ticks (~40 ms).
+pub const YIELD: u64 = 8;
+/// Rounds without a tick at most.
+const STARVED: u32 = 8;
+/// Every job's tick took longer than this: the worker is behind.
+pub const LATE_TURN: Duration = Duration::from_millis(250);
 /// Least time between two raises (the last one's effect), and calm time
 /// after a raise before a lowering.
 pub const RAISE_GAP: Duration = Duration::from_millis(250);
@@ -206,6 +218,7 @@ impl DspPool {
                     if pin {
                         pin_to_cpu(k);
                     }
+                    prefer(DSP_NICE);
                     run(rx, wf_blocks, jobs_rx, l)
                 })?;
             let _ = hw.send(HwCmd::SubscribeRx(sub));
@@ -290,6 +303,68 @@ struct RxIn {
     /// Blocks queued for it, and lost (its queue was full).
     sent: Arc<AtomicU64>,
     lost: Arc<AtomicU64>,
+}
+
+/// Whose tick is next, when a round had no time for everyone's.
+struct Turn {
+    next: usize,
+    /// Rounds without a tick.
+    starved: u32,
+    /// Jobs left in this turn, and when it began.
+    left: usize,
+    began: Instant,
+    /// The last whole turn's length.
+    took: Duration,
+}
+
+impl Turn {
+    fn new(now: Instant) -> Self {
+        Turn {
+            next: 0,
+            starved: 0,
+            left: 0,
+            began: now,
+            took: Duration::ZERO,
+        }
+    }
+
+    /// Tick `jobs` (`f`: false when one ended, and it goes) until all had
+    /// theirs or `waiting` says that audio is.
+    fn run<J>(
+        &mut self,
+        jobs: &mut Vec<J>,
+        now: Instant,
+        waiting: impl Fn() -> u64,
+        mut f: impl FnMut(&mut J) -> bool,
+    ) {
+        if self.left == 0 {
+            self.left = jobs.len();
+            self.began = now;
+        }
+        let mut any = false;
+        while self.left > 0 && !jobs.is_empty() {
+            if waiting() > YIELD && (any || self.starved < STARVED) {
+                break;
+            }
+            any = true;
+            self.next %= jobs.len();
+            if f(&mut jobs[self.next]) {
+                self.next += 1;
+            } else {
+                jobs.remove(self.next);
+            }
+            self.left -= 1;
+        }
+        self.starved = if any { 0 } else { self.starved + 1 };
+        if self.left == 0 {
+            self.took = now.duration_since(self.began);
+        }
+    }
+
+    /// The jobs' ticks come too late.
+    fn late(&self, now: Instant) -> bool {
+        self.took > LATE_TURN || (self.left > 0 && now.duration_since(self.began) > LATE_TURN)
+    }
 }
 
 /// A worker's shed level from how far behind it is (see the module docs).
@@ -399,6 +474,7 @@ fn run(
     let mut jobs: Vec<(JobKind, Box<dyn Job>)> = Vec::new();
     let mut ctx = Ctx::default();
     let mut shedding = Shedding::new(Instant::now());
+    let mut turn = Turn::new(Instant::now());
     let mut taken = 0u64;
     let mut round = 0u64;
     loop {
@@ -441,7 +517,10 @@ fn run(
             jobs.retain_mut(|(k, j)| call(*k, &mut || j.wf(&b)));
         }
         let now = Instant::now();
-        jobs.retain_mut(|(k, j)| call(*k, &mut || j.tick(now, ctx)));
+        let behind = || rx_in.sent.load(Ordering::Relaxed).saturating_sub(taken);
+        turn.run(&mut jobs, now, behind, |(k, j)| {
+            call(*k, &mut || j.tick(now, ctx))
+        });
         let busy = t.elapsed();
         load.busy_ns
             .fetch_add(busy.as_nanos() as u64, Ordering::Relaxed);
@@ -452,11 +531,29 @@ fn run(
                 }
             }
         }
-        let waiting = rx_in.sent.load(Ordering::Relaxed).saturating_sub(taken);
-        ctx.shed = shedding.observe(waiting, rx_in.lost.load(Ordering::Relaxed), now);
+        let waiting = behind();
+        let short = if turn.late(now) { BEHIND + 1 } else { 0 };
+        ctx.shed = shedding.observe(waiting.max(short), rx_in.lost.load(Ordering::Relaxed), now);
         load.shed.store(ctx.shed, Ordering::Relaxed);
         load.backlog.store(shedding.last_max, Ordering::Relaxed);
     }
+}
+
+/// The threads audio needs go before the rest (web, time codes, logs) for
+/// the CPU: the hardware loop, whose rings hold least, then the workers.
+pub const HW_NICE: i32 = -10;
+const DSP_NICE: i32 = -5;
+
+/// Give the calling thread the nice value `nice`. Without the right to
+/// (not root: a desktop) it stays as it is.
+pub fn prefer(nice: i32) {
+    // SAFETY: a plain system call; on Linux 0 is the calling thread
+    #[cfg(target_os = "linux")]
+    unsafe {
+        libc::setpriority(libc::PRIO_PROCESS as _, 0, nice);
+    }
+    #[cfg(not(target_os = "linux"))]
+    let _ = nice;
 }
 
 #[cfg(target_os = "linux")]
@@ -610,6 +707,58 @@ mod tests {
         assert_eq!(jobs, 1);
         let r = est.as_secs_f64() / s.busy.as_secs_f64();
         assert!((0.5..1.5).contains(&r), "{est:?} of {:?}", s.busy);
+    }
+
+    #[test]
+    fn audio_goes_before_the_ticks() {
+        let t = Instant::now();
+        let at = |ms: u64| t + Duration::from_millis(ms);
+        let mut turn = Turn::new(t);
+        let mut jobs: Vec<usize> = (0..5).collect();
+        let mut seen = Vec::new();
+        // nothing waiting: everyone's
+        turn.run(
+            &mut jobs,
+            at(0),
+            || 0,
+            |j| {
+                seen.push(*j);
+                true
+            },
+        );
+        assert_eq!(seen, [0, 1, 2, 3, 4]);
+        // audio arrives during the third's tick: the rest wait, and go on
+        // from there; an ended job goes
+        let n = std::cell::Cell::new(0);
+        seen.clear();
+        turn.run(
+            &mut jobs,
+            at(5),
+            || if n.get() < 3 { 0 } else { YIELD + 1 },
+            |j| {
+                n.set(n.get() + 1);
+                seen.push(*j);
+                *j != 1
+            },
+        );
+        assert_eq!(seen, [0, 1, 2]);
+        assert_eq!(jobs, [0, 2, 3, 4]);
+        assert!(!turn.late(at(10)) && turn.late(at(300)));
+        // always waiting: one tick in STARVED + 1 rounds
+        seen.clear();
+        for k in 0..2 * (STARVED as u64 + 1) {
+            turn.run(
+                &mut jobs,
+                at(10 + k),
+                || YIELD + 1,
+                |j| {
+                    seen.push(*j);
+                    true
+                },
+            );
+        }
+        assert_eq!(seen, [3, 4]);
+        assert!(!turn.late(at(400)), "that turn is complete");
     }
 
     #[test]

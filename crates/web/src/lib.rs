@@ -378,6 +378,30 @@ pub(crate) async fn ws_send_or_kick(
     }
 }
 
+/// Send `first` and the frames waiting behind it in `rx`, in one write (a
+/// filter block makes three audio frames at once: one packet to send and
+/// have acknowledged instead of three), as [`ws_send_or_kick`].
+pub(crate) async fn ws_send_frames(
+    ws: &mut WebSocket,
+    first: Vec<u8>,
+    rx: &mut tokio::sync::mpsc::Receiver<Vec<u8>>,
+    kick: &tokio::sync::Notify,
+) -> bool {
+    use futures_util::SinkExt;
+    let all = async {
+        ws.feed(Message::Binary(first.into())).await?;
+        for _ in 0..rx.len() {
+            let Ok(f) = rx.try_recv() else { break };
+            ws.feed(Message::Binary(f.into())).await?;
+        }
+        ws.flush().await
+    };
+    tokio::select! {
+        r = tokio::time::timeout(SEND_TIMEOUT, all) => matches!(r, Ok(Ok(()))),
+        _ = kick.notified() => false,
+    }
+}
+
 /// The key an address's limits count under: IPv4 as it is (IPv4-mapped
 /// IPv6 as IPv4), IPv6 by its /64, which one subscriber usually has
 /// whole (one address each would give it endless sessions and guesses).

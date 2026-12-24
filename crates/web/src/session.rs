@@ -1360,7 +1360,7 @@ pub async fn run(
             // frames: a client that stops reading ends within the send
             // timeout, a kick at once
             Some(f) = audio_rx.recv() => {
-                if !crate::ws_send_or_kick(&mut ws, Message::Binary(f.into()), &kick).await {
+                if !crate::ws_send_frames(&mut ws, f, &mut audio_rx, &kick).await {
                     break;
                 }
                 continue;

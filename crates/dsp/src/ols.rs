@@ -84,8 +84,11 @@ impl OverlapSave {
     /// latency) to `out`.
     pub fn process(&mut self, input: &[C32], out: &mut Vec<C32>) {
         let block = self.n - (self.m - 1);
-        for &x in input {
-            self.buf.push(x);
+        let mut input = input;
+        while !input.is_empty() {
+            let (now, later) = input.split_at((self.n - self.buf.len()).min(input.len()));
+            input = later;
+            self.buf.extend_from_slice(now);
             if self.buf.len() == self.n {
                 self.work.copy_from_slice(&self.buf);
                 self.fwd
@@ -98,9 +101,7 @@ impl OverlapSave {
                     self.inv
                         .process_with_scratch(&mut self.old, &mut self.scratch);
                     self.hf = next;
-                    for (w, h) in self.work.iter_mut().zip(&self.hf) {
-                        *w *= h;
-                    }
+                    web888_fft::mul_assign(&mut self.work, &self.hf);
                     self.inv
                         .process_with_scratch(&mut self.work, &mut self.scratch);
                     let k = 1.0 / block as f32;
@@ -113,9 +114,7 @@ impl OverlapSave {
                         out.push(o * (1.0 - a) + n * a);
                     }
                 } else {
-                    for (w, h) in self.work.iter_mut().zip(&self.hf) {
-                        *w *= h;
-                    }
+                    web888_fft::mul_assign(&mut self.work, &self.hf);
                     self.inv
                         .process_with_scratch(&mut self.work, &mut self.scratch);
                     out.extend_from_slice(&self.work[self.m - 1..]);

@@ -547,7 +547,7 @@ impl Job for AudioJob {
                 if let (Some(t), Some((first, _, rate, age))) = (&mut self.times, tb) {
                     t.add(b.frames(), first, rate.unwrap_or(self.rx_rate), age);
                 }
-                self.chain.process(b.channel(ch), &mut self.pcm)
+                self.chain.process_frames(&b.iq, b.nch, ch, &mut self.pcm)
             }
         }
         // frames of AUDIO_FRAME sample times (Kiwi: its packet), of every
@@ -565,6 +565,9 @@ impl Job for AudioJob {
         let stereo = if chans == 2 { FLAG_STEREO } else { 0 };
         let squelched = self.chain.squelched();
         let mut used = 0;
+        // a block's frames go out together, so that the session sends them
+        // in one go
+        let mut made = Vec::new();
         while self.pcm.len() - used >= len {
             // a block may finish several frames: they share its reading
             self.rssi = self.chain.take_power_db().unwrap_or(self.rssi);
@@ -615,10 +618,13 @@ impl Job for AudioJob {
                 (Some(t), Framing::Web(_)) => proto::timed(f, t),
                 _ => f,
             };
-            room.send(f);
+            made.push((room, f));
             self.flags = 0;
             self.seq = self.seq.wrapping_add(1);
             used += len;
+        }
+        for (room, f) in made {
+            room.send(f);
         }
         self.pcm.drain(..used);
         if let Some(t) = &mut self.times {

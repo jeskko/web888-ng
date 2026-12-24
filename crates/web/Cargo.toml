@@ -7,6 +7,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
 web888-radio.workspace = true
 web888-dsp.workspace = true
 web888-hw.workspace = true
@@ -44,7 +45,6 @@ default = ["kiwi"]
 kiwi = []
 
 [dev-dependencies]
-futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
 # the version axum uses
 tokio-tungstenite = { version = "0.29.0", default-features = false, features = ["connect"] }
 num-complex.workspace = true

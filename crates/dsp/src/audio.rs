@@ -455,11 +455,31 @@ impl AudioChain {
         self.process_c32(rx.into_iter().map(rx_to_c32), out);
     }
 
+    /// As `process`, from channel `ch` of frames of `nch` samples.
+    pub fn process_frames(&mut self, iq: &[Iq32], nch: usize, ch: usize, out: &mut Vec<f32>) {
+        let mut x = std::mem::take(&mut self.x);
+        x.clear();
+        if ch < nch {
+            x.extend(iq.chunks_exact(nch).map(|f| {
+                // with 64 channels every frame is new cache lines
+                web888_fft::prefetch(f.as_ptr().wrapping_add(ch + 6 * nch));
+                rx_to_c32(f[ch])
+            }));
+        }
+        self.x = x;
+        self.process_x(out);
+    }
+
     /// As `process`, with samples scaled as `rx_to_c32` does (a full-scale
     /// sine has |z| = 1).
     pub fn process_c32(&mut self, x: impl IntoIterator<Item = C32>, out: &mut Vec<f32>) {
         self.x.clear();
         self.x.extend(x);
+        self.process_x(out);
+    }
+
+    /// The chain on `self.x`.
+    fn process_x(&mut self, out: &mut Vec<f32>) {
         if let Some(nb) = &mut self.nb {
             nb.process(&mut self.x);
         }
@@ -468,8 +488,15 @@ impl AudioChain {
         self.z.clear();
         self.filter.process(&self.y, &mut self.z);
         self.pw.clear();
-        self.pw.extend(self.z.iter().map(|s| s.norm_sqr()));
-        self.pow_sum += self.pw.iter().map(|&p| p as f64).sum::<f64>();
+        if self.squelch.is_some() {
+            self.pw.extend(self.z.iter().map(|s| s.norm_sqr()));
+        }
+        // (single precision a stretch at a time: the A9 is slow at double)
+        self.pow_sum += self
+            .z
+            .chunks(64)
+            .map(|c| c.iter().map(|s| s.norm_sqr()).sum::<f32>() as f64)
+            .sum::<f64>();
         self.pow_n += self.z.len();
         let start = out.len();
         let carrier_agc = self.carrier_agc.is_some();

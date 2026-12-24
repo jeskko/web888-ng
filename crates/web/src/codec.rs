@@ -157,6 +157,8 @@ struct Relief {
     /// When it last ended.
     ended: Option<Instant>,
     hold: Duration,
+    /// The hold and this session's part of the way back.
+    stay: Duration,
     /// This session's place in the way back.
     step: u32,
 }
@@ -167,6 +169,7 @@ impl Relief {
             until: None,
             ended: None,
             hold: RELIEF_HOLD,
+            stay: RELIEF_HOLD,
             step,
         }
     }
@@ -187,10 +190,11 @@ impl Relief {
                 } else {
                     RELIEF_HOLD
                 };
+                self.stay = self.hold + self.hold * self.step / RELIEF_STEPS as u32;
                 RELIEVED.fetch_add(1, Ordering::Relaxed);
                 RELIEFS.fetch_add(1, Ordering::Relaxed);
             }
-            self.until = Some(now + self.hold + self.hold * self.step / RELIEF_STEPS as u32);
+            self.until = Some(now + self.stay);
         } else if self.until.is_some_and(|t| now >= t) {
             self.end();
             self.ended = Some(now);

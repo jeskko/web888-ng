@@ -41,7 +41,8 @@ pub fn fft_plan(n: usize, inverse: bool) -> std::sync::Arc<dyn rustfft::Fft<f32>
 #[inline]
 pub fn pcm16(s: f32) -> i16 {
     let x = s * 32767.0;
-    (x + 0.5f32.copysign(x)) as i16
+    // to i32 is one instruction there (it saturates, NaN is 0)
+    ((x + 0.5f32.copysign(x)) as i32).clamp(-32768, 32767) as i16
 }
 
 /// `v` rounded to the nearest 0..=255 (the cast saturates, NaN to 0).

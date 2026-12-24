@@ -1434,6 +1434,7 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
         verbose: a.verbose,
         edge_utc,
     };
+    web888_core::pool::prefer(web888_core::pool::HW_NICE);
     let res = hw.run();
     stop.store(true, std::sync::atomic::Ordering::Relaxed);
     // the web thread runs until the process exits
