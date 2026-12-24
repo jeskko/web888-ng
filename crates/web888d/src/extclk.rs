@@ -80,7 +80,7 @@ impl Rate {
         }
         let (&(_, p0, c0), &(_, p1, c1)) = (self.seen.front()?, self.seen.back()?);
         let n = p1.checked_sub(p0)?;
-        (n >= MIN_PERIODS).then(|| ((c1 - c0) / n as f64 / nominal_hz - 1.0) * 1e9)
+        (n >= MIN_PERIODS).then_some(((c1 - c0) / n as f64 / nominal_hz - 1.0) * 1e9)
     }
 
     /// New periods came lately.

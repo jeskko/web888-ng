@@ -426,7 +426,7 @@ impl Timebase {
                 uncertainty: (a * a + g.sigma * g.sigma).sqrt(),
                 // against UTC itself: the ADC clock's error
                 adc_ppm: (g.span >= 60.0 * self.nominal)
-                    .then(|| (1.0 / (1.0 + g.b * self.nominal) - 1.0) * 1e6),
+                    .then_some((1.0 / (1.0 + g.b * self.nominal) - 1.0) * 1e6),
             };
         }
         let fit_sigma = self.fit.map_or(LATENCY_ALLOWANCE, |f| f.sigma);

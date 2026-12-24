@@ -72,7 +72,7 @@ pub fn kernel_freq_ppm() -> Option<f64> {
     // SAFETY: a zeroed timex with modes 0 only reads the state.
     let mut t: libc::timex = unsafe { std::mem::zeroed() };
     let r = unsafe { libc::adjtimex(&mut t) };
-    (r >= 0).then(|| t.freq as f64 / 65536.0)
+    (r >= 0).then_some(t.freq as f64 / 65536.0)
 }
 
 /// The kernel's clock discipline in full (adjtimex): synchronised,

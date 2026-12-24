@@ -666,7 +666,7 @@ mod tests {
         assert_eq!(p.add(Box::new(Count { seen: s, limit: 1 })).worker, 0);
     }
 
-    /// Takes 50 ms a tick; records the shed level it's told.
+    /// Takes 50 ms a tick, 10 once load is shed; records the shed level it's told.
     struct Hog(Arc<std::sync::atomic::AtomicU32>);
 
     impl Job for Hog {
@@ -675,7 +675,8 @@ mod tests {
         }
         fn tick(&mut self, _: Instant, ctx: Ctx) -> bool {
             self.0.store(ctx.shed, Ordering::Relaxed);
-            std::thread::sleep(Duration::from_millis(50));
+            let ms = if ctx.shed > 0 { 10 } else { 50 };
+            std::thread::sleep(Duration::from_millis(ms));
             true
         }
     }
@@ -696,18 +697,22 @@ mod tests {
             std::thread::sleep(Duration::from_millis(2));
         }
         assert!(p.stats()[0].shed >= 1);
-        // the hog's time, estimated from every SAMPLEth round
+        // the hog's time, estimated from every SAMPLEth round: over
+        // enough of them, the long ticks past
+        std::thread::sleep(Duration::from_millis(200));
+        let s0 = &p.stats()[0];
         let sk = JobKind::Skimmer as usize;
         let t = Instant::now();
-        while p.stats()[0].busy < Duration::from_millis(800) {
+        while p.stats()[0].busy - s0.busy < Duration::from_millis(1200) {
             assert!(t.elapsed() < Duration::from_secs(4), "not busy");
             std::thread::sleep(Duration::from_millis(20));
         }
         let s = &p.stats()[0];
         let (jobs, est) = s.kinds[sk];
         assert_eq!(jobs, 1);
-        let r = est.as_secs_f64() / s.busy.as_secs_f64();
-        assert!((0.5..1.5).contains(&r), "{est:?} of {:?}", s.busy);
+        let (est, busy) = (est - s0.kinds[sk].1, s.busy - s0.busy);
+        let r = est.as_secs_f64() / busy.as_secs_f64();
+        assert!((0.5..1.5).contains(&r), "{est:?} of {busy:?}");
     }
 
     #[test]
