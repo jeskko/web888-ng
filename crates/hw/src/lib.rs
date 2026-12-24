@@ -300,6 +300,10 @@ const STAMP_POLL: Duration = Duration::from_millis(50);
 /// can't tell its second then (`web888_gps::EDGE_SEEN_MAX_S`).
 const STAMP_SEEN_MAX: f64 = 0.8;
 
+/// The RX stream starts over this long after the ADC clock's PLL last lost
+/// its lock (it locks again within a fraction of a millisecond).
+const RELOCK: Duration = Duration::from_millis(20);
+
 /// Unix time now (s).
 fn unix_now() -> f64 {
     std::time::SystemTime::now()
@@ -505,8 +509,9 @@ impl HwLoop {
 
     /// A new PPS stamp, seen with `read` RX frames read: its second from
     /// the GPS, then the RX frames' timebase and the radio's other
-    /// streams anchored at it.
-    fn on_stamp(&mut self, s: &web888_radio::PpsStamp, read: u64) {
+    /// streams anchored at it. `base`: the frame the RX stream (hence the
+    /// stamp's counter) started at.
+    fn on_stamp(&mut self, s: &web888_radio::PpsStamp, read: u64, base: u64) {
         let seen = unix_now();
         let skipped = || {
             self.status
@@ -526,9 +531,9 @@ impl HwLoop {
             // the receivers' chain: the DDC's CICs, or the bins tuner's
             // channelizer and decimator
             let (delay, allowance) = self.radio.rx_delay();
-            let ok = rx_position(counter, phase, read, clocks, rate).is_some_and(|x| {
+            let ok = rx_position(counter, phase, read - base, clocks, rate).is_some_and(|x| {
                 self.status.timebase.lock().unwrap().anchor(
-                    x,
+                    base as f64 + x,
                     utc - delay / fs,
                     seen,
                     web888_radio::STAMP_ALLOWANCE_S + allowance / fs,
@@ -591,6 +596,11 @@ impl HwLoop {
         let mut buf = vec![Iq32::default(); 512 * n];
         let mut wf_buf = vec![Iq16::default(); WF_READ];
         let mut frames = 0u64;
+        // where the RX stream last started, and when it is to start over
+        // (the PLL lost its lock)
+        let mut rx_base = 0u64;
+        let mut restart: Option<Instant> = None;
+        let mut last_block = Instant::now();
         let mut last_report = Instant::now();
         let mut fe = FrontEnd::default();
         // the board as `fe` says from the start (attenuator, RF path, ADC
@@ -717,6 +727,7 @@ impl HwLoop {
                         "hw: the ADC clock's PLL lost its lock ({} times)",
                         s.pll_unlocks
                     );
+                    restart = Some(Instant::now() + RELOCK);
                 }
                 self.status
                     .pll_unlocks
@@ -727,7 +738,27 @@ impl HwLoop {
             if overload {
                 self.status.overload_blocks.fetch_add(1, Ordering::Relaxed);
             }
-            if got > 0 {
+            if let Some(at) = restart {
+                // clocks too short for the logic may have left the RX ring
+                // (no headers in it) part of a frame off: nothing of it
+                // goes out until the stream has started over
+                if Instant::now() >= at {
+                    restart = None;
+                    self.radio.set_rx_rate(self.radio.rx_r2())?;
+                    let rate = web888_radio::chan::rx_rate(caps.adc_hz, self.radio.rx_r2());
+                    let lost = (last_block.elapsed().as_secs_f64() * rate).ceil() as u64;
+                    frames += lost.max(1);
+                    rx_base = frames;
+                    last_block = Instant::now();
+                    self.status
+                        .rx_lost_frames
+                        .fetch_add(lost, Ordering::Relaxed);
+                    // the frames' times too: a jump against the GPS's line
+                    self.status.adc_steps.fetch_add(1, Ordering::Relaxed);
+                    eprintln!("rx: started over after the PLL's unlock ({lost} frames lost)");
+                }
+            } else if got > 0 {
+                last_block = Instant::now();
                 self.status
                     .rx_frames
                     .fetch_add(got as u64, Ordering::Relaxed);
@@ -803,7 +834,7 @@ impl HwLoop {
                     && s.seq != stamp_seq
                 {
                     stamp_seq = s.seq;
-                    self.on_stamp(&s, frames);
+                    self.on_stamp(&s, frames, rx_base);
                 }
             }
 
@@ -915,6 +946,9 @@ mod tests {
         reads: u32,
         at: u32,
         lose: u64,
+        /// The read the PLL's unlock shows at; the RX stream's (re)starts.
+        unlock_at: u32,
+        starts: Arc<AtomicU64>,
     }
 
     impl Radio for Lossy {
@@ -928,6 +962,7 @@ mod tests {
             self.sim.set_adc_hz(hz)
         }
         fn set_rx_rate(&mut self, r2: u16) -> Result<()> {
+            self.starts.fetch_add(1, Ordering::Relaxed);
             self.sim.set_rx_rate(r2)
         }
         fn rx_r2(&self) -> u16 {
@@ -956,7 +991,10 @@ mod tests {
         }
         fn hw_stats(&mut self) -> Result<Option<HwStats>> {
             self.reads += 1;
-            let mut s = HwStats::default();
+            let mut s = HwStats {
+                pll_unlocks: (self.reads >= self.unlock_at) as u32,
+                ..Default::default()
+            };
             if self.reads >= self.at {
                 s.rx_overruns = 1;
                 s.rx_overrun_bytes = self.lose * 8 * self.caps().rx_channels as u64;
@@ -982,6 +1020,8 @@ mod tests {
                 reads: 0,
                 at: 5,
                 lose: 100,
+                unlock_at: u32::MAX,
+                starts: Arc::default(),
             }),
             ctl: rx,
             stop: stop.clone(),
@@ -1007,6 +1047,53 @@ mod tests {
         t.join().unwrap().unwrap();
         assert_eq!(jumps, [100], "one gap of the lost frames");
         assert_eq!(status.rx_lost_frames.load(Ordering::Relaxed), 100);
+    }
+
+    /// The PLL loses its lock: the RX stream starts over once, the frames in
+    /// between skipped in the blocks' numbers.
+    #[test]
+    fn the_rx_stream_starts_over_after_a_pll_unlock() {
+        let (tx, rx) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let status = Arc::new(HwStatus::default());
+        let starts = Arc::new(AtomicU64::new(0));
+        let hw = HwLoop {
+            radio: Box::new(Lossy {
+                sim: SimRadio::new(SimConfig::hf(Scene::new(), Pacing::RealTime)),
+                reads: 0,
+                at: u32::MAX,
+                lose: 0,
+                unlock_at: 5,
+                starts: starts.clone(),
+            }),
+            ctl: rx,
+            stop: stop.clone(),
+            status: status.clone(),
+            verbose: false,
+            edge_utc: None,
+        };
+        let t = std::thread::spawn(move || hw.run());
+        let (s, blocks, _) = Subscriber::new(256);
+        tx.send(HwCmd::SubscribeRx(s)).unwrap();
+        let mut next = None;
+        let mut jumps = vec![];
+        for _ in 0..20 {
+            let b = blocks.recv_timeout(Duration::from_secs(2)).unwrap();
+            if let Some(n) = next
+                && b.first_frame != n
+            {
+                jumps.push(b.first_frame - n);
+            }
+            next = Some(b.end_frame());
+        }
+        stop.store(true, Ordering::Relaxed);
+        t.join().unwrap().unwrap();
+        assert_eq!(starts.load(Ordering::Relaxed), 1);
+        let lost = status.rx_lost_frames.load(Ordering::Relaxed);
+        assert_eq!(jumps, [lost], "one gap of the lost frames");
+        // 20 ms and a read or two at 12 kS/s
+        assert!((240..6000).contains(&lost), "{lost}");
+        assert_eq!(status.adc_steps.load(Ordering::Relaxed), 1);
     }
 
     /// A radio with a PPS edge each second of its frames, half a frame
