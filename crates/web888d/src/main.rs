@@ -108,7 +108,7 @@ struct ServeArgs {
     #[arg(long)]
     si5351_adc: Option<f64>,
     /// RX channels from the channelizer's bins: how many (backend iq: its
-    /// software bank; zynqsdr: the channelizer bitstream, 32 by default).
+    /// software bank; zynqsdr: the channelizer bitstream, all its tuner has by default).
     #[arg(long)]
     bins: Option<usize>,
     /// Bins mode: run the zoomed waterfalls' FFTs here even when the
@@ -1344,7 +1344,13 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
             shared.radio.rf_hi,
         ));
         // ADC overload events, with the channelizer's spectrum when there is one
-        web888_web::ovl::spawn(shared.status.clone(), shared.waterfalls.tap().cloned())?;
+        web888_web::ovl::spawn(
+            shared.status.clone(),
+            shared.waterfalls.tap().cloned(),
+            shared.live.clone(),
+            w.state_dir.clone(),
+            ctl_tx.clone(),
+        )?;
         // LF time-code stations (`[timecode]`)
         {
             let c = shared.live.borrow().clone();

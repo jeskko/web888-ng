@@ -24,6 +24,11 @@
 //! (60 kS/s complex, through the tap's burst) and measures the carrier's
 //! frequency to a fraction of a hertz ([`carrier`]), if it is still on.
 //!
+//! With `[overload] samples` and a bitstream that can, the ADC's own
+//! samples around an event's first overflow ([`HwCmd::Capture`]) are kept
+//! too: what the power lines are too slow for. A WAV file each
+//! ([`write_wav`]), downloaded from `GET /api/admin/ovl/samples/<file>`.
+//!
 //! Each event goes to the log (stderr and the skimmers' syslog/MQTT log as
 //! source "adc"), to the metrics, and to `GET /api/admin/ovl` (the last
 //! [`KEEP`]).
@@ -31,13 +36,16 @@
 use crate::admin::AdminOnly;
 use crate::session::Shared;
 use axum::Router;
-use axum::extract::State;
+use axum::extract::{Path, State};
+use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::get;
 use rustfft::FftPlanner;
 use serde::Serialize;
 use serde_json::json;
 use std::collections::VecDeque;
+use std::io::Write;
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -46,7 +54,7 @@ use web888_dsp::C32;
 use web888_dsp::binrx::{BinTap, TapHandle, TapMsg};
 use web888_dsp::fastdb::db10;
 use web888_dsp::rx_to_c32;
-use web888_hw::HwStatus;
+use web888_hw::{HwCmd, HwStatus, RawCapture};
 use web888_radio::bins::BinCaps;
 
 /// Power lines a second while monitoring (each averages 100 ms).
@@ -64,6 +72,8 @@ const CAPTURE_WAIT: Duration = Duration::from_secs(3);
 const KEEP: usize = 100;
 /// Power lines kept from before an event.
 const HISTORY: Duration = Duration::from_millis(500);
+/// The samples of an event are kept if the last kept were this long ago.
+const SAMPLES_EVERY: Duration = Duration::from_secs(30);
 
 /// One bin of an event's spectrum.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -127,7 +137,159 @@ pub struct Event {
     pub peak_dbfs: Option<f64>,
     pub analysis: Analysis,
     pub carrier: Option<Carrier>,
+    /// The ADC's samples around its first overflow, if kept.
+    pub samples: Option<Samples>,
 }
+
+/// What the kept samples of an event say.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct Samples {
+    /// UTC seconds of the overflow, and its place in the file (µs).
+    pub utc: f64,
+    pub trigger_us: f64,
+    /// Samples at full scale, and the time from the first to the last.
+    pub clipped: usize,
+    pub clipped_us: f64,
+    /// The WAV file's name (none: it couldn't be written).
+    pub file: Option<String>,
+}
+
+fn samples(c: &RawCapture) -> Samples {
+    let over = |s: &i16| s.unsigned_abs() >= i16::MAX as u16;
+    let clipped = c.samples.iter().filter(|s| over(s)).count();
+    let first = c.samples.iter().position(&over).unwrap_or(0);
+    let last = c.samples.iter().rposition(over).unwrap_or(0);
+    let us = |n: usize| n as f64 / c.rate * 1e6;
+    Samples {
+        utc: c.utc,
+        trigger_us: us(c.trigger),
+        clipped,
+        clipped_us: us(last - first),
+        file: None,
+    }
+}
+
+/// The samples as a WAV file (mono, 16 bits, at the ADC's rate).
+fn write_wav(w: &mut impl Write, c: &RawCapture) -> std::io::Result<()> {
+    let rate = c.rate.round() as u32;
+    let bytes = 2 * c.samples.len() as u32;
+    w.write_all(b"RIFF")?;
+    w.write_all(&(36 + bytes).to_le_bytes())?;
+    w.write_all(b"WAVEfmt ")?;
+    w.write_all(&16u32.to_le_bytes())?;
+    // PCM, one channel
+    w.write_all(&[1, 0, 1, 0])?;
+    w.write_all(&rate.to_le_bytes())?;
+    w.write_all(&(2 * rate).to_le_bytes())?;
+    w.write_all(&[2, 0, 16, 0])?;
+    w.write_all(b"data")?;
+    w.write_all(&bytes.to_le_bytes())?;
+    for s in &c.samples {
+        w.write_all(&s.to_le_bytes())?;
+    }
+    w.flush()
+}
+
+/// The kept files' names, oldest first.
+fn kept(dir: &std::path::Path) -> Vec<String> {
+    let mut v: Vec<String> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.starts_with("adc-") && n.ends_with(".wav"))
+        .collect();
+    v.sort();
+    v
+}
+
+/// `c` into a new file of `dir`, at most `keep` of them left there.
+fn store(dir: &std::path::Path, c: &RawCapture, keep: usize) -> std::io::Result<String> {
+    std::fs::create_dir_all(dir)?;
+    let old = kept(dir);
+    for n in &old[..(old.len() + 1).saturating_sub(keep.max(1))] {
+        std::fs::remove_file(dir.join(n))?;
+    }
+    let t = web888_skim::utc::utc(c.utc);
+    let name = format!(
+        "adc-{:04}{:02}{:02}T{:02}{:02}{:02}.{:03}Z.wav",
+        t.year,
+        t.month,
+        t.day,
+        t.hour,
+        t.min,
+        t.sec,
+        (c.utc.rem_euclid(1.0) * 1000.0) as u32
+    );
+    let part = dir.join("part");
+    let mut f = std::io::BufWriter::with_capacity(1 << 16, std::fs::File::create(&part)?);
+    write_wav(&mut f, c).inspect_err(|_| {
+        let _ = std::fs::remove_file(&part);
+    })?;
+    std::fs::rename(&part, dir.join(&name))?;
+    Ok(name)
+}
+
+/// The samples' side of the monitor: one capture armed at a time.
+struct Keeper {
+    live: tokio::sync::watch::Receiver<Arc<web888_config::Config>>,
+    dir: PathBuf,
+    ctl: std::sync::mpsc::Sender<HwCmd>,
+    armed: Option<Receiver<RawCapture>>,
+    /// Taken, for the event it belongs to.
+    got: Option<RawCapture>,
+    next: Option<Instant>,
+    /// The radio has no such thing.
+    cannot: bool,
+}
+
+impl Keeper {
+    fn tick(&mut self, now: Instant) {
+        let on = self.live.borrow().overload.samples;
+        if !on {
+            if self.armed.take().is_some() {
+                let _ = self.ctl.send(HwCmd::Capture(None));
+            }
+            self.cannot = false;
+            return;
+        }
+        match self.armed.as_ref().map(|r| r.try_recv()) {
+            Some(Ok(c)) => {
+                self.armed = None;
+                self.got = Some(c);
+                self.next = Some(now + SAMPLES_EVERY);
+            }
+            Some(Err(std::sync::mpsc::TryRecvError::Disconnected)) => {
+                self.armed = None;
+                self.cannot = true;
+                eprintln!("adc: no samples of the overloads: this bitstream or driver has none");
+            }
+            Some(Err(std::sync::mpsc::TryRecvError::Empty)) => {}
+            None if !self.cannot && self.got.is_none() && self.next.is_none_or(|t| now >= t) => {
+                let (tx, rx) = std::sync::mpsc::sync_channel(1);
+                if self.ctl.send(HwCmd::Capture(Some(tx))).is_ok() {
+                    self.armed = Some(rx);
+                }
+            }
+            None => {}
+        }
+    }
+
+    /// The capture taken during an event now over, stored.
+    fn finish(&mut self) -> Option<Samples> {
+        let c = self.got.take()?;
+        let mut s = samples(&c);
+        let keep = self.live.borrow().overload.keep as usize;
+        match store(&self.dir, &c, keep) {
+            Ok(n) => s.file = Some(n),
+            Err(e) => eprintln!("adc: {}: {e}", self.dir.display()),
+        }
+        Some(s)
+    }
+}
+
+/// Where the kept samples are.
+static DIR: OnceLock<PathBuf> = OnceLock::new();
 
 fn db(p: f64) -> f64 {
     10.0 * p.max(1e-30).log10()
@@ -359,6 +521,15 @@ pub fn describe(e: &Event) -> String {
     if let Some(c) = &e.carrier {
         s += &format!("; carrier measured at {:.1} Hz, {:.0} dBFS", c.hz, c.dbfs);
     }
+    if let Some(k) = &e.samples {
+        s += &format!(
+            "; {} samples at full scale within {:.1} µs",
+            k.clipped, k.clipped_us
+        );
+        if let Some(f) = &k.file {
+            s += &format!(" ({f})");
+        }
+    }
     s
 }
 
@@ -575,19 +746,39 @@ impl Monitor {
             peak_dbfs: (peak > 0).then(|| 20.0 * (peak as f64 / 32768.0).log10()),
             analysis,
             carrier: o.carrier,
+            samples: None,
         })
     }
 }
 
 /// Watches for overloads (a thread).
-pub fn spawn(status: Arc<HwStatus>, tap: Option<BinTap>) -> std::io::Result<()> {
+pub fn spawn(
+    status: Arc<HwStatus>,
+    tap: Option<BinTap>,
+    live: tokio::sync::watch::Receiver<Arc<web888_config::Config>>,
+    state_dir: PathBuf,
+    ctl: std::sync::mpsc::Sender<HwCmd>,
+) -> std::io::Result<()> {
+    let dir = DIR.get_or_init(|| state_dir.join("overload")).clone();
+    let mut keeper = Keeper {
+        live,
+        dir,
+        ctl,
+        armed: None,
+        got: None,
+        next: None,
+        cannot: false,
+    };
     std::thread::Builder::new()
         .name("ovl".into())
         .spawn(move || {
             let mut m = Monitor::new(status, tap);
             loop {
                 std::thread::sleep(Duration::from_millis(50));
-                if let Some(e) = m.tick(Instant::now()) {
+                let now = Instant::now();
+                keeper.tick(now);
+                if let Some(mut e) = m.tick(now) {
+                    e.samples = keeper.finish();
                     web888_skim::events::emit(
                         web888_skim::events::Level::Warning,
                         "adc",
@@ -605,7 +796,34 @@ pub fn spawn(status: Arc<HwStatus>, tap: Option<BinTap>) -> std::io::Result<()> 
 }
 
 pub fn routes() -> Router<Arc<Shared>> {
-    Router::new().route("/api/admin/ovl", get(list))
+    Router::new()
+        .route("/api/admin/ovl", get(list))
+        .route("/api/admin/ovl/samples/{file}", get(file))
+}
+
+/// An event's samples (a WAV file kept, by its name).
+async fn file(_: AdminOnly, Path(name): Path<String>) -> Response {
+    let found = tokio::task::spawn_blocking(move || {
+        let dir = DIR.get()?;
+        // only a name on the list: never a path
+        let n = kept(dir).into_iter().find(|n| *n == name)?;
+        Some((std::fs::read(dir.join(&n)).ok()?, n))
+    })
+    .await;
+    let Ok(Some((data, name))) = found else {
+        return (StatusCode::NOT_FOUND, "no such file").into_response();
+    };
+    (
+        [
+            (header::CONTENT_TYPE, "audio/wav".to_string()),
+            (
+                header::CONTENT_DISPOSITION,
+                format!("attachment; filename=\"{name}\""),
+            ),
+        ],
+        data,
+    )
+        .into_response()
 }
 
 async fn list(_: AdminOnly, State(sh): State<Arc<Shared>>) -> Response {
@@ -790,5 +1008,41 @@ mod tests {
         // a station near full scale could have clipped: not brief
         l[300] = 0.05;
         assert_ne!(analyse(&[&l], &avg, &CAPS).kind, Kind::Brief);
+    }
+
+    #[test]
+    fn samples_kept_as_wav_files() {
+        let mut x = vec![100i16; 4096];
+        x[2048..2058].fill(i16::MAX);
+        x[2060] = i16::MIN;
+        let mut c = RawCapture {
+            samples: x,
+            rate: 122.88e6,
+            trigger: 2048,
+            utc: 1_798_081_502.25,
+        };
+        let s = samples(&c);
+        assert_eq!(s.clipped, 11);
+        assert!((s.clipped_us - 12.0 / 122.88).abs() < 1e-9);
+        assert!((s.trigger_us - 2048.0 / 122.88).abs() < 1e-9);
+
+        let dir = std::env::temp_dir().join(format!("web888-ovl-{}", std::process::id()));
+        let first = store(&dir, &c, 2).unwrap();
+        assert!(
+            first.starts_with("adc-20261224T") && first.ends_with(".250Z.wav"),
+            "{first}"
+        );
+        let b = std::fs::read(dir.join(&first)).unwrap();
+        assert_eq!(b.len(), 44 + 2 * 4096);
+        assert_eq!(b[24..28], 122_880_000u32.to_le_bytes());
+        assert_eq!(b[44 + 2 * 2060..][..2], i16::MIN.to_le_bytes());
+        for _ in 0..3 {
+            c.utc += 60.0;
+            store(&dir, &c, 2).unwrap();
+        }
+        let left = kept(&dir);
+        assert_eq!(left.len(), 2);
+        assert!(!left.contains(&first));
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -43,7 +43,7 @@ Status (see `doc/design.md` §11), release v0.24.0:
   skimmers at about 40 % less CPU, times right over midnight (v0.24.0).
 * **Mostly done: M6**, bins mode for the channelizer bitstream (30 kHz
   bins and a tuner in the FPGA, `doc/m6-channelizer.md`). It has run a
-  Web-888 since 2026-10-29: 32 receivers, the full-band waterfall, FT8
+  Web-888 since 2026-10-29: 32 receivers (64 with the bitstream of 2026-12-24), the full-band waterfall, FT8
   on ten bands. From v0.9.0 zoomed views take their spectra from the
   FPGA's zoom engine (web888-ng-hw v0.4.0).
 * **VHF** (`doc/m6-channelizer.md` §7; ran on a unit without a VHF

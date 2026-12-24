@@ -49,6 +49,20 @@ pub const RX_RING_BYTES: usize = 0x7_FC00;
 /// driver, EAGAIN if an edge kept moving the words while they were read).
 pub const PPS_STAMP: u32 = 0x8020_5A28; // -> PpsStamp
 
+/// The raw ADC capture (open driver, web888-ng-hw from 2026-12-24; ENOTTY
+/// before, EOPNOTSUPP with a bitstream without it). Its ring is mapped as
+/// the others, once armed.
+pub const CAPTURE: u32 = 0xC030_5A2A; // Capture
+pub const RING_CAPTURE: u32 = 1 << 3;
+/// `Capture::op`, `triggers`, `state` and `flags`.
+pub const CAPTURE_STATUS: u32 = 0;
+pub const CAPTURE_ARM: u32 = 1;
+pub const CAPTURE_OFF: u32 = 3;
+pub const CAPTURE_ON_OVERFLOW: u32 = 1;
+pub const CAPTURE_DONE: u32 = 3;
+pub const CAPTURE_FULL: u32 = 1;
+pub const CAPTURE_BROKEN: u32 = 2;
+
 /// Jobs a `PFB_ZOOM` call carries at most.
 pub const PFB_ZOOM_MAX: usize = 16;
 
@@ -223,6 +237,26 @@ pub struct RingNext {
     pub length: u32,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Capture {
+    pub op: u32,
+    pub triggers: u32,
+    /// |sample| that triggers (0: none does).
+    pub level: u32,
+    /// Samples after the trigger.
+    pub post: u32,
+    /// Out, from here.
+    pub state: u32,
+    pub flags: u32,
+    pub ring_bytes: u32,
+    /// The ring's oldest byte when full, else the end of what is there.
+    pub next: u32,
+    pub after: u32,
+    pub reserved: u32,
+    pub end_sample: u64,
+}
+
 /// The size field of an ioctl number (bits 29:16).
 pub const fn ioc_size(cmd: u32) -> usize {
     ((cmd >> 16) & 0x3fff) as usize
@@ -267,6 +301,8 @@ mod tests {
         assert_eq!(size_of::<PpsStamp>(), 32);
         assert_eq!(size_of::<PpsStamp>(), ioc_size(PPS_STAMP));
         assert_eq!(size_of::<RingNext>(), ioc_size(RING_NEXT));
+        assert_eq!(size_of::<Capture>(), ioc_size(CAPTURE));
+        assert_eq!(std::mem::offset_of!(Capture, end_sample), 40);
         assert_eq!(std::mem::offset_of!(PpsStamp, sample), 8);
         assert_eq!(std::mem::offset_of!(PpsStamp, phase), 24);
         // _IOR/_IOW/_IOWR('Z', nr, size): direction, size, type, number
@@ -279,6 +315,7 @@ mod tests {
             (PFB_ZOOM, 3, 0x26),
             (PFB_ZOOM_INFO, 2, 0x27),
             (RING_NEXT, 3, 0x29),
+            (CAPTURE, 3, 0x2a),
             (PPS_STAMP, 2, 0x28),
         ] {
             assert_eq!((cmd >> 30, (cmd >> 8) & 0xff, cmd & 0xff), (dir, 0x5a, nr));

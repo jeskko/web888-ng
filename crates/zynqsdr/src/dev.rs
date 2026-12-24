@@ -51,6 +51,15 @@ pub trait Device: Send {
     fn ring_next(&mut self, _ring: u32, _release: usize) -> io::Result<Option<&[u8]>> {
         Ok(None)
     }
+    /// The raw ADC capture; `c` goes in and comes back.
+    fn capture(&mut self, _c: &mut Capture) -> io::Result<()> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
+    /// Its ring (`bytes` of it), once armed; its bytes mean something when
+    /// it is done.
+    fn capture_ring(&mut self, _bytes: usize) -> io::Result<&[u8]> {
+        Err(io::ErrorKind::Unsupported.into())
+    }
     fn pfb_status(&mut self) -> io::Result<PfbStatus> {
         Err(io::ErrorKind::Unsupported.into())
     }
@@ -68,8 +77,8 @@ pub trait Device: Send {
 /// buffer addresses as u32.
 pub struct ZynqsdrDev {
     fd: std::os::fd::OwnedFd,
-    /// The bins, power and RX rings.
-    rings: [Ring; 3],
+    /// The bins, power, RX and capture rings.
+    rings: [Ring; 4],
 }
 
 #[derive(Default)]
@@ -297,6 +306,24 @@ impl Device for ZynqsdrDev {
         Ok(Some(unsafe {
             std::slice::from_raw_parts(m.at.as_ptr().add(at), n)
         }))
+    }
+
+    fn capture(&mut self, c: &mut Capture) -> io::Result<()> {
+        self.ioctl_ptr(CAPTURE, c)
+    }
+
+    fn capture_ring(&mut self, bytes: usize) -> io::Result<&[u8]> {
+        let r = &self.rings[RING_CAPTURE.trailing_zeros() as usize];
+        if !matches!(r, Ring::Mapped(_)) {
+            let m = self.map(RING_CAPTURE, bytes)?;
+            self.rings[RING_CAPTURE.trailing_zeros() as usize] = m;
+        }
+        match &self.rings[RING_CAPTURE.trailing_zeros() as usize] {
+            // SAFETY: the whole mapping, which lives as long as `self`; the
+            // FPGA doesn't write a finished capture (any bytes are valid u8)
+            Ring::Mapped(m) => Ok(unsafe { std::slice::from_raw_parts(m.at.as_ptr(), m.len) }),
+            _ => Err(io::ErrorKind::Unsupported.into()),
+        }
     }
 
     fn pfb_status(&mut self) -> io::Result<PfbStatus> {

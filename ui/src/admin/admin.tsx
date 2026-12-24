@@ -442,6 +442,8 @@ interface OvlEvent {
   peak_dbfs: number | null;
   analysis: { kind: "carrier" | "several" | "broadband" | "spread" | "brief" | "unknown"; strongest: OvlBin[]; median_rise_db: number; total_dbfs: number };
   carrier: { hz: number; dbfs: number; snr_db: number } | null;
+  /** The ADC's samples around it, if kept (absent: an older web888d). */
+  samples?: { utc: number; trigger_us: number; clipped: number; clipped_us: number; file: string | null } | null;
 }
 interface Ovl {
   spectrum: boolean;
@@ -510,7 +512,23 @@ function OvlCard({ o }: { o: Ovl }) {
                 <td>{when(e.start)}</td>
                 <td>{e.seconds.toFixed(1)} s</td>
                 <td>{e.clocks}</td>
-                <td>{ovlCause(e)}</td>
+                <td>
+                  {ovlCause(e)}
+                  {e.samples?.file && (
+                    <>
+                      {" "}
+                      <a
+                        href={`api/admin/ovl/samples/${e.samples.file}`}
+                        download
+                        // i18n: full scale = the ADC's largest value; the time is from the first such sample to the last
+                        title={t("The ADC's samples around it, a WAV file: {n} at full scale within {us} µs", { n: e.samples.clipped, us: e.samples.clipped_us.toFixed(1) })}
+                      >
+                        {/* i18n: a link to a file of the ADC's samples */}
+                        {t("samples")}
+                      </a>
+                    </>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

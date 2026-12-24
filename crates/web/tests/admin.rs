@@ -396,7 +396,8 @@ async fn admin_api() {
             "timecode",
             "timesync",
             "gps",
-            "ext_clk"
+            "ext_clk",
+            "overload"
         ]
     );
     assert!(sc["$defs"].get("Auth").is_none());

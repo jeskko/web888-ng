@@ -130,6 +130,24 @@ pub struct HwStats {
     pub rx_overrun_bytes: u64,
 }
 
+/// A raw ADC capture (`Radio::capture_arm`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CaptureStatus {
+    /// Triggered and finished: the fields below hold.
+    pub done: bool,
+    /// Samples are missing in it.
+    pub broken: bool,
+    /// The ring's length and its oldest sample's place (samples); fewer
+    /// than the ring's are there when it hadn't filled (then from 0).
+    pub ring: usize,
+    pub start: usize,
+    pub len: usize,
+    /// Samples from the trigger to the last one.
+    pub after: usize,
+    /// The last sample's number (`Radio::sample_counter`'s count).
+    pub end_sample: u64,
+}
+
 /// Where the streams were at a GPS PPS edge (open driver and bitstream:
 /// the FPGA latches them; hw `fpga/doc/register-map.md`, "PPS stamp").
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -249,6 +267,24 @@ pub trait Radio: Send {
     /// The ADC clock's frequency stepped (`HwStatus::adc_steps`): streams
     /// that keep their own timebase restart its GPS line.
     fn clock_stepped(&mut self) {}
+
+    /// Keep the ADC's own samples in a ring until the ADC overflows, then
+    /// `post` samples more (a capture running is dropped). The channelizer
+    /// bitstream's raw ADC capture; unsupported elsewhere.
+    fn capture_arm(&mut self, _post: usize) -> Result<()> {
+        Err(Error::Unsupported("no raw ADC capture"))
+    }
+    fn capture_off(&mut self) -> Result<()> {
+        Ok(())
+    }
+    fn capture_status(&mut self) -> Result<CaptureStatus> {
+        Err(Error::Unsupported("no raw ADC capture"))
+    }
+    /// Samples of the finished capture from place `at` of its ring; returns
+    /// the count (short at the ring's end).
+    fn capture_read(&mut self, _at: usize, _buf: &mut [i16]) -> Result<usize> {
+        Err(Error::Unsupported("no raw ADC capture"))
+    }
 
     fn identity(&self) -> Identity;
 }

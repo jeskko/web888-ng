@@ -118,6 +118,33 @@ pub struct Config {
     /// The board's EXT CLK connector: a clock out, or a 10 MHz reference
     /// in (zynqsdr; `out` applies at once, `in` needs a restart).
     pub ext_clk: ExtClk,
+    /// What is kept of the ADC's overloads (apply at once).
+    pub overload: Overload,
+}
+
+/// The ADC's overloads: each is in the log and on the Status page; this
+/// is about its samples.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct Overload {
+    /// Keep the ADC's own samples around an overload (8.5 ms before and
+    /// after it, all of 0-61 MHz) as a WAV file of 4 MB in the state
+    /// directory's `overload`, for the Status page to download. One in 30
+    /// seconds at most. Needs the channelizer bitstream of 2026-12-24 or
+    /// later.
+    pub samples: bool,
+    /// How many files to keep; the oldest goes first.
+    #[schemars(range(min = 1, max = 100))]
+    pub keep: u32,
+}
+
+impl Default for Overload {
+    fn default() -> Self {
+        Overload {
+            samples: false,
+            keep: 10,
+        }
+    }
 }
 
 /// What the EXT CLK connector does.
@@ -1468,6 +1495,7 @@ impl Config {
             || self.timesync.serve_lan != new.timesync.serve_lan
             || self.timecode.correct_clock != new.timecode.correct_clock
             || self.gps != new.gps
+            || self.overload != new.overload
             || (self.ext_clk != new.ext_clk && ext_in(&self.ext_clk) == ext_in(&new.ext_clk))
             || self.auth != new.auth;
         c

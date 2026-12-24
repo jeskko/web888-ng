@@ -46,6 +46,84 @@ pub enum HwCmd {
     ClockRef {
         ppm: Option<f64>,
     },
+    /// The ADC's own samples around its next overflow, once, to this
+    /// channel (`Radio::capture_arm`), which closes if there is no such
+    /// thing; or none: the one armed called off.
+    Capture(Option<std::sync::mpsc::SyncSender<RawCapture>>),
+}
+
+/// The ADC's samples around an overflow ([`HwCmd::Capture`]).
+#[derive(Clone, Debug)]
+pub struct RawCapture {
+    /// In order, full scale ±32768, `rate` a second.
+    pub samples: Vec<i16>,
+    pub rate: f64,
+    /// The sample that triggered: an index, and its UTC (s; by the system
+    /// clock, a fraction of a millisecond off).
+    pub trigger: usize,
+    pub utc: f64,
+}
+
+/// Samples a capture keeps after its trigger: half its ring.
+pub const CAPTURE_POST: usize = 1 << 20;
+/// A finished capture is copied out in pieces of this many samples, one a
+/// round of the loop (~0.5 ms each): the streams' rings don't wait.
+const CAPTURE_PIECE: usize = 1 << 16;
+const CAPTURE_POLL: Duration = Duration::from_millis(50);
+
+/// The capture asked for.
+struct Capturing {
+    to: std::sync::mpsc::SyncSender<RawCapture>,
+    polled: Instant,
+    /// Done: what it says, and its samples so far.
+    out: Option<(web888_radio::CaptureStatus, RawCapture)>,
+}
+
+impl Capturing {
+    /// A round of the loop; false once it is over.
+    fn step(&mut self, radio: &mut dyn Radio) -> Result<bool> {
+        let Some((st, raw)) = &mut self.out else {
+            if self.polled.elapsed() < CAPTURE_POLL {
+                return Ok(true);
+            }
+            self.polled = Instant::now();
+            let st = radio.capture_status()?;
+            if !st.done {
+                return Ok(true);
+            }
+            if st.broken || st.after >= st.len {
+                radio.capture_arm(CAPTURE_POST)?;
+                return Ok(true);
+            }
+            let rate = radio.adc_hz();
+            let now = unix_now();
+            let ago = radio.sample_counter().map_or(0, |c| {
+                c.saturating_sub(st.end_sample - (st.after as u64).min(st.end_sample))
+            });
+            let raw = RawCapture {
+                samples: Vec::with_capacity(st.len),
+                rate,
+                trigger: st.len - 1 - st.after,
+                utc: now - ago as f64 / rate,
+            };
+            self.out = Some((st, raw));
+            return Ok(true);
+        };
+        let have = raw.samples.len();
+        let n = CAPTURE_PIECE.min(st.len - have);
+        raw.samples.resize(have + n, 0);
+        let got = radio.capture_read((st.start + have) % st.ring, &mut raw.samples[have..])?;
+        raw.samples.truncate(have + got);
+        if raw.samples.len() < st.len && got > 0 {
+            return Ok(true);
+        }
+        radio.capture_off()?;
+        if let Some((_, raw)) = self.out.take() {
+            // a reader that isn't there or hasn't taken the last: dropped
+            let _ = self.to.try_send(raw);
+        }
+        Ok(false)
+    }
 }
 
 /// `HwStatus::clock_source`'s code for `s`.
@@ -611,6 +689,7 @@ impl HwLoop {
         let mut rate = RateMonitor::new(Duration::from_secs(10));
         let mut last_stats = self.radio.hw_stats()?;
         let mut stamp_poll = Instant::now();
+        let mut capture: Option<Capturing> = None;
         let mut stamp_seq = 0u32;
         let mut adc_steps = self.status.adc_steps.load(Ordering::Relaxed);
         self.status.rx_rate_ok.store(true, Ordering::Relaxed);
@@ -648,6 +727,20 @@ impl HwLoop {
                     HwCmd::SubscribeWf(s) => {
                         wf_out.add(s);
                         Ok(())
+                    }
+                    HwCmd::Capture(None) => {
+                        capture = None;
+                        self.radio.capture_off()
+                    }
+                    HwCmd::Capture(Some(to)) => {
+                        capture = None;
+                        self.radio.capture_arm(CAPTURE_POST).map(|()| {
+                            capture = Some(Capturing {
+                                to,
+                                polled: Instant::now(),
+                                out: None,
+                            })
+                        })
                     }
                     HwCmd::ClockRef { ppm } => {
                         let hz = clock.reference(ppm, Instant::now());
@@ -802,6 +895,17 @@ impl HwLoop {
                 self.radio.clock_stepped();
             }
 
+            if let Some(c) = &mut capture {
+                match c.step(&mut *self.radio) {
+                    Ok(true) => {}
+                    Ok(false) => capture = None,
+                    Err(e) => {
+                        eprintln!("hw: the ADC capture failed: {e}");
+                        capture = None;
+                    }
+                }
+            }
+
             let pps = self.radio.pps()?;
             if let Some(p) = pps {
                 self.status.pps_periods.fetch_add(1, Ordering::Relaxed);
@@ -949,7 +1053,13 @@ mod tests {
         /// The read the PLL's unlock shows at; the RX stream's (re)starts.
         unlock_at: u32,
         starts: Arc<AtomicU64>,
+        /// The captures armed: the first broken, the second good.
+        armed: u32,
     }
+
+    /// The fake capture's ring, its oldest sample's place.
+    const RING: usize = 200_000;
+    const OLDEST: usize = 70_000;
 
     impl Radio for Lossy {
         fn caps(&self) -> Caps {
@@ -1002,11 +1112,70 @@ mod tests {
             Ok(Some(s))
         }
         fn sample_counter(&mut self) -> Option<u64> {
-            self.sim.sample_counter()
+            Some(1_000_000)
         }
         fn identity(&self) -> Identity {
             self.sim.identity()
         }
+        fn capture_arm(&mut self, post: usize) -> Result<()> {
+            assert_eq!(post, CAPTURE_POST);
+            self.armed += 1;
+            Ok(())
+        }
+        fn capture_status(&mut self) -> Result<CaptureStatus> {
+            Ok(CaptureStatus {
+                done: true,
+                broken: self.armed == 1,
+                ring: RING,
+                start: OLDEST,
+                len: RING,
+                after: 1000,
+                end_sample: 900_000,
+            })
+        }
+        /// The samples in order from the oldest: 0, 1, 2...
+        fn capture_read(&mut self, at: usize, buf: &mut [i16]) -> Result<usize> {
+            let n = buf.len().min(RING - at);
+            for (i, s) in buf[..n].iter_mut().enumerate() {
+                *s = ((at + i + RING - OLDEST) % RING) as i16;
+            }
+            Ok(n)
+        }
+    }
+
+    #[test]
+    fn a_capture_comes_whole_and_in_order() {
+        let (tx, rx) = channel();
+        let stop = Arc::new(AtomicBool::new(false));
+        let sim = SimRadio::new(SimConfig::hf(Scene::new(), Pacing::RealTime));
+        let rate = sim.adc_hz();
+        let hw = HwLoop {
+            radio: Box::new(Lossy {
+                sim,
+                reads: 0,
+                at: u32::MAX,
+                lose: 0,
+                unlock_at: u32::MAX,
+                starts: Arc::default(),
+                armed: 0,
+            }),
+            ctl: rx,
+            stop: stop.clone(),
+            status: Arc::default(),
+            verbose: false,
+            edge_utc: None,
+        };
+        let t = std::thread::spawn(move || hw.run());
+        let (to, got) = std::sync::mpsc::sync_channel(1);
+        tx.send(HwCmd::Capture(Some(to))).unwrap();
+        let c = got.recv_timeout(Duration::from_secs(5)).unwrap();
+        stop.store(true, Ordering::Relaxed);
+        t.join().unwrap().unwrap();
+        assert_eq!(c.samples.len(), RING);
+        assert!(c.samples.iter().enumerate().all(|(i, &s)| s == i as i16));
+        assert_eq!((c.trigger, c.rate), (RING - 1001, rate));
+        let ago = unix_now() - c.utc;
+        assert!((0.0..1.0).contains(&(ago - 101_000.0 / rate)), "{ago}");
     }
 
     #[test]
@@ -1022,6 +1191,7 @@ mod tests {
                 lose: 100,
                 unlock_at: u32::MAX,
                 starts: Arc::default(),
+                armed: 0,
             }),
             ctl: rx,
             stop: stop.clone(),
@@ -1065,6 +1235,7 @@ mod tests {
                 lose: 0,
                 unlock_at: 5,
                 starts: starts.clone(),
+                armed: 0,
             }),
             ctl: rx,
             stop: stop.clone(),

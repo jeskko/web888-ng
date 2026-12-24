@@ -673,6 +673,60 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
         None
     }
 
+    fn capture_arm(&mut self, post: usize) -> Result<()> {
+        self.dev
+            .capture(&mut Capture {
+                op: CAPTURE_ARM,
+                triggers: CAPTURE_ON_OVERFLOW,
+                post: post as u32,
+                ..Default::default()
+            })
+            .map_err(io)
+    }
+
+    fn capture_off(&mut self) -> Result<()> {
+        self.dev
+            .capture(&mut Capture {
+                op: CAPTURE_OFF,
+                ..Default::default()
+            })
+            .map_err(io)
+    }
+
+    fn capture_status(&mut self) -> Result<web888_radio::CaptureStatus> {
+        let mut c = Capture {
+            op: CAPTURE_STATUS,
+            ..Default::default()
+        };
+        self.dev.capture(&mut c).map_err(io)?;
+        let full = c.flags & CAPTURE_FULL != 0;
+        let (ring, next) = (c.ring_bytes as usize / 2, c.next as usize / 2);
+        Ok(web888_radio::CaptureStatus {
+            done: c.state == CAPTURE_DONE,
+            broken: c.flags & CAPTURE_BROKEN != 0,
+            ring,
+            start: if full { next } else { 0 },
+            len: if full { ring } else { next },
+            after: c.after as usize,
+            end_sample: c.end_sample,
+        })
+    }
+
+    fn capture_read(&mut self, at: usize, buf: &mut [i16]) -> Result<usize> {
+        let mut c = Capture {
+            op: CAPTURE_STATUS,
+            ..Default::default()
+        };
+        self.dev.capture(&mut c).map_err(io)?;
+        let ring = self.dev.capture_ring(c.ring_bytes as usize).map_err(io)?;
+        let from = ring.get(2 * at..).unwrap_or_default();
+        let n = buf.len().min(from.len() / 2);
+        for (d, s) in buf[..n].iter_mut().zip(from.as_chunks::<2>().0) {
+            *d = i16::from_le_bytes(*s);
+        }
+        Ok(n)
+    }
+
     fn pps_stamp(&mut self) -> Result<Option<web888_radio::PpsStamp>> {
         if !self.has_stats {
             return Ok(None);

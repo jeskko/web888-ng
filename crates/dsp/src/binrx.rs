@@ -995,6 +995,22 @@ impl<R: Radio + BinRadio> Radio for BinRx<R> {
         self.inner.sample_counter()
     }
 
+    fn capture_arm(&mut self, post: usize) -> Result<()> {
+        self.inner.capture_arm(post)
+    }
+
+    fn capture_off(&mut self) -> Result<()> {
+        self.inner.capture_off()
+    }
+
+    fn capture_status(&mut self) -> Result<web888_radio::CaptureStatus> {
+        self.inner.capture_status()
+    }
+
+    fn capture_read(&mut self, at: usize, buf: &mut [i16]) -> Result<usize> {
+        self.inner.capture_read(at, buf)
+    }
+
     fn pps_stamp(&mut self) -> Result<Option<PpsStamp>> {
         let s = self.inner.pps_stamp()?;
         // RX made here from the bins: the inner radio's RX words aren't

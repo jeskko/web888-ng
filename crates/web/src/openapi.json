@@ -2452,6 +2452,53 @@
         }
       }
     },
+    "/api/admin/ovl/samples/{file}": {
+      "get": {
+        "summary": "The ADC's samples around an overload (`[overload] samples`), as a WAV file",
+        "tags": [
+          "admin"
+        ],
+        "x-stability": "unstable",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "audio/wav": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no admin login or token"
+          },
+          "404": {
+            "description": "no such file"
+          }
+        },
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "an event's `samples.file`"
+          }
+        ]
+      }
+    },
     "/api/admin/logs": {
       "get": {
         "summary": "Log lines",

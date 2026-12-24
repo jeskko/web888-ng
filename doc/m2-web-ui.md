@@ -564,8 +564,16 @@ length and severity and, with the channelizer bitstream, its cause.
 * Limits: a power line averages 100 ms, so a burst of a few ms is
   diluted in it (the counter itself has the block's resolution); the ADC
   clips on the sum of everything, so "spread" is a real answer. A short
-  burst's frequency needs an FPGA capture of the samples at the overflow
-  (not done; decide after a week of events).
+  burst's shape needs the ADC's own samples:
+* **Samples** (2026-12-24, `[overload] samples`, off by default; needs
+  web888-ng-hw's raw ADC capture, `docs/channelizer.md` §3.11 there):
+  the FPGA keeps every ADC sample in a 4 MB ring until the overflow pin
+  goes high, then 8.5 ms more; the hw loop copies the ring out in pieces
+  (`HwCmd::Capture`), and the monitor writes it as a WAV file
+  (122.88 MHz, 16 bits, mono) to `<state dir>/overload`, the newest `keep`
+  of them. The event says how many samples were at full scale and over
+  how many microseconds; the Status page links the file
+  (`GET /api/admin/ovl/samples/<file>`). One in 30 s at most.
 
 ## 16. Privacy, reception notice, AI note, SBOM (2026-11-17)
 

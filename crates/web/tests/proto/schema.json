@@ -317,6 +317,14 @@
         "drive_ma": 8,
         "gps_correct": true
       }
+    },
+    "overload": {
+      "description": "What is kept of the ADC's overloads (apply at once).",
+      "$ref": "#/$defs/Overload",
+      "default": {
+        "samples": false,
+        "keep": 10
+      }
     }
   },
   "additionalProperties": false,
@@ -1518,6 +1526,26 @@
           "const": "in"
         }
       ]
+    },
+    "Overload": {
+      "description": "The ADC's overloads: each is in the log and on the Status page; this\nis about its samples.",
+      "type": "object",
+      "properties": {
+        "samples": {
+          "description": "Keep the ADC's own samples around an overload (8.5 ms before and\nafter it, all of 0-61 MHz) as a WAV file of 4 MB in the state\ndirectory's `overload`, for the Status page to download. One in 30\nseconds at most. Needs the channelizer bitstream of 2026-12-24 or\nlater.",
+          "type": "boolean",
+          "default": false
+        },
+        "keep": {
+          "description": "How many files to keep; the oldest goes first.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 10
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
