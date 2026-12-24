@@ -549,6 +549,8 @@ pub struct BinRx<R> {
     tap: Option<BinTap>,
     /// RX from the inner radio (its bins tuner), the bins only for the tap.
     tap_only: bool,
+    /// The inner radio's `read_rx_owned` gives none.
+    not_owned: bool,
     /// Frames per power line (0: none).
     power_frames: u16,
     power: Vec<f32>,
@@ -597,6 +599,7 @@ impl<R: Radio + BinRadio> BinRx<R> {
             map: None,
             tap: None,
             tap_only: false,
+            not_owned: false,
             power_frames: 0,
             power: Vec::new(),
             zoom: true,
@@ -629,6 +632,7 @@ impl<R: Radio + BinRadio> BinRx<R> {
             map: None,
             tap: None,
             tap_only: true,
+            not_owned: false,
             power_frames: 0,
             power: Vec::new(),
             zoom: true,
@@ -791,6 +795,14 @@ impl<R: Radio + BinRadio> BinRx<R> {
         self.reselect()
     }
 
+    /// The bins stream read as it comes, for the tap (and so its ring
+    /// doesn't lap).
+    fn tap_read(&mut self) -> Result<()> {
+        self.tap_changes()?;
+        self.inner.read_bins(&mut self.frames)?;
+        self.tap_send()
+    }
+
     /// The frames read to the subscribers wanting bins, the power lines to
     /// those wanting them.
     fn tap_send(&mut self) -> Result<()> {
@@ -890,6 +902,13 @@ impl<R: Radio + BinRadio> Radio for BinRx<R> {
         Ok(())
     }
 
+    fn restart_rx(&mut self) -> Result<()> {
+        if self.tap_only {
+            return self.inner.restart_rx();
+        }
+        self.set_rx_rate(self.rx_r2())
+    }
+
     fn rx_r2(&self) -> u16 {
         if self.tap_only {
             return self.inner.rx_r2();
@@ -929,13 +948,20 @@ impl<R: Radio + BinRadio> Radio for BinRx<R> {
         self.reselect()
     }
 
+    fn read_rx_owned(&mut self, frames: usize) -> Result<Option<Vec<Iq32>>> {
+        if !self.tap_only || self.not_owned {
+            return Ok(None);
+        }
+        self.tap_read()?;
+        let v = self.inner.read_rx_owned(frames)?;
+        self.not_owned = v.is_none();
+        Ok(v)
+    }
+
     fn read_rx(&mut self, buf: &mut [Iq32]) -> Result<usize> {
         if self.tap_only {
-            // the bins stream read as it comes, for the tap (and so its
-            // ring doesn't lap), then the RX
-            self.tap_changes()?;
-            self.inner.read_bins(&mut self.frames)?;
-            self.tap_send()?;
+            // the bins, then the RX
+            self.tap_read()?;
             return self.inner.read_rx(buf);
         }
         let n = self.ch.len();

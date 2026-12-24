@@ -218,6 +218,11 @@ pub trait Radio: Send {
     /// restarts the RX stream.
     fn set_rx_rate(&mut self, r2: u16) -> Result<()>;
     fn rx_r2(&self) -> u16;
+    /// Start the RX stream over at its rate, from frame 0 (the channels
+    /// stay tuned).
+    fn restart_rx(&mut self) -> Result<()> {
+        self.set_rx_rate(self.rx_r2())
+    }
     /// ADC clocks an RX frame's samples are late by when the RX stream's
     /// frame counter moves past it (where the PPS stamp places an edge),
     /// and what that may be off by (ADC clocks). Default: the DDC's CIC
@@ -236,6 +241,12 @@ pub trait Radio: Send {
     /// Read whole RX frames (`caps().rx_channels` samples each, channel 0
     /// first) into `buf`. Returns the number of frames; 0 if none are ready.
     fn read_rx(&mut self, buf: &mut [Iq32]) -> Result<usize>;
+    /// The same as a vector of its own, at most `frames`: from a radio
+    /// whose samples lie in memory already, copied once. None: not such a
+    /// one (nor later; use `read_rx`).
+    fn read_rx_owned(&mut self, _frames: usize) -> Result<Option<Vec<Iq32>>> {
+        Ok(None)
+    }
 
     fn start_wf(&mut self, slot: usize, f_hz: f64, decim: u16, mode: WfMode) -> Result<()>;
     /// Read WF samples; returns the count (0 if none ready, or one-shot done).

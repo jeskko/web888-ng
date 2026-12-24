@@ -392,10 +392,16 @@ fn mapped_rings_are_read_in_place() {
         .collect();
     let mut buf = vec![Iq32::default(); 64];
     for f in 0..7 {
-        assert_eq!(r.read_rx(&mut buf).unwrap(), 1);
+        if f % 2 == 0 {
+            assert_eq!(r.read_rx(&mut buf).unwrap(), 1);
+        } else {
+            buf = r.read_rx_owned(1).unwrap().unwrap();
+            assert_eq!(buf.len(), 64);
+        }
         let w = f * 64 + 63;
         assert_eq!(buf[63], Iq32 { i: w, q: -w });
     }
+    assert_eq!(r.read_rx_owned(1).unwrap(), Some(vec![]));
     assert_eq!(r.read_rx(&mut buf).unwrap(), 0);
 }
 

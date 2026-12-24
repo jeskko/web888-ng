@@ -265,13 +265,19 @@ pub fn tuner_r2(signature: u32) -> u16 {
 }
 
 /// RX ring words `{Q, I}` as samples.
-fn samples(bytes: &[u8], out: &mut [Iq32]) {
-    for (c, s) in bytes.as_chunks::<8>().0.iter().zip(out) {
+fn words(bytes: &[u8]) -> impl ExactSizeIterator<Item = Iq32> {
+    bytes.as_chunks::<8>().0.iter().map(|c| {
         let w = u64::from_le_bytes(*c);
-        *s = Iq32 {
+        Iq32 {
             i: w as i32,
             q: (w >> 32) as i32,
-        };
+        }
+    })
+}
+
+fn samples(bytes: &[u8], out: &mut [Iq32]) {
+    for (w, s) in words(bytes).zip(out) {
+        *s = w;
     }
 }
 
@@ -280,6 +286,22 @@ fn io(e: std::io::Error) -> Error {
 }
 
 impl<D: Device> ZynqsdrRadio<D> {
+    /// New RX frames (`frames` at most) where they lie in the tuner's ring,
+    /// if the driver maps it (a whole number of frames, so a frame never
+    /// lies over the end); given back at the next call.
+    fn rx_mapped(&mut self, frames: usize) -> Result<Option<&[u8]>> {
+        let frame_bytes = 8 * self.rx_ch;
+        if self.pfb.is_none() || !RX_RING_BYTES.is_multiple_of(frame_bytes) {
+            return Ok(None);
+        }
+        let done = std::mem::take(&mut self.rx_taken);
+        let Some(data) = self.dev.ring_next(RING_RX, done).map_err(io)? else {
+            return Ok(None);
+        };
+        self.rx_taken = (data.len() / frame_bytes).min(frames) * frame_bytes;
+        Ok(Some(&data[..self.rx_taken]))
+    }
+
     /// Identify the bitstream, enable PPS and start RX at 24 kS/s.
     pub fn new(mut dev: D, cfg: ZynqConfig) -> Result<Self> {
         let signature = dev.get_u32(GET_SIGNATURE).map_err(io)?;
@@ -460,19 +482,27 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
             return Err(Error::Unsupported("the bins tuner runs at 12 kS/s only"));
         }
         if self.pfb.is_some() && r2 == self.r2 {
-            // running at its one rate already: a restart could split a
-            // frame (the tuner's ring has no headers to realign on)
+            // running at its one rate already
             return Ok(());
         }
         if !(5..=40).contains(&r2) {
             return Err(Error::InvalidParam("r2 out of range"));
         }
+        self.r2 = r2;
+        self.restart_rx()
+    }
+
+    fn restart_rx(&mut self) -> Result<()> {
         // the channelizer: the driver takes TUNER_R2 as the tuner's one
         // rate whatever the clock (R2 feeds nothing in that build)
-        let arg = if self.pfb.is_some() { TUNER_R2 } else { r2 };
+        let arg = if self.pfb.is_some() {
+            TUNER_R2
+        } else {
+            self.r2
+        };
         self.dev.set(RX_START, arg as u32).map_err(io)?;
-        self.r2 = r2;
-        // the ring restarts at offset 0 with frame 0
+        // the ring restarts at offset 0 with frame 0 (the tuner writes only
+        // whole frames begun since)
         self.rx_have = 0;
         self.rx_taken = 0;
         Ok(())
@@ -515,16 +545,9 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
             return Err(Error::BadBuffer);
         }
         let frame_bytes = 8 * n;
-        // the channelizer's tuner: its ring mapped, if the driver can (a
-        // whole number of frames, so a frame never lies over the end)
-        if self.pfb.is_some() && RX_RING_BYTES.is_multiple_of(frame_bytes) {
-            let done = std::mem::take(&mut self.rx_taken);
-            if let Some(data) = self.dev.ring_next(RING_RX, done).map_err(io)? {
-                let frames = (data.len() / frame_bytes).min(buf.len() / n);
-                self.rx_taken = frames * frame_bytes;
-                samples(&data[..self.rx_taken], buf);
-                return Ok(frames);
-            }
+        if let Some(data) = self.rx_mapped(buf.len() / n)? {
+            samples(data, buf);
+            return Ok(data.len() / frame_bytes);
         }
         let want = buf.len() * 8;
         if self.rx_stage.len() < want {
@@ -544,6 +567,13 @@ impl<D: Device> Radio for ZynqsdrRadio<D> {
         self.rx_stage.copy_within(bytes..self.rx_have, 0);
         self.rx_have -= bytes;
         Ok(frames)
+    }
+
+    fn read_rx_owned(&mut self, frames: usize) -> Result<Option<Vec<Iq32>>> {
+        if self.rx_ch == 0 {
+            return Ok(None);
+        }
+        Ok(self.rx_mapped(frames)?.map(|data| words(data).collect()))
     }
 
     fn start_wf(&mut self, slot: usize, f_hz: f64, decim: u16, mode: WfMode) -> Result<()> {

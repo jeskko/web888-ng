@@ -701,6 +701,8 @@ impl HwLoop {
         let mut stamp_seq = 0u32;
         let mut adc_steps = self.status.adc_steps.load(Ordering::Relaxed);
         self.status.rx_rate_ok.store(true, Ordering::Relaxed);
+        // the ring has run (and lapped) since the rate was set: from now
+        self.radio.restart_rx()?;
 
         while !self.stop.load(Ordering::Relaxed) {
             while let Ok(c) = self.ctl.try_recv() {
@@ -777,7 +779,11 @@ impl HwLoop {
                 }
             }
 
-            let got = self.radio.read_rx(&mut buf)?;
+            let owned = self.radio.read_rx_owned(512)?;
+            let got = match &owned {
+                Some(v) => v.len() / n,
+                None => self.radio.read_rx(&mut buf)?,
+            };
             if let Some(r) = rate.add(
                 Instant::now(),
                 got as u64,
@@ -853,7 +859,7 @@ impl HwLoop {
                 // goes out until the stream has started over
                 if Instant::now() >= at {
                     restart = None;
-                    self.radio.set_rx_rate(self.radio.rx_r2())?;
+                    self.radio.restart_rx()?;
                     for ch in 0..n {
                         if let Some(hz) = tuned[ch] {
                             self.radio.tune_rx(ch, hz)?;
@@ -894,7 +900,7 @@ impl HwLoop {
                 rx_out.send(RxBlock {
                     first_frame: frames,
                     nch: n,
-                    iq: buf[..got * n].to_vec(),
+                    iq: owned.unwrap_or_else(|| buf[..got * n].to_vec()),
                     overload,
                     arrived,
                 });
@@ -1344,7 +1350,8 @@ mod tests {
         }
         stop.store(true, Ordering::Relaxed);
         t.join().unwrap().unwrap();
-        assert_eq!(starts.load(Ordering::Relaxed), 1);
+        // at the loop's start and after the unlock
+        assert_eq!(starts.load(Ordering::Relaxed), 2);
         let lost = status.rx_lost_frames.load(Ordering::Relaxed);
         assert_eq!(jumps, [lost], "one gap of the lost frames");
         // 20 ms and a read or two at 12 kS/s
