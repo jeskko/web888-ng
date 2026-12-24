@@ -569,9 +569,9 @@ length and severity and, with the channelizer bitstream, its cause.
   web888-ng-hw's raw ADC capture, `docs/channelizer.md` §3.11 there):
   the FPGA keeps every ADC sample in a 4 MB ring until the overflow pin
   goes high, then 8.5 ms more; the hw loop copies the ring out in pieces
-  (`HwCmd::Capture`), and the monitor writes it as a WAV file
-  (122.88 MHz, 16 bits, mono) to `<state dir>/overload`, the newest `keep`
-  of them. The event says how many samples were at full scale and over
+  (`HwCmd::Capture`), and the monitor keeps it as a WAV file
+  (122.88 MHz, 16 bits, mono) in memory, the newest `keep` of them (the
+  unit's writable partition is 26 MB). The event says how many samples were at full scale and over
   how many microseconds; the Status page links the file
   (`GET /api/admin/ovl/samples/<file>`). One in 30 s at most.
 

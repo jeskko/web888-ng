@@ -1348,7 +1348,6 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
             shared.status.clone(),
             shared.waterfalls.tap().cloned(),
             shared.live.clone(),
-            w.state_dir.clone(),
             ctl_tx.clone(),
         )?;
         // LF time-code stations (`[timecode]`)

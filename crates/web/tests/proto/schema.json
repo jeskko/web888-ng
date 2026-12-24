@@ -323,7 +323,7 @@
       "$ref": "#/$defs/Overload",
       "default": {
         "samples": false,
-        "keep": 10
+        "keep": 5
       }
     }
   },
@@ -1532,17 +1532,17 @@
       "type": "object",
       "properties": {
         "samples": {
-          "description": "Keep the ADC's own samples around an overload (8.5 ms before and\nafter it, all of 0-61 MHz) as a WAV file of 4 MB in the state\ndirectory's `overload`, for the Status page to download. One in 30\nseconds at most. Needs the channelizer bitstream of 2026-12-24 or\nlater.",
+          "description": "Keep the ADC's own samples around an overload (8.5 ms before and\nafter it, all of 0-61 MHz) for the Status page to download: a WAV\nfile of 4 MB, in memory (gone at a restart). One in 30 seconds at\nmost. Needs the channelizer bitstream of 2026-12-24 or\nlater.",
           "type": "boolean",
           "default": false
         },
         "keep": {
-          "description": "How many files to keep; the oldest goes first.",
+          "description": "How many to keep (4 MB of memory each); the oldest goes first.",
           "type": "integer",
           "format": "uint32",
           "minimum": 1,
-          "maximum": 100,
-          "default": 10
+          "maximum": 20,
+          "default": 5
         }
       },
       "additionalProperties": false

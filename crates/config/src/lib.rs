@@ -128,13 +128,13 @@ pub struct Config {
 #[serde(default, deny_unknown_fields)]
 pub struct Overload {
     /// Keep the ADC's own samples around an overload (8.5 ms before and
-    /// after it, all of 0-61 MHz) as a WAV file of 4 MB in the state
-    /// directory's `overload`, for the Status page to download. One in 30
-    /// seconds at most. Needs the channelizer bitstream of 2026-12-24 or
+    /// after it, all of 0-61 MHz) for the Status page to download: a WAV
+    /// file of 4 MB, in memory (gone at a restart). One in 30 seconds at
+    /// most. Needs the channelizer bitstream of 2026-12-24 or
     /// later.
     pub samples: bool,
-    /// How many files to keep; the oldest goes first.
-    #[schemars(range(min = 1, max = 100))]
+    /// How many to keep (4 MB of memory each); the oldest goes first.
+    #[schemars(range(min = 1, max = 20))]
     pub keep: u32,
 }
 
@@ -142,7 +142,7 @@ impl Default for Overload {
     fn default() -> Self {
         Overload {
             samples: false,
-            keep: 10,
+            keep: 5,
         }
     }
 }

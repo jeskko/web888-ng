@@ -26,8 +26,9 @@
 //!
 //! With `[overload] samples` and a bitstream that can, the ADC's own
 //! samples around an event's first overflow ([`HwCmd::Capture`]) are kept
-//! too: what the power lines are too slow for. A WAV file each
-//! ([`write_wav`]), downloaded from `GET /api/admin/ovl/samples/<file>`.
+//! too: what the power lines are too slow for. A WAV file each, in memory
+//! (the unit's own storage is small), downloaded from
+//! `GET /api/admin/ovl/samples/<file>`.
 //!
 //! Each event goes to the log (stderr and the skimmers' syslog/MQTT log as
 //! source "adc"), to the metrics, and to `GET /api/admin/ovl` (the last
@@ -36,6 +37,7 @@
 use crate::admin::AdminOnly;
 use crate::session::Shared;
 use axum::Router;
+use axum::body::Bytes;
 use axum::extract::{Path, State};
 use axum::http::{StatusCode, header};
 use axum::response::{IntoResponse, Json, Response};
@@ -44,8 +46,6 @@ use rustfft::FftPlanner;
 use serde::Serialize;
 use serde_json::json;
 use std::collections::VecDeque;
-use std::io::Write;
-use std::path::PathBuf;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -150,11 +150,11 @@ pub struct Samples {
     /// Samples at full scale, and the time from the first to the last.
     pub clipped: usize,
     pub clipped_us: f64,
-    /// The WAV file's name (none: it couldn't be written).
-    pub file: Option<String>,
+    /// The WAV file's name.
+    pub file: String,
 }
 
-fn samples(c: &RawCapture) -> Samples {
+fn samples(c: &RawCapture, file: String) -> Samples {
     let over = |s: &i16| s.unsigned_abs() >= i16::MAX as u16;
     let clipped = c.samples.iter().filter(|s| over(s)).count();
     let first = c.samples.iter().position(&over).unwrap_or(0);
@@ -165,51 +165,42 @@ fn samples(c: &RawCapture) -> Samples {
         trigger_us: us(c.trigger),
         clipped,
         clipped_us: us(last - first),
-        file: None,
+        file,
     }
 }
 
 /// The samples as a WAV file (mono, 16 bits, at the ADC's rate).
-fn write_wav(w: &mut impl Write, c: &RawCapture) -> std::io::Result<()> {
+fn wav(c: &RawCapture) -> Vec<u8> {
     let rate = c.rate.round() as u32;
     let bytes = 2 * c.samples.len() as u32;
-    w.write_all(b"RIFF")?;
-    w.write_all(&(36 + bytes).to_le_bytes())?;
-    w.write_all(b"WAVEfmt ")?;
-    w.write_all(&16u32.to_le_bytes())?;
+    let mut w = Vec::with_capacity(44 + bytes as usize);
+    w.extend(b"RIFF");
+    w.extend((36 + bytes).to_le_bytes());
+    w.extend(b"WAVEfmt ");
+    w.extend(16u32.to_le_bytes());
     // PCM, one channel
-    w.write_all(&[1, 0, 1, 0])?;
-    w.write_all(&rate.to_le_bytes())?;
-    w.write_all(&(2 * rate).to_le_bytes())?;
-    w.write_all(&[2, 0, 16, 0])?;
-    w.write_all(b"data")?;
-    w.write_all(&bytes.to_le_bytes())?;
-    for s in &c.samples {
-        w.write_all(&s.to_le_bytes())?;
-    }
-    w.flush()
+    w.extend([1, 0, 1, 0]);
+    w.extend(rate.to_le_bytes());
+    w.extend((2 * rate).to_le_bytes());
+    w.extend([2, 0, 16, 0]);
+    w.extend(b"data");
+    w.extend(bytes.to_le_bytes());
+    w.extend(c.samples.iter().flat_map(|s| s.to_le_bytes()));
+    w
 }
 
-/// The kept files' names, oldest first.
-fn kept(dir: &std::path::Path) -> Vec<String> {
-    let mut v: Vec<String> = std::fs::read_dir(dir)
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| e.file_name().into_string().ok())
-        .filter(|n| n.starts_with("adc-") && n.ends_with(".wav"))
-        .collect();
-    v.sort();
-    v
+/// The kept files (name, data), oldest first.
+type Kept = VecDeque<(String, Bytes)>;
+
+fn files() -> &'static Mutex<Kept> {
+    static F: Mutex<Kept> = Mutex::new(VecDeque::new());
+    &F
 }
 
-/// `c` into a new file of `dir`, at most `keep` of them left there.
-fn store(dir: &std::path::Path, c: &RawCapture, keep: usize) -> std::io::Result<String> {
-    std::fs::create_dir_all(dir)?;
-    let old = kept(dir);
-    for n in &old[..(old.len() + 1).saturating_sub(keep.max(1))] {
-        std::fs::remove_file(dir.join(n))?;
-    }
+/// `c` among the kept files, at most `keep` of them: its name.
+fn store(kept: &mut Kept, c: &RawCapture, keep: usize) -> String {
+    // room first: they are large
+    kept.drain(..(kept.len() + 1).saturating_sub(keep.max(1)));
     let t = web888_skim::utc::utc(c.utc);
     let name = format!(
         "adc-{:04}{:02}{:02}T{:02}{:02}{:02}.{:03}Z.wav",
@@ -221,19 +212,13 @@ fn store(dir: &std::path::Path, c: &RawCapture, keep: usize) -> std::io::Result<
         t.sec,
         (c.utc.rem_euclid(1.0) * 1000.0) as u32
     );
-    let part = dir.join("part");
-    let mut f = std::io::BufWriter::with_capacity(1 << 16, std::fs::File::create(&part)?);
-    write_wav(&mut f, c).inspect_err(|_| {
-        let _ = std::fs::remove_file(&part);
-    })?;
-    std::fs::rename(&part, dir.join(&name))?;
-    Ok(name)
+    kept.push_back((name.clone(), wav(c).into()));
+    name
 }
 
 /// The samples' side of the monitor: one capture armed at a time.
 struct Keeper {
     live: tokio::sync::watch::Receiver<Arc<web888_config::Config>>,
-    dir: PathBuf,
     ctl: std::sync::mpsc::Sender<HwCmd>,
     armed: Option<Receiver<RawCapture>>,
     /// Taken, for the event it belongs to.
@@ -278,18 +263,12 @@ impl Keeper {
     /// The capture taken during an event now over, stored.
     fn finish(&mut self) -> Option<Samples> {
         let c = self.got.take()?;
-        let mut s = samples(&c);
         let keep = self.live.borrow().overload.keep as usize;
-        match store(&self.dir, &c, keep) {
-            Ok(n) => s.file = Some(n),
-            Err(e) => eprintln!("adc: {}: {e}", self.dir.display()),
-        }
-        Some(s)
+        let mut f = files().lock().unwrap_or_else(|e| e.into_inner());
+        let name = store(&mut f, &c, keep);
+        Some(samples(&c, name))
     }
 }
-
-/// Where the kept samples are.
-static DIR: OnceLock<PathBuf> = OnceLock::new();
 
 fn db(p: f64) -> f64 {
     10.0 * p.max(1e-30).log10()
@@ -523,12 +502,9 @@ pub fn describe(e: &Event) -> String {
     }
     if let Some(k) = &e.samples {
         s += &format!(
-            "; {} samples at full scale within {:.1} µs",
-            k.clipped, k.clipped_us
+            "; {} samples at full scale within {:.1} µs ({})",
+            k.clipped, k.clipped_us, k.file
         );
-        if let Some(f) = &k.file {
-            s += &format!(" ({f})");
-        }
     }
     s
 }
@@ -756,13 +732,10 @@ pub fn spawn(
     status: Arc<HwStatus>,
     tap: Option<BinTap>,
     live: tokio::sync::watch::Receiver<Arc<web888_config::Config>>,
-    state_dir: PathBuf,
     ctl: std::sync::mpsc::Sender<HwCmd>,
 ) -> std::io::Result<()> {
-    let dir = DIR.get_or_init(|| state_dir.join("overload")).clone();
     let mut keeper = Keeper {
         live,
-        dir,
         ctl,
         armed: None,
         got: None,
@@ -803,15 +776,14 @@ pub fn routes() -> Router<Arc<Shared>> {
 
 /// An event's samples (a WAV file kept, by its name).
 async fn file(_: AdminOnly, Path(name): Path<String>) -> Response {
-    let found = tokio::task::spawn_blocking(move || {
-        let dir = DIR.get()?;
-        // only a name on the list: never a path
-        let n = kept(dir).into_iter().find(|n| *n == name)?;
-        Some((std::fs::read(dir.join(&n)).ok()?, n))
-    })
-    .await;
-    let Ok(Some((data, name))) = found else {
-        return (StatusCode::NOT_FOUND, "no such file").into_response();
+    let data = files()
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .find(|f| f.0 == name)
+        .map(|f| f.1.clone());
+    let Some(data) = data else {
+        return (StatusCode::NOT_FOUND, "no such file (or no longer kept)").into_response();
     };
     (
         [
@@ -1021,28 +993,26 @@ mod tests {
             trigger: 2048,
             utc: 1_798_081_502.25,
         };
-        let s = samples(&c);
+        let s = samples(&c, "x".into());
         assert_eq!(s.clipped, 11);
         assert!((s.clipped_us - 12.0 / 122.88).abs() < 1e-9);
         assert!((s.trigger_us - 2048.0 / 122.88).abs() < 1e-9);
 
-        let dir = std::env::temp_dir().join(format!("web888-ovl-{}", std::process::id()));
-        let first = store(&dir, &c, 2).unwrap();
+        let mut kept = Kept::new();
+        let first = store(&mut kept, &c, 2);
         assert!(
             first.starts_with("adc-20261224T") && first.ends_with(".250Z.wav"),
             "{first}"
         );
-        let b = std::fs::read(dir.join(&first)).unwrap();
+        let b = &kept[0].1;
         assert_eq!(b.len(), 44 + 2 * 4096);
         assert_eq!(b[24..28], 122_880_000u32.to_le_bytes());
         assert_eq!(b[44 + 2 * 2060..][..2], i16::MIN.to_le_bytes());
         for _ in 0..3 {
             c.utc += 60.0;
-            store(&dir, &c, 2).unwrap();
+            store(&mut kept, &c, 2);
         }
-        let left = kept(&dir);
-        assert_eq!(left.len(), 2);
-        assert!(!left.contains(&first));
-        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(kept.len(), 2);
+        assert!(kept.iter().all(|k| k.0 != first));
     }
 }

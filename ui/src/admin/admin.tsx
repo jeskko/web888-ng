@@ -443,7 +443,7 @@ interface OvlEvent {
   analysis: { kind: "carrier" | "several" | "broadband" | "spread" | "brief" | "unknown"; strongest: OvlBin[]; median_rise_db: number; total_dbfs: number };
   carrier: { hz: number; dbfs: number; snr_db: number } | null;
   /** The ADC's samples around it, if kept (absent: an older web888d). */
-  samples?: { utc: number; trigger_us: number; clipped: number; clipped_us: number; file: string | null } | null;
+  samples?: { utc: number; trigger_us: number; clipped: number; clipped_us: number; file: string } | null;
 }
 interface Ovl {
   spectrum: boolean;
@@ -514,7 +514,7 @@ function OvlCard({ o }: { o: Ovl }) {
                 <td>{e.clocks}</td>
                 <td>
                   {ovlCause(e)}
-                  {e.samples?.file && (
+                  {e.samples && (
                     <>
                       {" "}
                       <a
