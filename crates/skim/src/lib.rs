@@ -159,12 +159,27 @@ struct Work {
     audio: Vec<f32>,
     live: bool,
     queued: Instant,
+    /// When it is to be done, by the monotonic clock: the system clock may
+    /// step meanwhile (by months at the start of a unit without an RTC),
+    /// and the slot would seem late, or early.
+    due: Instant,
 }
 
 impl Work {
-    fn deadline(&self) -> f64 {
-        self.start + timing(self.band.cfg.mode).done_by
+    /// Seconds from `now` to the deadline (negative: past it).
+    fn left(&self, now: Instant) -> f64 {
+        match self.due.checked_duration_since(now) {
+            Some(d) => d.as_secs_f64(),
+            None => -(now - self.due).as_secs_f64(),
+        }
     }
+}
+
+/// How long a slot from `start` may take when it is handed out at `now`,
+/// both by the band's own clock.
+fn time_left(mode: SkimMode, start: f64, now: f64) -> Duration {
+    let t = timing(mode).done_by;
+    Duration::from_secs_f64((start + t - now).clamp(0.0, t))
 }
 
 /// Slots waiting for a decoder thread, and the load shedding.
@@ -334,12 +349,15 @@ impl Job for BandJob {
                 self.queue.observe(true);
                 continue;
             }
+            let queued = Instant::now();
+            let at = clock.utc(b.end_frame() as f64).unwrap_or(s.start);
             q.push_back(Work {
+                due: queued + time_left(self.band.cfg.mode, s.start, at),
                 band: self.band.clone(),
                 start: s.start,
                 audio: s.audio,
                 live: self.live,
-                queued: Instant::now(),
+                queued,
             });
             self.queue.ready.notify_one();
         }
@@ -421,29 +439,29 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                     q = queue.ready.wait_timeout(q, wait).unwrap().0;
                     continue;
                 }
+                let now = Instant::now();
                 let keys = q.iter().map(|w| {
                     let cost = w.band.status.last_cpu_us.load(Ordering::Relaxed);
-                    (w.deadline(), cost)
+                    (w.left(now), cost)
                 });
                 let k = pick(keys).expect("not empty");
                 let w = q.remove(k).expect("in range");
                 // The work that shares this slot's time: what is due by
                 // then. Slots due later (FT8's, next to an FT4 slot) are
                 // decoded after it, and don't shorten its share.
-                let due = w.deadline() + 0.5;
+                let due = w.due + Duration::from_millis(500);
                 let others: f64 = q
                     .iter()
-                    .filter(|o| o.deadline() <= due)
+                    .filter(|o| o.due <= due)
                     .map(|o| expected(&o.band.status))
                     .sum();
                 break (w, q.len(), others);
             }
         };
         let st = &w.band.status;
-        let now = unix_now();
-        let left = (w.start + timing(w.band.cfg.mode).done_by - now).max(0.0);
-        let share = share(left, threads, expected(st), others);
-        let deadline = Instant::now() + Duration::from_secs_f64(share);
+        let now = Instant::now();
+        let share = share(w.left(now).max(0.0), threads, expected(st), others);
+        let deadline = now + Duration::from_secs_f64(share);
         let cpu0 = thread_cpu();
         let cut0 = ft8.stats.cut_short + ft4.stats.cut_short + wspr.cut_short;
         // on air: the converter's offset added
@@ -729,6 +747,22 @@ mod tests {
         assert_eq!(survive(|| 3), Some(3));
         let none: Option<u8> = survive(|| panic!("a bad slot (this test's)"));
         assert_eq!(none, None);
+    }
+
+    #[test]
+    fn a_slots_time_is_by_the_bands_clock() {
+        // handed out 13.5 s into the slot: 15 s to go, whatever the date
+        for start in [0.0, 1_773_416_160.0, 1_798_082_400.0] {
+            let d = time_left(SkimMode::Ft8, start, start + 13.5);
+            assert!((d.as_secs_f64() - 15.0).abs() < 1e-6);
+        }
+        // the clock stepped between the two: never more than a slot's, nor
+        // negative
+        let t = timing(SkimMode::Ft8).done_by;
+        let d = time_left(SkimMode::Ft8, 1_798_082_400.0, 1_773_416_160.0);
+        assert_eq!(d.as_secs_f64(), t);
+        let d = time_left(SkimMode::Ft8, 1_773_416_160.0, 1_798_082_400.0);
+        assert_eq!(d, Duration::ZERO);
     }
 
     #[test]
