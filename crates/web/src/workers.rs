@@ -184,7 +184,7 @@ struct ChanWf {
 }
 
 /// Changes for a session's audio job.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub enum AudioCmd {
     Spec(AudioSpec),
     /// The RX channel carrying the session's lease (none: no audio).
@@ -197,6 +197,8 @@ pub enum AudioCmd {
     Dial(f64),
     /// How web frames carry the audio (`codec`).
     Codec(crate::codec::Codec),
+    /// The codecs the client reads (mu-law may stand in for Opus).
+    Known(Vec<crate::codec::Codec>),
     /// Frames carry their time (`FLAG_TIME`).
     Timestamps(bool),
 }
@@ -465,6 +467,11 @@ impl AudioJob {
                         e.set_codec(c);
                     }
                 }
+                Ok(AudioCmd::Known(k)) => {
+                    if let Framing::Web(e) = &mut self.framing {
+                        e.set_known(&k);
+                    }
+                }
                 Ok(AudioCmd::Timestamps(on)) => {
                     self.times = on.then(Times::default);
                     self.restart_times();
@@ -624,6 +631,9 @@ impl Job for AudioJob {
     fn tick(&mut self, now: Instant, ctx: Ctx) -> bool {
         if !self.commands() || self.out.tx.is_closed() {
             return false;
+        }
+        if let Framing::Web(e) = &mut self.framing {
+            e.observe(ctx.shed, now);
         }
         let Some(w) = &mut self.wf else { return true };
         if now < w.next || self.ch.is_none() {

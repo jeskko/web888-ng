@@ -383,6 +383,18 @@ fn clients(o: &mut Out, sh: &Shared) {
             (labels(&[("protocol", "kiwi")]), kiwi as f64),
         ],
     );
+    o.one(
+        "opus_relieved_sessions",
+        "gauge",
+        "Web sessions on mu-law instead of Opus now: the DSP workers were behind.",
+        n(&crate::codec::RELIEVED),
+    );
+    o.one(
+        "opus_reliefs_total",
+        "counter",
+        "Times a web session's Opus gave way to mu-law.",
+        n(&crate::codec::RELIEFS),
+    );
     let leases = sh.channels.leases();
     let by = |granted: bool| -> Vec<(String, f64)> {
         Class::ALL

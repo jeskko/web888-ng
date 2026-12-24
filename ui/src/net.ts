@@ -62,7 +62,7 @@ export class Conn {
       opened = true;
       this.retry = 0;
       this.h.onState("open");
-      this.send({ type: "hello", proto: PROTO, codecs: ["opus", "mulaw", "pcm16"] });
+      this.hello();
       silent = 0;
       this.pinger = window.setInterval(() => {
         if (silent++ >= SILENT_PINGS) {
@@ -124,6 +124,14 @@ export class Conn {
   }
 
   /** `id`: comes back in the answers (doc/api.md). */
+  /** The codecs this page reads; without μ-law the server doesn't send it
+   * for Opus when it is short of CPU (three times the bits). */
+  hello(opusOnly = this.opusOnly): void {
+    this.opusOnly = opusOnly;
+    this.send({ type: "hello", proto: PROTO, codecs: opusOnly ? ["opus", "pcm16"] : ["opus", "mulaw", "pcm16"] });
+  }
+  private opusOnly = false;
+
   send(m: ClientMsg & { id?: string }): void {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
   }

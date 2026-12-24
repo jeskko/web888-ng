@@ -64,6 +64,8 @@ Prometheus); `$__rate_interval` then follows it.
 | `pool_jobs` | gauge | `worker`, `kind` | jobs on a worker: `audio` (a listener's), `waterfall` (a view from the WF FFT), `bins` (a view from the channelizer's bins), `skimmer` (a band's audio), `other` |
 | `pool_job_seconds_total` | counter | `worker`, `kind` | worker time by kind of job, estimated from every 8th round |
 | `pool_shed_level` | gauge | `worker` | load shedding level (0: none) |
+| `opus_relieved_sessions` | gauge | | web sessions on mu-law instead of Opus now: the workers were behind |
+| `opus_reliefs_total` | counter | | times a session's Opus gave way to mu-law |
 | `pool_backlog_blocks` | gauge | `worker` | most RX blocks waiting in the last second |
 | `pool_rx_dropped_total`, `pool_wf_dropped_total` | counter | `worker` | blocks a worker lost |
 | `wf_views_open` | gauge | | waterfall views |

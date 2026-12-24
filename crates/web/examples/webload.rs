@@ -116,7 +116,10 @@ async fn session(url: String, k: usize, o: Opts) -> Stats {
             return st;
         }
     };
-    let mut msgs = vec![format!(r#"{{"type":"tune","hz":{dial}}}"#)];
+    let mut msgs = vec![
+        r#"{"type":"hello","proto":3,"codecs":["opus","mulaw","pcm16"]}"#.into(),
+        format!(r#"{{"type":"tune","hz":{dial}}}"#),
+    ];
     if codec != "pcm16" {
         msgs.push(format!(r#"{{"type":"audio","codec":"{codec}"}}"#));
     }

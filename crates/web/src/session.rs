@@ -910,7 +910,11 @@ impl Session<'_> {
         let st = |s: &Self| ServerMsg::State(s.st.clone());
         match msg {
             // (an unsupported version is turned away in `run`)
-            ClientMsg::Hello { .. } => vec![],
+            ClientMsg::Hello { codecs, .. } => {
+                let known = codecs.iter().filter_map(|c| crate::codec::Codec::parse(c));
+                let _ = self.audio.send(AudioCmd::Known(known.collect()));
+                vec![]
+            }
             ClientMsg::Ping { t } => vec![ServerMsg::Pong { t }],
             ClientMsg::Tune { hz } => {
                 // tuning ends listening along

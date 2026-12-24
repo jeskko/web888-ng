@@ -106,7 +106,7 @@ sequenceDiagram
 
 | type | fields | what it does |
 |---|---|---|
-| `hello` | `proto` (2), `codecs` (list, informative) | the protocol the client speaks |
+| `hello` | `proto` (2), `codecs` (list) | the protocol the client speaks and the codecs it reads. With `mulaw` among them, audio asked for as `opus` may come as mu-law while the server is short of CPU (each frame's flags say which; `state.codec` stays `opus`). May be sent again to change the list |
 | `tune` | `hz` | dial (the carrier); stops listening along |
 | `mode` | `mode`, `lo`, `hi`, `pitch` (all but `mode` optional) | demodulator and passband relative to the dial (Hz; missing: the mode's defaults, which `state` then reports); `pitch`: CW tone |
 | `audio` | any of: `agc`, `gain_db`, `agc_speed`, `agc_hang_ms`, `agc_decay_db_s`, `nb`, `nr`, `notch`, `squelch`, `squelch_db`, `audio_rate`, `codec` | audio chain; only the fields given change (below) |

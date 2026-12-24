@@ -52,6 +52,12 @@ export class OpusDec {
     }
   }
 
+  /** Another codec's frame came between: the server's encoder starts
+   * afresh after it, so does the decoder. */
+  reset(): void {
+    this.rate = 0;
+  }
+
   /** `packet` to `samples` samples (both channels' when `stereo`), or
    * null when it doesn't decode. */
   decode(packet: Uint8Array, samples: number, rate: number, stereo: boolean): Float32Array | null {

@@ -71,6 +71,7 @@ import {
   audioKbps,
   codecNow,
   codecPref,
+  opusRelieved,
   opusDec,
   serverCodecs,
   setCodecPref,
@@ -379,8 +380,10 @@ function codecs() {
       ? now === "pcm16"
         ? t("Opus is paused: I/Q comes as PCM (Opus and μ-law would bend I and Q apart)")
         : t("Opus is paused: a decoder reads the audio (μ-law until it closes)")
-      : null;
-  const label = (c: (typeof CODECS)[number]) => (c.pref === "auto" && pref === "auto" && now !== "opus" ? `Opus (${now === "pcm16" ? "PCM" : "μ-law"})` : c.label);
+      : pref === "auto" && opusRelieved.value
+        ? t("Opus is paused: the server is busy (μ-law until it isn't)")
+        : null;
+  const label = (c: (typeof CODECS)[number]) => (c.pref === "auto" && paused ? `Opus (${now === "pcm16" ? "PCM" : "μ-law"})` : c.label);
   const cur = shown.find((c) => c.pref === pref) ?? shown[0];
   return { pref, shown, paused, label, cur };
 }

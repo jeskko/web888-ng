@@ -12,9 +12,15 @@
 //! as wideband and the FT8 decoder loses a quarter of its decodes at
 //! 24 kbit/s instead of a tenth (`/data/iq/codecs`). Complexity 0: ~2 % of
 //! an A9 core a stream, no worse for decoding than higher ones.
+//!
+//! While the DSP pool is behind, listeners on Opus get mu-law instead
+//! ([`Relief`]): a stream's encoder costs more than the rest of its audio
+//! (16 clients clean on the unit with it, 32 without; 2026-12-24).
 
 use crate::proto::{AUDIO_HEADER, FLAG_MULAW, FLAG_OPUS, KIND_AUDIO};
 use std::num::NonZeroU32;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 use web888_dsp::audio::{AudioSpec, Mode};
 use web888_dsp::pcm16;
 
@@ -129,10 +135,96 @@ impl OpusEnc {
     }
 }
 
-/// A session's audio encoder: frames in the codec asked for.
+/// The pool's shedding level from which Opus gives way (at 1 only the
+/// waterfalls give; a single late round reaches it).
+const RELIEF_LEVEL: u32 = 2;
+/// How long Opus stays away after the pool was last that far behind;
+/// doubled when it gets there again soon after, up to the most.
+const RELIEF_HOLD: Duration = Duration::from_secs(60);
+const RELIEF_MAX: Duration = Duration::from_secs(600);
+/// Sessions come back one after another, over this part of the hold: the
+/// first ones show whether there is CPU for it.
+const RELIEF_STEPS: u64 = 8;
+
+/// Sessions on mu-law instead of Opus now, and how often one was put
+/// there (metrics).
+pub static RELIEVED: AtomicU64 = AtomicU64::new(0);
+pub static RELIEFS: AtomicU64 = AtomicU64::new(0);
+
+/// Whether a session's Opus gives way to mu-law, from the pool's shedding.
+struct Relief {
+    until: Option<Instant>,
+    /// When it last ended.
+    ended: Option<Instant>,
+    hold: Duration,
+    /// This session's place in the way back.
+    step: u32,
+}
+
+impl Relief {
+    fn new(step: u32) -> Self {
+        Relief {
+            until: None,
+            ended: None,
+            hold: RELIEF_HOLD,
+            step,
+        }
+    }
+
+    fn on(&self) -> bool {
+        self.until.is_some()
+    }
+
+    fn observe(&mut self, shed: u32, now: Instant) {
+        if shed >= RELIEF_LEVEL {
+            if self.until.is_none() {
+                // soon after the last time: Opus was too much again
+                let soon = self
+                    .ended
+                    .is_some_and(|t| now.duration_since(t) < 2 * self.hold);
+                self.hold = if soon {
+                    (2 * self.hold).min(RELIEF_MAX)
+                } else {
+                    RELIEF_HOLD
+                };
+                RELIEVED.fetch_add(1, Ordering::Relaxed);
+                RELIEFS.fetch_add(1, Ordering::Relaxed);
+            }
+            self.until = Some(now + self.hold + self.hold * self.step / RELIEF_STEPS as u32);
+        } else if self.until.is_some_and(|t| now >= t) {
+            self.end();
+            self.ended = Some(now);
+        }
+    }
+
+    fn end(&mut self) {
+        if self.until.take().is_some() {
+            RELIEVED.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+}
+
+impl Default for Relief {
+    fn default() -> Self {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        Relief::new((NEXT.fetch_add(1, Ordering::Relaxed) % RELIEF_STEPS) as u32)
+    }
+}
+
+impl Drop for Relief {
+    fn drop(&mut self) {
+        self.end();
+    }
+}
+
+/// A session's audio encoder: frames in the codec asked for, or mu-law
+/// for Opus while the pool is behind.
 #[derive(Default)]
 pub struct WebEnc {
     codec: Codec,
+    /// The client reads mu-law as well (its `hello`).
+    mulaw_ok: bool,
+    relief: Relief,
     opus: Option<OpusEnc>,
     /// Opus's input: the samples held to -1..1.
     pcm: Vec<f32>,
@@ -144,6 +236,39 @@ impl WebEnc {
         if c != self.codec {
             self.codec = c;
             self.opus = None;
+        }
+        self.sync_relief();
+    }
+
+    /// The codecs the client says it reads.
+    pub fn set_known(&mut self, known: &[Codec]) {
+        self.mulaw_ok = known.contains(&Codec::Mulaw);
+        self.sync_relief();
+    }
+
+    fn sync_relief(&mut self) {
+        if !(self.mulaw_ok && self.codec == Codec::Opus) {
+            self.relief.end();
+        }
+    }
+
+    /// The pool's shedding level now.
+    pub fn observe(&mut self, shed: u32, now: Instant) {
+        if self.mulaw_ok && self.codec == Codec::Opus {
+            self.relief.observe(shed, now);
+            if self.relief.on() {
+                // it starts afresh, as the client's decoder does
+                self.opus = None;
+            }
+        }
+    }
+
+    /// What frames come in now.
+    fn sent(&self) -> Codec {
+        if self.relief.on() {
+            Codec::Mulaw
+        } else {
+            self.codec
         }
     }
 
@@ -166,7 +291,7 @@ impl WebEnc {
         chans: usize,
         spec: &AudioSpec,
     ) -> Vec<u8> {
-        let (flag, payload): (u8, &[u8]) = match self.codec {
+        let (flag, payload): (u8, &[u8]) = match self.sent() {
             Codec::Pcm16 => return crate::proto::audio_frame(flags, seq, rate, rssi_db, pcm),
             Codec::Mulaw => {
                 self.packet.clear();
@@ -225,6 +350,70 @@ mod tests {
             assert!((back - s as i32).abs() <= tol, "{s} -> {back}");
         }
         assert_eq!(mulaw_decode(mulaw(0)), 0);
+    }
+
+    #[test]
+    fn opus_gives_way_while_the_pool_is_behind() {
+        let mut e = WebEnc {
+            relief: Relief::new(0),
+            ..Default::default()
+        };
+        let spec = AudioSpec::new(Mode::Usb);
+        let flag = |e: &mut WebEnc| {
+            e.frame(0, 0, 12_000, -90.0, &[0.1; 240], 1, &spec)[1] & (FLAG_MULAW | FLAG_OPUS)
+        };
+        let t = Instant::now();
+        let at = |s: u64| t + Duration::from_secs(s);
+        e.set_codec(Codec::Opus);
+        // a client that reads only Opus keeps it
+        e.set_known(&[Codec::Opus]);
+        e.observe(8, at(0));
+        assert_eq!(flag(&mut e), FLAG_OPUS);
+        e.set_known(&[Codec::Opus, Codec::Mulaw]);
+        e.observe(1, at(0));
+        assert_eq!(flag(&mut e), FLAG_OPUS);
+        e.observe(2, at(1));
+        assert_eq!(flag(&mut e), FLAG_MULAW);
+        // it holds from the last time the pool was behind
+        e.observe(2, at(31));
+        e.observe(0, at(90));
+        assert_eq!(flag(&mut e), FLAG_MULAW);
+        e.observe(0, at(91));
+        assert_eq!(flag(&mut e), FLAG_OPUS);
+        // again soon: twice as long
+        e.observe(3, at(100));
+        e.observe(0, at(219));
+        assert_eq!(flag(&mut e), FLAG_MULAW);
+        e.observe(0, at(220));
+        assert_eq!(flag(&mut e), FLAG_OPUS);
+        // after a long calm as at first
+        e.observe(2, at(1000));
+        e.observe(0, at(1060));
+        assert_eq!(flag(&mut e), FLAG_OPUS);
+        // another codec asked for: nothing to give way
+        e.observe(2, at(1070));
+        e.set_codec(Codec::Pcm16);
+        assert_eq!(flag(&mut e), 0);
+        assert!(!e.relief.on());
+    }
+
+    #[test]
+    fn sessions_come_back_to_opus_one_after_another() {
+        let t = Instant::now();
+        let ends: Vec<u64> = (0..RELIEF_STEPS as u32)
+            .map(|k| {
+                let mut r = Relief::new(k);
+                r.observe(2, t);
+                (0..200)
+                    .find(|&s| {
+                        r.observe(0, t + Duration::from_secs(s));
+                        !r.on()
+                    })
+                    .unwrap()
+            })
+            .collect();
+        assert!(ends.windows(2).all(|w| w[0] < w[1]), "{ends:?}");
+        assert!(ends[0] == 60 && ends[7] < 120, "{ends:?}");
     }
 
     #[test]

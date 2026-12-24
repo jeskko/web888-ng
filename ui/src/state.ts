@@ -14,7 +14,7 @@ import { apiUrl } from "./url.ts";
 import type { AudioFrame, AudioReq, Codec, IqFrame, Limits, Mode, RadioInfo, SkimMark, Spot, State, Status, UserMark, WfLine, WfReq } from "./proto.ts";
 import { OpusDec } from "./audio/codec.ts";
 import { NeuralNr, NN_RATE, nnModels, type NnKind, type NnModel } from "./audio/nrnet.ts";
-import { AM_MODES, FLAG_GAP, FLAG_I16, FLAG_OVERLOAD, MODES, NAME_MAX, wfSpan } from "./proto.ts";
+import { AM_MODES, FLAG_GAP, FLAG_I16, FLAG_MULAW, FLAG_OVERLOAD, MODES, NAME_MAX, wfSpan } from "./proto.ts";
 import { addSpots, type SpotSource } from "./spots.ts";
 import type { DxMapSpot, Layer, MapPoint } from "./map.ts";
 import { JTTY_KEEP, JTTY_PASSBAND, JttyFeed, toRows, type JttyDecode, type JttyRow } from "./jtty.ts";
@@ -320,7 +320,8 @@ export function connect(): void {
         const pcm = opusDec.value?.decode(f.packet, f.samples, f.rate, f.stereo);
         if (!pcm) return;
         f.pcm = pcm;
-      }
+      } else opusDec.value?.reset();
+      opusRelieved.value = !f.packet && codecNow.value === "opus" && st.value?.codec === "opus" && (f.flags & FLAG_MULAW) !== 0;
       rssi.value = f.rssi;
       if (f.flags & FLAG_OVERLOAD) overloadAt.value = performance.now();
       if (f.flags & FLAG_GAP) audioGaps.value++;
@@ -2661,6 +2662,9 @@ effect(() => {
   if (st.value && want !== have) link?.send({ type: "audio", codec: want });
 });
 
+/** Opus asked for, μ-law comes: the server is short of CPU. */
+export const opusRelieved = signal(false);
+
 /** The audio's data rate (kbit/s), over the last 2 s. */
 export const audioKbps = signal<number | null>(null);
 let audioBytes = 0;
@@ -2683,6 +2687,12 @@ export function setDataSaver(on: boolean): void {
   // the pane asks for its bins again (it watches the signal)
   if (s) setView({ ...s.wf, fps: on ? SAVER_FPS : FULL_FPS });
 }
+
+// few bits wanted: Opus stays Opus
+effect(() => {
+  const on = dataSaver.value;
+  if (conn.value === "open") link?.hello(on);
+});
 
 /** Ask once a session for packed lines (the first view is the server's,
  * unpacked; an older server never says pack, so only once). */
