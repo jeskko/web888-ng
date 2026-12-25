@@ -684,9 +684,10 @@ that can't go are dropped. It applies live.
   | odds +1 | 773 | 9 | 80 s | 47 s |
   | every attempt 10 000 cycles (wsprd's) | 788 | 10 | 379 s | |
 
-  The effort's constants were fitted on those same slots; 192 slots
-  recorded afterwards (the night of 2026-12-25, 132 decodes by wsprd):
-  before 125, now 127, no extra ones, 26 % of the time. The two sets above:
+  The effort's constants were fitted on those same slots. Recorded
+  afterwards, 13 h of eight bands (2026-12-25, both units, 4664 slots, 6404
+  decodes by wsprd): before 6183 with 23 extra, now 6231 with 28, in 31 %
+  of the time; at odds +1 6293 with 31, 45 %. The two sets above:
   194 of 198 with 3 extra (before 196 with 2).
   * Downsampling by two FIR filters (12 000 -> 1500 -> 375 S/s): 1.03 ->
     0.19 s a slot on the unit.
