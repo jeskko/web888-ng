@@ -246,6 +246,14 @@ The rest stays in /data.
   band; a band that hasn't produced a slot in 5 minutes is restarted and
   logged.
 
+**One WSPR slot at a time (2026-12-25).** With two decoder threads, only
+one takes a WSPR slot; the other stays free for FT8 and FT4, whose slots
+would be late behind a busy WSPR slot (10-12 s of CPU on the unit, an FT4
+slot has 7). The earliest deadline still goes first, so a WSPR slot
+starts only when no FT8/FT4 slot waits, and while one runs the others'
+shares of the time count one decoder less. A lone decoder thread takes
+everything in turn.
+
 **Load shedding (2026-10-30).** The decoder threads run at
 `SCHED_IDLE`, so listeners always come first; with many of them the
 decoders get too little time and every band decodes poorly (on the unit
@@ -714,10 +722,6 @@ that can't go are dropped. It applies live.
 ## 8. Open
 
 * FST4W (step 8) is left for later.
-* Decoder scheduling: WSPR could run on a thread of its own, or FT8/FT4
-  slots could pre-empt it, so a WSPR decode doesn't cost FT8 slots
-  (step 9 bench). A busy WSPR slot still holds a decoder for 10-12 s of
-  A9 CPU (2026-12-25).
 * All FT8 and FT4 bands at once fit on the A9 since 74b9c18 (above),
   without listeners. What is left is mostly the search (38 % of a busy
   FT8 slot, 76 % of a quiet one, three searches a slot): fewer steps in

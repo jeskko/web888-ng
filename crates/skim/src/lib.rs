@@ -8,6 +8,9 @@
 //! by their deadlines and publish what they decode on the [`SpotBus`]. The
 //! slots of one boundary are gathered first; the earliest deadline goes
 //! first, and of those due together the band that cost least last time.
+//! A busy WSPR slot takes ten seconds and more on the unit, longer than an
+//! FT4 slot may wait, so only one decoder at a time takes WSPR and the
+//! others stay free for the short slots.
 //! When the slots due by a deadline need more time than the decoders have before
 //! the deadline, each gets a share of it in proportion to what its band
 //! cost last time, so the busy bands keep more of their decodes. When
@@ -187,7 +190,30 @@ fn time_left(mode: SkimMode, start: f64, now: f64) -> Duration {
 struct Queue {
     work: Mutex<VecDeque<Work>>,
     ready: Condvar,
+    /// A decoder has a WSPR slot (changed with `work` locked).
+    wspr_busy: AtomicBool,
     shedder: Mutex<shed::Shedder>,
+}
+
+/// A WSPR slot being decoded: the next may go when this is dropped, also
+/// by a panic.
+struct WsprTurn<'a>(&'a Queue);
+
+impl<'a> WsprTurn<'a> {
+    /// With `work` locked and the turn free.
+    fn take(q: &'a Queue) -> Self {
+        q.wspr_busy.store(true, Ordering::Relaxed);
+        WsprTurn(q)
+    }
+}
+
+impl Drop for WsprTurn<'_> {
+    fn drop(&mut self) {
+        let _work = held(&self.0.work);
+        self.0.wspr_busy.store(false, Ordering::Relaxed);
+        // (a decoder may be waiting with only WSPR slots in the queue)
+        self.0.ready.notify_one();
+    }
 }
 
 impl Queue {
@@ -239,10 +265,25 @@ fn share(left: f64, threads: usize, own: f64, others: f64) -> f64 {
     }
 }
 
-/// The slot to decode next, of (deadline, last CPU) keys: the earliest
-/// deadline, then the cheapest band.
-fn pick(keys: impl Iterator<Item = (f64, u64)>) -> Option<usize> {
+/// Whether a slot may be decoded now: a WSPR one only while no other is.
+fn may_go(mode: SkimMode, wspr_busy: bool) -> bool {
+    mode != SkimMode::Wspr || !wspr_busy
+}
+
+/// Decoders for the slots of `mode`: one for WSPR, and one fewer for the
+/// others while it is at work.
+fn decoders_for(mode: SkimMode, threads: usize, wspr_busy: bool) -> usize {
+    match mode {
+        SkimMode::Wspr => 1,
+        _ => threads.saturating_sub(wspr_busy as usize).max(1),
+    }
+}
+
+/// The slot to decode next, of (deadline, last CPU) keys (none: not now):
+/// the earliest deadline, then the cheapest band.
+fn pick(keys: impl Iterator<Item = Option<(f64, u64)>>) -> Option<usize> {
     keys.enumerate()
+        .filter_map(|(k, key)| Some((k, key?)))
         .min_by(|(_, a), (_, b)| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
         .map(|(k, _)| k)
 }
@@ -427,10 +468,12 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
     let mut ft4 = web888_ftx::ft4::Decoder::new(Default::default());
     let mut wspr = web888_wspr::Decoder::new(Default::default());
     loop {
-        let (w, waiting, others) = {
+        let (w, waiting, others, decoders, turn) = {
             let mut q = queue.work.lock().unwrap();
             loop {
-                let Some(first) = q.iter().map(|w| w.queued).min() else {
+                let busy = queue.wspr_busy.load(Ordering::Relaxed);
+                let free = |w: &&Work| may_go(w.band.cfg.mode, busy);
+                let Some(first) = q.iter().filter(free).map(|w| w.queued).min() else {
                     q = queue.ready.wait(q).unwrap();
                     continue;
                 };
@@ -442,7 +485,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                 let now = Instant::now();
                 let keys = q.iter().map(|w| {
                     let cost = w.band.status.last_cpu_us.load(Ordering::Relaxed);
-                    (w.left(now), cost)
+                    free(&w).then(|| (w.left(now), cost))
                 });
                 let k = pick(keys).expect("not empty");
                 let w = q.remove(k).expect("in range");
@@ -455,12 +498,14 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                     .filter(|o| o.due <= due)
                     .map(|o| expected(&o.band.status))
                     .sum();
-                break (w, q.len(), others);
+                let mode = w.band.cfg.mode;
+                let turn = (mode == SkimMode::Wspr).then(|| WsprTurn::take(&queue));
+                break (w, q.len(), others, decoders_for(mode, threads, busy), turn);
             }
         };
         let st = &w.band.status;
         let now = Instant::now();
-        let share = share(w.left(now).max(0.0), threads, expected(st), others);
+        let share = share(w.left(now).max(0.0), decoders, expected(st), others);
         let deadline = now + Duration::from_secs_f64(share);
         let cpu0 = thread_cpu();
         let cut0 = ft8.stats.cut_short + ft4.stats.cut_short + wspr.cut_short;
@@ -520,6 +565,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                 })
                 .collect::<Vec<Spot>>(),
         });
+        drop(turn);
         let Some(ds) = ds else {
             // (the panic's own message is in the log)
             eprintln!(
@@ -768,10 +814,96 @@ mod tests {
     #[test]
     fn earliest_deadline_then_cheapest_band() {
         // FT8 slots due at 28.5 s, an FT4 one due at 13.8 s
-        let keys = [(28.5, 5_000_000), (28.5, 500_000), (13.8, 900_000)];
+        let keys = [(28.5, 5_000_000), (28.5, 500_000), (13.8, 900_000)].map(Some);
         assert_eq!(pick(keys.into_iter()), Some(2));
         assert_eq!(pick(keys[..2].iter().copied()), Some(1));
+        assert_eq!(pick([None, keys[0]].into_iter()), Some(1));
+        assert_eq!(pick([None].into_iter()), None);
         assert_eq!(pick(std::iter::empty()), None);
+    }
+
+    #[test]
+    fn one_wspr_slot_at_a_time() {
+        let q = Queue::default();
+        let busy = || q.wspr_busy.load(Ordering::Relaxed);
+        assert!(may_go(SkimMode::Wspr, busy()));
+        let turn = WsprTurn::take(&q);
+        assert!(!may_go(SkimMode::Wspr, busy()));
+        assert!(may_go(SkimMode::Ft8, busy()) && may_go(SkimMode::Ft4, busy()));
+        // the other modes share what is left of the decoders, WSPR has one
+        assert_eq!(decoders_for(SkimMode::Ft8, 2, busy()), 1);
+        assert_eq!(decoders_for(SkimMode::Ft8, 1, busy()), 1);
+        assert_eq!(decoders_for(SkimMode::Wspr, 2, false), 1);
+        drop(turn);
+        assert_eq!(decoders_for(SkimMode::Ft8, 2, busy()), 2);
+        // a decoder that panics gives it back
+        let none: Option<()> = survive(|| {
+            let _turn = WsprTurn::take(&q);
+            panic!("a bad slot (this test's)")
+        });
+        assert!(none.is_none() && may_go(SkimMode::Wspr, busy()));
+    }
+
+    /// The decoders themselves: WSPR slots queued together go one after
+    /// another, an FT8 slot queued behind them doesn't wait for them, and
+    /// all get done.
+    #[test]
+    fn short_slots_pass_the_wspr_ones() {
+        let q = Arc::new(Queue::default());
+        let band = |mode, dial: f64| {
+            let cfg = Skimmer {
+                mode,
+                dial,
+                ..Default::default()
+            };
+            Arc::new(Band {
+                cfg,
+                label: format!("{mode:?} {dial}"),
+                status: BandStatus::default(),
+                calls: Calls::default(),
+                offset_hz: 0.0,
+            })
+        };
+        let add = |band: &Arc<Band>, audio: &[f32], left: u64| {
+            q.work.lock().unwrap().push_back(Work {
+                band: band.clone(),
+                start: 0.0,
+                audio: audio.to_vec(),
+                live: false,
+                queued: Instant::now(),
+                due: Instant::now() + Duration::from_secs(left),
+            });
+            q.ready.notify_one();
+        };
+        let x = wspr_audio("K1ABC FN42 37");
+        let wspr: Vec<_> = (0..3).map(|k| band(SkimMode::Wspr, k as f64)).collect();
+        let ft8 = band(SkimMode::Ft8, 9.0);
+        // (they end with the test's process)
+        for _ in 0..2 {
+            let (q, b) = (q.clone(), SpotBus::new(100));
+            std::thread::spawn(move || decoder_thread(q, b, 2));
+        }
+        // the turn held here: WSPR waits, FT8 doesn't
+        let turn = WsprTurn::take(&q);
+        wspr.iter().for_each(|b| add(b, &x, 600));
+        add(&ft8, &vec![0.0; 14 * 12_000], 600);
+        let done = |b: &Arc<Band>| b.status.slots.load(Ordering::Relaxed);
+        let wait = |f: &dyn Fn() -> bool| {
+            let t = Instant::now();
+            while !f() && t.elapsed() < Duration::from_secs(300) {
+                std::thread::sleep(Duration::from_millis(5));
+            }
+            assert!(f());
+        };
+        wait(&|| done(&ft8) == 1);
+        assert_eq!(wspr.iter().map(done).sum::<u64>(), 0);
+        assert_eq!(q.work.lock().unwrap().len(), 3);
+        drop(turn);
+        wait(&|| wspr.iter().all(|b| done(b) == 1));
+        assert!(
+            wspr.iter()
+                .all(|b| b.status.spots.load(Ordering::Relaxed) == 1)
+        );
     }
 
     #[test]
