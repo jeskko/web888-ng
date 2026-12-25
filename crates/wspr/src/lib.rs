@@ -7,5 +7,6 @@ pub mod decode;
 pub mod fano;
 pub mod msg;
 mod tables;
+mod tones;
 
 pub use decode::{Config, Decode, Decoder};

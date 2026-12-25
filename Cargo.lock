@@ -2093,6 +2093,7 @@ version = "0.25.0"
 dependencies = [
  "num-complex",
  "web888-clock",
+ "web888-dsp",
  "web888-fft",
  "web888-ftx",
 ]

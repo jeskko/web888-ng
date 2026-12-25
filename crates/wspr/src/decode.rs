@@ -8,18 +8,20 @@
 //! decoded bits, where wsprd re-packs the printed message (which for a
 //! hashed call it doesn't know, `<...>`, gives other bits).
 //!
-//! The arithmetic is arranged for the unit's Cortex-A9 and gives wsprd's
-//! results to float rounding (the scoring sets decode the same, field
-//! for field): the downsampling FFT takes the real audio as half as many
-//! complex points; tone correlations are Horner sums instead of sin/cos
-//! tables rebuilt for every call, and the sequence detector shares them
-//! between its block sizes; the subtraction's 360-tap half-sine low-pass
-//! is a sliding sum. Fano (`fano.rs`) is wsprd's and takes most of the
-//! time, on candidates that don't decode.
+//! The arithmetic is arranged for the unit's Cortex-A9; the scoring sets
+//! decode as with wsprd's own steps (`doc/m4-skimmers.md` §7): the slot is
+//! brought to 375 S/s by two short filters instead of a 1.47M-point FFT;
+//! tone correlations come from sums over runs of 8 samples, made once per
+//! candidate (`tones.rs`); the subtraction's 360-tap half-sine low-pass is
+//! a sliding sum. Fano (`fano.rs`) takes most of the time, nearly all of it
+//! on candidates that don't decode, so each attempt gets cycles by how
+//! likely it is to ([`effort`]).
 
 use crate::fano;
 use crate::msg::{self, HashTable, Message, PR3};
+use crate::tones::{Runs, Sums};
 use num_complex::Complex32 as C32;
+use web888_dsp::fir;
 
 pub const RATE: f32 = 12_000.0;
 /// Samples of a slot the decoder uses (114 s).
@@ -28,22 +30,38 @@ pub const NPOINTS_IN: usize = 114 * 12_000;
 pub const CENTRE: f32 = 1500.0;
 
 const NFFT2: usize = 46_080;
-const NFFT1: usize = NFFT2 * 32;
 const MAXPTS: usize = 65_536;
 /// 375 S/s after downsampling.
-const DT: f32 = 1.0 / 375.0;
-const DF: f32 = 375.0 / 256.0;
+pub(crate) const DT: f32 = 1.0 / 375.0;
+pub(crate) const DF: f32 = 375.0 / 256.0;
+
+/// The sync vector as signs.
+const SIGN: [f32; 162] = {
+    let mut s = [-1f32; 162];
+    let mut k = 0;
+    while k < 162 {
+        if PR3[k] == 1 {
+            s[k] = 1.0;
+        }
+        k += 1;
+    }
+    s
+};
 
 #[derive(Clone, Debug)]
 pub struct Config {
     /// Search ±this around 1500 Hz (wsprd: 110, -w: 150).
     pub fmax: f32,
     pub passes: usize,
-    /// Fano cycles per bit before giving up (wsprd: 10000). On the
-    /// corpus 3000 keeps 64 of its 65 decodes for less than half the time.
+    /// Fano cycles per bit before giving up (wsprd: 10000), for the
+    /// attempts most likely to decode; the others get less ([`effort`]).
     pub maxcycles: u32,
     /// Fano metric bias.
     pub bias: f32,
+    /// Added to each attempt's log odds of a new message, from which its
+    /// share of the cycles comes: more finds more, for more CPU time (infinity:
+    /// wsprd's way, `maxcycles` for all).
+    pub odds: f32,
 }
 
 impl Default for Config {
@@ -51,8 +69,9 @@ impl Default for Config {
         Config {
             fmax: 110.0,
             passes: 3,
-            maxcycles: 3_000,
+            maxcycles: 10_000,
             bias: 0.45,
+            odds: 0.0,
         }
     }
 }
@@ -82,131 +101,44 @@ struct Cand {
     sync: f32,
 }
 
+/// Fano cycles per bit for an attempt, by its log odds of giving a new
+/// message: `sync` is the candidate's, `bound` the best metric any path
+/// could have, `ib` the detector (symbols at a time; 4: bit by bit), `step`
+/// how many 8-sample steps the lag is from the best, `pass` 0-2.
+///
+/// A logistic fit to the 68 000 attempts at 312 recorded slots (2026-10 to
+/// 12), 798 of them with a new message: half of these are found in 2 cycles
+/// a bit, 80 % in 250, and 99 % of all cycles went to the others
+/// (`doc/m4-skimmers.md` §7). The constant is the fit's plus 1, where as
+/// many decode as with 3000 cycles for all.
+fn effort(cfg: &Config, sync: f32, bound: i32, ib: usize, step: i32, pass: usize) -> u32 {
+    let odds = cfg.odds - 18.1
+        + 70.0 * sync.min(0.18)
+        + 0.0104 * bound as f32
+        + if step == 0 { 2.9 } else { -0.32 * step as f32 }
+        - [0.0, 0.33, 1.07, 4.9][ib - 1]
+        - [0.0, 1.49, 2.43][pass.min(2)];
+    if odds < -6.5 {
+        0
+    } else if odds < -5.5 {
+        cfg.maxcycles * 3 / 100
+    } else if odds < -4.5 {
+        cfg.maxcycles * 3 / 10
+    } else {
+        cfg.maxcycles
+    }
+}
+
 pub struct Decoder {
     cfg: Config,
     mettab: [[i32; 256]; 2],
+    /// The higher of the two per received value.
+    best: [i32; 256],
     /// Callsigns by hash, kept from slot to slot.
     pub hashes: HashTable,
     /// Slots decoded, and those the deadline cut short.
     pub slots: u64,
     pub cut_short: u64,
-}
-
-/// Per symbol, the correlation with each of the four tones: sum over
-/// the symbol's 256 samples of z e^(-i w j), as (re, im).
-type Sums = Vec<[(f32, f32); 4]>;
-
-/// The angle per sample of each tone around `fp` (as wsprd, in f32).
-fn tone_steps(fp: f32) -> [f32; 4] {
-    let twopidt = 2.0 * std::f32::consts::PI * DT;
-    let df15 = (DF as f64 * 1.5) as f32;
-    let df05 = (DF as f64 * 0.5) as f32;
-    [-df15, -df05, df05, df15].map(|o| twopidt * (fp + o))
-}
-
-/// The frequency of symbol `i` with a linear drift (0 at the centre).
-fn drifted(f0: f32, drift: f32, i: usize) -> f32 {
-    (f0 as f64 + (drift as f64 / 2.0) * (i as f64 - 81.0) / 81.0) as f32
-}
-
-/// Each symbol's correlation with the four tones, by Horner's rule from
-/// the symbol's last sample back (wsprd builds sin/cos tables by a
-/// recurrence for every call; the sums are the same to float rounding).
-fn tone_sums(id: &[f32], qd: &[f32], np: usize, f0: f32, lag: i32, drift: f32) -> Sums {
-    let mut out = Vec::with_capacity(162);
-    let mut w = [(0f32, 0f32); 4];
-    let mut last = f32::NAN;
-    for i in 0..162 {
-        let fp = drifted(f0, drift, i);
-        if fp != last {
-            last = fp;
-            w = tone_steps(fp).map(|d| ((d as f64).cos() as f32, -(d as f64).sin() as f32));
-        }
-        let k0 = lag + (i * 256) as i32;
-        let mut acc = [(0f32, 0f32); 4];
-        if k0 > 0 && k0 as usize + 256 <= np {
-            let k0 = k0 as usize;
-            let (xs, ys) = (&id[k0..k0 + 256], &qd[k0..k0 + 256]);
-            for j in (0..256).rev() {
-                let (x, y) = (xs[j], ys[j]);
-                for t in 0..4 {
-                    let (ar, ai) = acc[t];
-                    let (wr, wi) = w[t];
-                    acc[t] = (ar * wr - ai * wi + x, ar * wi + ai * wr + y);
-                }
-            }
-        } else {
-            for j in (0..256i32).rev() {
-                let k = k0 + j;
-                let (x, y) = if k > 0 && (k as usize) < np {
-                    (id[k as usize], qd[k as usize])
-                } else {
-                    (0.0, 0.0)
-                };
-                for t in 0..4 {
-                    let (ar, ai) = acc[t];
-                    let (wr, wi) = w[t];
-                    acc[t] = (ar * wr - ai * wi + x, ar * wi + ai * wr + y);
-                }
-            }
-        }
-        out.push(acc);
-    }
-    out
-}
-
-/// Each tone's phase step over a symbol, per symbol: e^(i 256 w).
-fn symbol_steps(f0: f32, drift: f32) -> Vec<[(f32, f32); 4]> {
-    (0..162)
-        .map(|i| {
-            tone_steps(drifted(f0, drift, i)).map(|d| {
-                let a = 256.0 * d as f64;
-                (a.cos() as f32, a.sin() as f32)
-            })
-        })
-        .collect()
-}
-
-/// wsprd's `sync_and_demodulate`, modes 0 (best lag over
-/// `lags`) and 1 (best frequency of `f1 + k fstep`, k in `ifs`):
-/// returns (sync, shift, freq).
-#[allow(clippy::too_many_arguments)]
-fn sync_search(
-    id: &[f32],
-    qd: &[f32],
-    np: usize,
-    f1: f32,
-    ifs: std::ops::RangeInclusive<i32>,
-    fstep: f32,
-    lags: (i32, i32, i32),
-    drift: f32,
-) -> (f32, i32, f32) {
-    let mut syncmax = -1e30f32;
-    let (mut best_shift, mut fbest) = (0, 0.0);
-    for ifreq in ifs {
-        let f0 = f1 + ifreq as f32 * fstep;
-        let mut lag = lags.0;
-        while lag <= lags.1 {
-            let sums = tone_sums(id, qd, np, f0, lag, drift);
-            let mut ss = 0f32;
-            let mut totp = 0f32;
-            for (i, r) in sums.iter().enumerate() {
-                let p: [f32; 4] =
-                    std::array::from_fn(|t| (r[t].0 * r[t].0 + r[t].1 * r[t].1).sqrt());
-                totp = totp + p[0] + p[1] + p[2] + p[3];
-                let cmet = (p[1] + p[3]) - (p[0] + p[2]);
-                ss = if PR3[i] == 1 { ss + cmet } else { ss - cmet };
-            }
-            let ss = ss / totp;
-            if ss > syncmax {
-                syncmax = ss;
-                best_shift = lag;
-                fbest = f0;
-            }
-            lag += lags.2;
-        }
-    }
-    (syncmax, best_shift, fbest)
 }
 
 /// Soft symbols (0..255, 128 = nothing) from `symbols` as floats.
@@ -384,6 +316,7 @@ impl Decoder {
         let mettab = [std::array::from_fn(m), std::array::from_fn(|i| m(255 - i))];
         Decoder {
             cfg,
+            best: std::array::from_fn(|i| mettab[0][i].max(mettab[1][i])),
             mettab,
             hashes: HashTable::default(),
             slots: 0,
@@ -391,39 +324,54 @@ impl Decoder {
         }
     }
 
-    /// The slot as complex samples at 375 S/s around 1500 Hz (wsprd's
-    /// `readwavfile`), zero-padded to 65536. wsprd takes an NFFT1-point
-    /// complex FFT of the audio; the audio is real, so here its sample
-    /// pairs go into one of half the size and the bins used are unpacked
-    /// from that (the same spectrum to float rounding, half the work).
+    /// 375 S/s complex around 1500 Hz (sample k at the audio's sample 32 k),
+    /// as wsprd's `readwavfile` makes from a 1.47M-point FFT. Here by two
+    /// filters: flat over the +-160 Hz used and 80 dB down where the
+    /// decimation folds onto them (wsprd: a brick wall at +-187.5 Hz).
     fn downsample(audio: &[f32]) -> (Vec<f32>, Vec<f32>) {
-        const M: usize = NFFT1 / 2;
-        let mut z = vec![C32::default(); M];
-        let audio = &audio[..audio.len().min(NPOINTS_IN)];
-        for (zn, p) in z.iter_mut().zip(audio.chunks(2)) {
-            *zn = C32::new(p[0], p.get(1).copied().unwrap_or(0.0));
-        }
-        web888_fft::plan(M, false).process(&mut z);
-        let df = 12_000.0 / NFFT1 as f64;
-        let i0 = (CENTRE as f64 / df + 0.5) as usize;
-        let nh2 = NFFT2 / 2;
-        let mut c: Vec<C32> = (0..NFFT2)
-            .map(|i| {
-                let j = if i > nh2 { i0 + i - NFFT2 } else { i0 + i };
-                // X[j] = E[j] + e^(-2 pi i j / NFFT1) O[j], with E and O
-                // the spectra of the even and odd samples
-                let (a, b) = (z[j], z[(M - j) % M].conj());
-                let (e, o) = ((a + b) * 0.5, (a - b) * C32::new(0.0, -0.5));
-                let ph = -2.0 * std::f64::consts::PI * j as f64 / NFFT1 as f64;
-                e + o * C32::new(ph.cos() as f32, ph.sin() as f32)
+        const EDGE: f64 = 160.0;
+        /// Lengths odd (the centre on a sample), padded to multiples of 8.
+        const N1: usize = 63;
+        const N2: usize = 151;
+        const PAD1: usize = 32;
+        const PAD2: usize = N2 / 2;
+        let taps = |n: usize, rate: f64, stop: f64| -> Vec<f32> {
+            let mut h: Vec<f32> = fir::lowpass(n, (EDGE + stop) / 2.0 / rate, 80.0)
+                .iter()
+                .map(|&v| v as f32)
+                .collect();
+            h.resize(n.next_multiple_of(8), 0.0);
+            h
+        };
+        // 12000 -> 1500 S/s: the shift by 1500 Hz is an eighth of a turn a
+        // sample, whole turns from one output to the next, so it goes into
+        // the taps
+        let h1: Vec<C32> = taps(N1, 12_000.0, 1500.0 - 215.0)
+            .iter()
+            .enumerate()
+            .map(|(n, &h)| {
+                let a = -std::f64::consts::FRAC_PI_4 * (n as f64 - (N1 / 2) as f64);
+                C32::new(h * a.cos() as f32, h * a.sin() as f32)
             })
             .collect();
-        web888_fft::plan(NFFT2, true).process(&mut c);
+        // 1500 -> 375 S/s
+        let h2 = taps(N2, 1500.0, 375.0 - EDGE);
+        let audio = &audio[..audio.len().min(NPOINTS_IN)];
+        let mut x = vec![0f32; PAD1 + NFFT2 * 32 + PAD1 + 8];
+        x[PAD1..PAD1 + audio.len()].copy_from_slice(audio);
+        let mut y = vec![C32::default(); PAD2 + NFFT2 * 4 + N2 + 1];
+        for (m, y) in y[PAD2..PAD2 + NFFT2 * 4].iter_mut().enumerate() {
+            let at = PAD1 + m * 8 - N1 / 2;
+            *y = fir::dot_real(&h1, &x[at..at + h1.len()]);
+        }
+        // (wsprd's scale: its FFTs' gain, over 1000)
+        let gain = (NFFT2 * 32) as f32 / 1000.0;
         let mut id = vec![0f32; MAXPTS];
         let mut qd = vec![0f32; MAXPTS];
-        for (k, v) in c.iter().enumerate() {
-            id[k] = v.re / 1000.0;
-            qd[k] = v.im / 1000.0;
+        for k in 0..NFFT2 {
+            let v = fir::dot_real(&y[k * 4..k * 4 + h2.len()], &h2);
+            id[k] = v.re * gain;
+            qd[k] = v.im * gain;
         }
         (id, qd)
     }
@@ -498,7 +446,6 @@ impl Decoder {
                     *s += psavg[(256 - 205 + i as i32 + j) as usize];
                 }
             }
-            let amp: Vec<f32> = ps.iter().map(|p| p.sqrt()).collect();
             let mut sorted = smspec;
             sorted.sort_by(f32::total_cmp);
             let noise = sorted[122];
@@ -527,69 +474,101 @@ impl Decoder {
                     .unwrap_or(std::cmp::Ordering::Equal)
             });
 
-            // coarse time, frequency and drift from the spectrogram
+            // coarse time, frequency and drift from the spectrogram: per bin
+            // and time, the sync tones' amplitude less the others', and all
+            // four's (a bin's tones are 3 and 1 bins either side)
+            let amp: Vec<f32> = ps.iter().map(|p| p.sqrt()).collect();
+            let half = (self.cfg.fmax / df) as usize + 2 + maxdrift as usize + 2;
+            let bin0 = 256 - half.min(250);
+            let tones: Vec<[f32; 2]> = (bin0..=512 - bin0)
+                .flat_map(|b| {
+                    let row = |d: usize| &amp[(b + d - 3) * nffts..][..nffts];
+                    let rows = (row(0), row(2), row(4), row(6));
+                    (0..nffts).map(move |k| {
+                        let (p0, p1, p2, p3) = (rows.0[k], rows.1[k], rows.2[k], rows.3[k]);
+                        [(p1 + p3) - (p0 + p2), p0 + p1 + p2 + p3]
+                    })
+                })
+                .collect();
+            // the best (sync, lag, drift) of a bin: neighbouring candidates
+            // share most of theirs
+            let mut bins: Vec<Option<(f32, i32, i32)>> = vec![None; 513];
             for c in cands.iter_mut() {
                 let mut smax = -1e30f32;
                 let if0 = (c.freq / df + 256.0) as i32;
                 for ifr in if0 - 2..=if0 + 2 {
-                    // each drift's bin per symbol (the same for every k0)
-                    let bins: Vec<[i32; 162]> = (-maxdrift..=maxdrift)
-                        .map(|idrift| {
-                            std::array::from_fn(|k| {
-                                (ifr as f64
-                                    + (k as f64 - 81.0) / 81.0 * idrift as f64 / (2.0 * df as f64))
-                                    as i32
+                    let (sync1, k0, idrift) = *bins[ifr as usize].get_or_insert_with(|| {
+                        let mut best = (-1e30f32, 0, 0);
+                        // each drift's bin per symbol (the same for every k0)
+                        let rows: Vec<[usize; 162]> = (-maxdrift..=maxdrift)
+                            .map(|idrift| {
+                                std::array::from_fn(|k| {
+                                    let bin = (ifr as f64
+                                        + (k as f64 - 81.0) / 81.0 * idrift as f64
+                                            / (2.0 * df as f64))
+                                        as usize;
+                                    (bin - bin0) * nffts
+                                })
                             })
-                        })
-                        .collect();
-                    for k0 in -10..22 {
-                        for (idrift, bins) in (-maxdrift..=maxdrift).zip(&bins) {
-                            let mut ss = 0f32;
-                            let mut pow = 0f32;
-                            for (k, &pr) in PR3.iter().enumerate() {
-                                let ifd = bins[k];
-                                let kindex = k0 + 2 * k as i32;
-                                if kindex >= 0 && (kindex as usize) < nffts {
-                                    let at =
-                                        |d: i32| amp[(ifd + d) as usize * nffts + kindex as usize];
-                                    let (p0, p1, p2, p3) = (at(-3), at(-1), at(1), at(3));
-                                    ss += (2 * pr as i32 - 1) as f32 * ((p1 + p3) - (p0 + p2));
-                                    pow = pow + p0 + p1 + p2 + p3;
+                            .collect();
+                        for k0 in -10..22i32 {
+                            // the symbols inside the spectrogram
+                            let k1 = ((1 - k0).max(0) / 2) as usize;
+                            let k2 = ((nffts as i32 - k0 + 1) / 2).min(162) as usize;
+                            for (idrift, rows) in (-maxdrift..=maxdrift).zip(&rows) {
+                                let mut ss = 0f32;
+                                let mut pow = 0f32;
+                                for (k, (&row, &sign)) in
+                                    rows.iter().zip(&SIGN).enumerate().take(k2).skip(k1)
+                                {
+                                    let [d, p] = tones[row + (k0 + 2 * k as i32) as usize];
+                                    ss += sign * d;
+                                    pow += p;
+                                }
+                                let sync1 = ss / pow;
+                                if sync1 > best.0 {
+                                    best = (sync1, k0, idrift);
                                 }
                             }
-                            let sync1 = ss / pow;
-                            if sync1 > smax {
-                                smax = sync1;
-                                c.shift = 128 * (k0 + 1);
-                                c.drift = idrift as f32;
-                                c.freq = (ifr - 256) as f32 * df;
-                                c.sync = sync1;
-                            }
                         }
+                        best
+                    });
+                    if sync1 > smax {
+                        smax = sync1;
+                        c.shift = 128 * (k0 + 1);
+                        c.drift = idrift as f32;
+                        c.freq = (ifr - 256) as f32 * df;
+                        c.sync = sync1;
                     }
                 }
             }
 
             // refine lag and frequency on the sync vector
             for c in cands.iter_mut() {
-                let (mut f1, mut drift1, mut shift1) = (c.freq, c.drift, c.shift);
-                let lags = (shift1 - 128, shift1 + 128, 64);
-                let (s, sh, f) = sync_search(&id, &qd, np, f1, 0..=0, 0.0, lags, drift1);
-                let _ = s;
-                shift1 = sh;
-                f1 = f;
-                let (s, _, f) =
-                    sync_search(&id, &qd, np, f1, -2..=2, 0.25, (shift1, shift1, 1), drift1);
-                let mut sync1 = s;
-                f1 = f;
+                let (f0, shift0) = (c.freq, c.shift);
+                let runs = Runs::new(&id, &qd, np, (f0, c.drift), shift0 - 160, shift0 + 160);
+                // the best of some lags or frequencies (the first of equals)
+                let best = |tries: [(f32, i32, f32); 5]| {
+                    let mut best = (-1e30f32, tries[0]);
+                    for (s, t) in runs.syncs(tries).into_iter().zip(tries) {
+                        if s > best.0 {
+                            best = (s, t);
+                        }
+                    }
+                    best
+                };
+                let lags = |f: f32, lag: i32, step: i32, drift: f32| {
+                    std::array::from_fn(|k| (f, lag + (k as i32 - 2) * step, drift))
+                };
+                let freqs = |f: f32, step: f32, lag: i32, drift: f32| {
+                    std::array::from_fn(|k| (f + (k as f32 - 2.0) * step, lag, drift))
+                };
+                let mut drift1 = c.drift;
+                let (_, (_, mut shift1, _)) = best(lags(f0, shift0, 64, drift1));
+                let (mut sync1, (mut f1, ..)) = best(freqs(f0, 0.25, shift1, drift1));
                 if ipass < 2 {
-                    let one = (shift1, shift1, 1);
-                    let (syncp, _, fp) =
-                        sync_search(&id, &qd, np, f1, 0..=0, 0.0, one, drift1 + 0.5);
-                    f1 = fp;
-                    let (syncm, _, fm) =
-                        sync_search(&id, &qd, np, f1, 0..=0, 0.0, one, drift1 - 0.5);
-                    f1 = fm;
+                    let [syncp, syncm] =
+                        runs.syncs([(f1, shift1, drift1 + 0.5), (f1, shift1, drift1 - 0.5)]);
                     if syncp > sync1 {
                         drift1 += 0.5;
                         sync1 = syncp;
@@ -599,23 +578,8 @@ impl Decoder {
                     }
                 }
                 if sync1 > minsync1 {
-                    let (s, sh, f) = sync_search(
-                        &id,
-                        &qd,
-                        np,
-                        f1,
-                        0..=0,
-                        0.0,
-                        (shift1 - 32, shift1 + 32, 16),
-                        drift1,
-                    );
-                    shift1 = sh;
-                    f1 = f;
-                    let _ = s;
-                    let (s, _, f) =
-                        sync_search(&id, &qd, np, f1, -2..=2, 0.05, (shift1, shift1, 1), drift1);
-                    sync1 = s;
-                    f1 = f;
+                    (_, (_, shift1, _)) = best(lags(f1, shift1, 16, drift1));
+                    (sync1, (f1, ..)) = best(freqs(f1, 0.05, shift1, drift1));
                     *c = Cand {
                         freq: f1,
                         shift: shift1,
@@ -651,7 +615,8 @@ impl Decoder {
                 }
                 let (f1, shift1, drift1) = (c.freq, c.shift, c.drift);
                 // the tone sums at each lag tried, shared by the block sizes
-                let adv = symbol_steps(f1, drift1);
+                let runs = Runs::new(&id, &qd, np, (f1, drift1), shift1 - 64, shift1 + 64);
+                let adv = runs.symbol_steps();
                 let mut sums_at: Vec<Option<Sums>> = vec![None; 128 / iifac as usize + 1];
                 let mut found: Option<(fano::Fano, [u8; 162])> = None;
                 let mut ib = 1;
@@ -664,9 +629,8 @@ impl Decoder {
                             ii = -ii;
                         }
                         ii *= iifac;
-                        let sums = sums_at[idt as usize].get_or_insert_with(|| {
-                            tone_sums(&id, &qd, np, f1, shift1 + ii, drift1)
-                        });
+                        let sums =
+                            sums_at[idt as usize].get_or_insert_with(|| runs.sums(shift1 + ii));
                         let mut symbols = sequence_detect(sums, &adv, symfac, blocksize, bitmetric);
                         let sq: f32 = symbols
                             .iter()
@@ -676,10 +640,13 @@ impl Decoder {
                             })
                             .sum();
                         let rms = (sq / 162.0).sqrt();
-                        if rms > minrms {
+                        // no path's metric is higher than this: the better
+                        // bit at every symbol
+                        let bound = symbols.iter().map(|&s| self.best[s as usize]).sum();
+                        let cycles = effort(&self.cfg, c.sync, bound, ib, (idt + 1) / 2, ipass);
+                        if rms > minrms && cycles > 0 {
                             msg::deinterleave(&mut symbols);
-                            let f =
-                                fano::fano(&symbols, 81, &self.mettab, delta, self.cfg.maxcycles);
+                            let f = fano::fano(&symbols, 81, &self.mettab, delta, cycles);
                             if f.ok {
                                 found = Some((f, symbols));
                             }

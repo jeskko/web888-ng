@@ -10,33 +10,29 @@
 const POLY1: u32 = 0xf2d0_5351;
 const POLY2: u32 = 0xe461_3c47;
 
-/// Parity of a byte (bit k of the table entry k / 32 word).
-const PARITY: [u32; 8] = {
-    let mut t = [0u32; 8];
-    let mut k = 0;
-    while k < 256 {
-        if (k as u32).count_ones() & 1 == 1 {
-            t[k / 32] |= 1 << (k % 32);
+/// The symbol pair (POLY1's parity in bit 1, POLY2's in bit 0) of an
+/// encoder state's bits 0-10, 11-21 and 22-31: the code is linear, so a
+/// state's is the three's XOR.
+static SYMS: [[u8; 2048]; 3] = {
+    let mut t = [[0u8; 2048]; 3];
+    let mut p = 0;
+    while p < 3 {
+        let mut k = 0;
+        while k < 2048 {
+            let s = (k as u32) << (11 * p);
+            t[p][k] = (((s & POLY1).count_ones() & 1) << 1 | ((s & POLY2).count_ones() & 1)) as u8;
+            k += 1;
         }
-        k += 1;
+        p += 1;
     }
     t
 };
 
-/// The parity of `x`. The unit's armv7 has no population count without
-/// NEON, so `count_ones` is a long bit trick there; this folds to a byte.
-#[inline]
-fn parity(x: u32) -> u32 {
-    let x = x ^ (x >> 16);
-    let x = (x ^ (x >> 8)) & 0xff;
-    (PARITY[(x >> 5) as usize] >> (x & 31)) & 1
-}
-
-/// The symbol pair of an encoder state: POLY1's parity in bit 1,
-/// POLY2's in bit 0.
 #[inline]
 fn encode_state(state: u32) -> usize {
-    (parity(state & POLY1) << 1 | parity(state & POLY2)) as usize
+    (SYMS[0][(state & 2047) as usize]
+        ^ SYMS[1][(state >> 11 & 2047) as usize]
+        ^ SYMS[2][(state >> 22) as usize]) as usize
 }
 
 /// Encode `data` (high bit first) into 2 symbols per bit.
@@ -54,18 +50,27 @@ pub fn encode(data: &[u8]) -> Vec<u8> {
     out
 }
 
-/// A node of the code tree. The path metric fits 32 bits: a bit's metric
-/// is at most a few hundred either way, and the threshold falls by
-/// `delta` at most once a cycle (60 x 243 000 at wsprd's settings; the
-/// limit is checked in `fano`).
+/// A node of the code tree (64 bytes: two of the unit's cache lines). The
+/// path metric fits 32 bits: a bit's metric is at most a few hundred either
+/// way, and the threshold falls by `delta` at most once a cycle (60 x
+/// 243 000 at wsprd's settings; the limit is checked in `fano`).
 #[derive(Clone, Copy, Default)]
+#[repr(C, align(64))]
 struct Node {
+    /// By the 0-branch's symbol pair: the better branch's metric, the
+    /// other's.
+    branches: [[i32; 2]; 4],
+    /// ... and whether the better one is the 1-branch (a bit per pair).
+    ones: u32,
     encstate: u32,
     gamma: i32,
-    metrics: [i32; 4],
+    /// The branches of the state the path came with, and which it took.
     tm: [i32; 2],
     i: u32,
 }
+
+/// The nodes' array: a power of two, so an index in it needs no check.
+const NODES: usize = 128;
 
 /// What a Fano run found.
 pub struct Fano {
@@ -87,32 +92,28 @@ pub fn fano(
     delta: i64,
     maxcycles: u32,
 ) -> Fano {
-    let mut nodes = vec![Node::default(); nbits + 1];
+    assert!((32..NODES).contains(&nbits) && symbols.len() >= 2 * nbits);
+    let mut nodes = [Node::default(); NODES];
     let last = nbits - 1;
     let tail = nbits - 31;
     for (k, n) in nodes.iter_mut().take(nbits).enumerate() {
         let (s0, s1) = (symbols[2 * k] as usize, symbols[2 * k + 1] as usize);
-        n.metrics = [
-            mettab[0][s0] + mettab[0][s1],
-            mettab[0][s0] + mettab[1][s1],
-            mettab[1][s0] + mettab[0][s1],
-            mettab[1][s0] + mettab[1][s1],
-        ];
+        for (l, b) in n.branches.iter_mut().enumerate() {
+            // Both polynomials are odd: the 1-branch's symbols complement
+            // the 0-branch's.
+            let m0 = mettab[l >> 1][s0] + mettab[l & 1][s1];
+            let m1 = mettab[1 - (l >> 1)][s0] + mettab[1 - (l & 1)][s1];
+            // (the tail is all zeroes)
+            if m0 > m1 || k >= tail {
+                *b = [m0, m1];
+            } else {
+                *b = [m1, m0];
+                n.ones |= 1 << l;
+            }
+        }
     }
-    let mut np = 0usize;
-    nodes[0].encstate = 0;
-    let lsym = encode_state(nodes[0].encstate);
-    let m0 = nodes[0].metrics[lsym];
-    // Both polynomials are odd: the 1-branch's symbols complement the
-    // 0-branch's.
-    let m1 = nodes[0].metrics[3 ^ lsym];
-    if m0 > m1 {
-        nodes[0].tm = [m0, m1];
-    } else {
-        nodes[0].tm = [m1, m0];
-        nodes[0].encstate += 1;
-    }
-    nodes[0].i = 0;
+    nodes[0].tm = nodes[0].branches[0];
+    nodes[0].encstate = nodes[0].ones & 1;
     let maxcycles = maxcycles as u64 * nbits as u64;
     // the threshold's lowest (delta per cycle) and the metric's range
     // (nbits pairs of the table's extremes) stay well inside i32
@@ -125,61 +126,56 @@ pub fn fano(
     assert!(delta as u64 * maxcycles + 2 * worst * nbits as u64 + delta as u64 <= i32::MAX as u64);
     let delta = delta as i32;
     let mut t: i32 = 0;
-    nodes[0].gamma = 0;
-    let mut i: u64 = 1;
+    let mut np = 0usize;
+    let mut gamma = 0i32; // nodes[np]'s
+    let mut i: u32 = 1;
+    let maxcycles = maxcycles as u32;
     let mut done = false;
     while i <= maxcycles {
         // Look forward
-        let ngamma = nodes[np].gamma + nodes[np].tm[nodes[np].i as usize];
+        let n = &nodes[np % NODES];
+        let ngamma = gamma + n.tm[(n.i & 1) as usize];
         if ngamma >= t {
-            if nodes[np].gamma < t + delta {
+            if gamma < t + delta {
                 // First visit: tighten the threshold
                 while ngamma >= t + delta {
                     t += delta;
                 }
             }
-            nodes[np + 1].gamma = ngamma;
-            nodes[np + 1].encstate = nodes[np].encstate << 1;
+            let state = n.encstate << 1;
             np += 1;
+            gamma = ngamma;
+            let n = &mut nodes[np % NODES];
+            n.gamma = ngamma;
+            n.encstate = state;
             if np == last + 1 {
                 done = true;
                 break;
             }
-            let n = &mut nodes[np];
-            let lsym = encode_state(n.encstate);
-            if np >= tail {
-                // the tail is all zeroes
-                n.tm[0] = n.metrics[lsym];
-            } else {
-                let m0 = n.metrics[lsym];
-                let m1 = n.metrics[3 ^ lsym];
-                if m0 > m1 {
-                    n.tm = [m0, m1];
-                } else {
-                    n.tm = [m1, m0];
-                    n.encstate += 1;
-                }
-            }
+            let pair = encode_state(state) & 3;
+            n.tm = n.branches[pair];
+            n.encstate |= n.ones >> pair & 1;
             n.i = 0;
             i += 1;
             continue;
         }
         // Threshold violated: look backward
         loop {
-            if np == 0 || nodes[np - 1].gamma < t {
+            if np == 0 || nodes[(np - 1) % NODES].gamma < t {
                 // Can't back up either: relax the threshold and look
                 // forward again on the better branch.
                 t -= delta;
-                if nodes[np].i != 0 {
-                    nodes[np].i = 0;
-                    nodes[np].encstate ^= 1;
-                }
+                let n = &mut nodes[np % NODES];
+                n.encstate ^= n.i;
+                n.i = 0;
                 break;
             }
             np -= 1;
-            if np < tail && nodes[np].i != 1 {
-                nodes[np].i += 1;
-                nodes[np].encstate ^= 1;
+            let n = &mut nodes[np % NODES];
+            gamma = n.gamma;
+            if np < tail && n.i != 1 {
+                n.i = 1;
+                n.encstate ^= 1;
                 break;
             }
         }
@@ -192,7 +188,7 @@ pub fn fano(
     Fano {
         data,
         metric,
-        cycles: (i + 1) as u32,
+        cycles: i + 1,
         ok: done && i < maxcycles,
     }
 }
@@ -207,13 +203,14 @@ mod tests {
     }
 
     #[test]
-    fn parity_is_count_ones() {
+    fn symbol_pairs_are_the_parities() {
         let mut x = 0x1234_5678u32;
         for _ in 0..100_000 {
             x ^= x << 13;
             x ^= x >> 17;
             x ^= x << 5;
-            assert_eq!(parity(x), x.count_ones() & 1);
+            let p = |poly: u32| (x & poly).count_ones() as usize & 1;
+            assert_eq!(encode_state(x), p(POLY1) << 1 | p(POLY2));
         }
     }
 

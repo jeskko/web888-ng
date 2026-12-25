@@ -8,6 +8,7 @@ repository.workspace = true
 
 [dependencies]
 web888-clock.workspace = true
+web888-dsp.workspace = true
 num-complex.workspace = true
 web888-fft.workspace = true
 

@@ -62,8 +62,8 @@ processes stay the plan for HFDL and DRM (milestone D).
 
 * A port of WSJT-X's `lib/wsprd` (C, GPL-3.0-or-later; Franke/Taylor,
   Karn's Fano decoder, Jenkins' nhash). `web888-fft` replaces FFTW.
-* Checked against the local `wsprd` on the same WAVs (two sets, §7
-  2026-11-29).
+* Checked against the local `wsprd` on the same WAVs (§7, 2026-11-29
+  and 2026-12-25).
 * FST4W-120 (and longer periods) are to come from `ftx`, on the same
   2-minute schedule (not done yet, §8).
 
@@ -671,14 +671,52 @@ that can't go are dropped. It applies live.
   decodes at once (cycles per bit 3000: 196, 2000: 191, 1000: 188;
   wsprd's 10000: all 198 for 2.6x the time); a per-candidate budget
   loses the 15 decodes that took over a million cycles of retries.
+* WSPR in a third of the time (2026-12-25), measured on 312 recorded
+  slots from both units and the HackRF (160 to 12 m, 2026-10 to 12; wsprd:
+  792 decodes) and, on the unit (idle class), on 11 of them, one per band
+  and activity:
+
+  | | found | extra | desktop | the unit, 11 slots |
+  | --- | --- | --- | --- | --- |
+  | before | 763 | 7 | 236 s | 102 s |
+  | cheaper arithmetic, every attempt 3000 cycles a bit | 765 | 6 | 131 s | 59 s |
+  | and effort by odds (`Config::odds` 0) | 765 | 9 | 56 s | **35 s** |
+  | odds +1 | 773 | 9 | 80 s | 47 s |
+  | every attempt 10 000 cycles (wsprd's) | 788 | 10 | 379 s | |
+
+  The effort's constants were fitted on those same slots; 192 slots
+  recorded afterwards (the night of 2026-12-25, 132 decodes by wsprd):
+  before 125, now 127, no extra ones, 26 % of the time. The two sets above:
+  194 of 198 with 3 extra (before 196 with 2).
+  * Downsampling by two FIR filters (12 000 -> 1500 -> 375 S/s): 1.03 ->
+    0.19 s a slot on the unit.
+  * Tone correlations from sums over runs of 8 samples, made once per
+    candidate and turned to each lag, frequency and drift tried
+    (`tones.rs`, NEON on armv7): refinement and tone sums 22 -> 5.2 s.
+  * The coarse search on precomputed tone differences, the best lag and
+    drift once per frequency bin (neighbouring candidates share most of
+    theirs): 5.0 -> 3.0 s.
+  * Fano with the branches precomputed per symbol pair and the encoder's
+    output from three tables: about 95 -> 70 ns a step, the same result
+    and cycle count as before on 1500 random blocks.
+  * Cycles by an attempt's odds of giving a *new* message (`effort`), a
+    logistic fit to the 68 000 attempts at the 312 slots: from the
+    candidate's sync, the best metric any path could have, the detector,
+    the lag's distance and the pass. Most attempts are left out; the
+    likely ones get wsprd's 10 000 cycles a bit rather than 3000, which
+    finds what the skipped ones lose. Counting every success misleads:
+    a third of them repeat a message already found, and the bit-by-bit
+    detector gave 340 of those and only 6 new ones.
+
+  Fano is still 61 % of the time.
 
 ## 8. Open
 
 * FST4W (step 8) is left for later.
 * Decoder scheduling: WSPR could run on a thread of its own, or FT8/FT4
   slots could pre-empt it, so a WSPR decode doesn't cost FT8 slots
-  (step 9 bench). A busy WSPR slot still holds a decoder for about 30 s
-  of A9 CPU (2026-11-29), almost all Fano on candidates that fail.
+  (step 9 bench). A busy WSPR slot still holds a decoder for 10-12 s of
+  A9 CPU (2026-12-25).
 * All FT8 and FT4 bands at once fit on the A9 since 74b9c18 (above),
   without listeners. What is left is mostly the search (38 % of a busy
   FT8 slot, 76 % of a quiet one, three searches a slot): fewer steps in

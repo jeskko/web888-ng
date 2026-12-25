@@ -31,6 +31,9 @@ fn main() {
     {
         cfg.maxcycles = c;
     }
+    if let Some(v) = std::env::var("WSPR_ODDS").ok().and_then(|v| v.parse().ok()) {
+        cfg.odds = v;
+    }
     let mut dec = Decoder::new(cfg);
     let mut secs = 0.0;
     let times = std::env::var_os("WSPR_TIMES").is_some();
