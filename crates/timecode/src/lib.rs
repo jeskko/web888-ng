@@ -234,7 +234,12 @@ impl Station {
     /// dated by the PPS stamps: 4.7 h, 74 to 241 confirmed minutes each.
     /// Against the delays before: RBU +0.33 ms (its minutes come at two
     /// values 0.5 ms apart), DCF39 +0.09, TDF +0.80, DCF77 +1.4, MSF -1.7
-    /// (3 ms from what it read in a channelizer bin).
+    /// (3 ms from what it read in a channelizer bin). Checked against the
+    /// whole day (386 to 1016 confirmed minutes each): DCF39 and TDF within
+    /// 0.04 ms, RBU, MSF and DCF77 moved by 0.1, -0.5 and 0.3. RBU keeps
+    /// within 0.03 ms for hours but starts at another place, up to 0.25 ms
+    /// off, each time the server does; MSF and DCF77 wander by 0.7 ms from
+    /// hour to hour.
     ///
     /// Provisional, from GPS-timed KiwiSDR recordings (2026-11-21/22):
     /// the lateness less the path, shifted by the decoders' own lateness
@@ -257,10 +262,10 @@ impl Station {
     /// counted by its own path, not calibrated on its own.
     pub fn calibration(self) -> Option<Calibration> {
         let (delay_ms, sigma_ms) = match self {
-            Station::Rbu => (-0.1, 0.3),
+            Station::Rbu => (0.0, 0.3),
             Station::Dcf39 => (1200.48, 0.3),
-            Station::Msf => (2.6, 0.5),
-            Station::Dcf77 => (2.0, 0.5),
+            Station::Msf => (2.1, 0.5),
+            Station::Dcf77 => (2.3, 0.5),
             Station::Hga22 => (1220.0, 2.0),
             Station::Dcf49 => (1244.2, 2.0),
             Station::Tdf => (-17.2, 0.5),
