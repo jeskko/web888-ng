@@ -47,7 +47,6 @@ export function ConfigBody() {
           ))}
         </select>
       </label>
-      <h4>{t("You")}</h4>
       <label class="config-row" title={t("Shown to the other listeners (at most {n} characters)", { n: NAME_MAX })}>
         {t("Callsign or nickname")}
         <input
@@ -65,33 +64,17 @@ export function ConfigBody() {
           <input type="checkbox" class="share" checked={s.share} onChange={(e) => setShare(e.currentTarget.checked)} />
           <span>
             {t("Share my frequency")}
-            <span class="dim">
-              {" — "}
+            <span class="hint">
               {s.share ? t("others see it on their scale and may listen along while they wait for a receiver") : t("private: others see that you are here, not where")}
             </span>
           </span>
         </label>
       )}
-      <h4>{t("Data")}</h4>
-      <label class="config-check">
-        <input type="checkbox" class="saver" checked={dataSaver.value} onChange={(e) => setDataSaver(e.currentTarget.checked)} />
-        <span>
-          {t("Data saver")}
-          <span class="dim">
-            {" — "}
-            {t("half the waterfall lines a second and a bin for every two pixels (about a quarter of its data)")}
-          </span>
-        </span>
-      </label>
-      <h4>{t("Accessibility")}</h4>
-      <label class="config-check">
+      <label class="config-check" title={t("a screen reader speaks new CW, RTTY, PSK and JS8 text every few seconds")}>
         <input type="checkbox" class="speak" checked={announceDecodes.value} onChange={(e) => setAnnounceDecodes(e.currentTarget.checked)} />
         <span>
           {t("Read out decoded text")}
-          <span class="dim">
-            {" — "}
-            {t("a screen reader speaks new CW, RTTY, PSK and JS8 text every few seconds")}
-          </span>
+          <span class="hint">{t("for screen readers")}</span>
         </span>
       </label>
       <h4>{t("Waterfall")}</h4>
@@ -112,10 +95,14 @@ export function ConfigBody() {
         <input type="checkbox" class="times" checked={wfTimes.value} onChange={(e) => setWfTimes(e.currentTarget.checked)} />
         <span>
           {t("Time marks")}
-          <span class="dim">
-            {" — "}
-            {t("UTC down the waterfall's left edge")}
-          </span>
+          <span class="hint">{t("UTC down the waterfall's left edge")}</span>
+        </span>
+      </label>
+      <label class="config-check" title={t("half the waterfall lines a second and a bin for every two pixels (about a quarter of its data)")}>
+        <input type="checkbox" class="saver" checked={dataSaver.value} onChange={(e) => setDataSaver(e.currentTarget.checked)} />
+        <span>
+          {t("Data saver")}
+          <span class="hint">{t("a coarser waterfall for a quarter of the data")}</span>
         </span>
       </label>
       <h4>{t("Labels")}</h4>
@@ -148,7 +135,7 @@ export function ConfigPanel() {
         </button>
         <h3>{t("Configuration")}</h3>
         <ConfigBody />
-        <p class="dim">{t("Kept in this browser.")}</p>
+        <p class="hint">{t("Kept in this browser.")}</p>
       </div>
     </div>
   );

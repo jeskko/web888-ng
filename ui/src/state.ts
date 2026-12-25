@@ -107,14 +107,14 @@ export function onLine(f: LineSink): () => void {
 }
 
 /** A per-browser setting, when the browser lets us keep one. */
-function load(key: string): string | null {
+export function load(key: string): string | null {
   try {
     return localStorage.getItem(`web888.${key}`);
   } catch {
     return null;
   }
 }
-function save(key: string, v: string): void {
+export function save(key: string, v: string): void {
   try {
     localStorage.setItem(`web888.${key}`, v);
   } catch {

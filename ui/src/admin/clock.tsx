@@ -7,7 +7,7 @@
 import { useState } from "preact/hooks";
 import { t, tc, tn } from "../i18n.ts";
 import { call, get } from "./api.ts";
-import { ago, usePoll } from "./util.ts";
+import { ago, Health, usePoll } from "./util.tsx";
 
 interface Tracking {
   ref_id?: string;
@@ -256,8 +256,12 @@ function SystemCard({ c }: { c: Clock }) {
             <dt>{t("Updated every")}</dt>
             <dd>{tr.update_interval_s !== undefined ? `${tr.update_interval_s.toFixed(0)} s` : "–"}</dd>
             {/* i18n: leap second status: Normal, Insert second, Delete second, Not synchronised */}
-            <dt>{t("Leap status")}</dt>
-            <dd>{tr.leap ?? "–"}</dd>
+            {tr.leap && tr.leap !== "Normal" && (
+              <>
+                <dt>{t("Leap status")}</dt>
+                <dd>{tr.leap}</dd>
+              </>
+            )}
           </>
         )}
         {k && !tr && (
@@ -390,7 +394,7 @@ function StationsCard({ c }: { c: Clock }) {
     return (
       <section class="card">
         <h3>{t("Time-code stations")}</h3>
-        <p class="dim">{t("Not watched: needs [timecode] enabled in the config and the channelizer's bins.")}</p>
+        <p class="dim">{t("Not watched: they are off, or the receiver has no channelizer.")} <a href="#/admin/config/timecode">{t("Set it up")}</a></p>
       </section>
     );
   }
@@ -441,22 +445,25 @@ function StationsCard({ c }: { c: Clock }) {
           ))}
         </tbody>
       </table>
-      <dl>
-        {/* i18n: the noise floor of each frequency bin the stations are watched in */}
-        <dt>{t("Noise floor")}</dt>
-        <dd>{bins.map((b) => `${b.bin_khz.toFixed(0)} kHz: ${b.floor_dbfs_hz?.toFixed(1) ?? "–"} dBFS/Hz`).join(", ")}</dd>
-        {/* i18n: the ADC's sample clock error, measured on the stations' carriers (atomic clocks) */}
-        <dt>{t("ADC clock")}</dt>
-        <dd>{adc.length ? t("{ppm} ppm (carriers)", { ppm: (adc[Math.floor(adc.length / 2)] > 0 ? "+" : "") + adc[Math.floor(adc.length / 2)].toFixed(3) }) : "–"}</dd>
-        {/* i18n: the CPU's crystal as it runs (without NTP's correction) against the ADC clock */}
-        <dt>{t("CPU crystal")}</dt>
-        <dd>
-          {first?.raw_ppm == null ? "–" : t("{ppm} ppm against the ADC clock", { ppm: first.raw_ppm.toFixed(3) })}
-          {first?.temp_c != null && <span class="dim"> {first.temp_c.toFixed(1)} °C</span>}
-        </dd>
-        <dt>{t("Monitor CPU")}</dt>
-        <dd>{first?.cpu_pct == null ? "–" : t("{pct} % of a core", { pct: first.cpu_pct.toFixed(1) })}</dd>
-      </dl>
+      <details>
+        <summary>{t("Details")}</summary>
+        <dl>
+          {/* i18n: the noise floor of each frequency bin the stations are watched in */}
+          <dt>{t("Noise floor")}</dt>
+          <dd>{bins.map((b) => `${b.bin_khz.toFixed(0)} kHz: ${b.floor_dbfs_hz?.toFixed(1) ?? "–"} dBFS/Hz`).join(", ")}</dd>
+          {/* i18n: the ADC's sample clock error, measured on the stations' carriers (atomic clocks) */}
+          <dt>{t("ADC clock")}</dt>
+          <dd>{adc.length ? t("{ppm} ppm (carriers)", { ppm: (adc[Math.floor(adc.length / 2)] > 0 ? "+" : "") + adc[Math.floor(adc.length / 2)].toFixed(3) }) : "–"}</dd>
+          {/* i18n: the CPU's crystal as it runs (without NTP's correction) against the ADC clock */}
+          <dt>{t("CPU crystal")}</dt>
+          <dd>
+            {first?.raw_ppm == null ? "–" : t("{ppm} ppm against the ADC clock", { ppm: first.raw_ppm.toFixed(3) })}
+            {first?.temp_c != null && <span class="dim"> {first.temp_c.toFixed(1)} °C</span>}
+          </dd>
+          <dt>{t("Monitor CPU")}</dt>
+          <dd>{first?.cpu_pct == null ? "–" : t("{pct} % of a core", { pct: first.cpu_pct.toFixed(1) })}</dd>
+        </dl>
+      </details>
     </section>
   );
 }
@@ -475,27 +482,14 @@ function GpsCard({ c }: { c: Clock }) {
     <section class="card">
       {/* i18n: the GPS receiver on the board, and its pulse per second (PPS) */}
       <h3>{t("GPS")}</h3>
-      {g && !g.enabled && <p class="dim">{t("Off ([gps] device is empty).")}</p>}
+      {g && !g.enabled && <p class="dim">{t("Off.")} <a href="#/admin/config/gps">{t("Set it up")}</a></p>}
+      {g && g.enabled && (!g.open || g.last_error) && (
+        <p class="warn">
+          {g.device}: {g.last_error ?? t("not open")}
+        </p>
+      )}
       {g && g.enabled && (
         <dl>
-          {/* i18n: the serial port the GPS receiver talks on */}
-          <dt>{t("Receiver")}</dt>
-          <dd class={g.open && !g.last_error ? "" : "warn"}>
-            {g.device} {g.open ? (g.last_error ? `(${g.last_error})` : "") : `(${g.last_error ?? t("not open")})`}
-            {g.last_sentence !== null && <span class="dim"> {t("{n} sentences, last {ago} ago", { n: g.sentences, ago: ago(g.last_sentence) })}</span>}
-            {g.bad > 0 && <span class="dim">{", "}{tn("{n} unreadable", "{n} unreadable", g.bad)}</span>}
-          </dd>
-          {g.baud != null && (
-            <>
-              {/* i18n: the serial line's speed to the GPS receiver */}
-              <dt>{t("Speed")}</dt>
-              <dd>
-                {g.baud} baud
-                {/* i18n: web888d told the receiver to use this speed when it started (it was at its default, 9600) */}
-                {g.baud_set && <span class="dim"> {t("(set from 9600 at start)")}</span>}
-              </dd>
-            </>
-          )}
           {/* i18n: the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT */}
           <dt>{t("Antenna")}</dt>
           <dd class={g.antenna && g.antenna !== "OK" ? "warn" : ""}>
@@ -513,15 +507,6 @@ function GpsCard({ c }: { c: Clock }) {
               </span>
             )}
           </dd>
-          {f?.valid && f.report_offset_s !== null && (
-            <>
-              {/* i18n: how long after the pulse (PPS) the receiver's report of that second began */}
-              <dt>{t("Report")}</dt>
-              <dd>
-                {t("{ms} ms after the pulse", { ms: Math.round(-f.report_offset_s * 1000) })}
-              </dd>
-            </>
-          )}
           {f?.valid && f.lat !== null && f.lon !== null && (
             <>
               {/* i18n: where the GPS says the receiver is */}
@@ -546,13 +531,6 @@ function GpsCard({ c }: { c: Clock }) {
                   </span>
                 ))}
           </dd>
-          {g.texts.length > 0 && (
-            <>
-              {/* i18n: the GPS receiver's own text messages (firmware, model) */}
-              <dt>{t("Says")}</dt>
-              <dd>{g.texts.join(" · ")}</dd>
-            </>
-          )}
           {g.pps.device && (
             <>
               {/* i18n: the PPS edges the kernel timestamps, paired with the GPS receiver's reports */}
@@ -595,6 +573,47 @@ function GpsCard({ c }: { c: Clock }) {
           </dd>
           {c.ext_clk && <AdcTrim x={c.ext_clk} />}
         </dl>
+      )}
+      {g && g.enabled && (
+        <details>
+          <summary>{t("Details")}</summary>
+          <dl>
+            {/* i18n: the serial port the GPS receiver talks on */}
+            <dt>{t("Receiver")}</dt>
+            <dd class={g.open && !g.last_error ? "" : "warn"}>
+              {g.device} {g.open ? (g.last_error ? `(${g.last_error})` : "") : `(${g.last_error ?? t("not open")})`}
+              {g.last_sentence !== null && <span class="dim"> {t("{n} sentences, last {ago} ago", { n: g.sentences, ago: ago(g.last_sentence) })}</span>}
+              {g.bad > 0 && <span class="dim">{", "}{tn("{n} unreadable", "{n} unreadable", g.bad)}</span>}
+            </dd>
+            {g.baud != null && (
+              <>
+                {/* i18n: the serial line's speed to the GPS receiver */}
+                <dt>{t("Speed")}</dt>
+                <dd>
+                  {g.baud} baud
+                  {/* i18n: web888d told the receiver to use this speed when it started (it was at its default, 9600) */}
+                  {g.baud_set && <span class="dim"> {t("(set from 9600 at start)")}</span>}
+                </dd>
+              </>
+            )}
+            {f?.valid && f.report_offset_s !== null && (
+              <>
+                {/* i18n: how long after the pulse (PPS) the receiver's report of that second began */}
+                <dt>{t("Report")}</dt>
+                <dd>
+                  {t("{ms} ms after the pulse", { ms: Math.round(-f.report_offset_s * 1000) })}
+                </dd>
+              </>
+            )}
+            {g.texts.length > 0 && (
+              <>
+                {/* i18n: the GPS receiver's own text messages (firmware, model) */}
+                <dt>{t("Says")}</dt>
+                <dd>{g.texts.join(" · ")}</dd>
+              </>
+            )}
+          </dl>
+        </details>
       )}
     </section>
   );
@@ -724,7 +743,7 @@ function SatellitesCard({ c }: { c: Clock }) {
                 <th class="r" title={t("Azimuth")}>
                   {t("Az")}
                 </th>
-                <th class="r" colSpan={2}>
+                <th class="r unit" colSpan={2}>
                   dB-Hz
                 </th>
                 {/* i18n: the satellite is used in the position fix (a short column head: a tick) */}
@@ -873,7 +892,7 @@ function ServeCard({ c, reload }: { c: Clock; reload: () => void }) {
           </dl>
         </>
       )}
-      {!ns.enabled && <p class="dim">{t("Off: chrony answers no one. Handy where the Internet is poor (a DXpedition): the shack's computers can then take their time from the receiver.")}</p>}
+      {!ns.enabled && <p class="dim">{t("For places without a good Internet connection: the computers there can take their time from the receiver.")}</p>}
     </section>
   );
 }
@@ -885,7 +904,7 @@ export function ClockPage() {
   if (!c) return <p class="dim">{t("Loading…")}</p>;
   return (
     <>
-      <Figures c={c} />
+      <ClockHealth c={c} />
       <div class="dash">
         <div class="col">
           <SystemCard c={c} />
@@ -907,62 +926,31 @@ export function ClockPage() {
   );
 }
 
-/** The tab's key figures: the system clock against its reference, the
- * ADC clock's correction, the GPS fix, the time-code stations heard. */
-function Figures({ c }: { c: Clock }) {
+/** Whether the clock can be trusted, in a sentence; what is amiss under
+ * it. The figures are in the cards. */
+function ClockHealth({ c }: { c: Clock }) {
   const tr = c.chrony.tracking;
   const k = c.kernel;
   const synced = k ? k.synced : !!tr;
   const ref =
     tr?.ref_name === "LF" || tr?.ref_id === "4C460000"
-      ? t("time-code stations")
+      ? t("the time-code stations")
       : tr?.ref_name === "GPS" || tr?.ref_id === "47505300"
         ? t("GPS")
         : (tr?.ref_name ?? "");
-  const p = c.pps;
   const f = c.gps?.enabled ? c.gps.fix : null;
   const st = c.timecode?.stations ?? [];
-  const heard = st.filter((x) => x.ok).length;
+  const bound = tr ? secs((tr.root_delay_s ?? 0) / 2 + (tr.root_dispersion_s ?? 0)) : null;
   return (
-    <div class="kpis">
-      <div class={`kpi ${synced ? "" : "warn"}`}>
-        <span class="v">{tr?.slow_s !== undefined ? secs(Math.abs(tr.slow_s)) : synced ? t("yes") : t("no")}</span>
-        {/* i18n: the system clock's offset from the source it follows (a figure's label); {ref}: GPS, an NTP server's name, ... */}
-        <span class="l">{ref ? t("system clock from {ref}", { ref }) : synced ? t("system clock synchronised") : t("system clock not synchronised")}</span>
-      </div>
-      {p && (
-        <div class="kpi">
-          <span class="v">
-            {p.adc_source === "pps" || p.adc_source === "timecode" ? `${p.adc_ppm >= 0 ? "+" : ""}${p.adc_ppm.toFixed(3)}` : "–"}
-            <small> ppm</small>
-          </span>
-          <span class="l">{p.adc_source === "pps" ? t("ADC clock, by GPS") : p.adc_source === "timecode" ? t("ADC clock, by the time-code stations") : t("ADC clock, not corrected")}</span>
-        </div>
-      )}
-      {f && (
-        <div class={`kpi ${f.valid ? "" : "warn"}`}>
-          <span class="v">{!f.valid ? tc("GPS fix", "none") : f.mode >= 3 ? t("3D") : t("2D")}</span>
-          {/* i18n: the GPS fix (a figure's label), with the satellites used for it */}
-          <span class="l">{f.valid ? tn("GPS fix, {n} satellite", "GPS fix, {n} satellites", f.used) : t("GPS fix")}</span>
-        </div>
-      )}
-      {c.timecode && (
-        <div class={`kpi ${st.length > 0 && heard === 0 ? "warn" : ""}`}>
-          <span class="v">
-            {heard}
-            <small> / {st.length}</small>
-          </span>
-          {/* i18n: time-code stations decoded in the last minute, of those watched (a figure's label) */}
-          <span class="l">{t("time-code stations decoded")}</span>
-        </div>
-      )}
-      {c.ntp_server && (
-        <div class="kpi">
-          <span class="v">{c.ntp_server.enabled ? t("on") : t("off")}</span>
-          <span class="l">{t("NTP for the local network")}</span>
-        </div>
-      )}
-    </div>
+    <Health
+      bad={!synced}
+      // i18n: {ref}: what the clock follows: GPS, the time-code stations, an NTP server's name
+      title={!synced ? t("The clock isn't synchronised") : ref ? t("The clock follows {ref}", { ref }) : t("The clock is synchronised")}
+      facts={synced && bound ? t("Within {error} of true time", { error: bound }) : undefined}
+      problems={[
+        f && !f.valid && t("GPS has no fix."),
+        st.length > 0 && !st.some((x) => x.ok) && t("No time-code station was decoded in the last minute."),
+      ]}
+    />
   );
 }
-

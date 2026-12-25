@@ -45,7 +45,7 @@ kill $P
 | `tokens.mjs` | API tokens in the admin page: make one (shown once), a request with it, the list, revoking it; the phone layout | an admin password; `ADMIN_PW`, `OUT` |
 | `phone.mjs` | the phone layout's panels with touch: More, Spots, Map (tap, tap again to tune), FT8/FT4/WSPR, Labels, status | a running server; `OUT` dir as the 2nd argument |
 | `ops.mjs` | Logs (each source, the filter), Configuration's Backup (download, then restore it through the file input), Update's Boot loader card, the phone layout | an admin password; `ADMIN_PW`, `OUT` |
-| `update.mjs` | the Update tab: look for an OS release; `ACT=install` installs it into the other slot, `ACT=reboot` reboots | the OS image with RAUC (the emulator); `ADMIN_PW` |
+| `update.mjs` | the Update tab: check for an OS release; `ACT=install` installs it into the other slot, `ACT=reboot` reboots | the OS image with RAUC (the emulator); `ADMIN_PW` |
 | `idle.mjs` | idle limit ends the session, no auto-reconnect | `[limits] idle_minutes = 1` |
 | `access.mjs` | IQ mode and its WAV, the AF spectrum, the info page, the admin's ADC switch, info photo and Ban; `GUEST=1`: two visitors on one open receiver (queue, log in) | `ADMIN_PW` (an admin password); `GUEST=1`: `LISTENER_PW` and `[limits] open_channels = 1` |
 | `prop.mjs` | the propagation panel: all regions now, a mode, one region's day, no sideways scroll; `W`/`H`/`DPR` for a phone | `[station] locator` |

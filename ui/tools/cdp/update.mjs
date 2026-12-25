@@ -23,7 +23,7 @@ if (await p.ev("!!document.querySelector('.admin-login input')")) {
 }
 await p.ev("location.hash = '#/admin/update'");
 // the tab loads (slowly in the emulator)
-for (let i = 0; i < 40 && !(await p.ev("[...document.querySelectorAll('.card button')].some(b => b.textContent.startsWith('Look for'))")); i++) await sleep(500);
+for (let i = 0; i < 40 && !(await p.ev("[...document.querySelectorAll('.card button')].some(b => b.textContent.startsWith('Check for'))")); i++) await sleep(500);
 await p.ev("window.confirm = () => true");
 const click = async (text) =>
   console.log(
@@ -32,7 +32,7 @@ const click = async (text) =>
       `(() => { const b = [...document.querySelectorAll('.card button, .card a')].find(b => b.textContent.startsWith(${lit(text)})); if (!b) return false; b.click(); return true; })()`,
     ),
   );
-await click("Look for");
+await click("Check for");
 await sleep(8000);
 if (act === "install") {
   await click("Install");

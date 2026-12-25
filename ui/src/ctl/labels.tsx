@@ -23,8 +23,8 @@ export function LabelOptions() {
       <label title={t("Band plan and service bands between the spectrum and the scale")}>
         <input type="checkbox" checked={ribbonOn.value} onChange={(e) => setRibbon(e.currentTarget.checked)} /> {t("Band ribbon")}
       </label>
-      <label title={t("IARU region of the band plan and the amateur frequencies")}>
-        {t("Region")}{" "}
+      <label class="config-row" title={t("IARU region of the band plan and the amateur frequencies")}>
+        {t("Region")}
         <select value={region.value} onChange={(e) => setRegion(Number(e.currentTarget.value))}>
           <option value={0}>
             {t("receiver's")}

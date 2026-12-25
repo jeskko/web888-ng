@@ -80,7 +80,7 @@ export function Js8Panel() {
           </p>
         )}
         {msgs.length === 0 ? (
-          <p class="dim">{t("Nothing yet: JS8's Normal, Fast, Turbo and Slow periods are each decoded as they end, every signal in the passband. Messages of several frames are joined per frequency.")}</p>
+          <p class="dim">{t("Nothing yet. Messages show as their period ends, after 6 to 30 s.")}</p>
         ) : (
           msgs.map((m) => <Line m={m} />)
         )}

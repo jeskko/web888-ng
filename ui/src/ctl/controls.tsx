@@ -85,6 +85,8 @@ import {
   afOn,
   setAf,
   osUpdate,
+  load,
+  save,
 } from "../state.ts";
 
 /** The frequency entry is open (a click on the dial, or key g). */
@@ -328,7 +330,7 @@ function StreamCtl() {
   return (
     <Pop
       cls="stream-ctl"
-      label={codec ? `${codec.label} · ${s.audio_rate / 1000}k` : rate}
+      label={codec ? `${codec.label} ${s.audio_rate / 1000}k` : rate}
       title={t("The audio stream: {what}, {rate}", { what: codec ? codec.title : "PCM", rate })}
     >
       {codec && (
@@ -350,7 +352,7 @@ function StreamCtl() {
               ))}
             </span>
           </div>
-          <p class="dim">{t("Audio rate: 12 kS/s (passband to ±5 kHz) or 24 kS/s (to ±10 kHz: broadcast AM, NBFM, I/Q; twice the data)")}</p>
+          <p class="dim">{t("24 kS/s doubles the widest passband to ±10 kHz, and the data")}</p>
         </>
       )}
     </Pop>
@@ -813,7 +815,7 @@ function UserList() {
             <td class="r">{formatKhz(s.hz)}</td>
             <td>
               {s.mode.toUpperCase()}
-              {!s.share && <span class="dim"> · {t("private")}</span>}
+              {!s.share && <span class="dim"> {t("private")}</span>}
             </td>
           </tr>
           {users.value.map((u) => {
@@ -829,7 +831,7 @@ function UserList() {
                 <td class="r">{u.hz === undefined ? t("private") : formatKhz(u.hz)}</td>
                 <td>
                   {u.mode?.toUpperCase() ?? ""}
-                  {!u.rx && ` · ${t("waiting")}`}
+                  {!u.rx && ` ${t("waiting")}`}
                 </td>
               </tr>
             );
@@ -847,7 +849,7 @@ function UserList() {
                 <tr key={`${k.mode}${k.dial}`} class={k.on ? "pick" : "pick dim"} {...rowAction(pick(() => pickSkimmer(k)))} title={t("Click to tune there")}>
                   <td>{k.mode}</td>
                   <td class="r">{formatKhz(k.dial)}</td>
-                  <td>USB{!k.on && ` · ${t("waiting")}`}</td>
+                  <td>{!k.on && t("waiting")}</td>
                 </tr>
               ))}
             </tbody>
@@ -1054,38 +1056,48 @@ const N = ({ v, w, left }: { v: string | number; w: number; left?: boolean }) =>
   </span>
 );
 
+/** The connection's and the receiver's figures (rates, buffer, drops,
+ * load) shown in the status bar; off, only what needs a look. */
+export const figuresOn = signal(load("figures") === "1");
+
+function setFigures(on: boolean) {
+  figuresOn.value = on;
+  save("figures", on ? "1" : "0");
+}
+
 export function StatusBar() {
   const c = conn.value;
   const s = status.value;
   const a = audioStats.value;
   const r = radio.value;
+  const all = figuresOn.value;
   return (
     <div class="status">
       <span class={`conn ${c}`} role="status">{t(CONN_TEXT[c])}</span>
       {connNote.value && <span>{connNote.value}</span>}
-      {r && (
+      {all && r && (
         <span>
-          {r.backend} · {(r.rx_rate / 1e3).toFixed(0)} kS/s
+          {r.backend} {(r.rx_rate / 1e3).toFixed(0)} kS/s
         </span>
       )}
-      {latencyMs.value !== null && (
+      {all && latencyMs.value !== null && (
         <span>
           {/* i18n: rtt = round-trip time to the receiver, in milliseconds */}
           {tx("rtt {v} ms", { v: <N v={latencyMs.value.toFixed(0)} w={4} /> })}
         </span>
       )}
-      {audioKbps.value !== null && st.value && (
+      {all && audioKbps.value !== null && st.value && (
         <span title={t("How the audio comes, and its data rate")}>
           {tx("{codec} {v} kbit/s", { codec: st.value.codec ?? "pcm16", v: <N v={audioKbps.value.toFixed(0)} w={3} /> })}
         </span>
       )}
-      {wfKbps.value !== null && (
+      {all && wfKbps.value !== null && (
         <span title={t("The waterfall's data rate")}>
           {/* i18n: wf = waterfall */}
           {tx("wf {v} kbit/s", { v: <N v={wfKbps.value.toFixed(0)} w={3} /> })}
         </span>
       )}
-      {audioOn.value && a && (
+      {all && audioOn.value && a && (
         <span title={t("Audio buffer, underruns, playback trim")}>
           {/* i18n: buf = audio buffer; underruns = the buffer ran empty and the sound broke up; ppm = parts per million (playback speed trim) */}
           {tx("buf {fill} ms · {under} underruns · {trim} ppm", {
@@ -1101,7 +1113,7 @@ export function StatusBar() {
           <a href={httpsUrl(location)}>https</a>
         </span>
       )}
-      {s && (
+      {all && s && (
         <span title={t("Frames dropped (audio / waterfall), audio gaps")}>
           {tx("drops {audio}/{wf} · gaps {gaps}", {
             audio: <N v={s.audio_drops} w={3} />,
@@ -1111,51 +1123,51 @@ export function StatusBar() {
         </span>
       )}
       {s && !s.hw_rate_ok && <span class="warn">{t("hardware falling behind")}</span>}
-      {s && s.clock_ppm !== 0 && (
+      {all && s && s.clock_ppm !== 0 && (
         <span>
           {tx("clock {v} ppm", { v: <N v={s.clock_ppm.toFixed(3)} w={6} /> })}
         </span>
       )}
-      {s && (s.cpu !== undefined || s.temp_c !== undefined) && (
-        <span title={t("The receiver's CPU load (all cores) and temperature")}>
-          {s.cpu !== undefined && <span class={s.cpu >= 90 ? "warn" : ""}>{tx("cpu {v} %", { v: <N v={s.cpu.toFixed(0)} w={3} /> })}</span>}
-          {s.cpu !== undefined && s.temp_c !== undefined && " · "}
-          {s.temp_c !== undefined && <span class={s.temp_c >= 85 ? "warn" : ""}><N v={s.temp_c.toFixed(0)} w={3} /> °C</span>}
+      {s?.cpu !== undefined && (all || s.cpu >= 90) && (
+        <span class={s.cpu >= 90 ? "warn" : ""} title={t("The receiver's CPU load (all cores) and temperature")}>
+          {tx("cpu {v} %", { v: <N v={s.cpu.toFixed(0)} w={3} /> })}
+        </span>
+      )}
+      {s?.temp_c !== undefined && (all || s.temp_c >= 85) && (
+        <span class={s.temp_c >= 85 ? "warn" : ""} title={t("The receiver's CPU load (all cores) and temperature")}>
+          <N v={s.temp_c.toFixed(0)} w={3} /> °C
         </span>
       )}
       <span class="right">
         {guestOpen.value > 0 && (
-          <>
-            <button
-              type="button"
-              class="link"
-              onClick={guestLogin}
-              title={t("You listen as a visitor: {n} of the receivers are open without the password. Log in for any.", { n: guestOpen.value })}
-            >
-              {t("visitor: log in")}
-            </button>
-            {" · "}
-          </>
+          <button
+            type="button"
+            class="link"
+            onClick={guestLogin}
+            title={t("You listen as a visitor: {n} of the receivers are open without the password. Log in for any.", { n: guestOpen.value })}
+          >
+            {t("visitor: log in")}
+          </button>
         )}
-        {server.value}
+        <span>{server.value}</span>
         {osUpdate.value && (
-          <>
-            {" "}
-            <a
-              href="#/admin/update"
-              class="os-update"
-              title={
-                osUpdate.value.installed
-                  ? t("web888-ng {version} is installed: the unit starts it at its next restart (admin page, Update)", { version: osUpdate.value.version })
-                  : t("web888-ng {version} is out: the admin can install it on the admin page's Update tab", { version: osUpdate.value.version })
-              }
-            >
-              {/* i18n: short mark next to the version in the status bar: a newer OS release is out (or installed and waiting for a restart) */}
-              {osUpdate.value.installed ? tc("os update", "restart") : tc("os update", "update")}
-            </a>
-          </>
-        )}{" "}
-        ·{" "}
+          <a
+            href="#/admin/update"
+            class="os-update"
+            title={
+              osUpdate.value.installed
+                ? t("web888-ng {version} is installed: the unit starts it at its next restart (admin page, Update)", { version: osUpdate.value.version })
+                : t("web888-ng {version} is out: the admin can install it on the admin page's Update tab", { version: osUpdate.value.version })
+            }
+          >
+            {/* i18n: short mark next to the version in the status bar: a newer OS release is out (or installed and waiting for a restart) */}
+            {osUpdate.value.installed ? tc("os update", "restart") : tc("os update", "update")}
+          </a>
+        )}
+        <button type="button" class={all ? "link on" : "link"} aria-pressed={all} onClick={() => setFigures(!all)} title={t("Data rates, delay, dropouts and the receiver's load")}>
+          {/* i18n: a switch in the status bar: the connection's figures shown (rates, delay, dropouts, load) */}
+          {t("figures")}
+        </button>
         <button
           type="button"
           class={infoOpen.value ? "link on" : "link"}
@@ -1165,12 +1177,11 @@ export function StatusBar() {
           title={t("About this receiver: where it is, its antenna, its limits, privacy, licences")}
         >
           {t("info")}
-        </button>{" "}
-        ·{" "}
+        </button>
         <button type="button" class="link" aria-haspopup="dialog" onClick={() => (helpOpen.value = true)} title={t("Keys and mouse (key ?)")}>
           {t("keys")}
-        </button>{" "}
-        · <a href="#/admin">{t("admin")}</a>
+        </button>
+        <a href="#/admin">{t("admin")}</a>
       </span>
     </div>
   );

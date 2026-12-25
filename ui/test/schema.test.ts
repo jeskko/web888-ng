@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { getIn, kindOf, label, parse, resolve, same, setIn, type Schema } from "../src/admin/schema.ts";
+import { getIn, helpParts, kindOf, label, matches, parse, resolve, same, setIn, type Schema } from "../src/admin/schema.ts";
 
 const root = JSON.parse(
   readFileSync(new URL("../../crates/web/tests/proto/schema.json", import.meta.url), "utf8"),
@@ -85,4 +85,21 @@ test("paths, equality and labels", () => {
   assert.equal(label("per_ip"), "Per IP");
   assert.equal(label("dxspots"), "DX spots");
   assert.equal(label("ca_file"), "CA file");
+  assert.equal(label("atten_db"), "Attenuator (dB)");
+  assert.equal(label("serve_lan"), "Serve LAN");
+  assert.equal(label("pps_delay_ms"), "PPS delay (ms)");
+  assert.equal(label("hz"), "Hz");
+});
+
+test("help: the first sentence, the rest behind more", () => {
+  assert.deepEqual(helpParts("Short, with `code`."), ["Short, with code.", null]);
+  const rest = "A second sentence that says a good deal more about it, long enough to fold away.";
+  assert.deepEqual(helpParts(`Networks, e.g. 10.0.0.0/8 (home. Or away), are let in. ${rest}`), ["Networks, e.g. 10.0.0.0/8 (home. Or away), are let in.", rest]);
+});
+
+test("search: a setting by its key, its label or its help", () => {
+  const root: Schema = { properties: { gps: { properties: { baud: { type: "integer", description: "The serial speed." } } } } };
+  const gps = root.properties!.gps;
+  for (const q of ["baud", "gps", "serial"]) assert.ok(matches(["gps"], gps, root, q), q);
+  assert.ok(!matches(["gps"], gps, root, "mqtt"));
 });

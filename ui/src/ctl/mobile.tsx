@@ -322,7 +322,7 @@ function More({ close }: { close: () => void }) {
       <LookCtl af />
       <h4>{t("Memories")}</h4>
       <MemCtl inline />
-      <h3>{t("Configuration")}</h3>
+      <h4>{t("Configuration")}</h4>
       <ConfigBody />
       <h4>{t("Users")}</h4>
       <UsersCtl />

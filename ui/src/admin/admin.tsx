@@ -10,7 +10,8 @@ import { N_, t, tc, tn, tx } from "../i18n.ts";
 import { call, get, href, loggedOut, putText, type ApiToken, type Auth, type Changes, type LeaseRow, type Session, type Skimmers, type Stats, type UpdateView } from "./api.ts";
 import { ClockPage } from "./clock.tsx";
 import { ConfigPage } from "./configform.tsx";
-import { ago, usePoll } from "./util.ts";
+import { part, partFromHash } from "./part.ts";
+import { ago, Health, usePoll, useSome } from "./util.tsx";
 import { httpsOnly, httpsUrl } from "../url.ts";
 
 type Tab = "status" | "clock" | "sessions" | "config" | "labels" | "info" | "passwords" | "update" | "logs";
@@ -30,13 +31,18 @@ const TABS: { id: Tab; name: string }[] = [
   { id: "logs", name: N_("Logs") },
 ];
 
+/** `#/admin/<tab>[/<part>]`: the part is the configuration's section or
+ * the log shown. */
 function tabFromHash(): Tab {
-  const id = location.hash.replace(/^#\/admin\/?/, "") as Tab;
+  const id = location.hash.split("/")[2] as Tab;
   return TABS.some((x) => x.id === id) ? id : "status";
 }
 
 const tab = signal<Tab>(tabFromHash());
-window.addEventListener("hashchange", () => (tab.value = tabFromHash()));
+window.addEventListener("hashchange", () => {
+  tab.value = tabFromHash();
+  part.value = partFromHash();
+});
 
 const khz = (hz: number | null) => (hz === null ? "–" : `${formatKhz(hz)} kHz`);
 
@@ -94,7 +100,7 @@ function Login({ auth, onDone }: { auth: Auth; onDone(): void }) {
         value={pw}
         onInput={(e) => setPw((e.target as HTMLInputElement).value)}
       />
-      <button type="submit" class="on" disabled={!pw}>
+      <button type="submit" class="primary" disabled={!pw}>
         {t("Log in")}
       </button>
       {err && <p class="warn">{err}</p>}
@@ -144,75 +150,30 @@ function StatusPage() {
     setLeases(l);
   }, 2000);
   if (!stats || !leases) return <p class="dim">{t("Loading…")}</p>;
-  const byChannel = new Map(leases.leases.filter((l) => l.channel !== null).map((l) => [l.channel!, l]));
-  const queue = leases.leases.filter((l) => l.waiting !== null).sort((a, b) => a.waiting! - b.waiting!);
-  const threads = [...stats.threads].sort((a, b) => (b.cpu_pct ?? 0) - (a.cpu_pct ?? 0));
+  const queue = leases.leases.filter((l) => l.waiting !== null);
   const bands = skim?.available ? (skim.bands ?? []) : [];
-  const running = bands.filter((b) => b.running).length;
   const shed = bands.filter((b) => b.enabled && b.granted === false).length;
   const src = stats.hw.clock_source;
+  const problems = [
+    !stats.hw.hw_rate_ok && t("Samples from the radio come too slowly: the hardware or its driver is falling behind."),
+    rates !== null && rates.overloads > 0 && t("The ADC is overloaded now: strong signals distort every listener's audio. The RF attenuator helps."),
+    shed > 0 && tn("{n} skimmer is off for lack of CPU time.", "{n} skimmers are off for lack of CPU time.", shed),
+    queue.length > 0 && tn("{n} listener waits for a receiver.", "{n} listeners wait for a receiver.", queue.length),
+  ];
   return (
     <>
-      <div class="kpis">
-        <div class="kpi">
-          <span class="v">{stats.sessions}</span>
-          {/* i18n: the people listening on the web page now (a figure's label) */}
-          <span class="l">{t("listeners")}</span>
-        </div>
-        <div class="kpi">
-          <span class="v">
-            {byChannel.size}
-            <small> / {leases.channels}</small>
-          </span>
-          {/* i18n: RX channels (receivers) in use, of all there are (a figure's label) */}
-          <span class="l">{t("RX channels in use")}</span>
-        </div>
-        {bands.length > 0 && (
-          <div class={`kpi ${shed > 0 ? "warn" : ""}`}>
-            <span class="v">
-              {running}
-              <small> / {bands.length}</small>
-            </span>
-            <span class="l">{shed > 0 ? tn("skimmers running, {n} shed", "skimmers running, {n} shed", shed) : t("skimmers running")}</span>
-          </div>
-        )}
-        <div class={`kpi ${stats.hw.hw_rate_ok ? "" : "warn"}`}>
-          <span class="v">{rates ? (rates.frames / 1e3).toFixed(1) : "…"}<small> k/s</small></span>
-          {/* i18n: the rate of sample frames from the hardware (a figure's label) */}
-          <span class="l">{stats.hw.hw_rate_ok ? t("RX frames") : t("RX frames, falling behind")}</span>
-        </div>
-        <div class="kpi">
-          <span class="v">
-            {stats.hw.clock_ppm === 0 && src !== "pps" && src !== "timecode" ? "–" : `${stats.hw.clock_ppm >= 0 ? "+" : ""}${stats.hw.clock_ppm.toFixed(3)}`}
-            <small> ppm</small>
-          </span>
-          {/* i18n: the ADC clock's correction and what it comes from (a figure's label) */}
-          <span class="l">
-            {src === "pps" ? t("ADC clock, by GPS") : src === "timecode" ? t("ADC clock, by the time-code stations") : src === undefined && stats.hw.clock_ppm !== 0 ? t("ADC clock") : t("ADC clock, not corrected")}
-          </span>
-        </div>
-        <div class={`kpi ${rates && rates.overloads > 0 ? "warn" : ""}`}>
-          <span class="v">{stats.hw.adc_overloads}</span>
-          {/* i18n: blocks read while the ADC clipped, since the start (a figure's label) */}
-          <span class="l">{t("ADC overload blocks")}</span>
-        </div>
-      </div>
+      <Health
+        title={problems.some(Boolean) ? t("The receiver needs a look") : t("The receiver is working")}
+        problems={problems}
+        facts={tn("{n} listener", "{n} listeners", stats.sessions)}
+      >
+        <button onClick={() => void restart()}>{t("Restart web888d…")}</button>
+      </Health>
       <div class="dash">
         <div class="col">
           <section class="card">
             <h3>{t("Radio")}</h3>
             <dl>
-              <dt>{t("Frames lost")}</dt>
-              {/* i18n: ring = the ring buffer between the hardware reader and the DSP; frame = one block of samples from the ADC */}
-              <dd class={stats.hw.rx_lost_frames ? "warn" : ""} title={t("RX frames lost to ring overruns: the reader fell behind, a gap in every listener's audio")}>
-                {stats.hw.rx_lost_frames}
-              </dd>
-              <dt>{t("ADC overloads")}</dt>
-              {/* i18n: ADC = the analogue-to-digital converter; it overloads (clips) when the signal is too strong; a block = a chunk of samples read from it */}
-              <dd class={rates && rates.overloads > 0 ? "warn" : ""} title={t("RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps.")}>
-                {tn("{n} block", "{n} blocks", stats.hw.adc_overloads)}
-                {rates && rates.overloads > 0 ? " " + t("({rate}/s now)", { rate: rates.overloads.toFixed(1) }) : ""}
-              </dd>
               <dt>{t("RF attenuator")}</dt>
               <dd>
                 <AttenCtl set={stats.hw.atten_db} cfg={stats.hw.atten_cfg_db} />
@@ -225,123 +186,159 @@ function StatusPage() {
                   </dd>
                 </>
               )}
+              <dt>{t("Frames lost")}</dt>
+              {/* i18n: ring = the ring buffer between the hardware reader and the DSP; frame = one block of samples from the ADC */}
+              <dd class={stats.hw.rx_lost_frames ? "warn" : ""} title={t("RX frames lost to ring overruns: the reader fell behind, a gap in every listener's audio")}>
+                {stats.hw.rx_lost_frames}
+              </dd>
+              <dt>{t("ADC overloads")}</dt>
+              {/* i18n: ADC = the analogue-to-digital converter; it overloads (clips) when the signal is too strong; a block = a chunk of samples read from it */}
+              <dd class={rates && rates.overloads > 0 ? "warn" : ""} title={t("RX blocks read while the ADC clipped: strong signals distort every listener's audio. The RF attenuator helps.")}>
+                {tn("{n} block", "{n} blocks", stats.hw.adc_overloads)}
+                {rates && rates.overloads > 0 ? " " + t("({rate}/s now)", { rate: rates.overloads.toFixed(1) }) : ""}
+              </dd>
+              <dt>{t("ADC clock")}</dt>
+              {/* i18n: the ADC clock's correction and what it comes from */}
+              <dd>
+                {stats.hw.clock_ppm === 0 && src !== "pps" && src !== "timecode" ? t("not corrected") : `${stats.hw.clock_ppm >= 0 ? "+" : ""}${stats.hw.clock_ppm.toFixed(3)} ppm`}
+                {(src === "pps" || src === "timecode") && <span class="dim"> {src === "pps" ? t("by GPS") : t("by the time-code stations")}</span>}
+              </dd>
             </dl>
-            <button onClick={() => void restart()}>{t("Restart web888d…")}</button>
           </section>
-          <section class="card">
-            <h3>{t("DSP workers")}</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  {/* i18n: DSP worker = a thread that does the signal processing; jobs = work items it ran; busy = share of time working; shed = jobs skipped because it was overloaded; drops rx/wf = audio and waterfall blocks dropped (wf = waterfall) */}
-                  <th class="r">{t("jobs")}</th>
-                  {/* i18n: the share of time a DSP worker thread spends working (a column head) */}
-                  <th class="r">{tc("DSP worker", "busy")}</th>
-                  <th class="r">{t("shed")}</th>
-                  <th class="r">{t("drops rx/wf")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {stats.pool.map((w, k) => (
-                  <tr key={k}>
-                    <td>{k}</td>
-                    <td class="r">{w.jobs}</td>
-                    <td class="r">{rates ? `${rates.busy[k].toFixed(1)} %` : "…"}</td>
-                    <td class={`r ${w.shed > 0 ? "warn" : ""}`}>{w.shed}</td>
-                    <td class="r">
-                      {w.rx_dropped}/{w.wf_dropped}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <h4>{t("Waterfall views")}</h4>
-            {stats.wf_views.length === 0 ? (
-              <p class="dim">{t("none")}</p>
-            ) : (
-              <table>
-                <tbody>
-                  {stats.wf_views.map((v, k) => (
-                    <tr key={k}>
-                      {/* i18n: slot = a numbered waterfall channel of the receiver */}
-                      <td>{t("slot {n}", { n: v.slot })}</td>
-                      <td class="r">{khz(v.hz)}</td>
-                      <td class="r">÷{v.decim}</td>
-                      <td class="r">{v.fps} fps</td>
-                      <td class="r">
-                        {/* i18n: time-shared = the waterfall is shared between several listeners, taking turns */}
-                        {v.shared
-                          ? tn("{n} session, time-shared", "{n} sessions, time-shared", v.sessions.length)
-                          : tn("{n} session", "{n} sessions", v.sessions.length)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </section>
-          <section class="card">
-            <h3>{t("CPU per thread")}</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th>{t("thread")}</th>
-                  <th class="r">{tc("CPU use", "now")}</th>
-                  <th class="r">{tc("CPU use", "total")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {threads.map((th) => (
-                  <tr key={th.name}>
-                    <td>{th.name}</td>
-                    <td class="r">{th.cpu_pct === null ? "…" : `${th.cpu_pct.toFixed(1)} %`}</td>
-                    <td class="r">{th.cpu_s.toFixed(0)} s</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            <p class="dim">{t("% of one core since the last refresh, summed over threads of a name.")}</p>
-          </section>
+          <CpuCard stats={stats} busy={rates?.busy ?? null} />
         </div>
         <div class="col">
           {skim?.available && <SkimCard skim={skim} />}
-          {ovl && <OvlCard o={ovl} />}
         </div>
         <div class="col">
-          <section class="card">
-            <h3 class="head">
-              {t("RX channels")}
-              <span class="meta">{t("{used} of {total} in use", { used: byChannel.size, total: leases.channels })}</span>
-            </h3>
-            <table>
-              <tbody>
-                {Array.from({ length: leases.channels }, (_, ch) => {
-                  const l = byChannel.get(ch);
-                  return (
-                    <tr key={ch} class={l ? "" : "dim"}>
-                      <td>{ch}</td>
-                      <td>{l ? l.label : tc("RX channel", "free")}</td>
-                      <td class="r">{l ? khz(l.hz) : ""}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {queue.length > 0 && (
-              <>
-                <h4>{t("Waiting")}</h4>
-                <ol>
-                  {queue.map((l) => (
-                    <li key={l.id}>{l.label}</li>
-                  ))}
-                </ol>
-              </>
-            )}
-          </section>
+          <ChannelsCard total={leases.channels} leases={leases.leases} />
+          {ovl && <OvlCard o={ovl} />}
         </div>
       </div>
     </>
+  );
+}
+
+/** The CPU by thread, the busiest first; the DSP workers and the
+ * waterfall views folded away. */
+function CpuCard({ stats, busy }: { stats: Stats; busy: number[] | null }) {
+  const threads = [...stats.threads].sort((a, b) => (b.cpu_pct ?? 0) - (a.cpu_pct ?? 0));
+  const [some, more] = useSome(threads, 6);
+  return (
+    <section class="card">
+      <h3>{t("CPU per thread")}</h3>
+      <table title={t("% of one core since the last refresh, summed over threads of a name.")}>
+        <thead>
+          <tr>
+            <th>{t("thread")}</th>
+            <th class="r">{tc("CPU use", "now")}</th>
+            <th class="r">{tc("CPU use", "total")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {some.map((th) => (
+            <tr key={th.name}>
+              <td>{th.name}</td>
+              <td class="r">{th.cpu_pct === null ? "…" : `${th.cpu_pct.toFixed(1)} %`}</td>
+              <td class="r">{th.cpu_s.toFixed(0)} s</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {more}
+      <details>
+        <summary>{t("DSP workers")}</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              {/* i18n: DSP worker = a thread that does the signal processing; jobs = work items it ran; busy = share of time working; shed = jobs skipped because it was overloaded; drops rx/wf = audio and waterfall blocks dropped (wf = waterfall) */}
+              <th class="r">{t("jobs")}</th>
+              {/* i18n: the share of time a DSP worker thread spends working (a column head) */}
+              <th class="r">{tc("DSP worker", "busy")}</th>
+              <th class="r">{t("shed")}</th>
+              <th class="r">{t("drops rx/wf")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {stats.pool.map((w, k) => (
+              <tr key={k}>
+                <td>{k}</td>
+                <td class="r">{w.jobs}</td>
+                <td class="r">{busy ? `${busy[k].toFixed(1)} %` : "…"}</td>
+                <td class={`r ${w.shed > 0 ? "warn" : ""}`}>{w.shed}</td>
+                <td class="r">
+                  {w.rx_dropped}/{w.wf_dropped}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <h4>{t("Waterfall views")}</h4>
+        {stats.wf_views.length === 0 ? (
+          <p class="dim">{t("none")}</p>
+        ) : (
+          <table>
+            <tbody>
+              {stats.wf_views.map((v, k) => (
+                <tr key={k}>
+                  <td class="r">{khz(v.hz)}</td>
+                  <td class="r">{v.fps} fps</td>
+                  <td class="r">
+                    {/* i18n: time-shared = the waterfall is shared between several listeners, taking turns */}
+                    {v.shared
+                      ? tn("{n} session, time-shared", "{n} sessions, time-shared", v.sessions.length)
+                      : tn("{n} session", "{n} sessions", v.sessions.length)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </details>
+    </section>
+  );
+}
+
+/** The RX channels in use: the listeners' first, then the skimmers' and
+ * the time-code stations'; the queue under them. */
+function ChannelsCard({ total, leases }: { total: number; leases: LeaseRow[] }) {
+  // the receiver's own (skimmers, time codes) after everyone else's
+  const own = (l: LeaseRow) => l.class === "skimmer" || l.label.startsWith("time code");
+  const used = leases.filter((l) => l.channel !== null).sort((a, b) => Number(own(a)) - Number(own(b)) || a.channel! - b.channel!);
+  const queue = leases.filter((l) => l.waiting !== null).sort((a, b) => a.waiting! - b.waiting!);
+  const [some, more] = useSome(used, 8);
+  return (
+    <section class="card">
+      <h3 class="head">
+        {t("RX channels")}
+        <span class="meta">{t("{used} of {total} in use", { used: used.length, total })}</span>
+      </h3>
+      {used.length > 0 && (
+        <table>
+          <tbody>
+            {some.map((l) => (
+              <tr key={l.id}>
+                <td>{l.channel}</td>
+                <td>{l.label}</td>
+                <td class="r">{khz(l.hz)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {more}
+      {queue.length > 0 && (
+        <>
+          <h4>{t("Waiting")}</h4>
+          <ol>
+            {queue.map((l) => (
+              <li key={l.id}>{l.label}</li>
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -484,6 +481,7 @@ export function ovlCause(e: OvlEvent): string {
 /** The ADC overload events (`/api/admin/ovl`), newest first. */
 function OvlCard({ o }: { o: Ovl }) {
   const when = (s: number) => new Date(s * 1000).toISOString().slice(5, 19).replace("T", " ");
+  const [some, more] = useSome(o.events.slice(0, 30), 5);
   return (
     <section class="card">
       <h3>{t("ADC overloads")}</h3>
@@ -507,7 +505,7 @@ function OvlCard({ o }: { o: Ovl }) {
             </tr>
           </thead>
           <tbody>
-            {o.events.slice(0, 30).map((e) => (
+            {some.map((e) => (
               <tr key={e.start}>
                 <td>{when(e.start)}</td>
                 <td>{e.seconds.toFixed(1)} s</td>
@@ -534,6 +532,7 @@ function OvlCard({ o }: { o: Ovl }) {
           </tbody>
         </table>
       )}
+      {more}
     </section>
   );
 }
@@ -544,16 +543,18 @@ function SkimCard({ skim }: { skim: Skimmers }) {
   return (
     <section class="card">
       {/* i18n: skimmer = a background decoder that listens to a band (FT8, WSPR...) and reports the spots it hears */}
-      <h3>{t("Skimmers")}</h3>
+      <h3 class="head">
+        {t("Skimmers")}
+        {bands.length > 0 && <span class="meta">{t("{n} of {total} running", { n: bands.filter((b) => b.running && b.granted !== false).length, total: bands.length })}</span>}
+      </h3>
       {bands.length === 0 ? (
-        <p class="dim">{t("None configured ([[skimmer]] in the config).")}</p>
+        <p class="dim">{t("None yet.")} <a href="#/admin/config/skimmer">{t("Set them up")}</a></p>
       ) : (
         <table>
           <thead>
             <tr>
               {/* i18n: slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported */}
               <th>{t("band")}</th>
-              <th>{t("state")}</th>
               <th class="r">{t("spots/slot")}</th>
               <th class="r">{t("CPU/slot")}</th>
               <th class="r">{tc("skimmer", "last")}</th>
@@ -578,8 +579,9 @@ function SkimCard({ skim }: { skim: Skimmers }) {
                 <tr key={k} class={b.running ? "" : "dim"}>
                   <td>
                     {b.mode.toUpperCase()} {formatKhz(b.dial).slice(0, -4)} {b.band && <span class="dim">{b.band}</span>}
+                    {/* only what isn't as it should be */}
+                    {!(b.running && b.granted) && <span class={b.running ? "warn" : ""}> {state}</span>}
                   </td>
-                  <td class={b.running && !b.granted ? "warn" : ""}>{state}</td>
                   <td class="r">{b.slots ? (b.spots! / b.slots).toFixed(1) : "–"}</td>
                   <td class="r">{b.slots ? `${(b.cpu_per_slot_s! * 1e3).toFixed(0)} ms` : "–"}</td>
                   <td class={`r ${late ? "warn" : ""}`}>{b.last_slot ? t("{when} ago", { when: ago(b.last_slot) }) : "–"}</td>
@@ -601,8 +603,9 @@ function SkimCard({ skim }: { skim: Skimmers }) {
       {!p || !p.enabled ? (
         <p class="dim">
           {!skim.callsign || (skim.locator ?? "").length < 4
-            ? t("Not uploading: [station] needs a callsign and a locator.")
-            : t("Not uploading.")}
+            ? t("Not uploading: the station needs a callsign and a locator.")
+            : t("Not uploading.")}{" "}
+          <a href={`#/admin/config/${!skim.callsign || (skim.locator ?? "").length < 4 ? "station" : "report"}`}>{t("Set it up")}</a>
         </p>
       ) : (
         <dl>
@@ -613,10 +616,9 @@ function SkimCard({ skim }: { skim: Skimmers }) {
           </dd>
           <dt>{t("Sent")}</dt>
           <dd>
-            {/* i18n: a datagram = one UDP packet sent to PSKReporter, carrying several reports */}
             {p.last_sent
-              ? t("{reports} reports in {datagrams} datagrams, last {when} ago", { reports: p.reports, datagrams: p.datagrams, when: ago(p.last_sent) })
-              : t("{reports} reports in {datagrams} datagrams", { reports: p.reports, datagrams: p.datagrams })}
+              ? tn("{n} report, last {when} ago", "{n} reports, last {when} ago", p.reports, { when: ago(p.last_sent) })
+              : tn("{n} report", "{n} reports", p.reports)}
           </dd>
           <dt>{tc("upload queue", "Waiting")}</dt>
           <dd>{p.pending}</dd>
@@ -637,9 +639,14 @@ function SkimCard({ skim }: { skim: Skimmers }) {
           )}
         </dl>
       )}
-      <h4>WSPRnet</h4>
-      {!skim.wsprnet || !skim.wsprnet.enabled ? (
-        <p class="dim">{t("Not uploading ([report] wsprnet).")}</p>
+      {/* nothing to upload there without a WSPR skimmer */}
+      {(skim.wsprnet?.enabled || bands.some((b) => b.mode.toLowerCase() === "wspr")) && <h4>WSPRnet</h4>}
+      {!skim.wsprnet?.enabled ? (
+        bands.some((b) => b.mode.toLowerCase() === "wspr") && (
+          <p class="dim">
+            {t("Not uploading.")} <a href="#/admin/config/report">{t("Set it up")}</a>
+          </p>
+        )
       ) : (
         <dl>
           <dt>{t("Sent")}</dt>
@@ -745,7 +752,7 @@ function SessionsPage() {
                 <td>
                   <button onClick={() => void kick(s)}>{t("Kick")}</button>{" "}
                   {s.class !== "admin" && (
-                    <button onClick={() => void ban(s)} title={t("End its sessions and refuse its address from now on")}>
+                    <button class="danger" onClick={() => void ban(s)} title={t("End its sessions and refuse its address from now on")}>
                       {t("Ban")}
                     </button>
                   )}
@@ -793,14 +800,13 @@ function LabelsPage() {
         <h3>{t("The station's labels")}</h3>
         {/* i18n: labels = the frequency labels (markers) on the receiver's scale */}
         <p>{tn("{n} label. Listeners see them in yellow (Labels: Station).", "{n} labels. Listeners see them in yellow (Labels: Station).", count("own"))}</p>
-        <p>
-          <a href={href("api/admin/markers")} download="markers.csv">
-            {t("Download markers.csv")}
-          </a>
-          {" · "}
+        <p class="actions">
           <label class="file">
             {t("Upload a new list")} <input type="file" accept=".csv,text/csv,text/plain" onChange={(e) => void upload(e)} />
           </label>
+          <a href={href("api/admin/markers")} download="markers.csv">
+            {t("Download markers.csv")}
+          </a>
         </p>
         {msg && <p class={msg.ok ? "ok" : "warn"}>{msg.text}</p>}
         <p class="dim">
@@ -879,15 +885,14 @@ function InfoPage() {
       <section class="card">
         <h3>{t("Photo")}</h3>
         {photo && <img class="info-photo" src={`${href("api/info/photo")}?v=${v}`} alt={t("The receiver's photo")} />}
-        <p>
+        <p class="actions">
           <label class="file">
-            {photo ? t("Replace it") : t("Upload one")} <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void upload(e)} />
+            {photo ? t("Replace the photo") : t("Upload a photo")} <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => void upload(e)} />
           </label>
           {photo && (
-            <>
-              {" · "}
-              <button onClick={() => void remove()}>{t("Remove")}</button>
-            </>
+            <button class="danger" onClick={() => void remove()}>
+              {t("Remove the photo")}
+            </button>
           )}
         </p>
         {msg && <p class={msg.ok ? "ok" : "warn"}>{msg.text}</p>}
@@ -897,12 +902,13 @@ function InfoPage() {
         <h3>{t("What it says")}</h3>
         <p>
           {tx(
-            "Listeners open it with {info} on the receiver page. It shows the receiver's name and location (Configuration: kiwi.name, kiwi.location), the station's callsign, locator and antenna (station), your words (info.description, info.contact), the photo, and the limits they meet (limits).",
+            "Listeners open it with {info} on the receiver page: the station, your words, the photo and the limits. The words are in Configuration, under Info, Station and Kiwi.",
             { info: <b>{t("Info")}</b> },
           )}
         </p>
-        <p>
-          <a href="#/admin/config">{t("Configuration")}</a> · <a href="./#info">{t("See it as listeners do")}</a>
+        <p class="actions">
+          <a href="#/admin/config/info">{t("Change it")}</a>
+          <a href="./#info">{t("See it as listeners do")}</a>
         </p>
       </section>
     </div>
@@ -941,10 +947,16 @@ function PasswordsPage() {
             void send("admin", a1, t("Admin password changed; other admin logins have ended."));
           }}
         >
-          <input type="password" aria-label={t("New password")} placeholder={t("New password")} autocomplete="new-password" value={a1} onInput={val(setA1)} />
-          <input type="password" aria-label={t("New password again")} placeholder={t("Again")} autocomplete="new-password" value={a2} onInput={val(setA2)} />
+          <label class="fld">
+            {t("New password")}
+            <input type="password" autocomplete="new-password" value={a1} onInput={val(setA1)} />
+          </label>
+          <label class="fld">
+            {t("New password again")}
+            <input type="password" autocomplete="new-password" value={a2} onInput={val(setA2)} />
+          </label>
           <button type="submit" disabled={a1.length < 8 || a1 !== a2}>
-            {t("Change")}
+            {t("Change the password")}
           </button>
           <p class="dim">
             {t("At least 8 characters.")}
@@ -965,13 +977,16 @@ function PasswordsPage() {
             void send("listener", l1, t("Listener password set; listeners logged in with the old one must log in again."));
           }}
         >
-          <input type="password" aria-label={t("New listener password")} placeholder={t("New listener password")} autocomplete="new-password" value={l1} onInput={val(setL1)} />
+          <label class="fld">
+            {t("New password")}
+            <input type="password" autocomplete="new-password" value={l1} onInput={val(setL1)} />
+          </label>
           <button type="submit" disabled={!l1}>
-            {auth?.listener_password ? t("Change") : tc("password", "Set")}
+            {auth?.listener_password ? t("Change the password") : t("Set the password")}
           </button>
           {auth?.listener_password && (
-            <button type="button" onClick={() => void send("listener", null, t("Listener password removed: the receiver is open."))}>
-              {t("Remove")}
+            <button type="button" class="danger" onClick={() => void send("listener", null, t("Listener password removed: the receiver is open."))}>
+              {t("Remove the password")}
             </button>
           )}
         </form>
@@ -1071,7 +1086,7 @@ function TokensCard() {
                 <td>{tk.expires ? utcDay(tk.expires) : t("never")}</td>
                 <td>{tk.unlimited ? t("none") : t("as listeners")}</td>
                 <td>
-                  <button onClick={() => void revoke(tk)}>{t("Revoke")}</button>
+                  <button class="danger" onClick={() => void revoke(tk)}>{t("Revoke")}</button>
                 </td>
               </tr>
             ))}
@@ -1085,26 +1100,35 @@ function TokensCard() {
           void create();
         }}
       >
-        <input aria-label={t("Token name")} placeholder={t("Token name")} maxLength={32} value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-        <select aria-label={t("Scope")} value={scope} onChange={(e) => setScope((e.target as HTMLSelectElement).value as ApiToken["scope"])}>
-          {SCOPES.map((x) => (
-            <option key={x.id} value={x.id}>
-              {t(x.name)}: {t(x.what)}
-            </option>
-          ))}
-        </select>
-        <select aria-label={t("Expires")} value={days} onChange={(e) => setDays(Number((e.target as HTMLSelectElement).value))}>
-          {EXPIRY_DAYS.map((d) => (
-            <option key={d} value={d}>
-              {d ? tn("expires in {n} day", "expires in {n} days", d) : t("never expires")}
-            </option>
-          ))}
-        </select>
+        <label class="fld">
+          {t("Token name")}
+          <input type="text" maxLength={32} value={name} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+        </label>
+        <label class="fld">
+          {t("Scope")}
+          <select value={scope} onChange={(e) => setScope((e.target as HTMLSelectElement).value as ApiToken["scope"])}>
+            {SCOPES.map((x) => (
+              <option key={x.id} value={x.id}>
+                {t(x.name)}: {t(x.what)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label class="fld">
+          {t("Expires")}
+          <select value={days} onChange={(e) => setDays(Number((e.target as HTMLSelectElement).value))}>
+            {EXPIRY_DAYS.map((d) => (
+              <option key={d} value={d}>
+                {d ? tn("in {n} day", "in {n} days", d) : t("never")}
+              </option>
+            ))}
+          </select>
+        </label>
         <label title={t("Its sessions skip the per-address, session, idle and daily limits (a recorder)")}>
           <input type="checkbox" checked={unlimited} onChange={(e) => setUnlimited((e.target as HTMLInputElement).checked)} /> {t("no limits")}
         </label>
         <button type="submit" disabled={!name.trim()}>
-          {t("Make")}
+          {t("Make a token")}
         </button>
       </form>
       {made && (
@@ -1252,8 +1276,8 @@ function UpdatePage() {
               t("not looked yet")
             )}
           </dd>
-          {/* i18n: "Looked": when the server last checked GitHub for a new release */}
-          <dt>{t("Looked")}</dt>
+          {/* i18n: "Checked": when the server last looked on GitHub for a new release */}
+          <dt>{tc("update", "Checked")}</dt>
           <dd>
             {v.checked ? t("{when} ago", { when: ago(v.checked) }) : t("never")}
             {v.check_hours > 0 && v.enabled ? <span class="dim"> {t("(by itself every {n} h)", { n: v.check_hours })}</span> : null}
@@ -1263,10 +1287,10 @@ function UpdatePage() {
         {!v.enabled && <p class="warn">{t("Updates are off (Configuration: update.enabled).")}</p>}
         <p>
           <button onClick={() => void check()} disabled={!!busy || !v.enabled}>
-            {busy === "check" ? t("Looking…") : t("Look for a release")}
+            {busy === "check" ? t("Checking…") : t("Check for updates")}
           </button>{" "}
           {rel && v.newer && i.phase !== "done" && (
-            <button class="on" onClick={() => install(rel.version)} disabled={!!busy || running || !v.enabled}>
+            <button class="primary" onClick={() => install(rel.version)} disabled={!!busy || running || !v.enabled}>
               {t("Install {version}", { version: rel.version })}
             </button>
           )}
@@ -1316,7 +1340,7 @@ function UpdatePage() {
                   : t("Installed. Reboot to start it.")}
               </p>
               <p>
-                <button class="on" onClick={reboot} disabled={!!busy}>
+                <button class="primary" onClick={reboot} disabled={!!busy}>
                   {t("Reboot now")}
                 </button>
               </p>
@@ -1362,7 +1386,7 @@ function UpdatePage() {
           </tbody>
         </table>
         <p class="dim">
-          {t("An update goes into the slot not running; the old one stays as it was, to go back to. The boot loader on the card (BOOT.BIN, u-boot.img) is not part of it: see Boot loader below.")}
+          {t("An update goes into the slot not running; the old one stays as it was, to go back to.")}
         </p>
       </section>
       {msg && <p class={msg.ok ? "ok" : "warn"}>{msg.text}</p>}
@@ -1409,11 +1433,10 @@ function BackupCard() {
     <div class="cards">
       <section class="card">
         <h3>{t("Backup")}</h3>
-        <p>
+        <p class="actions">
           <a href={href("api/admin/backup")} download>
             {t("Download the settings")}
           </a>
-          {" · "}
           <label class="file">
             {busy ? t("Restoring…") : t("Restore from a file")}{" "}
             <input
@@ -1496,13 +1519,13 @@ function BootLoaderCard() {
               <dt>{t("On the card")}</dt>
               <dd>
                 {b.state === "current" ? (
-                  <span class="ok">
+                  <span class="ok" title={t("SPL {spl}, U-Boot {uboot}", { spl: short(b.installed_spl), uboot: short(b.installed_uboot) })}>
                     {b.shipped_version ? t("this system's (web888-ng {version})", { version: b.shipped_version }) : t("this system's")}
                   </span>
                 ) : (
                   <span class="warn">{t("another one")}</span>
                 )}{" "}
-                <span class="dim">
+                <span class="dim" hidden={b.state === "current"}>
                   {/* i18n: SPL = the first-stage boot loader (secondary program loader); the values are short hashes of the two files */}
                   {t("SPL {spl}, U-Boot {uboot}", { spl: short(b.installed_spl), uboot: short(b.installed_uboot) })}
                 </span>
@@ -1529,7 +1552,7 @@ function BootLoaderCard() {
               <>
                 {b.blocked && <p class="warn">{t("Not now: {reason}.", { reason: b.blocked })}</p>}
                 <p>
-                  <button class="on" onClick={() => void install()} disabled={busy || !!b.blocked}>
+                  <button class="primary" onClick={() => void install()} disabled={busy || !!b.blocked}>
                     {busy ? t("Writing…") : t("Write it to the card…")}
                   </button>
                 </p>
@@ -1564,7 +1587,8 @@ interface Logs {
 
 /** The system's logs: the last lines of one source, refreshed. */
 function LogsPage() {
-  const [src, setSrc] = useState<LogSource>("web888d");
+  const src = LOG_SOURCES.find((s) => s.id === part.value)?.id ?? "web888d";
+  const setSrc = (s: LogSource) => (location.hash = `#/admin/logs/${s}`);
   const [n, setN] = useState(300);
   const [filter, setFilter] = useState("");
   const [follow, setFollow] = useState(true);
@@ -1675,7 +1699,7 @@ export function AdminApp() {
     <div class="admin">
       <header>
         <strong>{t("web888d admin")}</strong>
-        <nav class="seg">
+        <nav aria-label={t("Admin pages")}>
           {TABS.map((tb) => (
             <button key={tb.id} class={tab.value === tb.id ? "on" : ""} aria-current={tab.value === tb.id ? "page" : undefined} onClick={() => (location.hash = `#/admin/${tb.id}`)}>
               {t(tb.name)}
@@ -1691,9 +1715,7 @@ export function AdminApp() {
         {tab.value === "clock" && <ClockPage />}
         {tab.value === "sessions" && <SessionsPage />}
         {tab.value === "config" && (
-          <ConfigPage onRestart={() => void restart()}>
-            <BackupCard />
-          </ConfigPage>
+          <ConfigPage onRestart={() => void restart()} backup={<BackupCard />} />
         )}
         {tab.value === "labels" && <LabelsPage />}
         {tab.value === "info" && <InfoPage />}

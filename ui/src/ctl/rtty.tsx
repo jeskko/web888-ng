@@ -77,7 +77,7 @@ export function RttyPanel() {
         {sigs.length === 0 ? (
           <p class="dim">
             {/* i18n: rate = baud (symbol rate); shift = frequency shift between the two tones; polarity = which tone is mark; character set = ITA2, ASCII etc. */}
-            {t("Nothing yet: every two-tone FSK signal in the passband is found, its rate, shift, framing (data bits, parity, stop bits), polarity and character set worked out, and decoded. A signal needs a few seconds before it locks.")}
+            {t("Nothing yet. Tune so that a two-tone signal is in the passband; it needs a few seconds before it locks.")}
           </p>
         ) : (
           sigs.map((x) => (

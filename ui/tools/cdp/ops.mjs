@@ -43,7 +43,7 @@ const after = await p.ev("document.querySelector('pre.log').textContent.split('\
 console.log(`filter: ${before} lines -> ${after}`);
 
 // Backup and restore
-await p.ev("location.hash = '#/admin/config'");
+await p.ev("location.hash = '#/admin/config/backup'");
 await sleep(2000);
 console.log("cards:", await p.ev("[...document.querySelectorAll('.card h3')].map(h => h.textContent).join(' | ')"));
 const backup = await p.ev(`fetch(${lit(url)} + "api/admin/backup").then(async r => ({ status: r.status, disp: r.headers.get('content-disposition'), body: await r.text() }))`);

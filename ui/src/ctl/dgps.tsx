@@ -179,7 +179,7 @@ export function DgpsPanel() {
           s && !band && <p class="dim">{t("DGPS is decoded in USB, LSB and CW.")}</p>
         )}
         {list.length === 0 ? (
-          <p class="dim">{t("Nothing yet: every DGPS beacon (283.5-325 kHz, MSK at 50-200 Bd) in the passband is found and its RTCM messages read: its station, health, position and satellites. A wide passband (USB, 3 kHz) reads several at once.")}</p>
+          <p class="dim">{t("Nothing yet. Tune to a beacon between 283.5 and 325 kHz; a wide passband (USB, 3 kHz) reads several at once.")}</p>
         ) : (
           list.map((b) => <Beacon b={b} rx={rx} />)
         )}

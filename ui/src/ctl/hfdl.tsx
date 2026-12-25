@@ -74,7 +74,7 @@ export function HfdlPanel() {
         {msgs.length === 0 ? (
           <p class="dim">
             {/* i18n: squitter = periodic announcement burst of a ground station; logon = an aircraft registering with a ground station; ACARS = aircraft messaging protocol (name kept) */}
-            {t("Nothing yet: tune USB to an HFDL channel (the list above). Each ground station sends a squitter every 32 s; aircraft logons, position reports and ACARS messages come as they are sent. Only bursts whose checksums pass are listed.")}
+            {t("Nothing yet. Pick a channel from the list above; each ground station sends something every 32 s.")}
           </p>
         ) : (
           msgs.map((m) => {

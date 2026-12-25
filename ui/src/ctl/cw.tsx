@@ -64,7 +64,7 @@ export function CwPanel() {
         )}
         {sigs.length === 0 ? (
           <p class="dim">
-            {t("Nothing yet: every keyed signal in the passband is found and decoded (9–45 WPM); text shows a few seconds behind the audio, once it has settled. A wide passband (USB) decodes several stations at once.")}
+            {t("Nothing yet. Text comes a few seconds behind the audio; a wide passband (USB) reads several stations at once.")}
           </p>
         ) : (
           <table>

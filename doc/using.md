@@ -35,7 +35,10 @@ If every receiver is taken you get the waterfall only, until one frees.
 * **The address** follows the view (`#f=7074&m=usb&z=256&c=7100`), so it can
   be bookmarked or shared.
 
-The status bar shows the device's CPU load and temperature.
+The status bar shows the connection, and warnings when there are any (a busy
+CPU, for example). **figures** beside the version adds the rest: round trip,
+codec and data rates, the audio buffer, drops, CPU load and temperature. The
+browser remembers it.
 
 ## On a phone
 

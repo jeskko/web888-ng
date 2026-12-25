@@ -66,6 +66,29 @@ export function kindOf(s: Schema): Kind {
   return { kind: "json" };
 }
 
+/** A setting's doc comment as help: its first sentence, and the rest
+ * (null when it is short enough to show whole). */
+export function helpParts(description: string): [string, string | null] {
+  const d = description.replace(/`/g, "").replace(/\s+/g, " ").trim();
+  if (d.length <= 110) return [d, null];
+  // a sentence's end: not after an abbreviation or inside brackets
+  for (const m of d.matchAll(/\. (?=\S)/g)) {
+    const head = d.slice(0, m.index + 1);
+    if (/\b(e\.g|i\.e|etc|incl|no|vs)\.$/i.test(head) || head.length < 20 || (head.split("(").length !== head.split(")").length)) continue;
+    const rest = d.slice(m.index + 2);
+    return rest.length < 30 ? [d, null] : [head, rest];
+  }
+  return [d, null];
+}
+
+/** Whether a setting (or one inside it) is about `q`: its name, its label
+ * or its help. */
+export function matches(path: string[], schema: Schema, root: Schema, q: string): boolean {
+  const s = resolve(schema, root);
+  const text = `${path.join(".")} ${label(path[path.length - 1] ?? "")} ${s.description ?? ""}`.toLowerCase();
+  return text.includes(q) || Object.entries(s.properties ?? {}).some(([k, v]) => matches([...path, k], v, root, q));
+}
+
 /** Text of a scalar for an input. */
 export function show(v: Json | undefined): string {
   if (v === null || v === undefined) return "";
@@ -124,13 +147,14 @@ export function getIn(obj: Json | undefined, path: string[]): Json | undefined {
   return o;
 }
 
-/** "wf_budget" -> "WF budget" */
+/** "wf_budget" -> "WF budget", "atten_db" -> "Attenuator (dB)" */
 export function label(key: string): string {
   if (key === "dxspots") return "DX spots";
   if (key === "update") return "OS updates";
   if (key === "timecode") return "Time codes";
   if (key === "timesync") return "Time sync";
-  const words = key.split("_").map((w) => (["wf", "ip", "tls", "iq", "adc", "ui", "hpsdr", "ca", "de", "dx"].includes(w) ? w.toUpperCase() : w));
+  const units: Record<string, string> = { db: "(dB)", hz: "(Hz)", mhz: "(MHz)", ms: "(ms)", s: "(s)", w: "(W)", ma: "(mA)", dbw: "(dBW)", minutes: "(minutes)", hours: "(hours)", atten: "attenuator", freq: "frequency", ssn: "sunspot number", kp: "Kp", pskreporter: "PSKReporter", wsprnet: "WSPRnet", smeter: "S-meter" };
+  const words = key.split("_").map((w, i) => (["wf", "ip", "tls", "iq", "adc", "ui", "hpsdr", "ca", "de", "dx", "mqtt", "gps", "lan", "ext", "clk", "pga", "url", "pps", "id", "db"].includes(w) && !(i > 0 && units[w]) ? w.toUpperCase() : i > 0 || w.length > 2 ? (units[w] ?? w) : w));
   const s = words.join(" ");
   return s.charAt(0).toUpperCase() + s.slice(1);
 }

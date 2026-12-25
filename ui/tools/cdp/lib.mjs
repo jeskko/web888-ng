@@ -64,6 +64,8 @@ export async function launch({ width = 1400, height = 900, dpr = 1, autoplay = f
     });
   await cdp("Runtime.enable");
   await cdp("Page.enable");
+  // the status bar's figures shown: the scripts read them
+  await cdp("Page.addScriptToEvaluateOnNewDocument", { source: `try { localStorage.getItem("web888.figures") ?? localStorage.setItem("web888.figures", "1") } catch {}` });
   await cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: dpr, mobile: false });
   const page = {
     cdp,

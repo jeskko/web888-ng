@@ -118,7 +118,7 @@ function Login() {
         value={pw}
         onInput={(e) => setPw((e.target as HTMLInputElement).value)}
       />
-      <button type="submit" disabled={busy || !pw}>
+      <button type="submit" class="primary" disabled={busy || !pw}>
         {guest ? t("Log in") : t("Listen")}
       </button>
       {guest && (

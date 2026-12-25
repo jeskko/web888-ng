@@ -5,6 +5,12 @@ status bar): status, clock, sessions, configuration, labels, the info page,
 passwords, OS updates and logs. The settings themselves are in
 [configuration.md](configuration.md).
 
+**Status** and **Clock** start with one sentence on how things are, then
+list problems if there are any; long lists show their first rows, with a
+button for the rest. **Configuration** shows one section at a time;
+**Find a setting** searches all of them. A tab and a section have their own
+address (`#/admin/config/gps`).
+
 ## Passwords
 
 There is no default password. Set one on the unit:

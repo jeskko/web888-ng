@@ -11,22 +11,25 @@ import { afOn, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, sh
 
 interface Decoder {
   label: string;
+  /** a few words beside the name */
   hint: string;
+  /** the whole of it, in the row's title */
+  more?: string;
   on: Signal<boolean>;
   set: (on: boolean) => void;
 }
 
 // i18n: hint = one-line description of each browser decoder; mode names (FT8, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
 export const DECODERS: Decoder[] = [
-  { label: "FT8/FT4/WSPR", hint: N_("on the frequency you tune; nothing is reported anywhere"), on: digiOn, set: setDigi },
-  { label: "CW", hint: N_("every keyed signal in the passband (Morse)"), on: cwOn, set: setCw },
-  { label: "RTTY", hint: N_("FSK/RTTY, NAVTEX and DSC, every parameter found from the signal"), on: rttyOn, set: setRtty },
-  { label: "PSK", hint: N_("PSK31, PSK63 and PSK125: every BPSK signal in the passband"), on: pskOn, set: setPsk },
-  { label: "JS8", hint: N_("JS8Call: heartbeats, directed messages and chat, every submode (USB)"), on: js8On, set: setJs8 },
-  { label: "DGPS", hint: N_("maritime DGPS beacons (283.5-325 kHz): station, position, satellites"), on: dgpsOn, set: setDgps },
-  { label: "HFDL", hint: N_("aircraft HF data link: position reports and ACARS (USB)"), on: hfdlOn, set: setHfdl },
-  { label: "FAX/SSTV", hint: N_("HF weather charts and SSTV pictures (USB)"), on: imgOn, set: setImg },
-  { label: N_("Time"), hint: N_("time-code stations: DCF77, MSF, WWVB, JJY, WWV/WWVH"), on: tcOn, set: setTc },
+  { label: "FT8/FT4/WSPR", hint: N_("on the frequency you tune"), more: N_("on the frequency you tune; nothing is reported anywhere"), on: digiOn, set: setDigi },
+  { label: "CW", hint: N_("Morse"), more: N_("every keyed signal in the passband (Morse)"), on: cwOn, set: setCw },
+  { label: "RTTY", hint: N_("also NAVTEX and DSC"), more: N_("FSK/RTTY, NAVTEX and DSC, every parameter found from the signal"), on: rttyOn, set: setRtty },
+  { label: "PSK", hint: "PSK31, PSK63, PSK125", more: N_("PSK31, PSK63 and PSK125: every BPSK signal in the passband"), on: pskOn, set: setPsk },
+  { label: "JS8", hint: N_("JS8Call messages"), more: N_("JS8Call: heartbeats, directed messages and chat, every submode (USB)"), on: js8On, set: setJs8 },
+  { label: "DGPS", hint: N_("maritime beacons, 283.5–325 kHz"), more: N_("maritime DGPS beacons (283.5-325 kHz): station, position, satellites"), on: dgpsOn, set: setDgps },
+  { label: "HFDL", hint: N_("aircraft positions and messages"), more: N_("aircraft HF data link: position reports and ACARS (USB)"), on: hfdlOn, set: setHfdl },
+  { label: "FAX/SSTV", hint: N_("weather charts and pictures"), more: N_("HF weather charts and SSTV pictures (USB)"), on: imgOn, set: setImg },
+  { label: N_("Time"), hint: "DCF77, MSF, WWVB, JJY, WWV", more: N_("time-code stations: DCF77, MSF, WWVB, JJY, WWV/WWVH"), on: tcOn, set: setTc },
   { label: N_("Signal ID"), hint: N_("identify the signals in the passband"), on: sigOn, set: setSig },
   { label: "JTTY", hint: N_("WSJT-X's keyboard mode"), on: jttyOn, set: setJtty },
 ];
@@ -37,22 +40,24 @@ function views(): Decoder[] {
   if (spotsAvail.value || dxAvail.value) {
     v.push({
       label: N_("Spots"),
-      hint: spotsAvail.value ? (dxAvail.value ? N_("Decodes of this receiver's skimmers and live DX spots") : N_("Decodes of this receiver's skimmers")) : N_("Live DX spots"),
+      hint: spotsAvail.value ? (dxAvail.value ? N_("decodes and DX spots") : N_("decodes")) : N_("DX spots"),
+      more: spotsAvail.value ? (dxAvail.value ? N_("Decodes of this receiver's skimmers and live DX spots") : N_("Decodes of this receiver's skimmers")) : N_("Live DX spots"),
       on: spotsOpen,
       set: showSpots,
     });
   }
-  v.push({ label: N_("Map"), hint: N_("Map of the stations heard"), on: mapOpen, set: showMap });
+  v.push({ label: N_("Map"), hint: N_("the stations heard"), more: N_("Map of the stations heard"), on: mapOpen, set: showMap });
   if (wideAvail.value) {
     v.push({
       // i18n: a switch: every signal in the waterfall's view named on the spectrum
       label: N_("Signal labels"),
-      hint: N_("Name every signal in the waterfall's view on the spectrum (at 1 MHz wide or narrower): the identifier in this browser, over the receiver's 40 kHz slices in turn (~1 Mbit/s while on)"),
+      hint: N_("name every signal in view"),
+      more: N_("Name every signal in the waterfall's view on the spectrum (at 1 MHz wide or narrower): the identifier in this browser, over the receiver's 40 kHz slices in turn (~1 Mbit/s while on)"),
       on: sigLabelsOn,
       set: setSigLabels,
     });
   }
-  v.push({ label: "AF", hint: N_("Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"), on: afOn, set: setAf });
+  v.push({ label: "AF", hint: N_("audio spectrum and waterfall"), more: N_("Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"), on: afOn, set: setAf });
   return v;
 }
 
@@ -85,7 +90,7 @@ export function PanelsCtl() {
   const names = active.map((d) => t(d.label));
   const pop = usePopFocus(open);
   const row = (d: Decoder) => (
-    <label key={d.label} title={t(d.hint)}>
+    <label key={d.label} title={t(d.more ?? d.hint)}>
       <input type="checkbox" data-dec={d.label} checked={d.on.value} onChange={(e) => d.set(e.currentTarget.checked)} />
       <span>{t(d.label)}</span>
       <span class="dim">{t(d.hint)}</span>

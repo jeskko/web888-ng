@@ -41,7 +41,7 @@ export function AudioRecBody({ started }: { started: () => void }) {
       <p class="dim">
         {/* i18n: AGC = automatic gain control; kS/s = thousand samples per second */}
         {t(
-          "The audio as it comes from the receiver (its AGC, not this page's volume), 16-bit WAV at the audio rate, collected in this browser (~1.4 MB a minute at 12 kS/s). Changing the audio rate or to a stereo mode ends the recording.",
+          "A WAV file, about 1.4 MB a minute at 12 kS/s; the volume here doesn't affect it. Changing the audio rate or to a stereo mode ends the recording.",
         )}
       </p>
       <div class="iqrec-row">

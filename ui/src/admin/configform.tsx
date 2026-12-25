@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The configuration form, built from the schema the server serves: one
 // fieldset per section, an editor per field by its type, the field's doc
-// comment as help. Edits are checked by the server as you go (what
-// applies at once, what needs a restart); Save writes the file.
+// comment as help. One section shows at a time (`#/admin/config/<name>`),
+// or what a search finds in all of them. Edits are checked by the server
+// as you go (what applies at once, what needs a restart); Save writes the
+// file, every section's edits together.
 
 import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { t } from "../i18n.ts";
+import { t, tx } from "../i18n.ts";
 import { call, get, type Changes, type ConfigView, type Json } from "./api.ts";
-import { getIn, kindOf, label, parse, resolve, same, setIn, show, type Schema } from "./schema.ts";
+import { part } from "./part.ts";
+import { getIn, helpParts, kindOf, label, matches, parse, resolve, same, setIn, show, type Schema } from "./schema.ts";
 
 interface Ctx {
   root: Schema;
@@ -16,12 +19,28 @@ interface Ctx {
   running: Json;
   draft: Json;
   readOnly: boolean;
+  /** what the search looks for (lower case), or "" */
+  find: string;
   set(path: string[], v: Json): void;
   error(path: string[], msg: string | null): void;
 }
 
 function Help({ s }: { s: Schema }) {
-  return s.description ? <div class="help">{s.description.replace(/`/g, "")}</div> : null;
+  const [open, setOpen] = useState(false);
+  if (!s.description) return null;
+  const [head, rest] = helpParts(s.description);
+  return (
+    <div class="help">
+      {head}{" "}
+      {rest && open && `${rest} `}
+      {rest && (
+        <button type="button" class="link" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {/* i18n: a setting's help cut to its first sentence: show the rest / hide it again */}
+          {open ? t("less") : t("more")}
+        </button>
+      )}
+    </div>
+  );
 }
 
 /** Notes beside a field: changed in the form, or running with another value. */
@@ -33,8 +52,8 @@ function Notes({ ctx, path }: { ctx: Ctx; path: string[] }) {
     <>
       {!same(d, f) && <span class="tag edit">{t("changed")}</span>}
       {!same(r, f) && (
-        <span class="tag" title="The server runs with another value: set on its command line, or saved and waiting for a restart">
-          running: {show(r ?? null) || "none"}
+        <span class="tag" title={t("The server runs with another value: given on its command line (which overrides the file), or saved and waiting for a restart")}>
+          {t("running with {value}", { value: show(r ?? null) || t("none") })}
         </span>
       )}
     </>
@@ -84,9 +103,10 @@ function Field({ ctx, path, schema }: { ctx: Ctx; path: string[]; schema: Schema
   const s = resolve(schema, ctx.root);
   const k = kindOf(s);
   const key = path[path.length - 1];
+  const hidden = !!ctx.find && !matches(path, schema, ctx.root, ctx.find) && !path.slice(0, -1).some((n) => label(n).toLowerCase().includes(ctx.find));
   if (k.kind === "object") {
     return (
-      <fieldset class="sub">
+      <fieldset class="sub" hidden={hidden}>
         <legend>{label(key)}</legend>
         <Help s={s} />
         {k.fields.map(([name, fs]) => (
@@ -129,7 +149,7 @@ function Field({ ctx, path, schema }: { ctx: Ctx; path: string[]; schema: Schema
   }
   const choiceHelp = k.kind === "choice" ? k.options.find((o) => o.value === v)?.help : undefined;
   return (
-    <div class="field">
+    <div class="field" hidden={hidden}>
       <label class="name" id={`${fieldId(path)}-l`} title={path.join(".")}>
         {label(key)}
       </label>
@@ -152,7 +172,7 @@ const fieldId = (path: (string | number)[]) => `cfg-${path.join("-").replace(/[^
  * they were made to. */
 let left: { file: Json; draft: Json } | null = null;
 
-export function ConfigPage({ onRestart, children }: { onRestart(): void; children?: ComponentChildren }) {
+export function ConfigPage({ onRestart, backup }: { onRestart(): void; backup: ComponentChildren }) {
   const [schema, setSchema] = useState<Schema | null>(null);
   const [cfg, setCfg] = useState<ConfigView | null>(null);
   const [draft, setDraft] = useState<Json>(null);
@@ -162,6 +182,7 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
   const [check, setCheck] = useState<Changes | string | null>(null);
   const [saved, setSaved] = useState<Changes | null>(null);
   const [fail, setFail] = useState("");
+  const [find, setFind] = useState("");
 
   const load = async () => {
     try {
@@ -207,6 +228,7 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
             running: cfg.running,
             draft,
             readOnly: !cfg.writable,
+            find: find.trim().toLowerCase(),
             set: (path, v) => {
               setSaved(null);
               setDraft((d) => setIn(d, path, v));
@@ -222,7 +244,7 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
               }),
           }
         : null,
-    [schema, cfg, draft],
+    [schema, cfg, draft, find],
   );
 
   const save = async () => {
@@ -240,16 +262,22 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
   if (fail && !ctx) return <p class="warn">{fail}</p>;
   if (!ctx || !schema) return <p class="dim">{t("Loading…")}</p>;
   const sections = Object.entries(schema.properties ?? {});
+  const names = [...sections.map(([n]) => n), BACKUP];
+  const here = names.includes(part.value) ? part.value : names[0];
+  const found = ctx.find ? sections.filter(([n, s]) => matches([n], s, schema, ctx.find)).map(([n]) => n) : null;
+  const shown = (n: string) => (found ? found.includes(n) : n === here);
   return (
     <div class="configwrap">
-      <SectionIndex names={sections.map(([n]) => n)} />
+      <SectionIndex
+        names={found ?? names}
+        here={found ? null : here}
+        find={find}
+        setFind={setFind}
+        state={(n) => (Object.keys(errors).some((e) => e === n || e.startsWith(`${n}.`)) ? "error" : !same(getIn(draft, [n]), getIn(cfg?.file, [n])) ? "changed" : null)}
+      />
       <div>
         <div class="config">
-          <p class="dim">
-            {cfg?.path ? <>{t("File: {path}.", { path: cfg.path })} </> : null}
-            {cfg?.writable ? "" : t("This server has no config file to write; the form is read-only.") + " "}
-            {t("Values marked “running” differ in the running server: given on its command line (which overrides the file), or saved and waiting for a restart.")}
-          </p>
+          {!cfg?.writable && <p class="warn">{t("This server has no config file to write; the form is read-only.")}</p>}
           {cfg?.warnings?.length ? (
             <div class="warn" role="alert">
               {t("The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:")}
@@ -260,8 +288,8 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
               </ul>
             </div>
           ) : null}
-          <div class="savebar">
-            <button class="on" disabled={!dirty || hasErrors || !cfg?.writable} onClick={save}>
+          <div class="savebar" hidden={!found && here === BACKUP}>
+            <button class="primary" disabled={!dirty || hasErrors || !cfg?.writable} onClick={save}>
               {t("Save")}
             </button>
             <button
@@ -284,12 +312,14 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
               </>
             )}
             {fail && <span class="warn" role="alert">{fail}</span>}
+            {!dirty && !hasErrors && !saved && cfg?.path && <span class="dim">{tx("Saved in {file}", { file: <code>{cfg.path}</code> })}</span>}
           </div>
+          {found?.length === 0 && <p class="dim">{t("No setting matches.")}</p>}
           <div key={gen}>
             {sections.map(([name, s]) => {
               const r = resolve(s, schema);
               return (
-                <fieldset key={name} id={`cfg-${name}`}>
+                <fieldset key={name} id={`cfg-${name}`} hidden={!shown(name)}>
                   <legend>{label(name)}</legend>
                   <Help s={r} />
                   {kindOf(r).kind === "object" ? (
@@ -304,49 +334,57 @@ export function ConfigPage({ onRestart, children }: { onRestart(): void; childre
             })}
           </div>
         </div>
-        {children}
+        {!found && here === BACKUP && backup}
       </div>
     </div>
   );
 }
 
-/** The configuration's sections, to jump to; the one at the top of the
- * page marked as it scrolls. */
-function SectionIndex({ names }: { names: string[] }) {
-  const [on, setOn] = useState(names[0] ?? "");
-  useEffect(() => {
-    const page = document.querySelector(".admin .page");
-    if (!page) return;
-    const look = () => {
-      const top = page.getBoundingClientRect().top + 60;
-      let cur = names[0] ?? "";
-      for (const n of names) {
-        const e = document.getElementById(`cfg-${n}`);
-        if (e && e.getBoundingClientRect().top <= top) cur = n;
-      }
-      setOn(cur);
-    };
-    page.addEventListener("scroll", look, { passive: true });
-    look();
-    return () => page.removeEventListener("scroll", look);
-  }, [names.join(",")]);
+/** The last entry beside the sections: the settings' backup. */
+const BACKUP = "backup";
+const sectionName = (n: string) => (n === BACKUP ? t("Backup") : label(n));
+
+/** A search over the settings and the list of the sections (a drop-down
+ * on a narrow screen); those with unsaved edits or errors marked. */
+function SectionIndex({ names, here, find, setFind, state }: { names: string[]; here: string | null; find: string; setFind(s: string): void; state(n: string): "changed" | "error" | null }) {
+  const go = (n: string) => {
+    setFind("");
+    location.hash = `#/admin/config/${n}`;
+    document.querySelector(".admin .page")?.scrollTo(0, 0);
+  };
   return (
-    // i18n: the list of the configuration's sections beside the form
-    <nav aria-label={t("Sections")}>
-      {names.map((n) => (
-        <a
-          key={n}
-          href={`#/admin/config`}
-          class={on === n ? "on" : ""}
-          onClick={(e) => {
-            e.preventDefault();
-            document.getElementById(`cfg-${n}`)?.scrollIntoView({ block: "start" });
-          }}
-        >
-          {label(n)}
-        </a>
-      ))}
-    </nav>
+    <div class="cfg-nav">
+      <input type="search" aria-label={t("Find a setting")} placeholder={t("Find a setting")} value={find} onInput={(e) => setFind((e.target as HTMLInputElement).value)} />
+      {/* i18n: the list of the configuration's sections beside the form */}
+      <select aria-label={t("Sections")} value={here ?? ""} onChange={(e) => go((e.target as HTMLSelectElement).value)}>
+        {here === null && <option value="">{t("Found in")}</option>}
+        {names.map((n) => (
+          <option key={n} value={n}>
+            {sectionName(n)}
+          </option>
+        ))}
+      </select>
+      <nav aria-label={t("Sections")}>
+        {names.map((n) => {
+          const s = state(n);
+          return (
+            <a
+              key={n}
+              href={`#/admin/config/${n}`}
+              class={here === n ? "on" : ""}
+              aria-current={here === n ? "true" : undefined}
+              onClick={(e) => {
+                e.preventDefault();
+                go(n);
+              }}
+            >
+              {sectionName(n)}
+              {s && <span class={s === "error" ? "warn" : "dim"}>{s === "error" ? t("error") : t("changed")}</span>}
+            </a>
+          );
+        })}
+      </nav>
+    </div>
   );
 }
 
