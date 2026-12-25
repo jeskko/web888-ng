@@ -1,9 +1,11 @@
 # M3 multi-user: implementation plan
 
 Status: **done** (2026-10-23, released in v0.2.0 and v0.2.1; decisions
-in §10), apart from step 9's load test with 12 users on a board: the
-test unit was reordered, and so far web888d has run on the production
-unit with a few web users and skimmers (2026-10-28). Scope from
+in §10). The load test of step 9 came later, on the channelizer's 64
+receivers (2026-12-24): 56 listeners for 5 minutes and 61 for 3, with
+mixed views, without a gap in the audio once connected (server v0.25.0).
+The plan below is for the stock-compatible bitstream's 12 receivers and
+two waterfall slots. Scope from
 `design.md` §11 M3:
 multi-user leases, waterfall scheduler, AGC/NB/NR, admin API, auth.
 Done when (design.md): 13 users at once with time-shared waterfalls.

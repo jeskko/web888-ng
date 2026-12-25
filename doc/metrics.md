@@ -11,7 +11,7 @@ live, without a restart. There's no login. Behind a proxy listed in
 metrics = true
 metrics_allow = ["192.168.1.0/24", "127.0.0.1"]
 ```
- Each scrape reads the counters and gauges as
+Each scrape reads the counters and gauges as
 they are then; the history is the scraper's. A 15 s scrape interval is
 plenty. Every name starts with `web888d_`. The code is
 `crates/web/src/metrics.rs`.

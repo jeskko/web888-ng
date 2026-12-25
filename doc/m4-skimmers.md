@@ -726,9 +726,10 @@ that can't go are dropped. It applies live.
   without listeners. What is left is mostly the search (38 % of a busy
   FT8 slot, 76 % of a quiet one, three searches a slot): fewer steps in
   time or bins in frequency would need scoring.
-* Board CPU next to users: how many FT8 bands fit next to 12 users
-  (measured without users so far).
-* CW/RTTY skimmers (S2) come after M4 (feature-gap §5, question 8).
+* ~~Board CPU next to users~~ Measured 2026-12-24 (server v0.25.0): bands
+  are shed from about 16 listeners on, and come back when they leave.
+* CW/RTTY skimmers (S2): not started, and not on the unit (feature-gap
+  §3.2).
 
 ## 9. Decisions
 

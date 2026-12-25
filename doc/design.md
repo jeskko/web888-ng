@@ -1,6 +1,12 @@
 # web888d — design
 
-Status: draft v0.2 (2026-10-16, progress updated 2026-10-28; milestones in §11). Project **web888-ng**, daemon `web888d`; licence **GPL-3.0-or-later** (2026-10-16; was MIT).
+Status: the design of 2026-10, **built** (milestones in §11, updated
+2026-12-25). It keeps the reasoning of its time: §2-§5 start from the
+stock FPGA's 12-13 tuned receivers and two waterfalls. On the channelizer
+bitstream, which web888-ng-os runs, there are 64 receivers and a zoom
+engine instead (`m6-channelizer.md`). Each milestone's document has the
+details as built. Project **web888-ng**, daemon `web888d`; licence
+**GPL-3.0-or-later**.
 
 A new server for the Web-888 SDR (Zynq-7010, 2× Cortex-A9, LTC2208, open or
 stock FPGA). It is **not** a port of the existing KiwiSDR-derived server: it
@@ -34,7 +40,7 @@ Design principles:
 4. **Measurable.** Every queue has a depth metric and every channel an
    overload/underrun counter.
 
-## 2. Hardware model
+## 2. Hardware model (the stock-compatible bitstreams)
 
 Facts the daemon relies on (from `web888-ng-hw/fpga/doc/register-map.md` and
 `web888-ng-hw/docs/stock-driver.md`):
@@ -63,7 +69,7 @@ Constraints that shape the design:
 
 ```mermaid
 flowchart TD
-    dev["/dev/zynqsdr<br/>(or open driver, simulator, iq source)"]
+    dev["/dev/zynqsdr<br/>(open or stock driver, simulator, iq source)"]
 
     subgraph web888d
         hw["hw thread<br/>(real-time priority)<br/>PPS, GPIO, attenuator"]
@@ -141,7 +147,7 @@ Backends:
 | backend | when | notes |
 |---|---|---|
 | `ZynqsdrIoctl` | M1 | talks to the **stock** kernel driver (ioctl ABI from `web888-ng-hw/docs/stock-driver.md`). Works with the stock and the open bitstream on unmodified firmware |
-| `Uio` / open driver | later | own register access: timestamps, IRQs, extended status; needs the open driver or a DT overlay |
+| the same, on the open driver | M6 | adds the channelizer's bins, tuner, zoom engine and raw ADC capture, the PPS stamp, interrupts and mapped rings (`crates/zynqsdr`) |
 | `Sim` | M0 | synthetic signals (tones, noise) with the real channel model and timing; used by tests and CI |
 | `Iq` | M1+ | real signals for development without a unit: wideband IQ from an SDR via SoapySDR (HackRF on an HF antenna) or a recording (cs8/cs16/cf32), channelized like the FPGA (crate `web888-iq`) |
 
@@ -242,21 +248,22 @@ decoders: the DSP chain stops after the channel filter (or is bypassed).
 | Web UI | HTTPS/WSS (axum + tokio-tungstenite) | static SPA + JSON control + binary audio/waterfall frames |
 | Admin/REST API | HTTPS | config, users, leases, metrics |
 | HPSDR Protocol 1 | UDP 1024 | up to 7 receivers mapped onto RX leases; rates 48k (hardware 48k), lower rates by software decimation |
-| IQ stream | TCP/UDP | raw cf32/ci16 per lease, simple framing with sample-counter timestamps |
-| rtl_tcp | TCP | single channel, 8-bit IQ, for legacy apps |
+| Wide IQ | WS | a 60 kS/s channelizer bin, or the 12 kS/s IQ mode, with antenna times (`doc/api.md`); `tools/web888-client` records it |
+| rtl_tcp, SpyServer, raw IQ over TCP/UDP | — | not built |
 | Kiwi protocol | WS | optional feature `kiwi` (§12) |
 | Metrics | HTTP `/metrics` | Prometheus text |
 
 Web UI (separate package `ui/`, TypeScript, GPL-3.0+): waterfall
-(WebGL), spectrum, audio via AudioWorklet; codec choices (PCM16, IMA-ADPCM,
-Opus) negotiated per client. The UI is a new design, not a reskin of an existing one.
+(WebGL), spectrum, audio via AudioWorklet; codec choices (Opus, μ-law,
+PCM16) negotiated per client. The UI is a new design, not a reskin of an existing one.
 
 ## 8. Time and clock
 
 * **ADC clock estimate** from PPS periods (median filter + PI loop);
   NCO words are always computed from the corrected fs, and retuned when the
   estimate moves by more than a threshold.
-* Optional Si5351 trimming (GPSDO mode) is a separate, opt-in loop.
+* Si5351 trimming (`[gps] discipline_adc`, `doc/api.md` §8.8) is a separate
+  loop.
 * **Timestamps**: with the open FPGA, every RX/WF block is tied to the
   sample counter. PPS edges give counter→UTC mapping, so IQ streams can carry
   GPS time (TDoA-capable). With the stock FPGA, timestamps are estimated from
@@ -271,9 +278,10 @@ Opus) negotiated per client. The UI is a new design, not a reskin of an existing
 |---|---|---|---|
 | FT8/FT4 | own Rust (`crates/ftx`), from ft8_lib (MIT) and the QEX protocol paper | in-process threads | compatible; WSJT-X's Fortran (GPLv3-only) is used only to compare against |
 | WSPR | Rust port of wsprd (`crates/wspr`) | in-process threads | wsprd's C is GPL-3.0-or-later |
-| HFDL | dumphfdl | child process, IQ via pipe | GPL-3 compatible |
-| ACARS / AIS | acarsdec / AIS decoder | child process | check per project |
-| DRM AAC | FDK-AAC | **must** stay a separate process | Fraunhofer licence, not GPL-compatible |
+| CW, RTTY, NAVTEX, DSC, PSK, JS8, HFDL, fax, SSTV, DGPS, JTTY | own Rust crates | in the listener's browser (WASM; `doc/m8-browser-decoders.md`) | dumphfdl (GPL-3) was HFDL's reference |
+| time codes | own Rust (`crates/timecode`) | on the unit (`[timecode]`) and in the browser | — |
+| ACARS / AIS | — | not built | check per project |
+| DRM AAC (not built) | FDK-AAC | **must** stay a separate process | Fraunhofer licence, not GPL-compatible |
 
 Since web888d is GPL-3.0+, GPL decoders could be linked in. For C decoders,
 separate programs over pipes or sockets are still the default, because a
@@ -294,9 +302,9 @@ to a common spot bus: the UI, PSKReporter, WSPRnet, syslog and MQTT
   and MQTT; each sink chooses its events (M4). Metrics: queue depths,
   drops, ADC overload, CPU per thread, lease counts, skimmer slots and
   spots, uploads.
-* Deployment: static `armv7-unknown-linux-musleabihf` binary + UI assets;
-  OpenRC service on the stock Alpine image, replacing the stock server
-  (single owner of `/dev/zynqsdr`). Bitstream loading + Si5351 init
+* Deployment: static `armv7-unknown-linux-musleabihf` binary + UI assets, a
+  systemd service in the web888-ng-os image (single owner of
+  `/dev/zynqsdr`). Bitstream loading + Si5351 init
   are done by web888d at start (same sequence as the stock system).
 
 ## 11. Milestones
@@ -304,15 +312,17 @@ to a common spot bus: the UI, PSKReporter, WSPRnet, syslog and MQTT
 | M | content | done when |
 |---|---|---|
 | M0 ✅ | workspace, `Radio` trait, `Sim` backend, DSP crate with tests, CI (x86 + armv7 cross build) | IQ from Sim through channel filter verified in tests (`crates/dsp/tests/dsp.rs`) |
-| M1 🚧 | `ZynqsdrIoctl` backend ✅ (fake-driver tested; on a production unit 2026-10-28 with the stock and the open bitstream: RX at 48 kS/s, web UI, skimmers), PPS loop ✅ (on the unit: no GPS antenna yet), HPSDR P1 ✅ (loopback tested); Si5351 plan/encoding ✅ (programmed by `band = "vhf"` and back, on a unit 2026-11-12; `--si5351-adc` for other clocks); open: HPSDR from a real unit. IQ stream moved to M3 (needs leases next to HPSDR) | SDR++/SparkSDR receive 7 channels from a real unit |
+| M1 ✅ | `ZynqsdrIoctl` backend ✅ (fake-driver tested; on a production unit 2026-10-28 with the stock and the open bitstream: RX at 48 kS/s, web UI, skimmers), PPS loop ✅ (on GPS since 2026-12-03), HPSDR P1 ✅ (loopback tested); Si5351 plan/encoding ✅ (programmed by `band = "vhf"` and back, on a unit 2026-11-12; `--si5351-adc` for other clocks); open: an HPSDR program tried with a real unit | SDR++/SparkSDR receive 7 channels from a real unit |
 | M2 ✅ | web UI MVP: 1 user, waterfall (exclusive), SSB/AM/CW audio (`doc/m2-web-ui.md`, v0.1.0) | usable in a browser |
-| M3 ✅ | multi-user leases, WF scheduler, AGC/NB/NR, admin API, auth (`doc/m3-multi-user.md`, v0.2.0/v0.2.1); the 12-user load test on a board is left | 13 users + time-shared waterfalls |
-| M4 ✅ | skimmers and spot reporting (`doc/m4-skimmers.md`, v0.3.0): FT8/FT4/WSPR decoders (91–92 % / 89 % of jt9, 64/64 of wsprd on the corpus), runtime with yielding leases, PSKReporter and WSPRnet uploads (accepted live), spots and skimmer ranges in the UI, syslog/MQTT/gpsd; A9: FT8 on 8 bands at 84 % busy (FST4W left) | spots uploaded |
+| M3 ✅ | multi-user leases, WF scheduler, AGC/NB/NR, admin API, auth (`doc/m3-multi-user.md`, v0.2.0/v0.2.1); on a board, 61 listeners at once for 3 minutes without a gap in the audio (2026-12-24) | 13 users + time-shared waterfalls |
+| M4 ✅ | skimmers and spot reporting (`doc/m4-skimmers.md`, v0.3.0): FT8/FT4/WSPR decoders (91–92 % / 89 % of jt9, 64/64 of wsprd on the corpus), runtime with yielding leases, PSKReporter and WSPRnet uploads (accepted live), spots and skimmer ranges in the UI, syslog/MQTT; on a board, FT8 and FT4 on all bands from 160 to 6 m (FST4W left) | spots uploaded |
 | M5 ✅ | Kiwi protocol (feature `kiwi`) ported from upstream (`doc/m5-kiwi.md`): SND (PCM, ADPCM, IQ) on web-class leases, W/F on the shared views, `/status`, `/VER` ✅; kiwirecorder ✅ (sim, and the unit with real signals: FT8 decodes as the skimmer's), SuperSDR ✅ (2026-11-11); open: a measured dBm calibration (-12 dB provisional) | kiwirecorder/SuperSDR work |
-| M6 🚧 | open-FPGA extras: timestamps, overflow/peak status, IRQ-driven I/O (open driver ✅, IRQ-driven); core: the channelizer bitstream (web888-ng-hw `docs/channelizer.md`, released in hw v0.3.0) ✅ and web888d's bins mode (`doc/m6-channelizer.md`, v0.4.0/v0.5.0): 32 tuner receivers, full-band waterfall and zooms from the bins, on a Web-888 since 2026-10-29; the zoom engine (v0.9.0); VHF on the VHF channelizer (v0.10.0, experimental); the os default since os v0.7.0; open: GPS timestamps | GPS-timestamped IQ |
+| M6 ✅ | open-FPGA extras: timestamps, overflow/peak status, IRQ-driven I/O (open driver ✅, IRQ-driven); core: the channelizer bitstream (web888-ng-hw `docs/channelizer.md`, released in hw v0.3.0) ✅ and web888d's bins mode (`doc/m6-channelizer.md`, v0.4.0/v0.5.0): 32 tuner receivers (64 since v0.25.0), full-band waterfall and zooms from the bins, on a Web-888 since 2026-10-29; the zoom engine (v0.9.0); VHF on the VHF channelizer (v0.10.0, experimental); the os default since os v0.7.0; GPS timestamps (v0.20.0) | GPS-timestamped IQ |
+| M7 ✅ | the phone's own layout (`doc/m7-mobile-ui.md`, v0.7.0) | usable with a thumb |
+| M8 ✅ | decoders, a signal identifier and noise reduction in the browser (`doc/m8-browser-decoders.md`, from v0.14.0) | its todo list; ALE and Olivia left |
+| M9 ✅ | TDoA in the browser: locating a transmitter from several receivers (`doc/m9-tdoa.md`, v0.24.0) | a map from three receivers |
 
-The order after M6 is proposed in `doc/feature-gap.md` §3.2 (revisited
-2026-11-12 against the stock firmware, KiwiSDR and OpenWebRX+).
+What is left is in `doc/feature-gap.md` §3.2.
 
 ## 12. Licensing and provenance
 
@@ -350,9 +360,10 @@ The order after M6 is proposed in `doc/feature-gap.md` §3.2 (revisited
 
 ## 13. Open questions
 
-1. Default hardware RX rate (24 k proposed) vs. per-deployment choice.
-2. Audio codec default for the web UI (Opus quality vs. CPU on the A9).
-3. Whether M1 should also expose SoapyRemote (broad client support, larger
-   protocol) or only HPSDR P1 + IQ.
-4. ~~Repository layout~~ decided: public `web888-ng-hw` (fpga, driver, tools, docs) and `web888-ng` (this repo; binary `web888d`).
-5. Project name.
+All settled:
+
+1. The hardware RX rate: the channelizer's tuner gives 12 kS/s, wider audio
+   comes from its bins; `[radio]` sets it for the stock-compatible ones.
+2. Audio codec: Opus where the browser can, μ-law when the CPU is short.
+3. SoapyRemote: not built. Other programs use HPSDR, the Kiwi protocol or
+   the API (`doc/api.md`).

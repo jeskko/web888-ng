@@ -2,8 +2,8 @@
 
 Status: implemented 2026-10-30 (UI only; no server change). Checked in
 headless Chromium with an iPhone 14 Pro profile and touch events against a
-real Web-888; **not yet on a physical iPhone** (Safari differences:
-`:hover` after a tap, the safe areas, no `navigator.vibrate`).
+real Web-888, and used on an iPhone since (server v0.7.0). Safari
+differs: `:hover` after a tap, the safe areas, no `navigator.vibrate`.
 
 ## 1. Why
 

@@ -1,16 +1,11 @@
 # Feature gap: web888-ng vs the stock Web-888 server and KiwiSDR
 
-Status: **proposal** (2026-10-22), **revisited 2026-11-12** for web888-ng
-v0.10.0, brought up to v0.12.0, and on 2026-11-17 to main after v0.14.0.
-Done since: S (skimmers, M4), K (the Kiwi protocol, M5), the channelizer
-with its zoom engine (M6), VHF (experimental), the os side of O with
-metrics and OS updates from the admin page, logs and backups, a first
-map (M), B (the browser decoders, M8), and most of R (the listener tools
-of 2026-11-17: `doc/m2-web-ui.md` §11). The ng column shows main; the
-stock, Kiwi and OWRX+ columns are still the 2026-10-22 survey (not
-re-checked). Milestone letters here are this proposal's; `design.md` §11
-has the numbered milestones. §3 is the remaining order, proposed again;
-§5 the questions still open.
+Status: a survey of 2026-10-22 and the order proposed from it. The **ng
+column was brought up to server v0.25.0 on 2026-12-25**; the stock, Kiwi
+and OWRX+ columns are still the survey's (not re-checked). Most of the
+proposal is done: §3.1 says what and when, §3.2 what is left, §5 the
+questions still open. The letters (S, K, R, O, B, M, V, D, P) are this
+proposal's; `design.md` §11 has the numbered milestones.
 
 Compared:
 
@@ -20,8 +15,8 @@ Compared:
 * **OWRX+**: OpenWebRX+ 1.2.127 (2026-10), the active fork of OpenWebRX.
   Upstream OpenWebRX is dormant: its last release is 1.2.2 (2023), and
   develop was last touched in 2024. §4 covers both.
-* **ng**: web888-ng v0.12.0 with web888-ng-hw v0.5.0 and web888-ng-os
-  v0.9.0 (2026-11-12; the 2026-10-22 survey had v0.2.0).
+* **ng**: web888-ng v0.25.0 with web888-ng-hw v0.7.0 and web888-ng-os
+  v0.23.0 (2026-12-24; the 2026-10-22 survey had v0.2.0).
 
 Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 
@@ -29,7 +24,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 
 * **Ahead of stock:**
   * **The channelizer bitstream** (the os default since v0.7.0): the
-    whole band in bins, 32 receivers, the full-band waterfall, and zoomed
+    whole band in bins, 64 receivers, the full-band waterfall, and zoomed
     views computed in the FPGA (16 distinct 480 kHz views at 20 lines/s
     on the A9). Stock has 12 receivers and 2 waterfall channels shared
     by everyone.
@@ -42,10 +37,12 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
   * An open driver and open bitstreams (separate repos).
   * The OS: A/B updates with rollback (RAUC), a config partition, tunnels
     (frp, cloudflared, rathole, chisel) from `web888.txt`.
-  * JTTY decoding in the browser (no cost to the unit).
-* **Behind:** many listener tools beyond the core receiver (§2.1-2.3),
-  most interactive decoders (§2.4), access control and the receiver
-  info page (§2.6).
+  * The decoders run in the listener's browser (no cost to the unit), with
+    a signal identifier that names and labels what is in view.
+  * The clock: GPS and time-code stations to chrony, NTP for the LAN.
+  * TDoA in the browser from several receivers.
+* **Behind:** DRM, ALE, a public listing, IQ servers for SDR programs
+  (rtl_tcp, SpyServer), a measured S-meter.
 
 ## 2. Gaps by area
 
@@ -60,13 +57,13 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | C-QUAM AM stereo | ✓ | ✓ | ✗ | omit |
 | AGC controls (threshold, slope, decay, hang) | ✓ | ✓ | ✓ F/M/S or custom hang and decay, max gain (threshold); no slope | – |
 | Noise blanker (2 algorithms) | ✓ | ✓ | ✓ (1) | – |
-| NR (LMS, WDSP, spectral) | ✓ | ✓ | ✓ spectral | – |
+| NR (LMS, WDSP, spectral) | ✓ | ✓ | ✓ spectral; neural for voice, CW and AM (experimental) | – |
 | Auto-notch | ✓ | ✓ | ✓ spectral, any number of carriers (web UI) | – |
 | Squelch | ✓ | ✓ | ✓ | – |
 | Wider audio (24/36 kHz) for AM/DRM broadcast | ✓ | ~ | ✓ 12k (±5 kHz) default, 24k (±10 kHz) per session in the web UI; Kiwi 12k | – |
 | Audio compression (IMA ADPCM) | ✓ | ✓ | ✓ the web UI: Opus 24-48 kbit/s (μ-law while a decoder reads the audio), μ-law or PCM16; ADPCM to Kiwi clients | – |
 | RF attenuator from the UI | ✓ | ✓ (Kiwi-2) | ✓ admin page (`[radio] atten_db`, live), shown to listeners; HPSDR | – |
-| S-meter calibration, overload mute | ✓ | ✓ | ~ `[kiwi] smeter_offset_db` (provisional -12 dB, not measured); no mute | **R** (measure; overload flag) |
+| S-meter calibration, overload mute | ✓ | ✓ | ~ `[kiwi] smeter_offset_db` (0 by default; `level-calibration.md` has the procedure, not run yet); overloads are shown and logged, no mute | **R** (measure; overload flag) |
 | Frequency offset (converters, transverters) | ✓ | ✓ | ✓ `[radio] freq_offset_hz`: the page and the skimmers' spots (uploads) on air; Kiwi/HPSDR clients see the receiver's own | – |
 | DRM (Dream + FDK-AAC) | ✓ | ✓ | ✗ | **D** (out of process; A9 CPU?) |
 
@@ -97,8 +94,8 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | Chat | ✗ | ✗ | ✓ | ✗ | omit |
 | Mobile layout, keyboard shortcuts, URL state | ✓ | ✓ | ✓ | ✓ phone layout (PR #1), keys (u/l/c/a/f/v/m, arrows) and their help (?), `#f=&m=&z=&c=` links, tuning steps, hover preview | – |
 | Themes | ✓ | ~ | ✓ | ✗ (dark) | later |
-| Map (receivers, spots, aircraft) | ✗ | TDoA map | ✓ | ✓ skimmer spots, the browser's own decodes and live DX spots with great circle lines; great circle (azimuthal equidistant), globe or Mercator, greyline; on phones too (tap, tap again to tune) (no aircraft, no other receivers) | **M** (more layers) |
-| Languages | ✗ | ✗ | ✗ | ✗ | omit |
+| Map (receivers, spots, aircraft) | ✗ | TDoA map | ✓ | ✓ skimmer spots, the browser's own decodes and live DX spots with great circle lines; great circle (azimuthal equidistant), globe or Mercator, greyline; on phones too (tap, tap again to tune) HFDL aircraft and stations; no other receivers | **M** (more layers) |
+| Languages | ✗ | ✗ | ✗ | ✓ English, Finnish, Swedish, German (v0.16.0) | – |
 | Propagation forecast | ✗ | ✗ | ✗ | ✓ VOACAP (hfcast) from 7 regions, per band and UTC hour, SSB/CW/FT8; NOAA's sunspot number when online, a built-in table offline (`m2-web-ui.md` §13) | – |
 
 ### 2.4 Decoders
@@ -107,19 +104,20 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 |---|---|---|---|---|---|
 | FT8/FT4/FST4W autorun → PSKReporter, MQTT | ✓ | ✓ | ✓ | ✓ FT8/FT4 (M4; on a unit: FT8 on ten bands, ~800 spots/min), FST4W not done | FST4W if asked |
 | WSPR autorun → WSPRnet, MQTT | ✓ | ✓ | ✓ | ✓ (M4) | – |
-| Autorun pre-empted by users, resumes after | ~ (stock #55: doesn't resume) | ✓ | – | ✓ skimmers yield and resume (`skimmers_yield`); with the channelizer's 32 receivers they rarely have to | – |
+| Autorun pre-empted by users, resumes after | ~ (stock #55: doesn't resume) | ✓ | – | ✓ skimmers yield and resume (`skimmers_yield`); with the channelizer's 64 receivers they rarely have to; short of CPU, the ones with the least to lose go first | – |
 | JTTY (Finnish teletype) | ✗ | ✗ | ✗ | ✓ in the browser (v0.6.0, WASM); not as a skimmer (the A9 is 4x too slow) | – |
 | FT8/FT4/WSPR on the user's frequency, in the browser | ✗ | ✗ | ✓ (server-side) | ✓ (WASM, the skimmers' decoders; not reported; `m4-skimmers.md` §10) | – |
 | CW decoder (single) | ✓ | ✓ | ✓ | ✓ every signal in the passband, classical or neural (browser) | – |
 | CW skimmer (multi-signal; RBN?) | ✓ | ✓ exp. | ✗ | ~ in the browser over a 40 kHz bin (wide skimming); not on the unit (A9: 5.7x real time a busy bin) | later (off the unit) |
 | FSK/RTTY, NAVTEX, DSC, SITOR | ✓ | ✓ | ✓ | ✓ RTTY/FSK (parameters detected), NAVTEX, DSC; no SITOR-A | – |
 | HF FAX, SSTV | ✓ | ✓ | ✓ background | ✓ in the browser (fax APT/phasing/slant; SSTV Martin, Scottie, Robot, PD) | – |
-| Time codes (DCF77, MSF, WWVB, …) | ✓ | ✓ | ✗ | ✓ DCF77, MSF, WWVB, JJY, WWV/WWVH (browser) | – |
+| Time codes (DCF77, MSF, WWVB, …) | ✓ | ✓ | ✗ | ✓ DCF77, MSF, TDF, RBU, DCF39, WWVB, JJY, BPC, WWV/WWVH, in the browser and on the unit (they set its clock) | – |
+| DGPS beacons (RTCM SC-104) | ✗ | ✗ | ✗ | ✓ in the browser (v0.18.0) | – |
 | HFDL | ✓ (opt.) | ✓ | ✓ | ✓ in the browser (own decoder), aircraft on the map | – |
 | ALE 2G | ✓ | ✓ | ✗ | ✗ | later |
 | AIS, ACARS (VHF airband mode) | ✓ | ✗ | ✓ | ✗ (ACARS 131.5 MHz is in the VHF range; AIS 162 MHz is not, at 98.304 MHz) | with **V** |
 | MFSK (digi_modes), STANAG-4285, Loran-C, IBP scan | ✓ | ✓ | ~ | ✗ | omit (IBP: maybe as a UI tool) |
-| S-meter graph, IQ display, space weather | ✓ | ✓ | ✗ | ✗ | later (small, client side) |
+| S-meter graph, IQ display, space weather | ✓ | ✓ | ✗ | ~ the K index and sunspot number with the propagation forecast | later (small, client side) |
 
 ### 2.5 Clients, APIs and network
 
@@ -128,12 +126,12 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | Kiwi WebSocket protocol (kiwirecorder, wsprdaemon, SuperSDR) | ✓ | ✓ | ✓ (M5, v0.8.0: SND PCM/ADPCM/IQ, W/F; kiwirecorder and SuperSDR tried) | – (wsprdaemon not tried) |
 | `/status`-style listing data, `/snr`, `/users` | ✓ | ✓ | ~ `/status`, `/VER`, `/api/status`, metrics; no `/snr`, `/users` | with the listing question (§5) |
 | HPSDR P1 | ✗ (not built) | ✗ | ✓ | – |
-| IQ stream / rtl_tcp / SpyServer | ✗ (dormant) | ✗ | ✗ | later (design §7) |
+| IQ stream / rtl_tcp / SpyServer | ✗ (dormant) | ✗ | ~ our own WebSocket API gives 60 kS/s IQ with times (`doc/api.md`, a Python client); no rtl_tcp or SpyServer | later (design §7) |
 | MQTT (spots, start/stop, temperature) | ✓ | ✗ | ✓ spots, band start/stop, uploads (M4; no temperature; CPU and temperature are in the status bar and metrics) | – |
 | Public listing (rx-888.com / rx.kiwisdr.com) | ✓ rx-888.com | ✓ | ✗ | open question |
 | Vendor reverse proxy (frpc), DUC/no-ip, UPnP | ✓ | ✓ | ✓ tunnels from `web888.txt`: frp (the first outside PR), cloudflared, rathole, chisel, to the owner's server; no vendor service, DUC or UPnP | – |
 | ACME certificates | ✓ | ✗ | ✗ (self-signed/files) | later |
-| TDoA (GPS-timestamped IQ, Kiwi TDoA network) | ✗ (disabled) | ✓ | ✗ | after **K** + open FPGA timestamps |
+| TDoA (GPS-timestamped IQ, Kiwi TDoA network) | ✗ (disabled) | ✓ | ✓ the TDoA page (v0.24.0, `doc/m9-tdoa.md`); with KiwiSDRs in the desktop app; GPS times in Kiwi clients' IQ | – |
 
 ### 2.6 Admin and operations
 
@@ -158,14 +156,14 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 |---|---|---|---|
 | HF 0–62 MHz at 122.88 MHz | ✓ | ✓ (the channelizer by default since os v0.7.0; the tuned HF/VHF bitstreams frozen at hw v0.5.0) | – |
 | 32 MHz "narrowband" (61.44 MHz ADC) | ✓ | ✗ | omit unless asked |
-| VHF airband by undersampling (98.304 / 110.592 MHz clocks, RF switch) | ✓ | ~ **experimental** (v0.10.0, `band = "vhf"`): 98.304-147.456 MHz on the VHF channelizer, NBFM; ran on a unit with no VHF antenna; 110.592 MHz (to 165.9 MHz, marine VHF) only with the frozen tuned bitstream | **V** (real signals; 110.592 MHz with the channelizer?) |
+| VHF airband by undersampling (98.304 / 110.592 MHz clocks, RF switch) | ✓ | ~ **experimental** (v0.10.0, `band = "vhf"`): 98.304-147.456 MHz on the VHF channelizer, NBFM; airband, APRS and a 2 m repeater received (2026-12-03); 110.592 MHz (to 165.9 MHz, marine VHF) only with the frozen tuned bitstream | **V** (the filter measured; 110.592 MHz with the channelizer?) |
 | External 10 MHz reference, GPSDO output on CLK2 | ✓ | ✓ `[ext_clk]` (`doc/api.md` §8.7): a clock out on its own PLL, GPS-corrected; a 10 MHz reference in, checked for lock at start | — |
 | ADC dither, PGA, DC-offset trim | ✓ | ✓ dither and PGA (admin Status, live); no DC trim (the channelizer has no DC term) | – |
-| GPS: position via gpsd, PPS clock correction | ✓ | PPS loop ✓, the board's receiver read directly (fix, locator, PPS to chrony; gpsd not needed) | **S** (grid for spots) |
+| GPS: position via gpsd, PPS clock correction | ✓ | ✓ the board's receiver read directly (no gpsd): fix, locator, PPS to chrony, the ADC clock locked to it, sample times | – |
 
 ## 3. Order
 
-### 3.1 Done (2026-10-23 to 2026-11-12)
+### 3.1 Done
 
 * **Fix now**: session and idle limits, trusted proxies (2026-10-23).
 * **S** (M4): FT8/FT4/WSPR skimmers, uploads, MQTT/syslog, gpsd, spots in
@@ -186,45 +184,34 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
   Grafana dashboard.
 * **M, a first map**: skimmer spots, the browser's decodes and live DX
   cluster spots (Spothole), also in the spot list.
-* **V, a first step**: VHF by undersampling, experimental.
+* **V, a first step**: VHF by undersampling, experimental; real stations
+  received on 2026-12-03.
+* **R, the rest** (2026-11-17), except the measured S-meter: frequency
+  offset, AGC hang and decay, memories and VFO A/B, recording, colormaps,
+  peak hold, IQ in the web UI, the audio spectrum.
+* **O, access and presentation** (2026-11-17), except the listing: daily
+  limits, block list, open channels, the info page, logs, backups.
+* **B, the rest** (M8, 2026-11-15 to 12-23): CW, RTTY/NAVTEX/DSC, PSK,
+  fax, SSTV, HFDL, JS8, time codes, DGPS, the signal identifier.
+* **P**: the VOACAP propagation panel (2026-11-17).
+* **GPS timestamps and TDoA** (v0.20.0, v0.24.0).
 
 ### 3.2 Proposed next
 
-1. **V-check — VHF on real signals** (needs an antenna or a signal
-   generator on the VHF connector): levels, the input filter's images
-   (FM broadcast), NBFM and AM audio. Small in work, decides whether
-   VHF leaves "experimental".
-2. **R — the rest of receiver parity** (done 2026-11-17: frequency
-   offset, AGC hang/decay, memories and VFO A/B, WAV recording,
-   colormaps, peak hold, waterfall time marks and PNG, key help; before:
-   the attenuator, 24 kS/s audio, Opus/μ-law, the auto-notch):
-   * a measured S-meter calibration (dBm) for both the web UI and Kiwi
-     (waits for a signal source: the second unit).
-   (Also done 2026-11-17: ADC dither/PGA, IQ in the web UI, the audio
-   spectrum.)
-3. **O — access and presentation**: done 2026-11-17 (per-IP daily
-   limit, block list and Ban, open channels for visitors, the info
-   page; logs and settings backup in v0.13.0). Left: a public listing
-   (§5).
-4. **B — more decoders in the browser**: done (M8: CW, RTTY/NAVTEX/DSC,
-   PSK, FAX/SSTV, HFDL, JS8, time codes, the signal identifier); what is
-   left is in `m8-browser-decoders.md`.
-5. **M — more map layers**: EiBi transmitters on air, other receivers.
-6. **D — heavy server-side decoders**: DRM (FDK-AAC strictly out of
-   process); measure the A9 first. (HFDL went to the browser instead.)
-7. **V — the rest**: ACARS on VHF,
-   110.592 MHz on the channelizer (a fractional rate) if marine VHF is
-   wanted.
-8. **P — propagation**: done 2026-11-17 (the VOACAP panel, §13 of
-   `m2-web-ui.md`). Next steps there: the band ribbon shaded by the
-   forecast, a "now" view from the skimmers' own spots beside it.
-9. **Later**: S2 (CW/RTTY skimmers, off the unit), FST4W, GPS
-   timestamps and TDoA (M6's open item; the second unit has a GPS
-   antenna), IQ stream/rtl_tcp/SpyServer, ACME, themes, ALE, public
-   listing (§5).
+1. **With a signal generator**: the S-meter's calibration
+   (`level-calibration.md`), and the VHF input's levels and filter, which
+   decide whether VHF leaves "experimental".
+2. **M — more map layers**: EiBi transmitters on air, other receivers.
+3. **P — propagation**: the band ribbon shaded by the forecast, a "now"
+   view from the skimmers' own spots beside it.
+4. **D — heavy server-side decoders**: DRM (FDK-AAC strictly out of
+   process); measure the A9 first.
+5. **V — the rest**: ACARS on VHF, 110.592 MHz on the channelizer (a
+   fractional rate) if marine VHF is wanted.
+6. **Later**: S2 (CW/RTTY skimmers, off the unit), FST4W, rtl_tcp and
+   SpyServer, ACME, themes, ALE, a public listing (§5).
 
 **Omissions** (unchanged unless §5 says otherwise):
-* languages (chat: see §5)
 * C-QUAM, MFSK/STANAG-4285/Loran-C
 * waterfall window and interpolation choices (ours averages)
 * DUC and UPnP (tunnels instead), the vendor's proxy service
@@ -272,8 +259,7 @@ Settled since 2026-10-22: skimmers first (yes, M4); R or K first (K came
 first, M5); VHF wanted (yes: experimental in v0.10.0); interactive
 decoders in the browser (yes, JTTY was the first).
 
-1. **The next order** (§3.2): VHF on real signals, then R, O, B, M, D?
-   Or O first, if the unit is to be a public receiver soon?
+1. **The next order** (§3.2).
 2. **Public listing**: register at rx-888.com like stock (their API), at
    rx.kiwisdr.com (the Kiwi protocol is there now; needs `/snr` and
    `/users`), or nothing for now?

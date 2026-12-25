@@ -1,13 +1,12 @@
 # web888d API for external applications
 
-Status: **draft, being built** (2026-11-19). Sections 2-7 describe what
-web888d does; §8 says which proposals are built (**Built**) and which
-are not yet (**Proposed**). Protocol version 3 is served from server
+Status: **in use** (drafted 2026-11-19, updated 2026-12-25). Sections 2-7 describe what web888d does; §8 says which
+proposals are built (**Built**) and which are not yet (**Proposed**). Protocol version 3 is served from server
 0.17.0; version 2 clients are still served.
 
 ## 1. Why
 
-Programs other than the web page can use the receiver today only
+Before this, programs other than the web page could use the receiver only
 through compatibility protocols: Kiwi (`doc/m5-kiwi.md`: kiwirecorder,
 wsprdaemon) and HPSDR Protocol 1 (`crates/hpsdr`). They work, but they
 are other projects' designs, and nothing web888-specific fits in them:
@@ -18,8 +17,8 @@ the overload and status figures.
 The web page itself talks to web888d over a small WebSocket protocol
 and a set of JSON endpoints. That protocol already has a TypeScript
 and a Rust side checked against the same fixtures
-(`crates/web/tests/proto/`), so the plan is not a new API but making
-the existing one public:
+(`crates/web/tests/proto/`), so this is not a new API but the existing
+one made public:
 
 * document it (this file), version it, and say which parts are stable;
 * let programs authenticate without a browser login (tokens, §8);
@@ -408,7 +407,7 @@ message; the page's time-code, FT8/FT4/WSPR and JS8 decoders use them
 (and RBU decodes); wide IQ frames' times; the time-code monitor on the
 unit (`[timecode]`), whose stations feed the system clock through
 chrony (`[timesync]`); the board's GPS through the FPGA's PPS stamp
-(`source` `gps`, §8.6; simulated, not yet on a unit with an antenna).
+(`source` `gps`, §8.6; on units with a GPS antenna since 2026-12-03).
 Not yet: the timebase taking a time-code station as its own reference
 (`source` stays `ntp` while chrony follows the stations), the
 waterfall's times from the timebase.
@@ -736,7 +735,7 @@ shows the receiver's clock (source, uncertainty, ADC ppm). How far the
 listener's own computer is off isn't shown: the network delay can't be
 told apart from that offset without more (a measured round trip).
 
-### 8.6 The board's GPS (**built, not tested with a fix**)
+### 8.6 The board's GPS (**built**; in use on two units)
 
 The Web-888 has a GNSS receiver on the PS UART 1 (`/dev/ttyPS1`, 8N1;
 an ATGM336H, CASIC firmware, a multi-GNSS module talking NMEA 4.1: GN for the solution, GP, GL
@@ -789,14 +788,16 @@ the position included: admin only) and `pps` (the FPGA's periods, the
 last, those the ADC clock loop rejected, its `adc_ppm`); the metrics
 gain `gps_*` (no position) and `pps_*` (`doc/metrics.md`).
 
-Tested without a fix: the receiver on the remote unit (no antenna)
-reports `ANTENNA OPEN` and a couple of GLONASS satellites, no time
+Checked with an antenna on two units (since 2026-12-03; steps and results
+in web888-ng-hw `docs/hardware-test-plan.md` §6): the receiver names the
+pulse before its report (`label_shift_s` 0), chrony selects `GPS` at
+stratum 1 with an RMS offset of about 1 µs, no PPS period is rejected by
+the ADC clock loop. The edge's own delay (`pps_delay_ms`) isn't measured.
+Without an antenna the receiver reports `ANTENNA OPEN` and a couple of
+GLONASS satellites, no time
 (`crates/gps/tests/data/web888-noantenna.nmea`); a pty test runs the
 serial path, the pairing and chrony's socket with synthetic bursts and
-injected edges. Still to check with an antenna (the second unit,
-`hw/docs/hardware-test-plan.md` §GPS): that the receiver names the
-pulse before its report, the edge's delay (`pps_delay_ms`), chrony
-selecting `GPS`, and the ADC clock loop on real pulses.
+injected edges.
 
 **Sample times from the PPS stamp** (built, simulated; needs hw
 `68f351a`+ bitstreams and driver): at each edge the FPGA latches the

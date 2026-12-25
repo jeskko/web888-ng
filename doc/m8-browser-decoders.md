@@ -1,17 +1,20 @@
 # M8: more decoders in the browser (plan B)
 
-Status: in progress (planned 2026-11-15). Done: item 1 (CW; `crates/cw`,
+Status: the plan of 2026-11-15, **done** but for the items marked later or
+planned in §1 (ALE 2G, Olivia). Done: item 1 (CW; `crates/cw`,
 `crates/cw-wasm`, `ui/src/cw.ts`, `ui/src/ctl/cw.tsx`, §2.1), item 2
 (FSK/RTTY; `crates/fsk`, `crates/fsk-wasm`, `ui/src/rtty.ts`,
 `ui/src/ctl/rtty.tsx`, §2.2), items 3 and 4 (SSTV and HF fax;
 `crates/img`, `crates/img-wasm`, `ui/src/img.ts`, `ui/src/ctl/img.tsx`,
-§2.3-2.4); item 5 (SITOR-B decodes; NAVTEX messages listed per signal; not
-tried on air), item 7 (the neural CW decoder, §5), item 9 (wide
+§2.3-2.4); item 5 (SITOR-B decodes; NAVTEX messages listed per signal; on
+air since 2026-12-23, §2.2), item 7 (the neural CW decoder, §5), item 9 (wide
 skimming, §6), item 10 (PSK31/63/125; `crates/psk`, `crates/psk-wasm`,
 `ui/src/psk.ts`, `ui/src/ctl/psk.tsx`, §2.5) and item 6 (DSC in the RTTY
 panel, `crates/fsk/src/dsc.rs`, §2.8; time codes, `crates/timecode`,
 `crates/timecode-wasm`, `ui/src/timecode.ts`, `ui/src/ctl/timecode.tsx`,
-§2.9).
+§2.9); items 8 and 15 (the signal identifier and labels, §5.3, §5.5), 11
+and 12 (HFDL, JS8, §2.6-2.7), 14 (neural noise reduction, experimental,
+§5.4), and DGPS beacons (§2.10).
 
 ## 1. Todo
 
@@ -30,7 +33,7 @@ panel, `crates/fsk/src/dsc.rs`, §2.8; time codes, `crates/timecode`,
 | 11 | **HFDL** (aircraft data link, 1800 Bd PSK; ARINC 635, dumphfdl GPL-3 as the reference) | new | squitters, logons, position reports and ACARS decoded, checked by their CRCs; aircraft positions and ground stations on the map (§2.6) |
 | 12 | **JS8** (JS8Call: FT8's waveform, its own code and frames; Normal, Fast, Turbo, Slow) | the FT8 decoder, generalised | heartbeats, directed messages and free text, frames joined per frequency; senders with a grid on the map (§2.7) |
 | 13 | later: ALE 2G, Olivia | new | — |
-| 14 | planned: **neural noise reduction**, one model each for SSB voice, CW and AM broadcast (§5.4) | the papers in §5.4; trained like the neural CW | SSB voice and AM speech clearer than the spectral subtraction (`crates/dsp/src/nr.rs`) by Whisper's word errors on real HF recordings, CW elements easier to copy by ear, AM music not damaged, nothing invented at low SNR |
+| 14 | **neural noise reduction** (done, experimental), one model each for SSB voice, CW and AM broadcast (§5.4) | the papers in §5.4; trained like the neural CW | SSB voice and AM speech clearer than the spectral subtraction (`crates/dsp/src/nr.rs`) by Whisper's word errors on real HF recordings, CW elements easier to copy by ear, AM music not damaged, nothing invented at low SNR |
 | 15 | **label every signal** (done, first version, §5.5) | the identifier and `measure.rs` | every signal in the waterfall's view marked with its class, kept up to date as the view moves |
 
 Order: 1 and 2 first (code exists to port, most asked), then 4 and 3

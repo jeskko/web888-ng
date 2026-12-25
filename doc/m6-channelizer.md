@@ -3,7 +3,11 @@
 Status: **steps 1-6 done** (2026-10-29): web888d serves the web UI,
 the skimmers and HPSDR from the bins, and draws the waterfall from them,
 on the iq backend and on the unit's channelizer bitstream. The bitstream
-side is `hw/docs/channelizer.md` in web888-ng-hw. Open: §6.
+side is `hw/docs/channelizer.md` in web888-ng-hw. Since then the per-user
+tuner (32 receivers, 64 since hw v0.7.0) and the zoom engine moved most of
+this work into the FPGA: §6 has the measurements in order, each true for
+its date. The newest: 61 listeners at once without a gap in the audio
+(2026-12-24, server v0.25.0).
 
 Done when:
 
@@ -437,7 +441,7 @@ the metrics instead:
 * The driver for step 6: settled by running our own OS and driver (the
   stock module's buffers couldn't serve another layout).
 
-## 7. VHF (2026-11-12: ran on the project's unit, no VHF antenna yet)
+## 7. VHF (2026-11-12; airband, APRS and a 2 m repeater received 2026-12-03)
 
 The VHF input by undersampling, with the channelizer built for it
 (web888-ng-hw `docs/channelizer.md` §3.10: `websdr_pfb_vhf.bit`, a
