@@ -22,8 +22,8 @@ pre-release. What each one brought: [Releases](https://github.com/jeskko/web888-
   phones, for up to 32 or 64 receivers (depending on the bitstream).
   Audio and IQ recording. English, Finnish, Swedish and German.
 * **Decoders in the browser:** FT8, FT4, WSPR, JS8, JTTY, CW, RTTY,
-  NAVTEX, DSC, PSK, HF fax, SSTV, HFDL, DGPS beacons and time stations, and
-  a signal identifier.
+  NAVTEX, DSC, PSK, HF fax, SSTV, HFDL, FreeDV digital voice (RADE V2), DGPS
+  beacons and time stations, and a signal identifier.
 * **Skimmers on the receiver:** FT8, FT4 and WSPR around the clock, with
   reports to PSKReporter, WSPRnet, syslog and MQTT.
 * **On the waterfall and the map:** broadcast schedules, utility and
@@ -91,6 +91,8 @@ GPL-3.0-or-later ([COPYING](COPYING)). Code ported from RaspSDR/server
 (KiwiSDR-derived) keeps its original notices; the provenance rules are in
 [doc/design.md](doc/design.md) §12. The propagation forecasts use hfcast
 (Apache-2.0) and VOACAP's coefficient data, which keep their own status:
-[NOTICE-hfcast.md](NOTICE-hfcast.md).
+[NOTICE-hfcast.md](NOTICE-hfcast.md). The FreeDV decoder contains RADE
+(BSD 2-Clause) and libopus's FARGAN (BSD 3-Clause):
+[NOTICE-rade.md](NOTICE-rade.md).
 
 Not affiliated with the Web-888 / RX-888 vendor.

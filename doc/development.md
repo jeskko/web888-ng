@@ -131,7 +131,7 @@ Decoders. Those the browser runs have a `-wasm` crate beside them
 | `ftx` | FT8 and FT4 |
 | `wspr` | WSPR-2 (a port of wsprd) |
 | `jtty` | JTTY, a 4-GFSK keyboard mode (a port of jtty-cuf, MIT) |
-| `js8`, `cw`, `psk`, `fsk`, `hfdl`, `dgps`, `timecode` | JS8, CW, PSK, RTTY/NAVTEX/DSC, HFDL, DGPS beacons, time stations |
+| `js8`, `cw`, `psk`, `fsk`, `hfdl`, `dgps`, `timecode`, `rade` | JS8, CW, PSK, RTTY/NAVTEX/DSC, HFDL, DGPS beacons, time stations, FreeDV (RADE V2) |
 | `img` | HF fax and SSTV |
 | `sigid`, `nr` | the signal identifier; neural noise reduction (small networks, trained in `tools/ml`) |
 

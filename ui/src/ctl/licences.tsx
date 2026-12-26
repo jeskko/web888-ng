@@ -55,6 +55,12 @@ const ported = (): [string, preact.ComponentChildren][] => [
     }),
   ],
   [
+    "FreeDV",
+    tx("The receiver ported from {lib} (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), the voice from libopus's FARGAN (BSD-3-Clause, Jean-Marc Valin and others), with their networks' weights.", {
+      lib: <A href="https://github.com/freedv/rade_c">rade_c</A>,
+    }),
+  ],
+  [
     t("Propagation"),
     tx(
       "{lib} (Apache-2.0, © 2026 Jonathan McSweet), a translation of VOACAP (Voice of America; NTIA/ITS, a US Government work; maintained by Greg Hand; voacapl by J.A. Watson, CC0). NTIA/ITS makes no warranty as to its accuracy and does not endorse its use.",

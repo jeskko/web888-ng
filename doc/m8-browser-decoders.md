@@ -14,7 +14,7 @@ panel, `crates/fsk/src/dsc.rs`, §2.8; time codes, `crates/timecode`,
 `crates/timecode-wasm`, `ui/src/timecode.ts`, `ui/src/ctl/timecode.tsx`,
 §2.9); items 8 and 15 (the signal identifier and labels, §5.3, §5.5), 11
 and 12 (HFDL, JS8, §2.6-2.7), 14 (neural noise reduction, experimental,
-§5.4), and DGPS beacons (§2.10).
+§5.4), DGPS beacons (§2.10) and FreeDV (RADE V2, §2.11).
 
 ## 1. Todo
 
@@ -32,6 +32,7 @@ and 12 (HFDL, JS8, §2.6-2.7), 14 (neural noise reduction, experimental,
 | 10 | **PSK31/63/125** (BPSK, Varicode) | new (G3PLX's Varicode) | every BPSK signal in the passband found (carrier, rate) and decoded |
 | 11 | **HFDL** (aircraft data link, 1800 Bd PSK; ARINC 635, dumphfdl GPL-3 as the reference) | new | squitters, logons, position reports and ACARS decoded, checked by their CRCs; aircraft positions and ground stations on the map (§2.6) |
 | 12 | **JS8** (JS8Call: FT8's waveform, its own code and frames; Normal, Fast, Turbo, Slow) | the FT8 decoder, generalised | heartbeats, directed messages and free text, frames joined per frequency; senders with a grid on the map (§2.7) |
+| 16 | **FreeDV** (RADE V2 digital voice) (done, §2.11) | freedv/rade_c (BSD), libopus's FARGAN | the receiver's steps as rade_c's on the same signals; the speech played in the page, faster than real time |
 | 13 | later: ALE 2G, Olivia | new | — |
 | 14 | **neural noise reduction** (done, experimental), one model each for SSB voice, CW and AM broadcast (§5.4) | the papers in §5.4; trained like the neural CW | SSB voice and AM speech clearer than the spectral subtraction (`crates/dsp/src/nr.rs`) by Whisper's word errors on real HF recordings, CW elements easier to copy by ear, AM music not damaged, nothing invented at low SNR |
 | 15 | **label every signal** (done, first version, §5.5) | the identifier and `measure.rs` | every signal in the waterfall's view marked with its class, kept up to date as the view moves |
@@ -544,6 +545,48 @@ panel.
   `ui/tools/cdp/dgps.mjs` (WIDE=1).
 * **Not done**: the map (beacon positions as points), station names (an
   ID list; the almanacs give positions), type 5/27 contents.
+
+### 2.11 FreeDV: RADE V2 (new): done (2026-12-26)
+
+FreeDV 3.0 (2026-12-22) sends one mode, RADE V2: the speech's features go
+through a neural encoder straight to the points of an OFDM signal (14
+carriers, 1062 to 1875 Hz of USB audio, no pilots, no bits), and back
+through a neural decoder to a neural vocoder. Its makers declare waveform
+and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
+
+* **Crate** (`crates/rade`; licences in [NOTICE-rade.md](../NOTICE-rade.md)):
+  `modem.rs` ports rade_c's receiver (band-pass, gain control, timing and
+  frequency from the cyclic prefix, the state machine), `net.rs` its
+  decoder and frame sync, `nn.rs` libopus's layers, `fargan.rs` its
+  vocoder. The weights are int8 (`model/`, 2.8 MB; `tools/rade/weights.py`
+  makes them from rade_c's sources). int8 products are SIMD in
+  WebAssembly, plain Rust elsewhere.
+* **Against the reference** (`tools/rade/compare.py`): on 13 signals of 52
+  to 120 s made with rade_c's transmitter (clean, 10, 0 and −4 dB in 3
+  kHz, two fading channels, 20, −28 and ±60 Hz off, a clock 100 ppm off,
+  noise, a carrier) every symbol has the same sync state, the same frames
+  come out, SNR and offset agree to 0.01. With rade_c's float weights the
+  features agree to 0.2 % of their spread; with the int8 ones to 8 %,
+  which adds 0.5 % to their distance from the original speech's.
+* **Off frequency.** The prefix gives the offset only within ±31 Hz. The
+  reference refuses a signal an odd number of carriers (62.5 Hz) off, but
+  takes one an even number off and decodes it to garble. Ours says so in
+  both cases, with the distance: from where in the spectrum the block of
+  14 carriers stands. No false alarm on the signals above.
+* **Page** (`ui/src/freedv.ts`, `ctl/freedv.tsx`): while the panel is open
+  and the mode is USB, the worker gives what is heard: the speech in sync,
+  else the radio's sound (to 3 kHz) or silence, one stream at 16 kHz. The
+  panel has the state, SNR and offset, a button that tunes to a signal
+  that is off, FreeDV's usual frequencies, and the overs heard.
+* **Speed:** 36 times real time in Node on a Xeon E5-1680 v4, 3 % of a
+  core; without a signal 470 times. Not measured on a phone yet.
+  `rade.wasm` is 2.9 MB.
+* **Not done:** the text channel (a call sign in 25 bit/s beside the
+  speech: `Status::bit` has its soft bits; the coding is in freedv-gui).
+  The speech isn't in the page's audio recording, which keeps the radio's
+  sound.
+* **On air:** not heard yet; so far only signals of rade_c's transmitter,
+  also through web888d and the page (`--backend iq`, `freedv.mjs`).
 
 ## 3. Shared UI
 

@@ -522,6 +522,12 @@ pre.log { flex: 1; margin: 0; min-height: 200px; overflow: auto; white-space: pr
 .hfdl-msg { margin: 6px 0 10px; font-size: 0.8571rem; }
 .hfdl-msg.squitter { opacity: 0.75; }
 .hfdl-item { margin-left: 8px; overflow-wrap: anywhere; }
+.freedv-now { margin: 6px 0; }
+.freedv-sync { color: var(--accent); }
+.freedv-overs { border-collapse: collapse; margin-top: 10px; font-size: 0.8571rem; }
+.freedv-overs th, .freedv-overs td { padding: 1px 12px 1px 0; text-align: left; font-weight: normal; }
+.freedv-overs th { color: var(--dim); }
+.freedv-overs .live { color: var(--accent); }
 .dgps-alm { border-collapse: collapse; font-size: 0.8571rem; }
 .dgps-alm td, .dgps-alm th { padding: 0 6px 0 0; white-space: nowrap; text-align: left; font-weight: normal; }
 .dgps-spark { vertical-align: middle; }

@@ -22,6 +22,7 @@ import { applyRun, audioBand, rfOf, type CwRun, type CwSignal } from "./cw.ts";
 import { applyFsk, RTTY_AUDIO, type FskRun, type FskSignal } from "./rtty.ts";
 import { applyPsk, type PskRun, type PskSignal } from "./psk.ts";
 import { applyDgps, type DgpsBeacon, type DgpsRun } from "./dgps.ts";
+import { applyFreedv, FREEDV_RATE, freedvStatus, type FreedvOver, type FreedvStatus } from "./freedv.ts";
 import { applyHfdl, hfdlCentre, hfdlChannels, type HfdlMsg, type HfdlRun, type HfdlStation } from "./hfdl.ts";
 import { applyJs8, JS8_SUBMODES, type Js8Msg, type Js8Result } from "./js8.ts";
 import { applyImg, FAX_OFFSET, type ImgRun, type ImgState } from "./img.ts";
@@ -338,8 +339,9 @@ export function connect(): void {
       sigAudio(f);
       recAudio(f);
       for (const t of audioTaps) t(f);
-      // the decoders above took the raw audio; the ears may get it cleaned
-      player.push(nnApply(f), f.rate, f.stereo);
+      // the decoders above took the raw audio; the ears may get it cleaned,
+      // or as FreeDV's decoder gives it back
+      if (!freedvAudio(f)) player.push(nnApply(f), f.rate, f.stereo);
     },
     onIq(f: IqFrame) {
       if (wideCentre.value !== f.centre) wideCentre.value = f.centre;
@@ -1459,6 +1461,102 @@ export function pickHfdl(dial: number): void {
   if (!v || !r) return;
   const span = wfSpan(r.adc_hz, v.decim);
   const c = dial + 1440;
+  if (Math.abs(c - v.center_hz) > 0.45 * span - 2000) setView({ ...v, center_hz: c });
+}
+
+// ---------------------------------------------------------- FreeDV
+
+/** FreeDV digital voice (RADE V2, USB) decoded in this browser and played
+ * in place of the radio's audio (remembered). */
+export const freedvOn = signal(load("freedv") === "1");
+/** Silence between overs, not the radio's own sound (remembered). */
+export const freedvQuiet = signal(load("freedvQuiet") === "1");
+/** The receiver's state (4 times a second); null until it has loaded. */
+export const freedvNow = signal<FreedvStatus | null>(null);
+export const freedvOvers = signal<FreedvOver[]>([]);
+export const freedvError = signal("");
+let freedvWorker: Worker | null = null;
+const freedvFeed = new JttyFeed();
+/** The worker has loaded: what is heard comes from it. */
+let freedvReady = false;
+let freedvKey = "";
+let freedvGen = 0;
+let freedvShown = 0;
+
+function freedvStart(): Worker {
+  const w = decoder("freedv-worker.js", freedvError);
+  freedvReady = false;
+  const stopped = w.onerror!;
+  w.onerror = (e) => {
+    freedvReady = false; // the page plays the audio again
+    stopped.call(w, e);
+  };
+  w.onmessage = (e: MessageEvent) => {
+    const d = e.data as { ready?: true; error?: string; audio?: Float32Array; status?: number[]; gen?: number };
+    if (d.error) freedvError.value = d.error;
+    if (d.ready) freedvReady = true;
+    if (!d.audio || !d.status || d.gen !== freedvGen) return;
+    if (d.audio.length > 0) player.push(d.audio, FREEDV_RATE);
+    const s = freedvStatus(d.status);
+    const now = Date.now() / 1000;
+    if (freedvNow.value && s.sync === freedvNow.value.sync && s.mistuned === freedvNow.value.mistuned && Math.abs(now - freedvShown) < 0.25) return;
+    freedvShown = now;
+    freedvNow.value = s;
+    if (st.value) freedvOvers.value = applyFreedv(freedvOvers.value, s, now, st.value.hz);
+  };
+  w.postMessage({ quiet: freedvQuiet.value });
+  return w;
+}
+
+/** Hands the audio to the decoder; true when it gives what is heard. */
+function freedvAudio(f: AudioFrame): boolean {
+  const s = st.value;
+  if (!freedvOn.value || !s) return false;
+  freedvWorker ??= freedvStart();
+  if (s.mode !== "usb" || !freedvReady) return false;
+  const key = `${s.hz}|${s.listen ?? ""}`;
+  if (key !== freedvKey) {
+    freedvKey = key;
+    freedvGen++;
+    freedvWorker.postMessage({ reset: true });
+  }
+  const pcm = freedvFeed.push(f.pcm, f.rate, f.stereo);
+  freedvWorker.postMessage({ pcm, gen: freedvGen }, [pcm.buffer]);
+  return true;
+}
+
+export function setFreedv(on: boolean): void {
+  freedvOn.value = on;
+  save("freedv", on ? "1" : "0");
+  if (!on && freedvWorker) {
+    freedvWorker.terminate();
+    freedvWorker = null;
+    freedvReady = false;
+    freedvGen++;
+    freedvNow.value = null;
+    freedvOvers.value = freedvOvers.value.map((o) => (o.live ? { ...o, live: false } : o));
+  }
+}
+
+export function setFreedvQuiet(on: boolean): void {
+  freedvQuiet.value = on;
+  save("freedvQuiet", on ? "1" : "0");
+  freedvWorker?.postMessage({ quiet: on });
+}
+
+export function clearFreedv(): void {
+  freedvOvers.value = [];
+}
+
+/** A FreeDV frequency was picked (Hz): USB with the dial there, in view. */
+export function pickFreedv(dial: number): void {
+  tune(dial);
+  setModePassband("usb", 300, 2700);
+  const v = st.value?.wf;
+  const r = radio.value;
+  if (!v || !r) return;
+  const span = wfSpan(r.adc_hz, v.decim);
+  const c = dial + 1500;
   if (Math.abs(c - v.center_hz) > 0.45 * span - 2000) setView({ ...v, center_hz: c });
 }
 
@@ -2632,6 +2730,7 @@ export const decodersOnAudio = computed(
     (dgpsOn.value && !dgpsWideNow()) ||
     tcOn.value ||
     hfdlOn.value ||
+    freedvOn.value ||
     js8On.value ||
     imgOn.value ||
     digiOn.value ||

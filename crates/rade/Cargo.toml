@@ -1,0 +1,10 @@
+[package]
+name = "web888-rade"
+description = "FreeDV RADE V2 receiver: neural digital voice over HF"
+version.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later AND BSD-2-Clause AND BSD-3-Clause"
+repository.workspace = true
+
+[dependencies]
+num-complex.workspace = true

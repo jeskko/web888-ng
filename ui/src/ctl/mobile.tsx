@@ -40,6 +40,7 @@ import { JttyCtl, JttyPanel } from "./jtty.tsx";
 import { CwCtl, CwPanel } from "./cw.tsx";
 import { RttyCtl, RttyPanel } from "./rtty.tsx";
 import { ImgCtl, ImgPanel } from "./img.tsx";
+import { FreedvCtl, FreedvPanel } from "./freedv.tsx";
 import { DigiCtl, DigiPanel } from "./digi.tsx";
 import { MapCtl, MapPanel } from "./map.tsx";
 import { ConfigBody } from "./config.tsx";
@@ -333,6 +334,7 @@ function More({ close }: { close: () => void }) {
         <CwCtl />
         <RttyCtl />
         <ImgCtl />
+        <FreedvCtl />
         <JttyCtl />
         <PropCtl />
         <InfoCtl />
@@ -341,6 +343,7 @@ function More({ close }: { close: () => void }) {
       <CwPanel />
       <RttyPanel />
       <ImgPanel />
+      <FreedvPanel />
       <JttyPanel />
       <DigiPanel />
       <AfPanel />

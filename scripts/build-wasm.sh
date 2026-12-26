@@ -13,7 +13,7 @@
 # (crates/timecode-wasm) as timecode.wasm, the audio's Opus decoder
 # (crates/opus-wasm) as opus.wasm and the neural SSB noise reduction
 # (crates/nr-wasm) as nr.wasm and the TDoA engine (crates/tdoa-wasm) as
-# tdoa.wasm.
+# tdoa.wasm and the FreeDV receiver (crates/rade-wasm) as rade.wasm.
 #
 #   scripts/build-wasm.sh
 #
@@ -27,7 +27,7 @@ out=$src/ui/wasm
 # WebAssembly SIMD (128-bit): every browser since 2021-2023 (Safari 16.4);
 # the neural CW decoder's dot products vectorise with it
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="-C target-feature=+simd128"
-crates="-p web888-jtty-wasm -p web888-digi-wasm -p web888-cw-wasm -p web888-fsk-wasm -p web888-psk-wasm -p web888-dgps-wasm -p web888-hfdl-wasm -p web888-js8-wasm -p web888-img-wasm -p web888-sigid-wasm -p web888-timecode-wasm -p web888-opus-wasm -p web888-nr-wasm -p web888-tdoa-wasm"
+crates="-p web888-jtty-wasm -p web888-digi-wasm -p web888-cw-wasm -p web888-fsk-wasm -p web888-psk-wasm -p web888-dgps-wasm -p web888-hfdl-wasm -p web888-js8-wasm -p web888-img-wasm -p web888-sigid-wasm -p web888-timecode-wasm -p web888-opus-wasm -p web888-nr-wasm -p web888-tdoa-wasm -p web888-rade-wasm"
 mkdir -p "$out"
 if [ -d "$(rustc --print sysroot 2>/dev/null)/lib/rustlib/$target" ]; then
 	(cd "$src" && cargo build --release --target $target $crates)
@@ -57,4 +57,5 @@ cp "$built/web888_timecode_wasm.wasm" "$out/timecode.wasm"
 cp "$built/web888_opus_wasm.wasm" "$out/opus.wasm"
 cp "$built/web888_nr_wasm.wasm" "$out/nr.wasm"
 cp "$built/web888_tdoa_wasm.wasm" "$out/tdoa.wasm"
-ls -l "$out/jtty.wasm" "$out/digi.wasm" "$out/cw.wasm" "$out/fsk.wasm" "$out/psk.wasm" "$out/dgps.wasm" "$out/hfdl.wasm" "$out/js8.wasm" "$out/img.wasm" "$out/sigid.wasm" "$out/timecode.wasm" "$out/opus.wasm" "$out/nr.wasm" "$out/tdoa.wasm"
+cp "$built/web888_rade_wasm.wasm" "$out/rade.wasm"
+ls -l "$out/jtty.wasm" "$out/digi.wasm" "$out/cw.wasm" "$out/fsk.wasm" "$out/psk.wasm" "$out/dgps.wasm" "$out/hfdl.wasm" "$out/js8.wasm" "$out/img.wasm" "$out/sigid.wasm" "$out/timecode.wasm" "$out/opus.wasm" "$out/nr.wasm" "$out/tdoa.wasm" "$out/rade.wasm"

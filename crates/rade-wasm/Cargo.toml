@@ -1,0 +1,13 @@
+[package]
+name = "web888-rade-wasm"
+description = "The FreeDV RADE V2 receiver for the web UI (WebAssembly, plain C ABI)"
+version.workspace = true
+edition.workspace = true
+license = "GPL-3.0-or-later AND BSD-2-Clause AND BSD-3-Clause"
+repository.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+web888-rade.workspace = true
