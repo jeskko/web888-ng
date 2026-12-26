@@ -2143,37 +2143,35 @@ msgid_plural "Show {n} more"
 msgstr[0] ""
 msgstr[1] ""
 
-#. how sure the "what is this?" answer is
-#: src/chance.ts:28 src/ctl/sigid.tsx:51
-msgid "likely"
+#: src/chance.ts:29
+msgid "good"
 msgstr ""
 
-#: src/chance.ts:28
-msgid "possible"
+#: src/chance.ts:29
+msgid "fair"
 msgstr ""
 
-#: src/chance.ts:28
-msgid "unlikely"
-msgstr ""
-
-#: src/chance.ts:34
-#, placeholders
-msgid "{call}, {km} km from this receiver, hears it at {snr} dB"
+#: src/chance.ts:29
+msgid "poor"
 msgstr ""
 
 #: src/chance.ts:35
 #, placeholders
-msgid "{call}, {km} km from this receiver, hears it"
+msgid "{call}, {km} km from this receiver, hears it at {snr} dB"
 msgstr ""
 
 #: src/chance.ts:36
 #, placeholders
-msgid "by the propagation forecast, an ordinary station gets through on {pct} % of days at this hour"
+msgid "{call}, {km} km from this receiver, hears it"
 msgstr ""
 
-#: src/chance.ts:41
+#: src/chance.ts:37
+msgid "the propagation forecast for an ordinary station there at this hour"
+msgstr ""
+
+#: src/chance.ts:42
 #, placeholders
-msgid "Reception here {word}: {why}"
+msgid "Chance of reception here: {word} ({why})"
 msgstr ""
 
 #: src/ctl/afspec.tsx:157 src/ctl/mobile.tsx:404
@@ -4872,6 +4870,11 @@ msgstr ""
 #. how sure the "what is this?" answer is
 #: src/ctl/sigid.tsx:51
 msgid "the figures fit it"
+msgstr ""
+
+#. how sure the "what is this?" answer is
+#: src/ctl/sigid.tsx:51
+msgid "likely"
 msgstr ""
 
 #. how sure the "what is this?" answer is

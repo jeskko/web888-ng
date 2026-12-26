@@ -117,6 +117,6 @@ export function freedvDecodes(s: FreedvStation): boolean {
 /** The stations, the best to tune to first: what can be decoded, then
  * those transmitting, then by the chance, then the latest. */
 export function sortStations(l: FreedvStation[]): FreedvStation[] {
-  const rank = (s: FreedvStation) => ({ likely: 3, possible: 2, unlikely: 0, none: 1 })[s.chance?.level ?? "none"];
+  const rank = (s: FreedvStation) => ({ good: 3, fair: 2, poor: 0, none: 1 })[s.chance?.level ?? "none"];
   return [...l].sort((a, b) => Number(freedvDecodes(b)) - Number(freedvDecodes(a)) || Number(b.tx) - Number(a.tx) || rank(b) - rank(a) || (b.chance?.forecast ?? 0) - (a.chance?.forecast ?? 0) || a.ago - b.ago || (a.call < b.call ? -1 : 1));
 }

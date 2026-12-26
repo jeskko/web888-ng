@@ -2039,34 +2039,33 @@ msgid_plural "Show {n} more"
 msgstr[0] "{n} weiteren anzeigen"
 msgstr[1] "{n} weitere anzeigen"
 
-#. how sure the "what is this?" answer is
-#: src/chance.ts:28 src/ctl/sigid.tsx:51
-msgid "likely"
-msgstr "wahrscheinlich"
+#: src/chance.ts:29
+msgid "good"
+msgstr "gut"
 
-#: src/chance.ts:28
-msgid "possible"
-msgstr "möglich"
+#: src/chance.ts:29
+msgid "fair"
+msgstr "mäßig"
 
-#: src/chance.ts:28
-msgid "unlikely"
-msgstr "unwahrscheinlich"
+#: src/chance.ts:29
+msgid "poor"
+msgstr "gering"
 
-#: src/chance.ts:34
+#: src/chance.ts:35
 msgid "{call}, {km} km from this receiver, hears it at {snr} dB"
 msgstr "{call}, {km} km von diesem Empfänger, hört sie mit {snr} dB"
 
-#: src/chance.ts:35
+#: src/chance.ts:36
 msgid "{call}, {km} km from this receiver, hears it"
 msgstr "{call}, {km} km von diesem Empfänger, hört sie"
 
-#: src/chance.ts:36
-msgid "by the propagation forecast, an ordinary station gets through on {pct} % of days at this hour"
-msgstr "laut Ausbreitungsvorhersage kommt eine gewöhnliche Station zu dieser Stunde an {pct} % der Tage durch"
+#: src/chance.ts:37
+msgid "the propagation forecast for an ordinary station there at this hour"
+msgstr "die Ausbreitungsvorhersage für eine gewöhnliche Station dort zu dieser Stunde"
 
-#: src/chance.ts:41
-msgid "Reception here {word}: {why}"
-msgstr "Empfang hier {word}: {why}"
+#: src/chance.ts:42
+msgid "Chance of reception here: {word} ({why})"
+msgstr "Empfangschance hier: {word} ({why})"
 
 #: src/ctl/afspec.tsx:157 src/ctl/mobile.tsx:404
 msgid "Audio spectrum"
@@ -4657,6 +4656,11 @@ msgstr "die Messwerte passen"
 
 #. how sure the "what is this?" answer is
 #: src/ctl/sigid.tsx:51
+msgid "likely"
+msgstr "wahrscheinlich"
+
+#. how sure the "what is this?" answer is
+#: src/ctl/sigid.tsx:51
 msgid "unsure"
 msgstr "unsicher"
 
@@ -6640,3 +6644,15 @@ msgstr "Wasserfall: Signalstärke über Frequenz und Zeit"
 
 #~ msgid "Propagation forecast: heard on {pct} % of days at this hour, with 100 W and simple antennas"
 #~ msgstr "Ausbreitungsvorhersage: zu dieser Stunde an {pct} % der Tage zu hören, mit 100 W und einfachen Antennen"
+
+#~ msgid "possible"
+#~ msgstr "möglich"
+
+#~ msgid "unlikely"
+#~ msgstr "unwahrscheinlich"
+
+#~ msgid "by the propagation forecast, an ordinary station gets through on {pct} % of days at this hour"
+#~ msgstr "laut Ausbreitungsvorhersage kommt eine gewöhnliche Station zu dieser Stunde an {pct} % der Tage durch"
+
+#~ msgid "Reception here {word}: {why}"
+#~ msgstr "Empfang hier {word}: {why}"

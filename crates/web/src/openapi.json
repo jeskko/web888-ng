@@ -883,9 +883,9 @@
           "level": {
             "type": "string",
             "enum": [
-              "likely",
-              "possible",
-              "unlikely"
+              "good",
+              "fair",
+              "poor"
             ]
           },
           "forecast": {
@@ -893,14 +893,14 @@
               "number",
               "null"
             ],
-            "description": "VOACAP's reliability for the path at this hour (0 to 1)"
+            "description": "VOACAP's reliability for the path at this hour (0 to 1), for a signal 20 dB below nominal; it ranks paths, it isn't the share of stations heard"
           },
           "near": {
             "type": [
               "object",
               "null"
             ],
-            "description": "a receiver within 1000 km of this one that hears it (then `likely`, whatever the forecast)",
+            "description": "a receiver within 1000 km of this one that hears it (then `good`, whatever the forecast, unless `snr` is under 3 dB)",
             "properties": {
               "by": {
                 "type": "string"

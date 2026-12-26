@@ -2039,34 +2039,33 @@ msgid_plural "Show {n} more"
 msgstr[0] "Näytä {n} lisää"
 msgstr[1] "Näytä {n} lisää"
 
-#. how sure the "what is this?" answer is
-#: src/chance.ts:28 src/ctl/sigid.tsx:51
-msgid "likely"
-msgstr "todennäköinen"
+#: src/chance.ts:29
+msgid "good"
+msgstr "hyvä"
 
-#: src/chance.ts:28
-msgid "possible"
-msgstr "mahdollinen"
+#: src/chance.ts:29
+msgid "fair"
+msgstr "kohtalainen"
 
-#: src/chance.ts:28
-msgid "unlikely"
-msgstr "epätodennäköinen"
+#: src/chance.ts:29
+msgid "poor"
+msgstr "heikko"
 
-#: src/chance.ts:34
+#: src/chance.ts:35
 msgid "{call}, {km} km from this receiver, hears it at {snr} dB"
 msgstr "{call}, {km} km tästä vastaanottimesta, kuulee sen {snr} dB:n tasolla"
 
-#: src/chance.ts:35
+#: src/chance.ts:36
 msgid "{call}, {km} km from this receiver, hears it"
 msgstr "{call}, {km} km tästä vastaanottimesta, kuulee sen"
 
-#: src/chance.ts:36
-msgid "by the propagation forecast, an ordinary station gets through on {pct} % of days at this hour"
-msgstr "kelivennusteen mukaan tavallinen asema kuuluu tähän aikaan {pct} %:na päivistä"
+#: src/chance.ts:37
+msgid "the propagation forecast for an ordinary station there at this hour"
+msgstr "kelivennuste tavalliselle asemalle siellä tähän aikaan"
 
-#: src/chance.ts:41
-msgid "Reception here {word}: {why}"
-msgstr "Kuuluvuus täällä {word}: {why}"
+#: src/chance.ts:42
+msgid "Chance of reception here: {word} ({why})"
+msgstr "Kuuluvuus täällä: {word} ({why})"
 
 #: src/ctl/afspec.tsx:157 src/ctl/mobile.tsx:404
 msgid "Audio spectrum"
@@ -4657,6 +4656,11 @@ msgstr "mittaukset sopivat"
 
 #. how sure the "what is this?" answer is
 #: src/ctl/sigid.tsx:51
+msgid "likely"
+msgstr "todennäköinen"
+
+#. how sure the "what is this?" answer is
+#: src/ctl/sigid.tsx:51
 msgid "unsure"
 msgstr "epävarma"
 
@@ -6640,3 +6644,15 @@ msgstr "Vesiputous: signaalin voimakkuus taajuuden ja ajan mukaan"
 
 #~ msgid "Propagation forecast: heard on {pct} % of days at this hour, with 100 W and simple antennas"
 #~ msgstr "Kelivennuste: kuuluu tähän aikaan {pct} %:na päivistä 100 W:lla ja yksinkertaisilla antenneilla"
+
+#~ msgid "possible"
+#~ msgstr "mahdollinen"
+
+#~ msgid "unlikely"
+#~ msgstr "epätodennäköinen"
+
+#~ msgid "by the propagation forecast, an ordinary station gets through on {pct} % of days at this hour"
+#~ msgstr "kelivennusteen mukaan tavallinen asema kuuluu tähän aikaan {pct} %:na päivistä"
+
+#~ msgid "Reception here {word}: {why}"
+#~ msgstr "Kuuluvuus täällä {word}: {why}"

@@ -8,6 +8,12 @@
 //! it. The forecast knows neither the station's power nor its antenna, so
 //! the answer is one of three words, not a figure to trust.
 //!
+//! Measured in December 2026 at 65° N ([`SHORT_DB`], `doc/m8` §2.11): of
+//! DX spots of FT8 and FT4 with a good chance 23 % were heard within a
+//! quarter of an hour of the spot, with a fair or poor one 3 %; of WSPR signals strong
+//! enough for RADE 7, 2 and 0.1 %. Of those a receiver within 1000 km
+//! heard, 19 % were heard in the same two minutes, 0.5 % of the others.
+//!
 //! A path (from a 2 by 1 degree square) and kind of signal take one engine
 //! run (~0.2 s on the receiver), computed when first asked for, one at a
 //! time, and kept while the inputs stay (the month, the sunspot number,
@@ -31,9 +37,15 @@ const MAX_PATHS: usize = 8192;
 const PAUSE: Duration = Duration::from_millis(200);
 /// A receiver this near (km) hears what is heard here.
 pub const NEAR_KM: f64 = 1000.0;
-/// From these reliabilities on it is likely, or possible.
-const LIKELY: f64 = 0.5;
-const POSSIBLE: f64 = 0.1;
+/// From these reliabilities on it is good, or fair.
+const GOOD: f64 = 0.5;
+const FAIR: f64 = 0.1;
+/// So much weaker than forecast (100 W, isotropic antennas, a quiet place)
+/// real signals are: the forecast ranks paths well as it is, but calls
+/// nearly all of them good. On geomagnetically quiet days and stormy ones.
+const SHORT_DB: f64 = 20.0;
+/// Heard near here with less than this (dB) isn't a good chance here.
+const NEAR_SNR: f64 = 3.0;
 
 /// The SNR a signal needs (dB in 1 Hz), by its kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -75,9 +87,9 @@ impl Kind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Level {
-    Likely,
-    Possible,
-    Unlikely,
+    Good,
+    Fair,
+    Poor,
 }
 
 /// A receiver near this one that hears the station.
@@ -94,20 +106,21 @@ pub struct Near {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Chance {
     pub level: Level,
-    /// The forecast's reliability, 0 to 1; none: not (yet) computed, or a
-    /// band without one.
+    /// The forecast's reliability, 0 to 1, for a signal [`SHORT_DB`] weaker
+    /// than nominal; none: not (yet) computed, or a band without one.
     pub forecast: Option<f64>,
     pub near: Option<Near>,
 }
 
 impl Chance {
-    /// One heard near here is likely heard here, whatever the forecast.
+    /// One heard well near here has a good chance, whatever the forecast.
     pub fn new(forecast: Option<f64>, near: Option<Near>) -> Option<Chance> {
         let level = match (&near, forecast) {
-            (Some(_), _) => Level::Likely,
-            (None, Some(f)) if f >= LIKELY => Level::Likely,
-            (None, Some(f)) if f >= POSSIBLE => Level::Possible,
-            (None, Some(_)) => Level::Unlikely,
+            (Some(n), _) if n.snr.is_none_or(|s| s >= NEAR_SNR) => Level::Good,
+            (_, Some(f)) if f >= GOOD => Level::Good,
+            (Some(_), _) => Level::Fair,
+            (None, Some(f)) if f >= FAIR => Level::Fair,
+            (None, Some(_)) => Level::Poor,
             (None, None) => return None,
         };
         Some(Chance {
@@ -287,7 +300,7 @@ async fn compute(f: &'static Forecasts, paths: Vec<Path>) {
         let r = req.clone();
         let got = tokio::task::spawn_blocking(move || {
             let _turn = turn;
-            prop::reliability(&r, &t, path.1.needs_db())
+            prop::reliability(&r, &t, path.1.needs_db() + SHORT_DB)
         })
         .await;
         {
@@ -313,22 +326,30 @@ mod tests {
 
     #[test]
     fn three_levels() {
-        let level = |f, near: bool| {
-            let near = near.then(|| Near {
+        let with = |f, snr| {
+            let near = Near {
                 by: "N0CALL".into(),
                 km: 300.0,
-                snr: None,
+                snr,
                 ago: 0.0,
-            });
-            Chance::new(f, near).map(|c| c.level)
+            };
+            Chance::new(f, Some(near)).map(|c| c.level)
         };
-        assert_eq!(level(Some(0.5), false), Some(Level::Likely));
-        assert_eq!(level(Some(0.49), false), Some(Level::Possible));
-        assert_eq!(level(Some(0.09), false), Some(Level::Unlikely));
+        let level = |f, near: bool| match near {
+            true => with(f, None),
+            false => Chance::new(f, None).map(|c| c.level),
+        };
+        assert_eq!(level(Some(0.5), false), Some(Level::Good));
+        assert_eq!(level(Some(0.49), false), Some(Level::Fair));
+        assert_eq!(level(Some(0.09), false), Some(Level::Poor));
         assert_eq!(level(None, false), None);
         // heard near here counts more than the forecast
-        assert_eq!(level(Some(0.0), true), Some(Level::Likely));
-        assert_eq!(level(None, true), Some(Level::Likely));
+        assert_eq!(level(Some(0.0), true), Some(Level::Good));
+        assert_eq!(level(None, true), Some(Level::Good));
+        // unless it is weak there
+        assert_eq!(with(Some(0.0), Some(4.0)), Some(Level::Good));
+        assert_eq!(with(Some(0.0), Some(-2.0)), Some(Level::Fair));
+        assert_eq!(with(Some(0.6), Some(-2.0)), Some(Level::Good));
     }
 
     #[test]

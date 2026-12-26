@@ -594,7 +594,25 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   reliability for the path at the SNR the signal needs (RADE V2: 35 dB in
   1 Hz, which is 0 dB in 3 kHz; speech 48, CW 27, FT8 13), one engine run per
   2 by 1 degree square and kind of signal, kept for the month; or a receiver
-  within 1000 km that hears it. **Not yet compared with what is received.**
+  within 1000 km that hears it.
+* **The chance against what is received** (2026-12-26): both units (65° N)
+  and four other receivers there, against who was transmitting (wspr.live,
+  PSK Reporter, Spothole). VOACAP ranks the paths well (area under the ROC
+  curve 0.89), but real signals are some 20 dB weaker than its 100 W into
+  isotropic antennas: without an allowance nearly everything was green.
+  With 20 dB taken off, the share heard of each light:
+
+  | | good | fair | poor |
+  |---|---|---|---|
+  | DX spots of FT8/FT4, a quarter of an hour either way (2002) | 23 % | 3 % | 3 % |
+  | active FT8 stations, half an hour (1650) | 20 % | 3.5 % | 1.4 % |
+  | WSPR strong enough for RADE, two minutes, December, quiet days (126 000) | 7.2 % | 2.1 % | 0.1 % |
+  | the same within 24 h of Kp 4 or more (52 000) | 4.8 % | 1.2 % | 0.1 % |
+
+  Of WSPR signals heard by a receiver within 1000 km ours heard 19 % (29 %
+  when it had them at −15 dB or better, 7 % when weaker), of the others
+  0.5 %. Not covered: other latitudes, summer, bands above 20 m (few
+  signals), SSB.
 * **Who it is** (`crates/rade/src/text.rs`): beside the speech a V2 signal
   repeats its sender's call sign, a bit with each frame (25 a second): 8
   characters to a block of 112 bits (4.5 s; LDPC(112,56), CRC-8,

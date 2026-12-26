@@ -58,8 +58,8 @@ test("the passband", () => {
 });
 
 test("stations: the best to tune to first", () => {
-  const chance = (f: number): Chance => ({ level: f >= 0.5 ? "likely" : f >= 0.1 ? "possible" : "unlikely", forecast: f, near: null });
-  const near: Chance = { level: "likely", forecast: 0.02, near: { by: "N0CALL", km: 300, snr: 4, ago: 20 } };
+  const chance = (f: number): Chance => ({ level: f >= 0.5 ? "good" : f >= 0.1 ? "fair" : "poor", forecast: f, near: null });
+  const near: Chance = { level: "good", forecast: 0.02, near: { by: "N0CALL", km: 300, snr: 4, ago: 20 } };
   const s = (call: string, o: Partial<FreedvStation> = {}): FreedvStation => ({ call, grid: "FN42", hz: 14_236_000, sideband: "usb", mode: "RADEV2", tx: false, ago: 60, km: 100, bearing: 0, chance: chance(0.3), heard_by: 0, ...o });
   const l = [s("OLD", { mode: "RADEV1", tx: true, chance: near }), s("FAR", { chance: chance(0.01) }), s("LATE", { ago: 900 }), s("SOON"), s("NOW", { tx: true, ago: 0, chance: chance(0.05) }), s("NEAR", { chance: near }), s("NONE", { chance: null })];
   assert.deepEqual(
@@ -70,6 +70,6 @@ test("stations: the best to tune to first", () => {
 });
 
 test("the traffic light says what it rests on", () => {
-  assert.equal(chanceTitle({ level: "likely", forecast: 0, near: { by: "N0CALL", km: 300, ago: 20 } }), "Reception here likely: N0CALL, 300 km from this receiver, hears it");
-  assert.equal(chanceTitle({ level: "possible", forecast: 0.234, near: null }), "Reception here possible: by the propagation forecast, an ordinary station gets through on 23 % of days at this hour");
+  assert.equal(chanceTitle({ level: "good", forecast: 0, near: { by: "N0CALL", km: 300, ago: 20 } }), "Chance of reception here: good (N0CALL, 300 km from this receiver, hears it)");
+  assert.equal(chanceTitle({ level: "fair", forecast: 0.234, near: null }), "Chance of reception here: fair (the propagation forecast for an ordinary station there at this hour)");
 });
