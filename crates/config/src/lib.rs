@@ -1506,6 +1506,22 @@ impl Config {
 mod tests {
     use super::*;
 
+    /// The manual's suggested skimmers (`doc/skimmers.toml`) are read
+    /// whole, and WSPR is the first to give way.
+    #[test]
+    fn the_suggested_skimmers_are_read() {
+        let c = Config::parse(include_str!("../../../doc/skimmers.toml")).unwrap();
+        let count = |m| c.skimmer.iter().filter(|s| s.mode == m).count();
+        assert_eq!(count(SkimMode::Ft8), 11);
+        assert_eq!(count(SkimMode::Ft4), 3);
+        assert_eq!(count(SkimMode::Wspr), 4);
+        for s in &c.skimmer {
+            assert!(s.enabled && s.hours.is_empty());
+            assert!((1.8e6..54e6).contains(&s.dial), "{}", s.dial);
+            assert_eq!(s.metric > 0, s.mode == SkimMode::Wspr);
+        }
+    }
+
     #[test]
     fn sessions_are_logged_only_when_asked() {
         let mut c = Config::default();

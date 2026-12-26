@@ -129,6 +129,52 @@ How many bands fit depends on how busy they are: when the CPU runs short,
 slots are dropped, and `/metrics` counts them. Measured loads, and scores
 against jt9 and wsprd: [m4-skimmers.md](m4-skimmers.md).
 
+### A suggested set
+
+[`skimmers.toml`](skimmers.toml) has these 18 entries ready to append to
+`web888d.toml` (in place of the `[[skimmer]]` entries there; restart web888d
+after it). They can also be entered on the admin page's **Configuration**.
+
+| mode | USB dials, kHz | metric |
+|---|---|---|
+| FT8 | 1840, 3573, 5357, 7074, 10136, 14074, 18100, 21074, 24915, 28074, 50313 | 0 |
+| FT4 | 3575, 7047.5, 14080 | 0 |
+| WSPR | 3568.6, 7038.6, 10138.7, 14095.6 | 10 |
+
+* **Around the clock, no `hours`.** An empty slot is cheap, and the good
+  hours move with the season.
+* **WSPR gives way first** (metric 10) when listeners need the CPU. Among
+  the rest the band with the fewest decodes goes first by itself, so they
+  need no metrics.
+* **It fits.** On a Web-888 these, with FT4 on six more bands, took 23 % of
+  the CPU (both cores) on average and 31 % in the busiest half hour. In 21
+  hours with few listeners one slot was shed, while someone read a day of
+  logs on the unit.
+* **More FT4** (10140, 18104, 21140, 24919, 28180, 50318) costs 0.8 % of the
+  CPU a band and gave almost nothing that December. Add them for a contest.
+* **Receivers:** one each, 18 of the channelizer's 64. With a bitstream of
+  fewer, keep the bands you care about, or share receivers by the hour:
+
+| band | hours with most FT8 decodes, UTC | as `hours` |
+|---|---|---|
+| 160 m | the night, 15-07 | `"14-08"` |
+| 80 m | the night, 13-08 | `"12-09"` |
+| 60 m | the evening to midnight, and the morning | `"14-09"` |
+| 40 m | all day | |
+| 30 m | the day, 06-17 | `"05-18"` |
+| 20 m | the day, 06-16 | `"05-17"` |
+| 17, 15 m | the day, 07-14 | `"06-15"` |
+
+These are from twelve December days in northern Finland (65° N, 28° E: noon
+is at about 10 UTC). Elsewhere shift them by the sun, an hour for each 15° of
+longitude; in summer the high bands stay open into the night and the low ones
+close earlier. The receiver's own numbers are better than any table: the
+spots and CPU time of each band are in `/metrics` ([metrics.md](metrics.md)).
+
+The dials are the usual ones; the 60 m band differs between countries.
+Uploading is set apart, below: FT8 and FT4 go to PSK Reporter, WSPR to
+WSPRnet.
+
 ## Reports, syslog, MQTT
 
 ```toml

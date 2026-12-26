@@ -1,7 +1,7 @@
 # Feature gap: web888-ng vs the stock Web-888 server and KiwiSDR
 
 Status: a survey of 2026-10-22 and the order proposed from it. The **ng
-column was brought up to server v0.25.0 on 2026-12-25**; the stock, Kiwi
+column was brought up to server v0.26.0 on 2026-12-26**; the stock, Kiwi
 and OWRX+ columns are still the survey's (not re-checked). Most of the
 proposal is done: §3.1 says what and when, §3.2 what is left, §5 the
 questions still open. The letters (S, K, R, O, B, M, V, D, P) are this
@@ -15,8 +15,8 @@ Compared:
 * **OWRX+**: OpenWebRX+ 1.2.127 (2026-10), the active fork of OpenWebRX.
   Upstream OpenWebRX is dormant: its last release is 1.2.2 (2023), and
   develop was last touched in 2024. §4 covers both.
-* **ng**: web888-ng v0.25.0 with web888-ng-hw v0.7.0 and web888-ng-os
-  v0.23.0 (2026-12-24; the 2026-10-22 survey had v0.2.0).
+* **ng**: web888-ng v0.26.0 with web888-ng-hw v0.7.0 and web888-ng-os
+  v0.24.0 (2026-12-26; the 2026-10-22 survey had v0.2.0).
 
 Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 

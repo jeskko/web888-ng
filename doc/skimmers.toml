@@ -1,0 +1,83 @@
+# A suggested set of skimmers for a Web-888: what doc/configuration.md
+# ("A suggested set") describes. Append it to web888d.toml in place of the
+# [[skimmer]] entries there, and restart web888d.
+#
+# No hours: a quiet band costs next to nothing, and which hours are the good
+# ones changes with the season. WSPR has metric 10: the first to give way
+# when the CPU runs short.
+
+[[skimmer]]            # 160 m
+mode = "ft8"
+dial = 1840000.0
+
+[[skimmer]]            # 80 m
+mode = "ft8"
+dial = 3573000.0
+
+[[skimmer]]            # 60 m
+mode = "ft8"
+dial = 5357000.0
+
+[[skimmer]]            # 40 m
+mode = "ft8"
+dial = 7074000.0
+
+[[skimmer]]            # 30 m
+mode = "ft8"
+dial = 10136000.0
+
+[[skimmer]]            # 20 m
+mode = "ft8"
+dial = 14074000.0
+
+[[skimmer]]            # 17 m
+mode = "ft8"
+dial = 18100000.0
+
+[[skimmer]]            # 15 m
+mode = "ft8"
+dial = 21074000.0
+
+[[skimmer]]            # 12 m
+mode = "ft8"
+dial = 24915000.0
+
+[[skimmer]]            # 10 m
+mode = "ft8"
+dial = 28074000.0
+
+[[skimmer]]            # 6 m
+mode = "ft8"
+dial = 50313000.0
+
+[[skimmer]]            # 80 m
+mode = "ft4"
+dial = 3575000.0
+
+[[skimmer]]            # 40 m
+mode = "ft4"
+dial = 7047500.0
+
+[[skimmer]]            # 20 m
+mode = "ft4"
+dial = 14080000.0
+
+[[skimmer]]            # 80 m
+mode = "wspr"
+dial = 3568600.0
+metric = 10
+
+[[skimmer]]            # 40 m
+mode = "wspr"
+dial = 7038600.0
+metric = 10
+
+[[skimmer]]            # 30 m
+mode = "wspr"
+dial = 10138700.0
+metric = 10
+
+[[skimmer]]            # 20 m
+mode = "wspr"
+dial = 14095600.0
+metric = 10
