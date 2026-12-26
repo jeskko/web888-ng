@@ -4,6 +4,7 @@
 // player (rate, s, level); saves freedv.png in OUT, and what was played as
 // freedv.f32 (PLAYED=1). TUNE=1 presses the panel's Tune button when it
 // has one.
+// MODE=lsb for LSB.
 //   CHROME=... node freedv.mjs URL [DIAL_HZ] [SECONDS]
 import { writeFileSync } from "node:fs";
 import { launch, q, sleep, decoder } from "./lib.mjs";
@@ -19,7 +20,7 @@ await p.cdp("Page.addScriptToEvaluateOnNewDocument", {
       return post.call(this, m, t);
     }; }`,
 });
-await p.goto(`${url}#f=${Number(dial) / 1000}&m=usb`);
+await p.goto(`${url}#f=${Number(dial) / 1000}&m=${process.env.MODE ?? "usb"}`);
 await sleep(3000);
 await p.ev(`${q(".start")}?.click()`);
 await sleep(1500);

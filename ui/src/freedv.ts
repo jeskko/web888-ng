@@ -38,7 +38,9 @@ export const FREEDV_AUDIO: [number, number] = [1000, 1940];
 const KEEP = 200;
 const SHORTEST = 1;
 
-/** The frequencies of FreeDV's own list (USB dial, kHz). */
+/** The frequencies of FreeDV's own list (USB dial, kHz). USB is FreeDV's
+ * rule on every band, but LSB is heard too on 40 m. Nothing in the signal
+ * says which: on the wrong one the receiver syncs, and gives garble. */
 export const FREEDV_KHZ = [1867, 3622, 3640, 3690, 3694, 3800, 5368.5, 5403.5, 7174, 7194, 14236, 14240, 18118, 21313, 24933, 28330, 28720];
 
 /** The worker's `rade_status()`. */
@@ -60,8 +62,9 @@ export function applyFreedv(prev: FreedvOver[], s: FreedvStatus, now: number, hz
   return [{ from: now, to: now, hz, snr: s.snr, n: 1, live: true }, ...prev].slice(0, KEEP);
 }
 
-/** Whether a passband lets the whole signal through. */
+/** Whether a passband (LSB's is negative) lets the whole signal through. */
 export function freedvFits(lo: number, hi: number): boolean {
+  if (hi <= 0) [lo, hi] = [-hi, -lo];
   return lo <= FREEDV_AUDIO[0] && hi >= FREEDV_AUDIO[1];
 }
 

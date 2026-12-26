@@ -1466,7 +1466,7 @@ export function pickHfdl(dial: number): void {
 
 // ---------------------------------------------------------- FreeDV
 
-/** FreeDV digital voice (RADE V2, USB) decoded in this browser and played
+/** FreeDV digital voice (RADE V2) decoded in this browser and played
  * in place of the radio's audio (remembered). */
 export const freedvOn = signal(load("freedv") === "1");
 /** Silence between overs, not the radio's own sound (remembered). */
@@ -1513,8 +1513,8 @@ function freedvAudio(f: AudioFrame): boolean {
   const s = st.value;
   if (!freedvOn.value || !s) return false;
   freedvWorker ??= freedvStart();
-  if (s.mode !== "usb" || !freedvReady) return false;
-  const key = `${s.hz}|${s.listen ?? ""}`;
+  if ((s.mode !== "usb" && s.mode !== "lsb") || !freedvReady) return false;
+  const key = `${s.hz}|${s.mode}|${s.listen ?? ""}`;
   if (key !== freedvKey) {
     freedvKey = key;
     freedvGen++;
@@ -1548,15 +1548,23 @@ export function clearFreedv(): void {
   freedvOvers.value = [];
 }
 
-/** A FreeDV frequency was picked (Hz): USB with the dial there, in view. */
+/** FreeDV's other sideband, at the same dial. */
+export function setFreedvSide(side: "usb" | "lsb"): void {
+  if (side === "lsb") setModePassband("lsb", -2700, -300);
+  else setModePassband("usb", 300, 2700);
+}
+
+/** A FreeDV frequency was picked (Hz): the dial there, in view, in USB
+ * unless LSB is chosen. */
 export function pickFreedv(dial: number): void {
+  const side = st.value?.mode === "lsb" ? "lsb" : "usb";
   tune(dial);
-  setModePassband("usb", 300, 2700);
+  setFreedvSide(side);
   const v = st.value?.wf;
   const r = radio.value;
   if (!v || !r) return;
   const span = wfSpan(r.adc_hz, v.decim);
-  const c = dial + 1500;
+  const c = dial + (side === "lsb" ? -1500 : 1500);
   if (Math.abs(c - v.center_hz) > 0.45 * span - 2000) setView({ ...v, center_hz: c });
 }
 

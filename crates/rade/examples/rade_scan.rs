@@ -4,9 +4,12 @@
 //!
 //!   rade_scan IQ.sigmf-data CENTRE_HZ OUT_PREFIX [STEP_HZ]
 //!
-//! Tries each dial (USB) of a grid (500 Hz) within ±20 kHz, and again
-//! nearer where a signal says it is mistuned. A line for each find: dial,
-//! seconds in sync, SNR, offset; its speech to OUT_PREFIX-DIAL.wav.
+//! Tries each dial of a grid (500 Hz) within ±20 kHz, in both sidebands,
+//! and again nearer where a signal says it is mistuned. A line for each
+//! find: dial, sideband, seconds in sync, SNR, offset; its speech to
+//! OUT_PREFIX-DIAL-SIDEBAND.wav. A signal is found in the wrong sideband
+//! too (as garble), and strong voice or noise can give a few short finds
+//! at −4 dB and less: only the speech tells.
 
 use num_complex::Complex32;
 use web888_rade::{Between, Receiver};
@@ -55,6 +58,16 @@ fn main() {
             s * (0.5 + 0.5 * (t / 80.5).cos())
         })
         .collect();
+    for (sideband, iq, centre) in [
+        ("USB", iq.clone(), centre),
+        // LSB: the spectrum turned round, frequencies negative
+        ("LSB", iq.iter().map(|v| v.conj()).collect(), -centre),
+    ] {
+        scan(&iq, centre, sideband, step, &taps, &a[2]);
+    }
+}
+
+fn scan(iq: &[Complex32], centre: f64, sideband: &str, step: f64, taps: &[f32], out: &str) {
     let first = ((centre - 20_000.0) / step).ceil() as i64;
     let last = ((centre + 17_000.0) / step).floor() as i64;
     let mut dials: Vec<(f64, bool)> = (first..=last).map(|k| (k as f64 * step, true)).collect();
@@ -63,7 +76,7 @@ fn main() {
         if found.iter().any(|f| (f - dial).abs() < 100.0) {
             continue;
         }
-        let audio = usb(&iq, (dial - centre) as f32, &taps);
+        let audio = usb(iq, (dial - centre) as f32, taps);
         let mut r = Receiver::new(Between::Nothing).unwrap();
         let mut speech = Vec::new();
         let (mut n, mut snr, mut off, mut wrong, mut to) = (0, 0.0, 0.0, 0, 0.0);
@@ -83,7 +96,8 @@ fn main() {
         if secs >= 2.0 {
             found.push(dial);
             println!(
-                "{dial:.0} Hz: {secs:.1} s, {} overs, SNR {:.1} dB, {:+.1} Hz",
+                "{:.0} Hz {sideband}: {secs:.1} s, {} overs, SNR {:.1} dB, {:+.1} Hz",
+                dial.abs(),
                 r.overs(),
                 snr / n as f32,
                 off / n as f32
@@ -99,7 +113,8 @@ fn main() {
             );
             let size = (w.len() as u32 - 8).to_le_bytes();
             w[4..8].copy_from_slice(&size);
-            std::fs::write(format!("{}-{dial:.0}.wav", a[2]), w).expect("the output");
+            std::fs::write(format!("{out}-{:.0}-{sideband}.wav", dial.abs()), w)
+                .expect("the output");
         } else if again && wrong > 25 {
             dials.push((dial + to as f64, false));
         }

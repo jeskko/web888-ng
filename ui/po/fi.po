@@ -367,7 +367,7 @@ msgstr "AD-muuntimen kellon PLL menetti lukituksensa (kertoja käynnistyksestä:
 msgid "When"
 msgstr "Aika"
 
-#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:90
+#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:97
 msgid "Length"
 msgstr "Kesto"
 
@@ -2968,11 +2968,11 @@ msgstr "Neuro"
 msgid "Clear the text"
 msgstr "Tyhjennä teksti"
 
-#: src/ctl/cw.tsx:52 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:90 src/ctl/freedv.tsx:45 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:64 src/ctl/timecode.tsx:72
+#: src/ctl/cw.tsx:52 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:90 src/ctl/freedv.tsx:52 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:64 src/ctl/timecode.tsx:72
 msgid "Clear"
 msgstr "Tyhjennä"
 
-#: src/ctl/cw.tsx:54 src/ctl/cw.tsx:54 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:92 src/ctl/digi.tsx:92 src/ctl/freedv.tsx:47 src/ctl/freedv.tsx:47 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:101 src/ctl/img.tsx:101 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:46 src/ctl/jtty.tsx:46 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:66 src/ctl/rtty.tsx:66
+#: src/ctl/cw.tsx:54 src/ctl/cw.tsx:54 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:92 src/ctl/digi.tsx:92 src/ctl/freedv.tsx:54 src/ctl/freedv.tsx:54 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:101 src/ctl/img.tsx:101 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:46 src/ctl/jtty.tsx:46 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:66 src/ctl/rtty.tsx:66
 msgid "Stop decoding"
 msgstr "Lopeta dekoodaus"
 
@@ -3390,64 +3390,68 @@ msgstr "Viesti"
 msgid "Decode FreeDV digital voice (RADE V2) in this browser and play it"
 msgstr "Dekoodaa FreeDV-digitaalipuhe (RADE V2) tässä selaimessa ja soita se"
 
-#: src/ctl/freedv.tsx:35
-msgid "The usual FreeDV frequencies (USB)"
-msgstr "Tavalliset FreeDV-taajuudet (USB)"
-
 #: src/ctl/freedv.tsx:37
+msgid "The usual FreeDV frequencies"
+msgstr "Tavalliset FreeDV-taajuudet"
+
+#: src/ctl/freedv.tsx:39
 msgid "Frequency…"
 msgstr "Taajuus…"
 
+#: src/ctl/freedv.tsx:46
+msgid "The sideband. If the speech is garbled, try the other one."
+msgstr "Sivunauha. Jos puhe on sekavaa, kokeile toista."
+
 #. over = one transmission of a conversation, from pressing the microphone button to letting go
-#: src/ctl/freedv.tsx:44
+#: src/ctl/freedv.tsx:51
 msgid "Clear the list of overs"
 msgstr "Tyhjennä vuorojen lista"
 
-#: src/ctl/freedv.tsx:53
-msgid "FreeDV is decoded in USB, on every band."
-msgstr "FreeDV dekoodataan USB-tilassa, kaikilla bandeilla."
+#: src/ctl/freedv.tsx:60
+msgid "FreeDV is decoded in USB or LSB: choose one."
+msgstr "FreeDV dekoodataan USB- tai LSB-tilassa: valitse jompikumpi."
 
-#: src/ctl/freedv.tsx:54
+#: src/ctl/freedv.tsx:61
 msgid "The passband cuts the signal: it takes 1000 to 1940 Hz."
 msgstr "Päästökaista leikkaa signaalia: se vie 1000–1940 Hz."
 
-#: src/ctl/freedv.tsx:58
+#: src/ctl/freedv.tsx:65
 msgid "Loading the decoder…"
 msgstr "Ladataan dekooderia…"
 
-#: src/ctl/freedv.tsx:61
+#: src/ctl/freedv.tsx:68
 msgid "Decoding"
 msgstr "Dekoodataan"
 
-#: src/ctl/freedv.tsx:62
+#: src/ctl/freedv.tsx:69
 msgid "Signal to noise in 3 kHz, and how far the signal is from its place"
 msgstr "Signaali-kohinasuhde 3 kHz:n kaistalla ja kuinka kaukana signaali on paikaltaan"
 
-#: src/ctl/freedv.tsx:69
+#: src/ctl/freedv.tsx:76
 msgid "A signal is there, but too high to decode."
 msgstr "Signaali on täällä, mutta liian ylhäällä dekoodattavaksi."
 
-#: src/ctl/freedv.tsx:69
+#: src/ctl/freedv.tsx:76
 msgid "A signal is there, but too low to decode."
 msgstr "Signaali on täällä, mutta liian alhaalla dekoodattavaksi."
 
-#: src/ctl/freedv.tsx:71
+#: src/ctl/freedv.tsx:78
 msgid "Move the dial to the signal"
 msgstr "Siirrä viritystaajuus signaalin kohdalle"
 
-#: src/ctl/freedv.tsx:72
+#: src/ctl/freedv.tsx:79
 msgid "Tune {hz} Hz"
 msgstr "Viritä {hz} Hz"
 
-#: src/ctl/freedv.tsx:77
+#: src/ctl/freedv.tsx:84
 msgid "No FreeDV signal here."
 msgstr "Täällä ei ole FreeDV-signaalia."
 
-#: src/ctl/freedv.tsx:81
+#: src/ctl/freedv.tsx:88
 msgid "Play nothing while no FreeDV signal is decoded; otherwise the radio's own sound"
 msgstr "Älä soita mitään, kun FreeDV-signaalia ei dekoodata; muuten kuuluu radion oma ääni"
 
-#: src/ctl/freedv.tsx:82
+#: src/ctl/freedv.tsx:89
 msgid "Silence between overs"
 msgstr "Hiljaisuus vuorojen välissä"
 
@@ -5747,7 +5751,7 @@ msgstr "kirjautuminen epäonnistui ({status})"
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Dekooderi pysähtyi ({why}). Sammuta se ja käynnistä uudelleen."
 
-#: src/state.ts:797 src/state.ts:2948
+#: src/state.ts:797 src/state.ts:2956
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
@@ -5767,19 +5771,19 @@ msgstr "{name} ({s} s{lost}{when})"
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:2948
+#: src/state.ts:2956
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:2958
+#: src/state.ts:2966
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:2959
+#: src/state.ts:2967
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:2960
+#: src/state.ts:2968
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

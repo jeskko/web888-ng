@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! FreeDV RADE V2, receiving: digital voice over HF whose modem and codec
 //! are one neural network (Rowe and Valin, 2024-2026). 12 kHz audio of a
-//! USB channel in, speech at 16 kHz out.
+//! USB or LSB channel in, speech at 16 kHz out.
 //!
 //! The modem and the networks are ports of FreeDV's `rade_c`, the vocoder
 //! of libopus's FARGAN; the weights are theirs (NOTICE-rade.md).

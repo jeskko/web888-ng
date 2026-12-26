@@ -38,6 +38,7 @@ test("overs: begun, followed, ended, too short, retuned", () => {
 
 test("the passband", () => {
   assert.ok(freedvFits(300, 2700));
+  assert.ok(freedvFits(-2700, -300));
+  assert.ok(!freedvFits(-1800, -300));
   assert.ok(!freedvFits(300, 1800));
-  assert.ok(!freedvFits(-2700, -300));
 });

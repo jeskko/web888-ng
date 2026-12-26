@@ -367,7 +367,7 @@ msgstr "Die PLL des ADC-Takts hat die Synchronisation verloren (seit dem Einscha
 msgid "When"
 msgstr "Wann"
 
-#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:90
+#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:97
 msgid "Length"
 msgstr "Dauer"
 
@@ -2968,11 +2968,11 @@ msgstr "Neuronal"
 msgid "Clear the text"
 msgstr "Den Text löschen"
 
-#: src/ctl/cw.tsx:52 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:90 src/ctl/freedv.tsx:45 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:64 src/ctl/timecode.tsx:72
+#: src/ctl/cw.tsx:52 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:90 src/ctl/freedv.tsx:52 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:64 src/ctl/timecode.tsx:72
 msgid "Clear"
 msgstr "Löschen"
 
-#: src/ctl/cw.tsx:54 src/ctl/cw.tsx:54 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:92 src/ctl/digi.tsx:92 src/ctl/freedv.tsx:47 src/ctl/freedv.tsx:47 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:101 src/ctl/img.tsx:101 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:46 src/ctl/jtty.tsx:46 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:66 src/ctl/rtty.tsx:66
+#: src/ctl/cw.tsx:54 src/ctl/cw.tsx:54 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:92 src/ctl/digi.tsx:92 src/ctl/freedv.tsx:54 src/ctl/freedv.tsx:54 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:101 src/ctl/img.tsx:101 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:46 src/ctl/jtty.tsx:46 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:66 src/ctl/rtty.tsx:66
 msgid "Stop decoding"
 msgstr "Dekodieren beenden"
 
@@ -3390,64 +3390,68 @@ msgstr "Nachricht"
 msgid "Decode FreeDV digital voice (RADE V2) in this browser and play it"
 msgstr "Digitale Sprache mit FreeDV (RADE V2) in diesem Browser dekodieren und abspielen"
 
-#: src/ctl/freedv.tsx:35
-msgid "The usual FreeDV frequencies (USB)"
-msgstr "Die üblichen FreeDV-Frequenzen (USB)"
-
 #: src/ctl/freedv.tsx:37
+msgid "The usual FreeDV frequencies"
+msgstr "Die üblichen FreeDV-Frequenzen"
+
+#: src/ctl/freedv.tsx:39
 msgid "Frequency…"
 msgstr "Frequenz …"
 
+#: src/ctl/freedv.tsx:46
+msgid "The sideband. If the speech is garbled, try the other one."
+msgstr "Das Seitenband. Ist die Sprache unverständlich, versuchen Sie das andere."
+
 #. over = one transmission of a conversation, from pressing the microphone button to letting go
-#: src/ctl/freedv.tsx:44
+#: src/ctl/freedv.tsx:51
 msgid "Clear the list of overs"
 msgstr "Die Liste der Durchgänge löschen"
 
-#: src/ctl/freedv.tsx:53
-msgid "FreeDV is decoded in USB, on every band."
-msgstr "FreeDV wird in USB dekodiert, auf jedem Band."
+#: src/ctl/freedv.tsx:60
+msgid "FreeDV is decoded in USB or LSB: choose one."
+msgstr "FreeDV wird in USB oder LSB dekodiert: Wählen Sie eines davon."
 
-#: src/ctl/freedv.tsx:54
+#: src/ctl/freedv.tsx:61
 msgid "The passband cuts the signal: it takes 1000 to 1940 Hz."
 msgstr "Der Durchlassbereich beschneidet das Signal: Es belegt 1000 bis 1940 Hz."
 
-#: src/ctl/freedv.tsx:58
+#: src/ctl/freedv.tsx:65
 msgid "Loading the decoder…"
 msgstr "Der Dekoder wird geladen …"
 
-#: src/ctl/freedv.tsx:61
+#: src/ctl/freedv.tsx:68
 msgid "Decoding"
 msgstr "Dekodiert"
 
-#: src/ctl/freedv.tsx:62
+#: src/ctl/freedv.tsx:69
 msgid "Signal to noise in 3 kHz, and how far the signal is from its place"
 msgstr "Signal-Rausch-Abstand in 3 kHz und wie weit das Signal von seinem Platz entfernt ist"
 
-#: src/ctl/freedv.tsx:69
+#: src/ctl/freedv.tsx:76
 msgid "A signal is there, but too high to decode."
 msgstr "Ein Signal ist da, liegt aber zu hoch zum Dekodieren."
 
-#: src/ctl/freedv.tsx:69
+#: src/ctl/freedv.tsx:76
 msgid "A signal is there, but too low to decode."
 msgstr "Ein Signal ist da, liegt aber zu tief zum Dekodieren."
 
-#: src/ctl/freedv.tsx:71
+#: src/ctl/freedv.tsx:78
 msgid "Move the dial to the signal"
 msgstr "Die Abstimmung auf das Signal schieben"
 
-#: src/ctl/freedv.tsx:72
+#: src/ctl/freedv.tsx:79
 msgid "Tune {hz} Hz"
 msgstr "{hz} Hz nachstimmen"
 
-#: src/ctl/freedv.tsx:77
+#: src/ctl/freedv.tsx:84
 msgid "No FreeDV signal here."
 msgstr "Hier ist kein FreeDV-Signal."
 
-#: src/ctl/freedv.tsx:81
+#: src/ctl/freedv.tsx:88
 msgid "Play nothing while no FreeDV signal is decoded; otherwise the radio's own sound"
 msgstr "Nichts abspielen, solange kein FreeDV-Signal dekodiert wird; sonst ist der Radioton zu hören"
 
-#: src/ctl/freedv.tsx:82
+#: src/ctl/freedv.tsx:89
 msgid "Silence between overs"
 msgstr "Stille zwischen den Durchgängen"
 
@@ -5747,7 +5751,7 @@ msgstr "Anmeldung fehlgeschlagen ({status})"
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Der Decoder wurde angehalten ({why}). Aus- und wieder einschalten."
 
-#: src/state.ts:797 src/state.ts:2948
+#: src/state.ts:797 src/state.ts:2956
 msgid "nothing was received"
 msgstr "es wurde nichts empfangen"
 
@@ -5767,19 +5771,19 @@ msgstr "{name} ({s} s{lost}{when})"
 msgid "named by the clock"
 msgstr "nach der Uhr benannt"
 
-#: src/state.ts:2948
+#: src/state.ts:2956
 msgid "only silence was heard"
 msgstr "es war nur Stille zu hören"
 
-#: src/state.ts:2958
+#: src/state.ts:2966
 msgid ", {s} s of silence left out"
 msgstr ", {s} s Stille ausgelassen"
 
-#: src/state.ts:2959
+#: src/state.ts:2967
 msgid "; ended when the audio format changed"
 msgstr "; beendet, als sich das Audioformat änderte"
 
-#: src/state.ts:2960
+#: src/state.ts:2968
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

@@ -550,7 +550,7 @@ panel.
 
 FreeDV 3.0 (2026-12-22) sends one mode, RADE V2: the speech's features go
 through a neural encoder straight to the points of an OFDM signal (14
-carriers, 1062 to 1875 Hz of USB audio, no pilots, no bits), and back
+carriers, 1062 to 1875 Hz of the audio, no pilots, no bits), and back
 through a neural decoder to a neural vocoder. Its makers declare waveform
 and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
 
@@ -574,7 +574,7 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   both cases, with the distance: from where in the spectrum the block of
   14 carriers stands. No false alarm on the signals above.
 * **Page** (`ui/src/freedv.ts`, `ctl/freedv.tsx`): while the panel is open
-  and the mode is USB, the worker gives what is heard: the speech in sync,
+  and the mode is USB or LSB, the worker gives what is heard: the speech in sync,
   else the radio's sound (to 3 kHz) or silence, one stream at 16 kHz. The
   panel has the state, SNR and offset, a button that tunes to a signal
   that is off, FreeDV's usual frequencies, and the overs heard.
@@ -585,8 +585,19 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   speech: `Status::bit` has its soft bits; the coding is in freedv-gui).
   The speech isn't in the page's audio recording, which keeps the radio's
   sound.
-* **On air:** not heard yet; so far only signals of rade_c's transmitter,
-  also through web888d and the page (`--backend iq`, `freedv.mjs`).
+* **Sideband.** FreeDV's rule is USB on every band, but on 40 m LSB is
+  heard too. The prefix looks the same either way, so on the wrong
+  sideband the receiver syncs, at the right SNR, and gives garble. The
+  panel has both, and says to try the other. (Something in the signal does
+  tell: the frame sync network's metric for the two ways to pair symbols is
+  4 to 18 times apart on a right signal, 1 to 3 times on garble. Not used
+  yet.)
+* **On air:** found by a search of our older recordings for the prefix.
+  7197 kHz LSB, 2026-10-22 14:47 UTC, HackRF: 16 s at 2 dB, German that
+  Whisper transcribes, the same from rade_c; also when the recording is played
+  through web888d and the page (`--backend iq`, `freedv.mjs` with
+  `MODE=lsb`). The rest of that minute, at −5 to −6 dB in short pieces,
+  isn't understood.
 
 ## 3. Shared UI
 
