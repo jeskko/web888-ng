@@ -115,7 +115,7 @@ fn unix_now() -> f64 {
 }
 
 /// "2026-12-26T16:29:34.356524+00:00" (always UTC there) as Unix time.
-fn iso_time(s: &str) -> Option<f64> {
+pub(crate) fn iso_time(s: &str) -> Option<f64> {
     let n = |r: std::ops::Range<usize>| s.get(r)?.parse::<i64>().ok();
     let (y, m, d) = (n(0..4)?, n(5..7)?, n(8..10)?);
     let (h, min, sec) = (n(11..13)?, n(14..16)?, n(17..19)?);

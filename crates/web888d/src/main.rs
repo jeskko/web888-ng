@@ -1376,6 +1376,7 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
         // HF propagation forecasts (`[propagation]`)
         let gps = shared.skim.as_ref().and_then(|s| s.fix_locator.clone());
         rt.spawn(web888_web::prop::run(shared.live.clone(), gps));
+        rt.spawn(web888_web::spacewx::run(shared.live.clone()));
         // chrony told when the board's GPS stops and comes back
         if let Some(g) = shared.skim.as_ref().and_then(|s| s.gps.clone()) {
             rt.spawn(web888_web::gpschrony::run(shared.live.clone(), g));

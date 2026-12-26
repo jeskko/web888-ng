@@ -27,8 +27,8 @@ pre-release. What each one brought: [Releases](https://github.com/jeskko/web888-
 * **Skimmers on the receiver:** FT8, FT4 and WSPR around the clock, with
   reports to PSKReporter, WSPRnet, syslog and MQTT.
 * **On the waterfall and the map:** broadcast schedules, utility and
-  amateur frequencies, band plans, live DX spots, the stations heard, and
-  propagation forecasts.
+  amateur frequencies, band plans, live DX spots, the stations heard,
+  propagation forecasts and space weather.
 * **Other programs:** HPSDR (SparkSDR, SDR++, Thetis), KiwiSDR clients
   (kiwirecorder, SuperSDR), and an [open API](doc/api.md).
 * **Time:** GPS-timed samples, the clock from GPS or time-code stations,

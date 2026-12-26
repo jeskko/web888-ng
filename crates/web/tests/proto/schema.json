@@ -226,6 +226,7 @@
         "fetch": true,
         "ssn_url": "https://services.swpc.noaa.gov/json/solar-cycle/predicted-solar-cycle.json",
         "kp_url": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json",
+        "space_url": "https://services.swpc.noaa.gov",
         "ca_file": "",
         "power_w": 100.0,
         "noise_dbw": -150.0,
@@ -1247,6 +1248,11 @@
         "kp_url": {
           "type": "string",
           "default": "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json"
+        },
+        "space_url": {
+          "description": "NOAA SWPC's site (or a copy of it), for the space weather in the\npropagation panel and the status bar: fetched while somebody looks\nat it, with `fetch` on.",
+          "type": "string",
+          "default": "https://services.swpc.noaa.gov"
         },
         "ca_file": {
           "description": "CA certificates (PEM) to check the server with; empty: the\nsystem's.",

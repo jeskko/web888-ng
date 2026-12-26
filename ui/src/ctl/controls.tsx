@@ -11,6 +11,7 @@ import { helpOpen } from "./keys.tsx";
 import { infoOpen } from "./info.tsx";
 import { Drop } from "./drop.tsx";
 import { Pop } from "./pop.tsx";
+import { SpaceBar } from "./space.tsx";
 import { httpsUrl } from "../url.ts";
 import { bandwidths, formatKhz, parseFreq, PBT_MAX, shownOffset, stepFor, stepLabel, STEPS, stepTo } from "../fmt.ts";
 import { isAm, wfSpan, type AgcSpeed, type Mode } from "../proto.ts";
@@ -1132,6 +1133,7 @@ export function StatusBar({ phone = false }: { phone?: boolean }) {
         </span>
       )}
       <span class="right">
+        <SpaceBar />
         {guestOpen.value > 0 && (
           <button
             type="button"

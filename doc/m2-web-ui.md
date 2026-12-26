@@ -503,7 +503,41 @@ with VOACAP forecasts from a few regions to this receiver
   `problem` (why there is no forecast), `fetch_errors`, `kp`, and
   `forecast` (`ssn`, `ssn_source` {kind: config, noaa, builtin}, `modes`,
   `bands`, `paths` with `muf`, `fot`, `luf[mode]`, `rel[mode][band][hour]`,
-  `snr[band][hour]`).
+  `snr[band][hour]`), and `space` (§13.1).
+
+### 13.1 Space weather (2026-12-26)
+
+Below the forecast, what may upset it now, from NOAA SWPC's public files
+(`crates/prop/src/space.rs` reads them, `crates/web/src/spacewx.rs`
+fetches). Only worldwide data, so it works wherever the receiver is; the
+layout and several ideas come from the author's `jeskko/wx`.
+
+| what | file at `[propagation] space_url` | newer after |
+|---|---|---|
+| R, S, G scales now, three days' chances | `products/noaa-scales.json` | 5 min |
+| solar flux, planetary A | `text/wwv.txt` | 30 min |
+| Kp, the last day and up to three to come | `products/noaa-planetary-k-index-forecast.json` | 30 min |
+| solar wind speed, Bz | `products/summary/solar-wind-*.json` | 5 min |
+| X-ray class, the latest flare | `json/goes/primary/xray-flares-latest.json` | 5 min |
+| absorption (D-RAP): the highest frequency losing 1 dB | `text/drap_global_frequencies.txt` | 5 min |
+| aurora (OVATION): the chance overhead | `json/ovation_aurora_latest.json` (0.9 MB, 0.16 MB as sent) | 15 min |
+
+* **The last two are grids over the Earth**, looked up at the receiver and
+  along the great circle from each region. A region is marked when its path
+  meets aurora of 30 % or more, or absorption at 5 MHz or higher; bands
+  below that frequency are striped. The forecast's figures don't change.
+  How well the marks agree with real reception isn't measured.
+* **Fetched only while somebody looks.** The status bar ("SFI 96 · A 14 ·
+  Kp 1.3", with R, S or G when one is up; a click opens the panel) asks
+  `GET /api/spaceweather` every 5 minutes and needs the first two files,
+  ~1.5 kB; the panel needs all. A request gets what there is at once, with
+  `pending` while newer is fetched. Nothing measured over 3 hours ago is
+  shown. Off with `[propagation] fetch`.
+* NOAA's planetary A is of the day before, and its K is the Kp shown.
+
+Checked with NOAA's files of 2026-12-26 (quiet) and with made-up ones of a
+storm (R3, S2, G3), at 65° N and in New England, on desktop and phone
+sizes.
 
 Checked with `ui/tools/cdp/prop.mjs` on the sim backend at desktop and
 phone sizes, and on the unit.

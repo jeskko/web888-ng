@@ -106,6 +106,16 @@ an ordinary station and an undisturbed ionosphere: a big station gets through
 on red, and after a geomagnetic storm fewer do on green. A dash: no forecast
 (160 m and 6 m, or nobody knows where the station is).
 
+**Prop** opens the propagation forecast: for each band and region, on how many
+days in a hundred a signal gets through at this hour, or through the day.
+Below it is the **space weather** from NOAA: radio blackouts, radiation and
+geomagnetic storms now and in the days to come, the K index as a chart, and
+what the Sun is doing. A region is marked in orange when aurora or a solar
+flare's absorption is on its way to the receiver now, and the absorbed bands
+are striped. Hold the mouse over a figure to see what it means. The bottom bar
+(on a phone, *More*) shows the solar flux, A and Kp, and R, S or G in a
+blackout or storm.
+
 The **band ribbon** between the spectrum and the scale shows the IARU
 region's amateur band plan (CW, narrow-band digital, all-mode segments) and
 the other services' bands (broadcast, maritime, aero, time signals...). Hover

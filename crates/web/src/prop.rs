@@ -14,7 +14,8 @@
 //! the configured one or the table built into the engine.
 //!
 //! `GET /api/propagation`: the forecast and where its inputs came from
-//! (needs a login where `/ws` does).
+//! (needs a login where `/ws` does), and the space weather
+//! ([`crate::spacewx`]).
 //!
 //! `GET /api/propagation/modes?from=LAT,LON&to=LAT,LON&mhz=F[&t=UNIX]`:
 //! one path's sky-wave modes for each hour of the month (`web888_prop::
@@ -45,6 +46,8 @@ const MAX_KP: usize = 128 << 10;
 const SSN_EVERY: f64 = 24.0 * 3600.0;
 const KP_EVERY: f64 = 1800.0;
 const RETRY: f64 = 3600.0;
+/// While there is no K index yet (no network at the start).
+const KP_FIRST: f64 = 120.0;
 /// The cached sunspot table, in `state_dir`.
 const CACHE: &str = "propagation-ssn.json";
 
@@ -92,6 +95,15 @@ pub fn routes() -> Router<Arc<Shared>> {
     Router::new()
         .route("/api/propagation", get(forecast))
         .route("/api/propagation/modes", get(modes))
+        .route("/api/spaceweather", get(crate::spacewx::brief))
+}
+
+/// The planetary K index as `/api/propagation` gives it.
+pub(crate) fn kp_now() -> Value {
+    lock().kp.as_ref().map_or(
+        Value::Null,
+        |(k, at)| json!({ "time": k.time, "kp": k.kp, "max24": k.max24, "fetched": at }),
+    )
 }
 
 async fn forecast(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response {
@@ -99,10 +111,12 @@ async fn forecast(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response
         return (StatusCode::UNAUTHORIZED, "login required").into_response();
     }
     let c = sh.live.borrow().propagation.clone();
+    let kp = kp_now();
     let s = lock();
-    let kp =
-        s.kp.as_ref()
-            .map(|(k, at)| json!({ "time": k.time, "kp": k.kp, "max24": k.max24, "fetched": at }));
+    let ends = s.key.as_ref().map(|k| {
+        let from = k.targets.iter().map(|t| (t.lat, t.lon)).collect();
+        ((k.req.lat, k.req.lon), from)
+    });
     let errors: Vec<String> = [s.ssn_error.clone(), s.kp_error.clone()]
         .into_iter()
         .flatten()
@@ -113,6 +127,7 @@ async fn forecast(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response
         "problem": s.problem,
         "fetch_errors": errors,
         "kp": kp,
+        "space": crate::spacewx::ask(&c, Some(&ends)),
         "forecast": s.forecast,
     }))
     .into_response()
@@ -311,7 +326,8 @@ async fn fetch_due(c: &Propagation, dir: &Path) {
         let kp_age = s.kp.as_ref().map_or(f64::INFINITY, |k| now - k.1 as f64);
         (
             age >= SSN_EVERY && now - s.ssn_tried >= RETRY,
-            kp_age >= KP_EVERY && now - s.kp_tried >= KP_EVERY.min(RETRY),
+            kp_age >= KP_EVERY
+                && now - s.kp_tried >= if s.kp.is_none() { KP_FIRST } else { KP_EVERY },
         )
     };
     if ssn_due {

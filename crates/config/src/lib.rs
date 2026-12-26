@@ -425,6 +425,10 @@ pub struct Propagation {
     /// Where they come from (NOAA SWPC's JSON, or a copy of it).
     pub ssn_url: String,
     pub kp_url: String,
+    /// NOAA SWPC's site (or a copy of it), for the space weather in the
+    /// propagation panel and the status bar: fetched while somebody looks
+    /// at it, with `fetch` on.
+    pub space_url: String,
     /// CA certificates (PEM) to check the server with; empty: the
     /// system's.
     pub ca_file: PathBuf,
@@ -476,6 +480,7 @@ impl Default for Propagation {
             ssn_url: "https://services.swpc.noaa.gov/json/solar-cycle/predicted-solar-cycle.json"
                 .into(),
             kp_url: "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json".into(),
+            space_url: "https://services.swpc.noaa.gov".into(),
             ca_file: PathBuf::new(),
             power_w: 100.0,
             noise_dbw: -150.0,

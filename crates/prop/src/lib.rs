@@ -19,6 +19,7 @@
 //! path.
 
 mod sky;
+pub mod space;
 use serde::Serialize;
 pub use sky::{SkyMode, sky_modes};
 use std::collections::BTreeMap;

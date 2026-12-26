@@ -553,6 +553,53 @@ pub(crate) async fn fetch(
         .await
 }
 
+/// An answer's body as it came.
+pub(crate) enum Packed {
+    Plain(Vec<u8>),
+    Gzip(Vec<u8>),
+}
+
+/// [`fetch`], compressed when the server can; for [`gunzip`].
+pub(crate) async fn fetch_gzip(
+    url: &str,
+    ca_file: &Path,
+    accept: &str,
+    max: usize,
+) -> Result<Packed, String> {
+    let base = Base::parse(url)?;
+    let tls = if base.tls {
+        Some(connector(ca_file)?)
+    } else {
+        None
+    };
+    let r = base.get_as(tls.as_ref(), "", accept, "gzip").await?;
+    let gzip = r.gzip;
+    let b = r.body.all(max).await?;
+    Ok(if gzip {
+        Packed::Gzip(b)
+    } else {
+        Packed::Plain(b)
+    })
+}
+
+/// The answer itself, at most `max` bytes of it.
+pub(crate) fn gunzip(p: Packed, max: usize) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    let b = match p {
+        Packed::Plain(b) => return Ok(b),
+        Packed::Gzip(b) => b,
+    };
+    let mut out = Vec::new();
+    flate2::read::GzDecoder::new(&b[..])
+        .take(max as u64 + 1)
+        .read_to_end(&mut out)
+        .map_err(|e| format!("gzip: {e}"))?;
+    if out.len() > max {
+        return Err("answer too big".into());
+    }
+    Ok(out)
+}
+
 /// The CA roots: `ca_file`, else the system's bundle, else the built-in.
 fn roots(ca_file: &Path) -> Result<RootCertStore, String> {
     let pem: Vec<u8> = if !ca_file.as_os_str().is_empty() {
@@ -672,11 +719,22 @@ impl Base {
         path: &str,
         accept: &str,
     ) -> Result<Response, String> {
+        self.get_as(tls, path, accept, "identity").await
+    }
+
+    /// [`Base::get`] with an `Accept-Encoding`.
+    async fn get_as(
+        &self,
+        tls: Option<&tokio_rustls::TlsConnector>,
+        path: &str,
+        accept: &str,
+        encoding: &str,
+    ) -> Result<Response, String> {
         let mut io = self.open(tls).await?;
         let host = self.authority();
         let req = format!(
             "GET {}{path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: web888d/{} (+https://github.com/jeskko/web888-ng)\r\n\
-             Accept: {accept}\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
+             Accept: {accept}\r\nAccept-Encoding: {encoding}\r\nConnection: close\r\n\r\n",
             self.prefix,
             env!("CARGO_PKG_VERSION"),
         );
@@ -695,6 +753,7 @@ impl Base {
 
 struct Response {
     status: u16,
+    gzip: bool,
     body: Body,
 }
 
@@ -724,6 +783,7 @@ impl Response {
             .and_then(|s| s.parse::<u16>().ok())
             .ok_or("not an HTTP answer")?;
         let mut framing = Framing::Close;
+        let mut gzip = false;
         for l in lines {
             let Some((k, v)) = l.split_once(':') else {
                 continue;
@@ -731,6 +791,8 @@ impl Response {
             let (k, v) = (k.trim().to_ascii_lowercase(), v.trim());
             if k == "transfer-encoding" && v.to_ascii_lowercase().contains("chunked") {
                 framing = Framing::Chunked;
+            } else if k == "content-encoding" {
+                gzip = v.eq_ignore_ascii_case("gzip");
             } else if k == "content-length"
                 && !matches!(framing, Framing::Chunked)
                 && let Ok(n) = v.parse()
@@ -740,6 +802,7 @@ impl Response {
         }
         Ok(Response {
             status,
+            gzip,
             body: Body {
                 io,
                 buf: rest,
@@ -955,6 +1018,19 @@ mod tests {
             "comment": "tnx", "source": "Cluster",
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn compressed_answers() {
+        use std::io::Write;
+        let mut z = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+        z.write_all(&[7; 5000]).unwrap();
+        let z = z.finish().unwrap();
+        assert_eq!(gunzip(Packed::Gzip(z.clone()), 5000), Ok(vec![7; 5000]));
+        // a small answer that unpacks to more than is taken
+        assert!(gunzip(Packed::Gzip(z), 4999).is_err());
+        assert_eq!(gunzip(Packed::Plain(vec![1]), 9), Ok(vec![1]));
+        assert!(gunzip(Packed::Gzip(vec![1]), 9).is_err());
     }
 
     #[test]

@@ -642,7 +642,7 @@ pre.log { flex: 1; margin: 0; min-height: 200px; overflow: auto; white-space: pr
 .prop-dist { display: block; font-size: 0.7857rem; line-height: 1.1; }
 .prop-now .prop-cell { min-width: 1.8em; }
 .prop-cell { height: 1.6em; text-align: center; border-radius: 2px; }
-.prop-cell span { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; font-variant-numeric: tabular-nums; }
+.prop-cell span { white-space: nowrap; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; font-variant-numeric: tabular-nums; }
 .prop-day { table-layout: fixed; width: 100%; border-spacing: 1px; }
 .prop-day th:first-child { width: 3.2em; }
 .prop-hour { min-width: 0; height: 1.25em; }
@@ -652,11 +652,47 @@ pre.log { flex: 1; margin: 0; min-height: 200px; overflow: auto; white-space: pr
 .prop-muf { text-align: center; color: var(--dim); font-variant-numeric: tabular-nums; }
 .prop-nowcol { outline: 1px solid var(--text); }
 .prop-band, .prop-link, .m-app .prop-band, .m-app .prop-link { min-height: 0; font-size: inherit; border-radius: 0; background: none; border: none; padding: 0; color: inherit; text-decoration: underline dotted; cursor: pointer; font: inherit; }
-.prop-legend { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: 0.8571rem; }
+/* absorbed on the way now, whatever the forecast says */
+.prop-lost { background-image: repeating-linear-gradient(135deg, transparent 0 4px, rgba(0, 0, 0, 0.65) 4px 7px); }
+.space { margin-top: 12px; border-top: 1px solid var(--line); }
+.space h4 { margin: 10px 0 4px; font-size: 1rem; font-weight: 600; }
+.space p { margin: 0 0 6px; }
+.keyhelp-box .space-scales { width: auto; max-width: 100%; font-size: 0.8571rem; font-variant-numeric: tabular-nums; }
+.space-scales th { font-weight: normal; color: var(--dim); text-align: left; padding: 1px 14px 1px 0; }
+.keyhelp-box .space-scales td { padding: 1px 14px 1px 0; }
+.keyhelp-box .space-scales td + td { white-space: nowrap; }
+.m-app .space-scales th, .m-app .keyhelp-box .space-scales td { padding-right: 8px; }
+.space-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 2px 16px; margin: 8px 0; font-size: 0.8571rem; }
+.space-facts div { display: flex; gap: 8px; }
+.space-facts dt { color: var(--dim); flex: 0 0 8.5em; }
+.space-facts dd { margin: 0; }
+.kp { margin: 10px 0 8px; font-size: 0.8571rem; }
+.kp-plot { position: relative; display: flex; gap: 2px; height: 5.5rem; margin: 4px 0 1.4em; border-bottom: 1px solid var(--line); }
+.kp-slot { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.kp-slot.day { box-shadow: -1px 0 0 var(--line); }
+.kp-bar { position: relative; width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; forced-color-adjust: none; }
+.kp-bar.good { background: var(--ok); }
+.kp-bar.fair { background: var(--warn); }
+.kp-bar.poor { background: var(--bad); }
+.kp-bar.later { opacity: 0.45; }
+.kp-bar b { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-weight: 600; white-space: nowrap; }
+.kp-day { position: absolute; top: 100%; left: 2px; font-style: normal; color: var(--dim); white-space: nowrap; }
+.kp-storm { position: absolute; left: 0; right: 0; bottom: 55.5%; border-top: 1px solid var(--line); pointer-events: none; }
+.kp-storm i { position: absolute; right: 0; bottom: 100%; font-style: normal; color: var(--dim); line-height: 1.1; }
+.status .space-bar { white-space: nowrap; }
+.prop-scale.prop-striped { width: 1.6em; background-color: var(--dim); }
+.prop-legend .nowrap { white-space: nowrap; }
+.prop-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0 2px; font-size: 0.8571rem; }
 .prop-scale { display: inline-block; width: 9.1429rem; height: 0.9143rem; border-radius: 2px; }
 .prop-basis { font-size: 0.8571rem; }
 .m-app .prop-grid { font-size: 0.7857rem; }
 .m-app .prop-box { padding: 10px 8px; }
+.m-app .prop-now { table-layout: fixed; width: 100%; border-spacing: 1px; }
+.m-app .prop-now th.dim { width: 31%; }
+.m-app .prop-now th { padding: 0 1px; }
+.m-app .prop-now .prop-region { white-space: normal; }
+.m-app .prop-now td { padding: 0; font-size: 0.7143rem; }
+.m-app .prop-now .prop-cell { min-width: 0; }
 .afspec .afspec-canvas { display: block; width: 100%; height: 260px; cursor: crosshair; }
 .afspec p.dim { margin: 4px 8px; font-size: 0.8571rem; }
 .ovl-events td:last-child { white-space: normal; }

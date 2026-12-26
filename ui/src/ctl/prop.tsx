@@ -9,7 +9,9 @@ import { useDialog } from "../a11y.ts";
 import { useEffect, useState } from "preact/hooks";
 import { bandHz, bandName, cellTitle, forecastBasis, forecastCheck, forecastTitle, relColor, stormNote, type PropReply } from "../prop.ts";
 import { t } from "../i18n.ts";
+import { absorbed, pathNotes } from "../space.ts";
 import { api, radio, tuneInView } from "../state.ts";
+import { SPACE_EVERY, SPACE_SOON, SpaceSection } from "./space.tsx";
 import { cssGradient } from "../view/colormap.ts";
 
 export const propOpen = signal(location.hash === "#propagation");
@@ -64,6 +66,11 @@ function NowTable({ d, hour }: { d: PropReply & { forecast: NonNullable<PropRepl
               <span class="dim prop-dist">
                 {Math.round(p.km / 100) * 100} km, {Math.round(p.bearing)}°
               </span>
+              {pathNotes(d.space, i).map((n) => (
+                <span key={n} class="warn prop-dist" title={t("On the way from this region now (NOAA's models)")}>
+                  {n}
+                </span>
+              ))}
             </th>
             {p.error ? (
               <td colSpan={f.bands.length + 1} class="dim">
@@ -71,10 +78,16 @@ function NowTable({ d, hour }: { d: PropReply & { forecast: NonNullable<PropRepl
               </td>
             ) : (
               <>
-                {f.bands.map((_, b) => {
+                {f.bands.map((mhz, b) => {
                   const r = p.rel[m]?.[b]?.[hour] ?? null;
+                  const lost = absorbed(d.space, i, mhz);
                   return (
-                    <td key={b} class="prop-cell" style={{ background: relColor(r) }} title={cellTitle(f, p, m, b, hour)}>
+                    <td
+                      key={b}
+                      class={`prop-cell${lost ? " prop-lost" : ""}`}
+                      style={{ backgroundColor: relColor(r) }}
+                      title={`${cellTitle(f, p, m, b, hour)}${lost ? `. ${t("Absorbed on the way now (solar flare or protons)")}` : ""}`}
+                    >
                       <span>{r === null ? "" : Math.round(r * 100)}</span>
                     </td>
                   );
@@ -148,10 +161,18 @@ function Body({ d }: { d: PropReply }) {
   }, []);
   if (!d.enabled) return <p class="dim">{t("The owner has turned the forecast off.")}</p>;
   const f = d.forecast;
-  if (!f) return <p class="dim">{d.problem ?? t("The forecast is being made…")}</p>;
+  const space = d.space && <SpaceSection s={d.space} kp={d.kp} />;
+  if (!f)
+    return (
+      <>
+        <p class="dim">{d.problem ?? t("The forecast is being made…")}</p>
+        {space}
+      </>
+    );
   const fd = { ...d, forecast: f };
   const storm = stormNote(d.kp);
   const region = f.paths[regionIx.value];
+  const way = region ? pathNotes(d.space, regionIx.value, true) : [];
   return (
     <>
       <p class="prop-what">
@@ -182,12 +203,24 @@ function Body({ d }: { d: PropReply }) {
         </select>
       </div>
       {region ? <DayTable d={fd} hour={hour} /> : <NowTable d={fd} hour={hour} />}
+      {way.length > 0 && (
+        <p class="prop-basis" title={t("On the way from this region now (NOAA's models)")}>
+          {t("On the way now:")} {way.join(", ")}
+        </p>
+      )}
       <p class="prop-legend">
-        <span class="dim">{t("Share of days a signal gets through:")}</span> <span class="prop-scale" style={{ background: cssGradient("viridis") }} /> <span class="dim">0 – 100 %</span>
+        <span class="dim">{t("Share of days a signal gets through:")}</span> <span class="prop-scale" style={{ background: cssGradient("viridis") }} /> <span class="dim nowrap">0 – 100 %</span>
+        {!region && f.paths.some((_, i) => f.bands.some((b) => absorbed(d.space, i, b))) && (
+          <>
+            {" "}
+            <span class="prop-scale prop-lost prop-striped" /> <span class="dim">{t("absorbed on the way now")}</span>
+          </>
+        )}
       </p>
       <p class="dim prop-basis">
         {t("From each region to this receiver ({locator}).", { locator: f.rx.locator })} {forecastBasis(f)} {forecastCheck(f)}
       </p>
+      {space}
       {d.fetch_errors.length > 0 && <p class="dim">{d.fetch_errors.join("; ")}</p>}
     </>
   );
@@ -200,17 +233,29 @@ export function PropPanel() {
   const [err, setErr] = useState("");
   useEffect(() => {
     if (!open) return;
-    const load = () =>
-      fetch(api("api/propagation"))
+    let timer = 0;
+    let soon = 0;
+    let gone = false;
+    const load = () => {
+      let wait = SPACE_EVERY;
+      return fetch(api("api/propagation"))
         .then((r) => (r.ok ? (r.json() as Promise<PropReply>) : Promise.reject(new Error(`${r.status}`))))
         .then((v) => {
           setD(v);
           setErr("");
+          if (v.space?.pending && soon++ < 10) wait = SPACE_SOON;
+          else soon = 0;
         })
-        .catch((e: Error) => setErr(t("The forecast didn't load ({msg}).", { msg: e.message })));
+        .catch((e: Error) => setErr(t("The forecast didn't load ({msg}).", { msg: e.message })))
+        .finally(() => {
+          if (!gone) timer = window.setTimeout(load, wait);
+        });
+    };
     void load();
-    const iv = setInterval(load, 600_000);
-    return () => clearInterval(iv);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
   }, [open]);
   const box = useDialog(open, () => (propOpen.value = false));
   if (!open) return null;

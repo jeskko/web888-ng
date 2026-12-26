@@ -4,6 +4,7 @@
 
 import { bandOf } from "./bands.ts";
 import { N_, t } from "./i18n.ts";
+import type { KpNow, Space } from "./space.ts";
 import { cssColor } from "./view/colormap.ts";
 
 export interface PropMode {
@@ -52,7 +53,9 @@ export interface PropReply {
   fetch: boolean;
   problem: string | null;
   fetch_errors: string[];
-  kp: { time: string; kp: number; max24: number; fetched: number } | null;
+  kp: KpNow | null;
+  /** Since v0.27.0; null: not fetched. */
+  space?: Space | null;
   forecast: Forecast | null;
 }
 

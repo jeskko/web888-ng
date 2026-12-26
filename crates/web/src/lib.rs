@@ -29,6 +29,7 @@ pub mod prop;
 pub mod proto;
 pub mod safe;
 pub mod session;
+pub mod spacewx;
 pub mod sysstat;
 pub mod tcmon;
 pub mod timesync;

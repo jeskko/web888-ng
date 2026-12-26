@@ -136,7 +136,7 @@ fn privacy(c: &web888_config::Config) -> serde_json::Value {
     if c.propagation.enabled && c.propagation.fetch {
         add(
             "NOAA SWPC",
-            "sunspot numbers and the K index, for the propagation forecast",
+            "sunspot numbers and space weather, for the propagation forecast",
         );
     }
     if c.dxspots.enabled {

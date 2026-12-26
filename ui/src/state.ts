@@ -437,7 +437,7 @@ export function pickUser(m: UserMark): void {
   if (!followable(m)) return;
   if (lease.value?.granted) {
     if (st.value?.mode !== m.mode) setMode(m.mode);
-    tune(m.hz);
+    tuneInView(m.hz);
   } else {
     listenTo(m.id);
   }
@@ -496,6 +496,15 @@ export function tuneInView(hz: number): void {
   if (!s || !r) return;
   const span = wfSpan(r.adc_hz, s.wf.decim);
   if (Math.abs(s.hz - s.wf.center_hz) > 0.4 * span) setView({ ...s.wf, center_hz: s.hz });
+}
+
+/** Centre the waterfall on `mid` unless it is in view with `half` Hz on
+ * each side: what a pick from any list ends with. */
+function showAt(mid: number, half: number): void {
+  const v = st.value?.wf;
+  const r = radio.value;
+  if (!v || !r) return;
+  if (Math.abs(mid - v.center_hz) > 0.45 * wfSpan(r.adc_hz, v.decim) - half) setView({ ...v, center_hz: mid });
 }
 
 /** The keys' and wheel's step, and where a click lands, for `mode`. */
@@ -596,11 +605,7 @@ export function setJtty(on: boolean): void {
 export function pickJtty(dial: number): void {
   tune(dial);
   setModePassband("usb", JTTY_PASSBAND.lo, JTTY_PASSBAND.hi);
-  const v = st.value?.wf;
-  const r = radio.value;
-  if (!v || !r) return;
-  const span = wfSpan(r.adc_hz, v.decim);
-  if (Math.abs(dial + 1600 - v.center_hz) > 0.45 * span - 1600) setView({ ...v, center_hz: dial + 1600 });
+  showAt(dial + 1600, 1600);
 }
 
 // ----------------------------------------------------------------- CW
@@ -677,7 +682,7 @@ export function pickCw(rf: number): void {
   const s = st.value;
   if (!s) return;
   if (s.mode !== "cw") setMode("cw");
-  tune(rf);
+  tuneInView(rf);
 }
 
 export function setCwNeural(on: boolean): void {
@@ -934,11 +939,7 @@ export function pickRtty(centre: number): void {
   const dial = centre - RTTY_AUDIO;
   tune(dial);
   setModePassband("usb", 300, 3300);
-  const v = st.value?.wf;
-  const r = radio.value;
-  if (!v || !r) return;
-  const span = wfSpan(r.adc_hz, v.decim);
-  if (Math.abs(centre - v.center_hz) > 0.45 * span - 2000) setView({ ...v, center_hz: centre });
+  showAt(centre, 2000);
 }
 
 // ------------------------------------------- label every signal
@@ -1155,12 +1156,8 @@ export function clearPsk(): void {
 export function pickPsk(dial: number): void {
   tune(dial);
   setModePassband("usb", 300, 3000);
-  const v = st.value?.wf;
-  const r = radio.value;
-  if (!v || !r) return;
-  const span = wfSpan(r.adc_hz, v.decim);
   const c = dial + 1500;
-  if (Math.abs(c - v.center_hz) > 0.45 * span - 2000) setView({ ...v, center_hz: c });
+  showAt(c, 2000);
 }
 
 // ---------------------------------------------------------------- DGPS
@@ -1381,6 +1378,7 @@ export function pickTc(name: string, carrier: number): void {
   const t = tcTuning(x, carrier);
   tune(t.dial);
   setModePassband(t.mode, t.lo, t.hi);
+  showAt(carrier, 1500);
 }
 
 export function clearTc(): void {
@@ -1457,12 +1455,8 @@ export function clearHfdl(): void {
 export function pickHfdl(dial: number): void {
   tune(dial);
   setModePassband("usb", 200, 2800);
-  const v = st.value?.wf;
-  const r = radio.value;
-  if (!v || !r) return;
-  const span = wfSpan(r.adc_hz, v.decim);
   const c = dial + 1440;
-  if (Math.abs(c - v.center_hz) > 0.45 * span - 2000) setView({ ...v, center_hz: c });
+  showAt(c, 2000);
 }
 
 // ---------------------------------------------------------- FreeDV
@@ -1561,12 +1555,8 @@ export function pickFreedv(dial: number, sideband?: "usb" | "lsb"): void {
   const side = sideband ?? (st.value?.mode === "lsb" ? "lsb" : "usb");
   tune(dial);
   setFreedvSide(side);
-  const v = st.value?.wf;
-  const r = radio.value;
-  if (!v || !r) return;
-  const span = wfSpan(r.adc_hz, v.decim);
   const c = dial + (side === "lsb" ? -1500 : 1500);
-  if (Math.abs(c - v.center_hz) > 0.45 * span - 2000) setView({ ...v, center_hz: c });
+  showAt(c, 2000);
 }
 
 // ---------------------------------------------------------- JS8
@@ -1661,12 +1651,8 @@ export function clearJs8(): void {
 export function pickJs8(dial: number): void {
   tune(dial);
   setModePassband("usb", 100, 3000);
-  const v = st.value?.wf;
-  const r = radio.value;
-  if (!v || !r) return;
-  const span = wfSpan(r.adc_hz, v.decim);
   const c = dial + 1500;
-  if (Math.abs(c - v.center_hz) > 0.45 * span - 2000) setView({ ...v, center_hz: c });
+  showAt(c, 2000);
 }
 
 // ---------------------------------------------------------- FAX / SSTV
@@ -1746,8 +1732,10 @@ export function trimFax(dppm: number, dshift: number): void {
 
 /** A fax carrier or SSTV dial was picked: USB with a 3 kHz passband. */
 export function pickImg(dial: number, fax: boolean): void {
-  tune(fax ? dial - FAX_OFFSET : dial);
+  const usb = fax ? dial - FAX_OFFSET : dial;
+  tune(usb);
   setModePassband("usb", 300, 3300);
+  showAt(usb + 1800, 2000);
 }
 
 // ------------------------------------------------- FT8, FT4, WSPR (browser)
@@ -1895,12 +1883,8 @@ export function pickDigi(dial: number): void {
   const m = DIGI_MODES[digiMode.value];
   tune(dial);
   setModePassband("usb", m.passband.lo, m.passband.hi);
-  const v = st.value?.wf;
-  const r = radio.value;
-  if (!v || !r) return;
   const mid = dial + (m.passband.lo + m.passband.hi) / 2;
-  const span = wfSpan(r.adc_hz, v.decim);
-  if (Math.abs(mid - v.center_hz) > 0.45 * span - 1600) setView({ ...v, center_hz: mid });
+  showAt(mid, 1600);
 }
 
 export function clearDigi(): void {
@@ -2167,10 +2151,11 @@ export function openSig(row: SigRow, cls: SigClass): void {
       // (LSB's passband is below the dial)
       if (lsb) setModePassband("lsb", -2700, -300);
       else setModePassband("usb", 300, 2700);
+      showAt(row.rf, 2000);
       break;
     }
     case "am":
-      tune(row.rf);
+      tuneInView(row.rf);
       setMode("am");
       break;
   }
@@ -2312,6 +2297,9 @@ export function setView(w: WfReq): void {
       center_hz: clampCenter(w.center_hz, w.decim, r),
     };
   }
+  // (the server's answer to a tune just before this still has the view
+  // being left: not a change of its own)
+  if (st.value) views.note(st.value.wf, performance.now());
   // lines packed (lossless; older servers ignore it); the data saver's rate
   w = { ...w, pack: true, fps: dataSaver.value ? Math.min(w.fps, SAVER_FPS) : w.fps };
   update({ wf: w });

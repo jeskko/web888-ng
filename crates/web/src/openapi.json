@@ -1011,12 +1011,48 @@
           }
         }
       },
+      "SpaceWeather": {
+        "type": "object",
+        "description": "NOAA's scales, the solar flux and A index, and the planetary K index (experimental: the shape may change)",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "pending": {
+            "type": "boolean",
+            "description": "newer figures are being fetched: ask again in a few seconds"
+          },
+          "scales": {
+            "type": "object"
+          },
+          "indices": {
+            "type": "object"
+          },
+          "kp_now": {
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "enabled",
+          "pending"
+        ]
+      },
       "Propagation": {
         "type": "object",
         "description": "the VOACAP forecast and its inputs (experimental: the shape may change)",
         "properties": {
           "enabled": {
             "type": "boolean"
+          },
+          "space": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "the space weather, at the receiver and on each path"
           },
           "forecast": {
             "type": [
@@ -1523,6 +1559,30 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Propagation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "a listener password is set and the request may not read"
+          }
+        }
+      }
+    },
+    "/api/spaceweather": {
+      "get": {
+        "summary": "The space weather figures of the status bar",
+        "tags": [
+          "public"
+        ],
+        "x-stability": "experimental",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceWeather"
                 }
               }
             }

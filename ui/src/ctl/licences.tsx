@@ -89,7 +89,7 @@ const data = (): [string, preact.ComponentChildren][] => [
   ],
   [
     t("Space weather"),
-    tx("Sunspot predictions and the K index from {lib} (when the owner lets the receiver fetch them).", { lib: <A href="https://www.swpc.noaa.gov/">NOAA SWPC</A> }),
+    tx("Sunspot predictions, and the figures and models of the space weather, from {lib} (when the owner lets the receiver fetch them).", { lib: <A href="https://www.swpc.noaa.gov/">NOAA SWPC</A> }),
   ],
   [
     t("DX spots"),

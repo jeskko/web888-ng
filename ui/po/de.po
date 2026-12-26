@@ -66,7 +66,7 @@ msgstr "oder legen Sie das Passwort (eine Zeile, mindestens 8 Zeichen) in {file}
 msgid "Admin password"
 msgstr "Admin-Passwort"
 
-#: src/admin/admin.tsx:104 src/ctl/controls.tsx:896 src/main.tsx:123
+#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:123
 msgid "Log in"
 msgstr "Anmelden"
 
@@ -79,7 +79,7 @@ msgstr "Einfaches HTTP: Das Passwort geht unverschlüsselt über das Netzwerk. N
 msgid "Back to the receiver"
 msgstr "Zurück zum Empfänger"
 
-#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:904 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:171 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:904 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:171 src/ctl/prop.tsx:269
 msgid "Loading…"
 msgstr "Wird geladen …"
 
@@ -800,7 +800,7 @@ msgstr "hören"
 msgid "also a receiver, as a listener"
 msgstr "auch ein Empfänger, wie für Hörer"
 
-#: src/admin/admin.tsx:1004 src/ctl/controls.tsx:1179
+#: src/admin/admin.tsx:1004 src/ctl/controls.tsx:1181
 msgid "admin"
 msgstr "Verwaltung"
 
@@ -2274,7 +2274,7 @@ msgstr "Ihre Einstellungen: Sprache, Name, Teilen, Datensparmodus, Wasserfallfar
 msgid "Config"
 msgstr "Einst."
 
-#: src/ctl/config.tsx:183 src/ctl/config.tsx:183 src/ctl/info.tsx:138 src/ctl/info.tsx:138 src/ctl/prop.tsx:220 src/ctl/prop.tsx:220
+#: src/ctl/config.tsx:183 src/ctl/config.tsx:183 src/ctl/info.tsx:138 src/ctl/info.tsx:138 src/ctl/prop.tsx:265 src/ctl/prop.tsx:265
 msgid "Close (Escape)"
 msgstr "Schließen (Escape)"
 
@@ -2282,716 +2282,716 @@ msgstr "Schließen (Escape)"
 msgid "Kept in this browser."
 msgstr "In diesem Browser gespeichert."
 
-#: src/ctl/controls.tsx:103
+#: src/ctl/controls.tsx:104
 msgid "Frequency to tune, in kHz (7074) or MHz (7.074M); Enter tunes, Escape cancels"
 msgstr "Abzustimmende Frequenz in kHz (7074) oder MHz (7.074M); Enter stimmt ab, Escape bricht ab"
 
-#: src/ctl/controls.tsx:104
+#: src/ctl/controls.tsx:105
 msgid "kHz, or 7.074M"
 msgstr "kHz, oder 7.074M"
 
-#: src/ctl/controls.tsx:126
+#: src/ctl/controls.tsx:127
 msgid "Wheel over a digit to step it, click to type"
 msgstr "Mausrad über einer Ziffer verstellt sie, Klicken zum Eintippen"
 
-#: src/ctl/controls.tsx:127
+#: src/ctl/controls.tsx:128
 msgid "Frequency {f} kHz. Press to type another (key g)"
 msgstr "Frequenz {f} kHz. Drücken, um eine andere einzugeben (Taste g)"
 
-#: src/ctl/controls.tsx:159
+#: src/ctl/controls.tsx:160
 msgid "Tuning step: buttons, arrow keys (shift: x10) and shift+wheel step to its grid; clicks on the waterfall snap to it"
 msgstr "Schrittweite: Schaltflächen, Pfeiltasten (Umschalt: ×10) und Umschalt+Mausrad rasten auf ihr Raster ein; Klicks in den Wasserfall ebenfalls"
 
-#: src/ctl/controls.tsx:160
+#: src/ctl/controls.tsx:161
 msgid "Tune down one step (key ←)"
 msgstr "Einen Schritt tiefer abstimmen (Taste ←)"
 
-#: src/ctl/controls.tsx:162
+#: src/ctl/controls.tsx:163
 msgid "Tuning step"
 msgstr "Schrittweite"
 
-#: src/ctl/controls.tsx:163
+#: src/ctl/controls.tsx:164
 msgid "Tuning step: auto, {step} in this mode"
 msgstr "Abstimmschritt: automatisch, {step} in dieser Betriebsart"
 
 #. tuning step chosen by the mode (a narrow drop-down)
-#: src/ctl/controls.tsx:170
+#: src/ctl/controls.tsx:171
 msgctxt "tuning step"
 msgid "auto"
 msgstr "auto"
 
-#: src/ctl/controls.tsx:174
+#: src/ctl/controls.tsx:175
 msgid "Tune up one step (key →)"
 msgstr "Einen Schritt höher abstimmen (Taste →)"
 
-#: src/ctl/controls.tsx:180
+#: src/ctl/controls.tsx:181
 msgid "AM, envelope detector"
 msgstr "AM, Hüllkurvendemodulator"
 
-#: src/ctl/controls.tsx:181
+#: src/ctl/controls.tsx:182
 msgid "Synchronous AM: locked to the carrier, both sidebands (less distortion in fading)"
 msgstr "Synchron-AM: auf den Träger eingerastet, beide Seitenbänder (weniger Verzerrung bei Schwund)"
 
-#: src/ctl/controls.tsx:182
+#: src/ctl/controls.tsx:183
 msgid "Synchronous AM, lower sideband only (away from interference above)"
 msgstr "Synchron-AM, nur unteres Seitenband (weg von Störungen oberhalb)"
 
-#: src/ctl/controls.tsx:183
+#: src/ctl/controls.tsx:184
 msgid "Synchronous AM, upper sideband only (away from interference below)"
 msgstr "Synchron-AM, nur oberes Seitenband (weg von Störungen unterhalb)"
 
-#: src/ctl/controls.tsx:184
+#: src/ctl/controls.tsx:185
 msgid "Synchronous AM stereo: lower sideband left, upper right"
 msgstr "Synchron-AM Stereo: unteres Seitenband links, oberes rechts"
 
-#: src/ctl/controls.tsx:193
+#: src/ctl/controls.tsx:194
 msgid "{mode} (key {key})"
 msgstr "{mode} (Taste {key})"
 
-#: src/ctl/controls.tsx:200
+#: src/ctl/controls.tsx:201
 msgid "{what}. Click again (or key a) for AM, SAM, SAL, SAR, SAS in turn."
 msgstr "{what}. Erneut klicken (oder Taste a) für AM, SAM, SAL, SAR, SAS der Reihe nach."
 
-#: src/ctl/controls.tsx:207
+#: src/ctl/controls.tsx:208
 msgid "Narrow-band FM (VHF voice; key f)"
 msgstr "Schmalband-FM (UKW-Sprechfunk; Taste f)"
 
-#: src/ctl/controls.tsx:214
+#: src/ctl/controls.tsx:215
 msgid "I/Q: the channel itself, I left and Q right, around the dial (±5 kHz, ±10 kHz at 24 kS/s): for Rec (an I/Q WAV for SDR programs) or the audio spectrum. Sent as PCM. Key i"
 msgstr "I/Q: der Kanal selbst, I links und Q rechts, um die Abstimmfrequenz (±5 kHz, ±10 kHz bei 24 kS/s): für Aufn. (eine I/Q-WAV für SDR-Programme) oder das Audiospektrum. Als PCM übertragen. Taste i"
 
-#: src/ctl/controls.tsx:271 src/sigdesc.ts:663
+#: src/ctl/controls.tsx:272 src/sigdesc.ts:663
 msgid "Width"
 msgstr "Breite"
 
 #. PBT = passband tuning (as on Icom radios); 1 = the lower edge's knob
-#: src/ctl/controls.tsx:282
+#: src/ctl/controls.tsx:283
 msgid "PBT 1"
 msgstr "PBT 1"
 
 #. PBT = passband tuning (as on Icom radios); 1 = the lower edge's knob
-#: src/ctl/controls.tsx:282
+#: src/ctl/controls.tsx:283
 msgid "Twin passband tuning: moves the passband's lower edge (in frequency, as on the waterfall). Double-click: back to 0"
 msgstr "Doppel-PBT: verschiebt die untere Kante des Durchlassbereichs (in der Frequenz, wie im Wasserfall). Doppelklick: zurück auf 0"
 
 #. PBT = passband tuning; 2 = the upper edge's knob
-#: src/ctl/controls.tsx:284
+#: src/ctl/controls.tsx:285
 msgid "PBT 2"
 msgstr "PBT 2"
 
 #. PBT = passband tuning; 2 = the upper edge's knob
-#: src/ctl/controls.tsx:284
+#: src/ctl/controls.tsx:285
 msgid "Twin passband tuning: moves the passband's upper edge (in frequency, as on the waterfall). Double-click: back to 0"
 msgstr "Doppel-PBT: verschiebt die obere Kante des Durchlassbereichs (in der Frequenz, wie im Wasserfall). Doppelklick: zurück auf 0"
 
 #. IF shift: both passband edges moved together
-#: src/ctl/controls.tsx:286
+#: src/ctl/controls.tsx:287
 msgctxt "passband tuning"
 msgid "Shift"
 msgstr "IF-Shift"
 
 #. IF shift: both passband edges moved together
-#: src/ctl/controls.tsx:286
+#: src/ctl/controls.tsx:287
 msgid "Moves both edges together (IF shift). Double-click: back to 0"
 msgstr "Verschiebt beide Kanten gemeinsam (IF-Shift). Doppelklick: zurück auf 0"
 
-#: src/ctl/controls.tsx:289
+#: src/ctl/controls.tsx:290
 msgid "Twin passband tuning back to the preset"
 msgstr "Doppel-PBT zurück auf die Voreinstellung"
 
 #. back to 0 (as Icom's "PBT clear"), not "empty"
-#: src/ctl/controls.tsx:291
+#: src/ctl/controls.tsx:292
 msgctxt "passband tuning"
 msgid "Clear"
 msgstr "Zurücksetzen"
 
-#: src/ctl/controls.tsx:293
+#: src/ctl/controls.tsx:294
 msgid "{lo} to {hi} Hz around the dial"
 msgstr "{lo} bis {hi} Hz um die Abstimmfrequenz"
 
-#: src/ctl/controls.tsx:312
+#: src/ctl/controls.tsx:313
 msgid "Passband: {lo} to {hi} Hz around the dial, twin PBT {a} / {b} Hz"
 msgstr "Durchlassbereich: {lo} bis {hi} Hz um die Abstimmfrequenz, Doppel-PBT {a} / {b} Hz"
 
-#: src/ctl/controls.tsx:313
+#: src/ctl/controls.tsx:314
 msgid "Passband: {lo} to {hi} Hz around the dial"
 msgstr "Durchlassbereich: {lo} bis {hi} Hz um die Abstimmfrequenz"
 
-#: src/ctl/controls.tsx:332
+#: src/ctl/controls.tsx:333
 msgid "The audio stream: {what}, {rate}"
 msgstr "Der Audiostrom: {what}, {rate}"
 
-#: src/ctl/controls.tsx:336
+#: src/ctl/controls.tsx:337
 msgid "Format"
 msgstr "Format"
 
-#: src/ctl/controls.tsx:344
+#: src/ctl/controls.tsx:345
 msgid "Rate"
 msgstr "Abtastrate"
 
-#: src/ctl/controls.tsx:353
+#: src/ctl/controls.tsx:354
 msgid "24 kS/s doubles the widest passband to ±10 kHz, and the data"
 msgstr "24 kS/s verdoppelt den breitesten Durchlassbereich auf ±10 kHz, und die Daten"
 
-#: src/ctl/controls.tsx:364
+#: src/ctl/controls.tsx:365
 msgid "Opus: 24-48 kbit/s, for slow or metered connections. While a decoder reads the audio, μ-law instead (Opus would cost it weak signals)"
 msgstr "Opus: 24–48 kbit/s, für langsame oder volumenbegrenzte Verbindungen. Solange ein Dekoder das Audio liest, stattdessen μ-law (Opus würde ihn schwache Signale kosten)"
 
-#: src/ctl/controls.tsx:366
+#: src/ctl/controls.tsx:367
 msgid "μ-law: 96 kbit/s, as good as PCM for listening and for the decoders"
 msgstr "μ-law: 96 kbit/s, so gut wie PCM zum Hören und für die Dekoder"
 
-#: src/ctl/controls.tsx:367
+#: src/ctl/controls.tsx:368
 msgid "PCM: 192 kbit/s, 16 bits, exactly as the receiver made it"
 msgstr "PCM: 192 kbit/s, 16 Bit, genau wie vom Empfänger erzeugt"
 
-#: src/ctl/controls.tsx:381
+#: src/ctl/controls.tsx:382
 msgid "Opus is paused: I/Q comes as PCM (Opus and μ-law would bend I and Q apart)"
 msgstr "Opus pausiert: I/Q kommt als PCM (Opus und μ-law würden I und Q gegeneinander verzerren)"
 
-#: src/ctl/controls.tsx:382
+#: src/ctl/controls.tsx:383
 msgid "Opus is paused: a decoder reads the audio (μ-law until it closes)"
 msgstr "Opus pausiert: Ein Dekoder liest das Audio (μ-law, bis er geschlossen wird)"
 
-#: src/ctl/controls.tsx:384
+#: src/ctl/controls.tsx:385
 msgid "Opus is paused: the server is busy (μ-law until it isn't)"
 msgstr "Opus pausiert: Der Server ist ausgelastet (μ-law, bis er wieder Reserven hat)"
 
-#: src/ctl/controls.tsx:403
+#: src/ctl/controls.tsx:404
 msgid "How the audio comes"
 msgstr "Wie das Audio übertragen wird"
 
-#: src/ctl/controls.tsx:418
+#: src/ctl/controls.tsx:419
 msgid "Automatic gain control (AM: follows the carrier)"
 msgstr "Automatische Verstärkungsregelung (AM: folgt dem Träger)"
 
-#: src/ctl/controls.tsx:422
+#: src/ctl/controls.tsx:423
 msgid "AGC recovery after the carrier fades: fast follows it at once (the noise rises in each fade), medium and slow hold the gain through quick fades; custom: your own hang and decay"
 msgstr "AGC-Erholung nach Trägerschwund: schnell folgt sofort (das Rauschen steigt bei jedem Schwundeinbruch), mittel und langsam halten die Verstärkung über kurze Schwundeinbrüche; benutzerdefiniert: eigene Haltezeit und Abklingrate"
 
-#: src/ctl/controls.tsx:422
+#: src/ctl/controls.tsx:423
 msgid "AGC recovery: fast, medium, slow, or custom (your own hang time and decay)"
 msgstr "AGC-Erholung: schnell, mittel, langsam oder benutzerdefiniert (eigene Haltezeit und Abklingrate)"
 
-#: src/ctl/controls.tsx:432
+#: src/ctl/controls.tsx:433
 msgid "Hang: how long the gain is held after the signal drops"
 msgstr "Haltezeit: wie lange die Verstärkung gehalten wird, nachdem das Signal abfällt"
 
 #. AGC hang = how long the gain is held after the signal drops
-#: src/ctl/controls.tsx:434
+#: src/ctl/controls.tsx:435
 msgctxt "AGC"
 msgid "hang"
 msgstr "Haltezeit"
 
-#: src/ctl/controls.tsx:446
+#: src/ctl/controls.tsx:447
 msgid "Decay: how fast the gain comes back after the hang (dB a second)"
 msgstr "Abklingrate: wie schnell die Verstärkung nach der Haltezeit zurückkehrt (dB je Sekunde)"
 
 #. AGC decay = how fast the gain comes back after the hang time
-#: src/ctl/controls.tsx:448
+#: src/ctl/controls.tsx:449
 msgctxt "AGC"
 msgid "decay"
 msgstr "Abklingrate"
 
-#: src/ctl/controls.tsx:463
+#: src/ctl/controls.tsx:464
 msgid "Maximum AGC gain"
 msgstr "Maximale AGC-Verstärkung"
 
-#: src/ctl/controls.tsx:463
+#: src/ctl/controls.tsx:464
 msgid "Fixed gain"
 msgstr "Feste Verstärkung"
 
 #. slider label: maximum gain of the AGC, or the fixed gain when AGC is off
-#: src/ctl/controls.tsx:465
+#: src/ctl/controls.tsx:466
 msgctxt "AGC"
 msgid "max"
 msgstr "max"
 
 #. slider label: maximum gain of the AGC, or the fixed gain when AGC is off
-#: src/ctl/controls.tsx:465
+#: src/ctl/controls.tsx:466
 msgctxt "AGC"
 msgid "gain"
 msgstr "Verst."
 
-#: src/ctl/controls.tsx:480
+#: src/ctl/controls.tsx:481
 msgid "Pseudo-stereo (headphones): signals placed by pitch, lower to the left and higher to the right (in SSB around the passband's middle pitch); LSB is mirrored to match the waterfall"
 msgstr "Pseudo-Stereo (Kopfhörer): Signale nach Tonhöhe platziert, tiefere links und höhere rechts (in SSB um die mittlere Tonhöhe des Durchlassbereichs); LSB ist passend zum Wasserfall gespiegelt"
 
 #. button: pseudo-stereo, signals spread left and right by their pitch
-#: src/ctl/controls.tsx:483
+#: src/ctl/controls.tsx:484
 msgctxt "pseudo-stereo"
 msgid "Stereo"
 msgstr "Stereo"
 
-#: src/ctl/controls.tsx:486 src/ctl/mobile.tsx:207 src/ctl/mobile.tsx:208
+#: src/ctl/controls.tsx:487 src/ctl/mobile.tsx:207 src/ctl/mobile.tsx:208
 msgid "Mute"
 msgstr "Stumm"
 
 #. Vol = Volume (short, on a button); Muted = the sound is muted
-#: src/ctl/controls.tsx:488
+#: src/ctl/controls.tsx:489
 msgid "Muted"
 msgstr "Stumm"
 
 #. Vol = Volume (short, on a button); Muted = the sound is muted
-#: src/ctl/controls.tsx:488
+#: src/ctl/controls.tsx:489
 msgctxt "volume"
 msgid "Vol"
 msgstr "Lautst."
 
-#: src/ctl/controls.tsx:496 src/ctl/controls.tsx:499
+#: src/ctl/controls.tsx:497 src/ctl/controls.tsx:500
 msgid "Volume"
 msgstr "Lautstärke"
 
 #. short mark on the NN and Gen buttons: experimental (still being trained and tested)
-#: src/ctl/controls.tsx:514
+#: src/ctl/controls.tsx:515
 msgid "exp."
 msgstr "exp."
 
 #. the start of the NN and Gen buttons' titles
-#: src/ctl/controls.tsx:519
+#: src/ctl/controls.tsx:520
 msgid "Experimental:"
 msgstr "Experimentell:"
 
-#: src/ctl/controls.tsx:538
+#: src/ctl/controls.tsx:539
 msgid "Neural noise reduction: for USB, LSB, CW and AM (not SAS) with 12 kHz audio"
 msgstr "Neuronale Rauschunterdrückung: für USB, LSB, CW und AM (nicht SAS) mit 12-kHz-Audio"
 
-#: src/ctl/controls.tsx:540
+#: src/ctl/controls.tsx:541
 msgid "Neural noise reduction for CW, in this browser: keeps the keyed tones, takes away the noise between and around them, never adds sound"
 msgstr "Neuronale Rauschunterdrückung für CW, in diesem Browser: behält die getasteten Töne, entfernt das Rauschen zwischen und um sie, fügt nie Klang hinzu"
 
-#: src/ctl/controls.tsx:542
+#: src/ctl/controls.tsx:543
 msgid "Neural noise reduction for AM broadcasts (speech and music), in this browser: takes away hiss, crackle, buzz and splatter, never adds sound"
 msgstr "Neuronale Rauschunterdrückung für AM-Rundfunk (Sprache und Musik), in diesem Browser: entfernt Rauschen, Knistern, Brummen und Splatter, fügt nie Klang hinzu"
 
-#: src/ctl/controls.tsx:543
+#: src/ctl/controls.tsx:544
 msgid "Neural noise reduction for SSB voice, in this browser: takes away what it hears as noise, never adds sound"
 msgstr "Neuronale Rauschunterdrückung für SSB-Sprache, in diesem Browser: entfernt, was sie als Rauschen hört, fügt nie Klang hinzu"
 
 #. NN = neural (network) noise reduction, a short button label
-#: src/ctl/controls.tsx:546 src/ctl/controls.tsx:709
+#: src/ctl/controls.tsx:547 src/ctl/controls.tsx:710
 msgctxt "filter"
 msgid "NN"
 msgstr "NN"
 
-#: src/ctl/controls.tsx:556
+#: src/ctl/controls.tsx:557
 msgid "Neural noise reduction strength"
 msgstr "Stärke der neuronalen Rauschunterdrückung"
 
-#: src/ctl/controls.tsx:559
+#: src/ctl/controls.tsx:560
 msgid "Neural noise reduction strength {n} %"
 msgstr "Stärke der neuronalen Rauschunterdrückung {n} %"
 
-#: src/ctl/controls.tsx:568
+#: src/ctl/controls.tsx:569
 msgid "Restore (may invent): a generative model rebuilds the voice after the noise reduction; clearer, but now and then it adds sounds or words that weren't said. The decoders never hear it"
 msgstr "Wiederherstellen (kann erfinden): ein generatives Modell baut die Stimme nach der Rauschunterdrückung neu auf; klarer, aber hin und wieder fügt es Laute oder Wörter hinzu, die nicht gesagt wurden. Die Decoder hören es nie"
 
 #. Gen = generative voice restorer, a short button label
-#: src/ctl/controls.tsx:571 src/ctl/controls.tsx:709
+#: src/ctl/controls.tsx:572 src/ctl/controls.tsx:710
 msgctxt "filter"
 msgid "Gen"
 msgstr "Gen"
 
-#: src/ctl/controls.tsx:578
+#: src/ctl/controls.tsx:579
 msgid "Neural noise reduction model"
 msgstr "Modell der neuronalen Rauschunterdrückung"
 
-#: src/ctl/controls.tsx:579
+#: src/ctl/controls.tsx:580
 msgid "Neural noise reduction model (for comparing)"
 msgstr "Modell der neuronalen Rauschunterdrückung (zum Vergleichen)"
 
-#: src/ctl/controls.tsx:582
+#: src/ctl/controls.tsx:583
 msgid "built-in"
 msgstr "eingebaut"
 
-#: src/ctl/controls.tsx:608
+#: src/ctl/controls.tsx:609
 msgid "Noise blanker: removes short impulses (ignition, switching noise)"
 msgstr "Störaustaster: entfernt kurze Impulse (Zündfunken, Schaltstörungen)"
 
-#: src/ctl/controls.tsx:619
+#: src/ctl/controls.tsx:620
 msgid "Blanker sensitivity"
 msgstr "Empfindlichkeit des Störaustasters"
 
-#: src/ctl/controls.tsx:620
+#: src/ctl/controls.tsx:621
 msgid "impulses over {n} x the average"
 msgstr "Impulse über dem {n}-Fachen des Mittelwerts"
 
-#: src/ctl/controls.tsx:622
+#: src/ctl/controls.tsx:623
 msgid "Blanker sensitivity: impulses over {n} x the average"
 msgstr "Empfindlichkeit des Störaustasters: Impulse über dem {n}-Fachen des Mittelwerts"
 
-#: src/ctl/controls.tsx:628
+#: src/ctl/controls.tsx:629
 msgid "Noise reduction: lowers steady background noise"
 msgstr "Rauschminderung: senkt gleichmäßiges Hintergrundrauschen"
 
-#: src/ctl/controls.tsx:639
+#: src/ctl/controls.tsx:640
 msgid "Noise reduction strength"
 msgstr "Stärke der Rauschminderung"
 
-#: src/ctl/controls.tsx:642
+#: src/ctl/controls.tsx:643
 msgid "Noise reduction strength {n} %"
 msgstr "Stärke der Rauschminderung {n} %"
 
-#: src/ctl/controls.tsx:649
+#: src/ctl/controls.tsx:650
 msgid "Automatic notch: removes steady carriers and whistles (heterodynes), leaves speech and CW"
 msgstr "Automatisches Notchfilter: entfernt Dauerträger und Pfeiftöne (Überlagerungspfeifen), lässt Sprache und CW übrig"
 
 #. Notch = automatic notch filter removing steady carriers and whistles
-#: src/ctl/controls.tsx:652 src/ctl/controls.tsx:710
+#: src/ctl/controls.tsx:653 src/ctl/controls.tsx:711
 msgctxt "filter"
 msgid "Notch"
 msgstr "Notch"
 
-#: src/ctl/controls.tsx:654
+#: src/ctl/controls.tsx:655
 msgid "carriers and whistles"
 msgstr "Träger und Pfeiftöne"
 
-#: src/ctl/controls.tsx:667
+#: src/ctl/controls.tsx:668
 msgid "Squelch: mute while the signal is below the threshold (marked on the S-meter)"
 msgstr "Rauschsperre: stummschalten, solange das Signal unter der Schwelle liegt (am S-Meter markiert)"
 
-#: src/ctl/controls.tsx:678 src/ctl/controls.tsx:681 src/ctl/controls.tsx:1021
+#: src/ctl/controls.tsx:679 src/ctl/controls.tsx:682 src/ctl/controls.tsx:1022
 msgid "Squelch threshold"
 msgstr "Schwelle der Rauschsperre"
 
 #. button opening the noise blanker, noise reduction, neural noise reduction and notch
-#: src/ctl/controls.tsx:719
+#: src/ctl/controls.tsx:720
 msgctxt "filter"
 msgid "Noise"
 msgstr "Rauschen"
 
-#: src/ctl/controls.tsx:720
+#: src/ctl/controls.tsx:721
 msgid "Noise blanker, noise reduction, neural noise reduction, notch"
 msgstr "Störaustaster, Rauschminderung, neuronale Rauschminderung, Notch"
 
-#: src/ctl/controls.tsx:744 src/ctl/controls.tsx:744
+#: src/ctl/controls.tsx:745 src/ctl/controls.tsx:745
 msgid "Zoom out (wheel)"
 msgstr "Herauszoomen (Mausrad)"
 
-#: src/ctl/controls.tsx:747
+#: src/ctl/controls.tsx:748
 msgid "Waterfall span"
 msgstr "Darstellungsbreite des Wasserfalls"
 
-#: src/ctl/controls.tsx:750 src/ctl/controls.tsx:750
+#: src/ctl/controls.tsx:751 src/ctl/controls.tsx:751
 msgid "Zoom in (wheel)"
 msgstr "Hineinzoomen (Mausrad)"
 
-#: src/ctl/controls.tsx:753
+#: src/ctl/controls.tsx:754
 msgid "Centre the waterfall on the dial"
 msgstr "Den Wasserfall auf die Abstimmfrequenz zentrieren"
 
 #. button: centre the waterfall on the dial frequency
-#: src/ctl/controls.tsx:755
+#: src/ctl/controls.tsx:756
 msgctxt "waterfall zoom"
 msgid "Centre"
 msgstr "Mitte"
 
-#: src/ctl/controls.tsx:757
+#: src/ctl/controls.tsx:758
 msgid "Whole range"
 msgstr "Gesamter Bereich"
 
 #. button: zoom the waterfall out to the receiver's whole range
-#: src/ctl/controls.tsx:759
+#: src/ctl/controls.tsx:760
 msgctxt "waterfall zoom"
 msgid "Full"
 msgstr "Gesamt"
 
-#: src/ctl/controls.tsx:784
+#: src/ctl/controls.tsx:785
 msgid "Users and background decoders"
 msgstr "Nutzer und Hintergrund-Dekoder"
 
-#: src/ctl/controls.tsx:785
+#: src/ctl/controls.tsx:786
 msgid "Users {n}"
 msgstr "Nutzer {n}"
 
-#: src/ctl/controls.tsx:805
+#: src/ctl/controls.tsx:806
 msgid "user"
 msgstr "Nutzer"
 
-#: src/ctl/controls.tsx:807 src/ctl/map.tsx:675
+#: src/ctl/controls.tsx:808 src/ctl/map.tsx:675
 msgid "mode"
 msgstr "Mode"
 
-#: src/ctl/controls.tsx:812
+#: src/ctl/controls.tsx:813
 msgid "{name} (you)"
 msgstr "{name} (Sie)"
 
-#: src/ctl/controls.tsx:812 src/ctl/controls.tsx:828
+#: src/ctl/controls.tsx:813 src/ctl/controls.tsx:829
 msgid "user {id}"
 msgstr "Nutzer {id}"
 
-#: src/ctl/controls.tsx:816 src/ctl/controls.tsx:829
+#: src/ctl/controls.tsx:817 src/ctl/controls.tsx:830
 msgid "private"
 msgstr "privat"
 
-#: src/ctl/controls.tsx:826 src/ctl/controls.tsx:847
+#: src/ctl/controls.tsx:827 src/ctl/controls.tsx:848
 msgid "Click to tune there"
 msgstr "Klicken zum Abstimmen"
 
-#: src/ctl/controls.tsx:826
+#: src/ctl/controls.tsx:827
 msgid "Click to listen along"
 msgstr "Klicken zum Mithören"
 
-#: src/ctl/controls.tsx:826
+#: src/ctl/controls.tsx:827
 msgid "Their frequency is private"
 msgstr "Die Frequenz ist privat"
 
-#: src/ctl/controls.tsx:826
+#: src/ctl/controls.tsx:827
 msgid "Waiting for a receiver"
 msgstr "Wartet auf einen Empfänger"
 
-#: src/ctl/controls.tsx:832 src/ctl/controls.tsx:850
+#: src/ctl/controls.tsx:833 src/ctl/controls.tsx:851
 msgid "waiting"
 msgstr "wartet"
 
-#: src/ctl/controls.tsx:842
+#: src/ctl/controls.tsx:843
 msgid "background decoders"
 msgstr "Hintergrund-Dekoder"
 
-#: src/ctl/controls.tsx:871
+#: src/ctl/controls.tsx:872
 msgid "Your receiver is ready."
 msgstr "Ihr Empfänger ist bereit."
 
-#: src/ctl/controls.tsx:872
+#: src/ctl/controls.tsx:873
 msgid "Switch to it"
 msgstr "Wechseln"
 
-#: src/ctl/controls.tsx:876
+#: src/ctl/controls.tsx:877
 msgid "Listening along with user {id} (waiting for a receiver of your own, #{pos} in the queue)."
 msgstr "Sie hören bei Nutzer {id} mit (warten auf einen eigenen Empfänger, Platz {pos} in der Warteschlange)."
 
-#: src/ctl/controls.tsx:877 src/ctl/timecode.tsx:74 src/ctl/timecode.tsx:74
+#: src/ctl/controls.tsx:878 src/ctl/timecode.tsx:74 src/ctl/timecode.tsx:74
 msgid "Stop"
 msgstr "Beenden"
 
-#: src/ctl/controls.tsx:885
+#: src/ctl/controls.tsx:886
 msgid "Visitors without the password share one receiver, now in use: you are #{pos} in the queue, waterfall only until then."
 msgid_plural "Visitors without the password share {n} receivers, all in use: you are #{pos} in the queue, waterfall only until then."
 msgstr[0] "Besucher ohne Passwort teilen sich einen Empfänger, der gerade belegt ist: Sie sind auf Platz {pos} der Warteschlange, bis dahin nur Wasserfall."
 msgstr[1] "Besucher ohne Passwort teilen sich {n} Empfänger, alle belegt: Sie sind auf Platz {pos} der Warteschlange, bis dahin nur Wasserfall."
 
-#: src/ctl/controls.tsx:891
+#: src/ctl/controls.tsx:892
 msgid "All receivers are in use: you are #{pos} in the queue, waterfall only until then."
 msgstr "Alle Empfänger sind belegt: Sie sind auf Platz {pos} der Warteschlange, bis dahin nur Wasserfall."
 
-#: src/ctl/controls.tsx:892
+#: src/ctl/controls.tsx:893
 msgid "Click another user's marker (▼) on the scale to listen along."
 msgstr "Klicken Sie auf die Markierung (▼) eines anderen Nutzers auf der Skala, um mitzuhören."
 
-#: src/ctl/controls.tsx:915
+#: src/ctl/controls.tsx:916
 msgid "Choose the colour range by itself, from the noise floor and the strongest signals"
 msgstr "Den Farbbereich selbst wählen, nach dem Grundrauschen und den stärksten Signalen"
 
 #. button: choose the waterfall colour range automatically
-#: src/ctl/controls.tsx:917
+#: src/ctl/controls.tsx:918
 msgctxt "colour range"
 msgid "Auto"
 msgstr "Auto"
 
 #. waterfall colour range slider: floor = the level shown as the darkest colour
-#: src/ctl/controls.tsx:923
+#: src/ctl/controls.tsx:924
 msgctxt "colour range"
 msgid "floor"
 msgstr "Untergrenze"
 
 #. waterfall colour range slider: top = the level shown as the brightest colour
-#: src/ctl/controls.tsx:937
+#: src/ctl/controls.tsx:938
 msgctxt "colour range"
 msgid "top"
 msgstr "Obergrenze"
 
-#: src/ctl/controls.tsx:959 src/ctl/controls.tsx:970
+#: src/ctl/controls.tsx:960 src/ctl/controls.tsx:971
 msgid "Waterfall colour range (dBFS)"
 msgstr "Farbbereich des Wasserfalls (dBFS)"
 
 #. WF = waterfall, a short button label (its colour range)
-#: src/ctl/controls.tsx:969
+#: src/ctl/controls.tsx:970
 msgctxt "waterfall"
 msgid "WF"
 msgstr "WF"
 
 #. WF = waterfall, a short button label (its colour range)
-#: src/ctl/controls.tsx:969
+#: src/ctl/controls.tsx:970
 msgctxt "colour range"
 msgid "auto"
 msgstr "auto"
 
-#: src/ctl/controls.tsx:982
+#: src/ctl/controls.tsx:983
 msgid "Peak hold: the highest level each frequency reached (pink), on the spectrum"
 msgstr "Spitzenwerthaltung: der höchste Pegel, den jede Frequenz erreicht hat (rosa), im Spektrum"
 
 #. Peak = peak hold: the spectrum keeps the highest level each frequency reached
-#: src/ctl/controls.tsx:984
+#: src/ctl/controls.tsx:985
 msgctxt "spectrum"
 msgid "Peak"
 msgstr "Spitze"
 
-#: src/ctl/controls.tsx:987 src/ctl/controls.tsx:987
+#: src/ctl/controls.tsx:988 src/ctl/controls.tsx:988
 msgid "Clear the peaks"
 msgstr "Spitzenwerte löschen"
 
-#: src/ctl/controls.tsx:991
+#: src/ctl/controls.tsx:992
 msgid "Save the spectrum and waterfall as a PNG image (with time marks and the frequency)"
 msgstr "Spektrum und Wasserfall als PNG-Bild speichern (mit Zeitmarken und der Frequenz)"
 
-#: src/ctl/controls.tsx:1003
+#: src/ctl/controls.tsx:1004
 msgid "RF attenuator in: every signal is {db} dB weaker (set by the receiver's owner, against overloads)"
 msgstr "HF-Abschwächer ein: Jedes Signal ist {db} dB schwächer (vom Betreiber des Empfängers gesetzt, gegen Übersteuerung)"
 
-#: src/ctl/controls.tsx:1018 src/ctl/mobile.tsx:94
+#: src/ctl/controls.tsx:1019 src/ctl/mobile.tsx:94
 msgid "Channel power before AGC (dBFS)"
 msgstr "Kanalleistung vor der AGC (dBFS)"
 
-#: src/ctl/controls.tsx:1024
+#: src/ctl/controls.tsx:1025
 msgid "ADC overload"
 msgstr "ADC-Übersteuerung"
 
 #. OVL = overload: the ADC input is too strong
-#: src/ctl/controls.tsx:1026 src/ctl/mobile.tsx:90
+#: src/ctl/controls.tsx:1027 src/ctl/mobile.tsx:90
 msgid "OVL"
 msgstr "OVL"
 
-#: src/ctl/controls.tsx:1028
+#: src/ctl/controls.tsx:1029
 msgid "overloaded"
 msgstr "übersteuert"
 
-#: src/ctl/controls.tsx:1028
+#: src/ctl/controls.tsx:1029
 msgid "no overload"
 msgstr "keine Übersteuerung"
 
-#: src/ctl/controls.tsx:1038
+#: src/ctl/controls.tsx:1039
 msgid "connecting"
 msgstr "Verbindung wird hergestellt"
 
-#: src/ctl/controls.tsx:1039
+#: src/ctl/controls.tsx:1040
 msgid "open"
 msgstr "offen"
 
-#: src/ctl/controls.tsx:1040
+#: src/ctl/controls.tsx:1041
 msgid "closed"
 msgstr "geschlossen"
 
-#: src/ctl/controls.tsx:1041
+#: src/ctl/controls.tsx:1042
 msgid "busy"
 msgstr "belegt"
 
-#: src/ctl/controls.tsx:1042
+#: src/ctl/controls.tsx:1043
 msgid "ended"
 msgstr "beendet"
 
 #. rtt = round-trip time to the receiver, in milliseconds
-#: src/ctl/controls.tsx:1079
+#: src/ctl/controls.tsx:1080
 msgid "rtt {v} ms"
 msgstr "RTT {v} ms"
 
-#: src/ctl/controls.tsx:1083
+#: src/ctl/controls.tsx:1084
 msgid "How the audio comes, and its data rate"
 msgstr "Wie das Audio übertragen wird, und seine Datenrate"
 
-#: src/ctl/controls.tsx:1084
+#: src/ctl/controls.tsx:1085
 msgid "{codec} {v} kbit/s"
 msgstr "{codec} {v} kbit/s"
 
-#: src/ctl/controls.tsx:1088
+#: src/ctl/controls.tsx:1089
 msgid "The waterfall's data rate"
 msgstr "Die Datenrate des Wasserfalls"
 
 #. wf = waterfall
-#: src/ctl/controls.tsx:1090
+#: src/ctl/controls.tsx:1091
 msgid "wf {v} kbit/s"
 msgstr "WF {v} kbit/s"
 
-#: src/ctl/controls.tsx:1094
+#: src/ctl/controls.tsx:1095
 msgid "Audio buffer, underruns, playback trim"
 msgstr "Audiopuffer, Unterläufe, Wiedergabekorrektur"
 
 #. buf = audio buffer; underruns = the buffer ran empty and the sound broke up; ppm = parts per million (playback speed trim)
-#: src/ctl/controls.tsx:1096
+#: src/ctl/controls.tsx:1097
 msgid "buf {fill} ms · {under} underruns · {trim} ppm"
 msgstr "Puffer {fill} ms · {under} Unterläufe · {trim} ppm"
 
-#: src/ctl/controls.tsx:1104
+#: src/ctl/controls.tsx:1105
 msgid "Over plain HTTP the browser allows audio only on the page's own thread, with more buffering. The same page over HTTPS (the unit's own certificate: the browser asks once) plays with less delay."
 msgstr "Über einfaches HTTP erlaubt der Browser Audio nur im eigenen Thread der Seite, mit mehr Pufferung. Dieselbe Seite über HTTPS (mit dem eigenen Zertifikat des Geräts: der Browser fragt einmal) spielt mit weniger Verzögerung."
 
-#: src/ctl/controls.tsx:1105
+#: src/ctl/controls.tsx:1106
 msgid "http audio (+delay):"
 msgstr "HTTP-Audio (+Verzögerung):"
 
-#: src/ctl/controls.tsx:1110
+#: src/ctl/controls.tsx:1111
 msgid "Frames dropped (audio / waterfall), audio gaps"
 msgstr "Verworfene Frames (Audio / Wasserfall), Audiolücken"
 
-#: src/ctl/controls.tsx:1111
+#: src/ctl/controls.tsx:1112
 msgid "drops {audio}/{wf} · gaps {gaps}"
 msgstr "Verluste {audio}/{wf} · Lücken {gaps}"
 
-#: src/ctl/controls.tsx:1118
+#: src/ctl/controls.tsx:1119
 msgid "hardware falling behind"
 msgstr "Hardware kommt nicht hinterher"
 
-#: src/ctl/controls.tsx:1121
+#: src/ctl/controls.tsx:1122
 msgid "clock {v} ppm"
 msgstr "Takt {v} ppm"
 
-#: src/ctl/controls.tsx:1125 src/ctl/controls.tsx:1130
+#: src/ctl/controls.tsx:1126 src/ctl/controls.tsx:1131
 msgid "The receiver's CPU load (all cores) and temperature"
 msgstr "CPU-Last (alle Kerne) und Temperatur des Empfängers"
 
-#: src/ctl/controls.tsx:1126
+#: src/ctl/controls.tsx:1127
 msgid "cpu {v} %"
 msgstr "CPU {v} %"
 
-#: src/ctl/controls.tsx:1140
+#: src/ctl/controls.tsx:1142
 msgid "You listen as a visitor: {n} of the receivers are open without the password. Log in for any."
 msgstr "Sie hören als Besucher: {n} der Empfänger sind ohne Passwort offen. Melden Sie sich an, um jeden zu nutzen."
 
-#: src/ctl/controls.tsx:1142
+#: src/ctl/controls.tsx:1144
 msgid "visitor: log in"
 msgstr "Besucher: anmelden"
 
-#: src/ctl/controls.tsx:1152
+#: src/ctl/controls.tsx:1154
 msgid "web888-ng {version} is installed: the unit starts it at its next restart (admin page, Update)"
 msgstr "web888-ng {version} ist installiert: das Gerät startet es beim nächsten Neustart (Admin-Seite, Aktualisierung)"
 
-#: src/ctl/controls.tsx:1153
+#: src/ctl/controls.tsx:1155
 msgid "web888-ng {version} is out: the admin can install it on the admin page's Update tab"
 msgstr "web888-ng {version} ist erschienen: der Admin kann es auf der Admin-Seite im Reiter Aktualisierung installieren"
 
 #. short mark next to the version in the status bar: a newer OS release is out (or installed and waiting for a restart)
-#: src/ctl/controls.tsx:1157
+#: src/ctl/controls.tsx:1159
 msgctxt "os update"
 msgid "restart"
 msgstr "Neustart"
 
 #. short mark next to the version in the status bar: a newer OS release is out (or installed and waiting for a restart)
-#: src/ctl/controls.tsx:1157
+#: src/ctl/controls.tsx:1159
 msgctxt "os update"
 msgid "update"
 msgstr "Update"
 
-#: src/ctl/controls.tsx:1160
+#: src/ctl/controls.tsx:1162
 msgid "Data rates, delay, dropouts and the receiver's load"
 msgstr "Datenraten, Verzögerung, Aussetzer und die Last des Empfängers"
 
 #. a switch in the status bar: the connection's figures shown (rates, delay, dropouts, load)
-#: src/ctl/controls.tsx:1162
+#: src/ctl/controls.tsx:1164
 msgid "figures"
 msgstr "Werte"
 
-#: src/ctl/controls.tsx:1170
+#: src/ctl/controls.tsx:1172
 msgid "About this receiver: where it is, its antenna, its limits, privacy, licences"
 msgstr "Über diesen Empfänger: Standort, Antenne, Beschränkungen, Datenschutz, Lizenzen"
 
-#: src/ctl/controls.tsx:1172
+#: src/ctl/controls.tsx:1174
 msgid "info"
 msgstr "Info"
 
-#: src/ctl/controls.tsx:1175
+#: src/ctl/controls.tsx:1177
 msgid "Keys and mouse (key ?)"
 msgstr "Tasten und Maus (Taste ?)"
 
-#: src/ctl/controls.tsx:1176
+#: src/ctl/controls.tsx:1178
 msgid "keys"
 msgstr "Tasten"
 
@@ -3480,7 +3480,7 @@ msgstr "Sie sendet {mode}, das hier nicht dekodiert wird."
 msgid "Tune to it"
 msgstr "Darauf abstimmen"
 
-#: src/ctl/freedv.tsx:98 src/ctl/mobile.tsx:293
+#: src/ctl/freedv.tsx:98 src/ctl/mobile.tsx:293 src/ctl/space.tsx:132
 msgid "now"
 msgstr "aktuell"
 
@@ -4040,7 +4040,7 @@ msgstr "Bandleiste"
 msgid "IARU region of the band plan and the amateur frequencies"
 msgstr "IARU-Region des Bandplans und der Amateurfunkfrequenzen"
 
-#: src/ctl/labels.tsx:27 src/ctl/prop.tsx:175
+#: src/ctl/labels.tsx:27 src/ctl/prop.tsx:196
 msgid "Region"
 msgstr "Region"
 
@@ -4116,13 +4116,13 @@ msgstr "{lib} von Eike Bierwirth, frei zu nutzen und weiterzugeben."
 msgid "{lib} (public domain), via world-atlas."
 msgstr "{lib} (gemeinfrei), über world-atlas."
 
-#: src/ctl/licences.tsx:91
+#: src/ctl/licences.tsx:91 src/ctl/space.tsx:170
 msgid "Space weather"
 msgstr "Weltraumwetter"
 
 #: src/ctl/licences.tsx:92
-msgid "Sunspot predictions and the K index from {lib} (when the owner lets the receiver fetch them)."
-msgstr "Sonnenfleckenvorhersagen und der K-Index von {lib} (wenn der Betreiber den Empfänger sie abrufen lässt)."
+msgid "Sunspot predictions, and the figures and models of the space weather, from {lib} (when the owner lets the receiver fetch them)."
+msgstr "Sonnenfleckenvorhersagen sowie die Zahlen und Modelle des Weltraumwetters von {lib} (wenn der Betreiber den Abruf erlaubt)."
 
 #: src/ctl/licences.tsx:96
 msgid "From {lib} (DX clusters, POTA, SOTA and others), when enabled."
@@ -4482,72 +4482,88 @@ msgstr "ein Hörer"
 msgid "No labels or other listeners here."
 msgstr "Hier gibt es keine Beschriftungen und keine anderen Hörer."
 
-#: src/ctl/prop.tsx:31
+#: src/ctl/prop.tsx:33
 msgid "{band}: tune to {khz} kHz"
 msgstr "{band}: auf {khz} kHz abstimmen"
 
 #. MUF = maximum usable frequency
-#: src/ctl/prop.tsx:54
+#: src/ctl/prop.tsx:56
 msgid "Maximum usable frequency now (MHz)"
 msgstr "Höchste brauchbare Frequenz jetzt (MHz)"
 
-#: src/ctl/prop.tsx:61
+#: src/ctl/prop.tsx:63
 msgid "The whole day for this region"
 msgstr "Der ganze Tag für diese Region"
 
-#: src/ctl/prop.tsx:115
+#: src/ctl/prop.tsx:70 src/ctl/prop.tsx:207
+msgid "On the way from this region now (NOAA's models)"
+msgstr "Auf dem Weg aus dieser Region jetzt (Modelle der NOAA)"
+
+#: src/ctl/prop.tsx:89
+msgid "Absorbed on the way now (solar flare or protons)"
+msgstr "Wird jetzt unterwegs gedämpft (Sonneneruption oder Protonen)"
+
+#: src/ctl/prop.tsx:128
 msgid "Maximum usable frequency (MHz)"
 msgstr "Höchste brauchbare Frequenz (MHz)"
 
-#: src/ctl/prop.tsx:117
+#: src/ctl/prop.tsx:130
 msgid "{hour} UTC: MUF {mhz} MHz"
 msgstr "{hour} UTC: MUF {mhz} MHz"
 
-#: src/ctl/prop.tsx:149
+#: src/ctl/prop.tsx:162
 msgid "The owner has turned the forecast off."
 msgstr "Der Betreiber hat die Vorhersage abgeschaltet."
 
-#: src/ctl/prop.tsx:151
+#: src/ctl/prop.tsx:168
 msgid "The forecast is being made…"
 msgstr "Die Vorhersage wird berechnet …"
 
-#: src/ctl/prop.tsx:160
+#: src/ctl/prop.tsx:181
 msgid "Planetary K index at {time} UTC (NOAA); the highest in 24 hours {max}"
 msgstr "Planetarer K-Index um {time} UTC (NOAA); der höchste in 24 Stunden {max}"
 
-#: src/ctl/prop.tsx:170
+#: src/ctl/prop.tsx:191
 msgid "Signals that need {snr} dB SNR in 1 Hz"
 msgstr "Signale, die {snr} dB SNR in 1 Hz brauchen"
 
-#: src/ctl/prop.tsx:176
+#: src/ctl/prop.tsx:197
 msgid "All regions, now ({hour} UTC)"
 msgstr "Alle Regionen, jetzt ({hour} UTC)"
 
-#: src/ctl/prop.tsx:179
+#: src/ctl/prop.tsx:200
 msgid "{region}, the day"
 msgstr "{region}, der Tag"
 
-#: src/ctl/prop.tsx:186
+#: src/ctl/prop.tsx:208
+msgid "On the way now:"
+msgstr "Unterwegs jetzt:"
+
+#: src/ctl/prop.tsx:212
 msgid "Share of days a signal gets through:"
 msgstr "Anteil der Tage, an denen ein Signal durchkommt:"
 
-#: src/ctl/prop.tsx:189
+#: src/ctl/prop.tsx:216
+msgid "absorbed on the way now"
+msgstr "jetzt unterwegs gedämpft"
+
+#: src/ctl/prop.tsx:221
 msgid "From each region to this receiver ({locator})."
 msgstr "Aus jeder Region zu diesem Empfänger ({locator})."
 
-#: src/ctl/prop.tsx:210
+#: src/ctl/prop.tsx:249
 msgid "The forecast didn't load ({msg})."
 msgstr "Die Vorhersage wurde nicht geladen ({msg})."
 
-#: src/ctl/prop.tsx:218 src/ctl/prop.tsx:223
+#: src/ctl/prop.tsx:263 src/ctl/prop.tsx:268
 msgid "HF propagation"
 msgstr "KW-Ausbreitung"
 
-#: src/ctl/prop.tsx:234
+#: src/ctl/prop.tsx:279
 msgid "HF propagation: which bands are open to where, this hour and through the day"
 msgstr "KW-Ausbreitung: welche Bänder wohin offen sind, in dieser Stunde und über den Tag"
 
-#: src/ctl/prop.tsx:235
+#: src/ctl/prop.tsx:280
 msgid "Prop"
 msgstr "Prognose"
 
@@ -4727,6 +4743,115 @@ msgstr "Mit synthetischen Signalen trainiert; eine Vermutung, keine Dekodierung.
 #: src/ctl/sigid.tsx:164
 msgid "For a closer look at one signal: its ? button, or shift-drag across it on the waterfall."
 msgstr "Genauerer Blick auf ein Signal: seine ?-Schaltfläche, oder mit Umschalt im Wasserfall darüber ziehen."
+
+#: src/ctl/space.tsx:69
+msgid "Space weather (NOAA): the solar flux (SFI), yesterday's planetary A index and the planetary K index now; a storm or radio blackout shows as R, S or G with its strength, 1 to 5. Click for more, and for the propagation forecast."
+msgstr "Weltraumwetter (NOAA): der solare Radiofluss (SFI), der planetare A-Index von gestern und der planetare K-Index jetzt; ein Sturm oder Funkausfall erscheint als R, S oder G mit der Stärke 1 bis 5. Klick: mehr davon und die Ausbreitungsvorhersage."
+
+#: src/ctl/space.tsx:88
+msgid "Planetary K index (Kp), 3 hours a bar"
+msgstr "Planetarer K-Index (Kp), 3 Stunden je Balken"
+
+#: src/ctl/space.tsx:88
+msgid "paler: forecast; from 5 up a geomagnetic storm"
+msgstr "blasser: Vorhersage; ab 5 ein geomagnetischer Sturm"
+
+#: src/ctl/space.tsx:96
+msgid "{day} {hour} UTC: Kp {kp}, forecast"
+msgstr "{day} {hour} UTC: Kp {kp}, Vorhersage"
+
+#: src/ctl/space.tsx:96
+msgid "{day} {hour} UTC: Kp {kp}"
+msgstr "{day} {hour} UTC: Kp {kp}"
+
+#: src/ctl/space.tsx:139
+msgid "Radio blackout"
+msgstr "Funkausfall"
+
+#: src/ctl/space.tsx:139
+msgid "Solar flares absorb HF on the sunlit side of the Earth. The days: the chance of a flare that strong (R1 or more)."
+msgstr "Sonneneruptionen dämpfen HF auf der Tagseite der Erde. Die Tage: die Wahrscheinlichkeit einer so starken Eruption (R1 oder mehr)."
+
+#: src/ctl/space.tsx:140
+msgid "Radiation storm"
+msgstr "Strahlungssturm"
+
+#: src/ctl/space.tsx:140
+msgid "Protons from the Sun absorb HF over the polar regions. The days: the chance of a storm (S1 or more)."
+msgstr "Protonen von der Sonne dämpfen HF über den Polargebieten. Die Tage: die Wahrscheinlichkeit eines Sturms (S1 oder mehr)."
+
+#: src/ctl/space.tsx:141
+msgid "Geomagnetic storm"
+msgstr "Geomagnetischer Sturm"
+
+#: src/ctl/space.tsx:141
+msgid "Disturbs the ionosphere, most near the auroral zones. The days: the strongest storm forecast."
+msgstr "Stört die Ionosphäre, am meisten nahe den Polarlichtzonen. Die Tage: der stärkste vorhergesagte Sturm."
+
+#: src/ctl/space.tsx:152
+msgid "Solar flux (SFI)"
+msgstr "Solarer Fluss (SFI)"
+
+#: src/ctl/space.tsx:152
+msgid "The Sun's radio noise at 10.7 cm: the higher, the better the high bands. About 70 at the solar cycle's minimum, over 150 near its maximum."
+msgstr "Das Radiorauschen der Sonne bei 10,7 cm: je höher, desto besser die hohen Bänder. Etwa 70 im Minimum des Sonnenzyklus, über 150 nahe dem Maximum."
+
+#: src/ctl/space.tsx:153
+msgid "A index"
+msgstr "A-Index"
+
+#: src/ctl/space.tsx:153
+msgid "How disturbed the Earth's magnetic field was over the whole of yesterday (planetary): quiet below 8, a storm from 30."
+msgstr "Wie gestört das Erdmagnetfeld gestern über den ganzen Tag war (planetar): ruhig unter 8, ein Sturm ab 30."
+
+#: src/ctl/space.tsx:156
+msgid "last flare {class} at {time} UTC"
+msgstr "letzte Eruption {class} um {time} UTC"
+
+#: src/ctl/space.tsx:157
+msgid "Solar X-rays"
+msgstr "Röntgenstrahlung"
+
+#: src/ctl/space.tsx:157
+msgid "By flare class: A, B, C, M, X, each ten times the one before. From M1 a radio blackout."
+msgstr "Nach Eruptionsklasse: A, B, C, M, X, jede zehnmal so stark wie die vorige. Ab M1 ein Funkausfall."
+
+#: src/ctl/space.tsx:161
+msgid "Solar wind"
+msgstr "Sonnenwind"
+
+#: src/ctl/space.tsx:161
+msgid "Usually 300 to 500 km/s. Bz is its magnetic field's north-south part: negative (south) lets the wind disturb the Earth's field."
+msgstr "Gewöhnlich 300 bis 500 km/s. Bz ist der Nord-Süd-Anteil seines Magnetfelds: negativ (südlich) kann der Wind das Erdfeld stören."
+
+#: src/ctl/space.tsx:163
+msgid "Aurora here"
+msgstr "Polarlicht hier"
+
+#: src/ctl/space.tsx:163
+msgid "The chance of aurora overhead at the receiver (NOAA's OVATION model). Signals through it are weak and fluttery."
+msgstr "Die Wahrscheinlichkeit von Polarlicht über dem Empfänger (OVATION-Modell der NOAA). Signale hindurch sind schwach und flattern."
+
+#: src/ctl/space.tsx:166
+msgid "Absorption here"
+msgstr "Dämpfung hier"
+
+#: src/ctl/space.tsx:166
+msgctxt "absorption"
+msgid "none"
+msgstr "keine"
+
+#: src/ctl/space.tsx:166
+msgid "up to {mhz} MHz"
+msgstr "bis {mhz} MHz"
+
+#: src/ctl/space.tsx:166
+msgid "The highest frequency that solar X-rays or protons weaken by 1 dB or more on the way through the D layer over the receiver (NOAA's D-RAP model)."
+msgstr "Die höchste Frequenz, die Röntgenstrahlung oder Protonen der Sonne auf dem Weg durch die D-Schicht über dem Empfänger um 1 dB oder mehr dämpfen (D-RAP-Modell der NOAA)."
+
+#: src/ctl/space.tsx:187
+msgid "From NOAA's Space Weather Prediction Center. The forecast above is for undisturbed days and doesn't follow it."
+msgstr "Vom Space Weather Prediction Center der NOAA. Die Vorhersage oben gilt für ungestörte Tage und folgt dem Weltraumwetter nicht."
 
 #: src/ctl/spots.tsx:21
 msgid "Both"
@@ -5123,128 +5248,128 @@ msgstr "Fragen zu Ihren Daten richten Sie an den Betreiber des Empfängers."
 msgid "Some of what can be heard here is not meant for the public: aircraft, ships, utility and private stations. In Finland and many other countries you may listen, but you must not pass on or make use of what such messages say."
 msgstr "Manches, was hier zu hören ist, ist nicht für die Allgemeinheit bestimmt: Flugfunk, Seefunk, Utility-Stationen und private Stationen. In Finnland und vielen anderen Ländern dürfen Sie zuhören, aber den Inhalt solcher Nachrichten weder weitergeben noch verwerten."
 
-#: src/prop.ts:60
+#: src/prop.ts:63
 msgid "January"
 msgstr "Januar"
 
-#: src/prop.ts:61
+#: src/prop.ts:64
 msgid "February"
 msgstr "Februar"
 
-#: src/prop.ts:62
+#: src/prop.ts:65
 msgid "March"
 msgstr "März"
 
-#: src/prop.ts:63
+#: src/prop.ts:66
 msgid "April"
 msgstr "April"
 
-#: src/prop.ts:64
+#: src/prop.ts:67
 msgid "May"
 msgstr "Mai"
 
-#: src/prop.ts:65
+#: src/prop.ts:68
 msgid "June"
 msgstr "Juni"
 
-#: src/prop.ts:66
+#: src/prop.ts:69
 msgid "July"
 msgstr "Juli"
 
-#: src/prop.ts:67
+#: src/prop.ts:70
 msgid "August"
 msgstr "August"
 
-#: src/prop.ts:68
+#: src/prop.ts:71
 msgid "September"
 msgstr "September"
 
-#: src/prop.ts:69
+#: src/prop.ts:72
 msgid "October"
 msgstr "Oktober"
 
-#: src/prop.ts:70
+#: src/prop.ts:73
 msgid "November"
 msgstr "November"
 
-#: src/prop.ts:71
+#: src/prop.ts:74
 msgid "December"
 msgstr "Dezember"
 
-#: src/prop.ts:95
+#: src/prop.ts:98
 msgid "{day} {month} {year}"
 msgstr "{day}. {month} {year}"
 
-#: src/prop.ts:95
+#: src/prop.ts:98
 msgid "{month} {year}"
 msgstr "{month} {year}"
 
-#: src/prop.ts:96
+#: src/prop.ts:99
 msgid "set by the owner"
 msgstr "vom Betreiber gesetzt"
 
-#: src/prop.ts:96
+#: src/prop.ts:99
 msgid "NOAA's prediction"
 msgstr "Vorhersage der NOAA"
 
-#: src/prop.ts:96
+#: src/prop.ts:99
 msgid "built-in table"
 msgstr "eingebaute Tabelle"
 
 #. SSN = sunspot number, the solar activity the forecast assumes
-#: src/prop.ts:98
+#: src/prop.ts:101
 msgid "{when}, sunspot number {ssn} ({src})"
 msgstr "{when}, Sonnenfleckenzahl {ssn} ({src})"
 
-#: src/prop.ts:103
+#: src/prop.ts:106
 msgid "VOACAP adjusted to the day (hfcast Truecast)"
 msgstr "VOACAP, an den Tag angepasst (hfcast Truecast)"
 
-#: src/prop.ts:103
+#: src/prop.ts:106
 msgid "VOACAP, the month's median"
 msgstr "VOACAP, Monatsmedian"
 
 #. the receiving site's noise level (VOACAP's man-made noise at 3 MHz): remote, rural, residential, noisy
-#: src/prop.ts:107
+#: src/prop.ts:110
 msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a remote receiver."
 msgstr "{model}; {power} W mit einfachen (isotropen) Antennen an beiden Enden, ein Empfänger in abgelegener Lage."
 
-#: src/prop.ts:108
+#: src/prop.ts:111
 msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a rural receiver."
 msgstr "{model}; {power} W mit einfachen (isotropen) Antennen an beiden Enden, ein Empfänger in ländlicher Lage."
 
-#: src/prop.ts:109
+#: src/prop.ts:112
 msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a residential receiver."
 msgstr "{model}; {power} W mit einfachen (isotropen) Antennen an beiden Enden, ein Empfänger in Wohngebiet."
 
-#: src/prop.ts:110
+#: src/prop.ts:113
 msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a noisy (industrial) receiver."
 msgstr "{model}; {power} W mit einfachen (isotropen) Antennen an beiden Enden, ein Empfänger in störungsreicher (industrieller) Lage."
 
-#: src/prop.ts:116
+#: src/prop.ts:119
 msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours."
 msgstr "Wirkliche Signale sind schwächer als die einer solchen Station: dafür sind {db} dB abgezogen, nach Messungen mit zwei Empfängern im Norden. Trotzdem hört man weniger Stationen, als die Zahlen sagen; sie taugen zum Vergleich von Bändern und Stunden."
 
 #. Kp = planetary geomagnetic index (0-9)
-#: src/prop.ts:123
+#: src/prop.ts:126
 msgid "Geomagnetic storm: Kp reached {kp} in the last 24 hours. The forecast is too optimistic, especially on long and polar paths."
 msgstr "Geomagnetischer Sturm: Kp erreichte {kp} in den letzten 24 Stunden. Die Vorhersage ist zu optimistisch, besonders auf langen und polaren Funkstrecken."
 
 #. reliability = VOACAP circuit reliability, % of days the path works; here the forecast has no figure for that hour
-#: src/prop.ts:136
+#: src/prop.ts:139
 msgid "{path}, {band}, {hour} UTC: no reliability figure for {mode}"
 msgstr "{path}, {band}, {hour} UTC: keine Zuverlässigkeitsangabe für {mode}"
 
-#: src/prop.ts:137
+#: src/prop.ts:140
 msgid "{path}, {band}, {hour} UTC: no reliability figure for {mode}; SNR {snr} dB in 1 Hz"
 msgstr "{path}, {band}, {hour} UTC: keine Zuverlässigkeitsangabe für {mode}; SNR {snr} dB in 1 Hz"
 
 #. SNR = signal-to-noise ratio, in a 1 Hz bandwidth
-#: src/prop.ts:142
+#: src/prop.ts:145
 msgid "{path}, {band}, {hour} UTC: {mode} gets through on {pct} % of days"
 msgstr "{path}, {band}, {hour} UTC: {mode} kommt an {pct} % der Tage durch"
 
-#: src/prop.ts:143
+#: src/prop.ts:146
 msgid "{path}, {band}, {hour} UTC: {mode} gets through on {pct} % of days, SNR {snr} dB in 1 Hz"
 msgstr "{path}, {band}, {hour} UTC: {mode} kommt an {pct} % der Tage durch, SNR {snr} dB in 1 Hz"
 
@@ -5836,6 +5961,75 @@ msgstr "viele Träger zugleich: MT63, das 39-Ton-Modem, OFDM-Daten wie VARA (hie
 msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
 msgstr "3G ALE (MIL-STD-188-141B): 2400-Bd-PSK-Bursts (hier nicht dekodiert)"
 
+#. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
+#: src/space.ts:66
+msgctxt "storm"
+msgid "none"
+msgstr "keiner"
+
+#. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
+#: src/space.ts:66
+msgctxt "storm"
+msgid "minor"
+msgstr "gering"
+
+#. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
+#: src/space.ts:66
+msgctxt "storm"
+msgid "moderate"
+msgstr "mäßig"
+
+#. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
+#: src/space.ts:66
+msgctxt "storm"
+msgid "strong"
+msgstr "stark"
+
+#. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
+#: src/space.ts:66
+msgctxt "storm"
+msgid "severe"
+msgstr "schwer"
+
+#. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
+#: src/space.ts:66
+msgctxt "storm"
+msgid "extreme"
+msgstr "extrem"
+
+#: src/space.ts:92
+msgid "Radio blackout (R{n}): a solar flare is absorbing HF on the sunlit side of the Earth, the lowest bands most. It usually passes in an hour or two."
+msgstr "Funkausfall (R{n}): eine Sonneneruption dämpft HF auf der Tagseite der Erde, die untersten Bänder am meisten. Meist ist es nach ein bis zwei Stunden vorbei."
+
+#: src/space.ts:93
+msgid "Radiation storm (S{n}): protons from the Sun are absorbing HF on paths over the polar regions, for hours or days."
+msgstr "Strahlungssturm (S{n}): Protonen von der Sonne dämpfen HF auf Wegen über die Polargebiete, stunden- oder tagelang."
+
+#: src/space.ts:94
+msgid "Geomagnetic storm (G{n}): the high bands close early, and paths near the auroral zones are weak and fluttery."
+msgstr "Geomagnetischer Sturm (G{n}): die hohen Bänder schließen früh, und Wege nahe den Polarlichtzonen sind schwach und flattern."
+
+#: src/space.ts:96
+msgid "The solar wind's magnetic field points far south (Bz {bz} nT): a geomagnetic storm may start or grow within hours."
+msgstr "Das Magnetfeld des Sonnenwinds zeigt stark nach Süden (Bz {bz} nT): ein geomagnetischer Sturm kann binnen Stunden beginnen oder zunehmen."
+
+#: src/space.ts:98
+msgid "A geomagnetic storm (G{n}) is forecast for {day}."
+msgstr "Ein geomagnetischer Sturm (G{n}) ist vorhergesagt: {day}."
+
+#: src/space.ts:99
+msgid "Quiet: nothing now disturbs HF propagation."
+msgstr "Ruhig: nichts stört jetzt die HF-Ausbreitung."
+
+#: src/space.ts:109
+msgid "aurora {pct} %"
+msgstr "Polarlicht {pct} %"
+
+#. the ionosphere's D layer absorbs frequencies below this one
+#: src/space.ts:111
+msgid "absorbed < {mhz} MHz"
+msgstr "gedämpft < {mhz} MHz"
+
 #: src/state.ts:182
 msgid "password needed"
 msgstr "Passwort erforderlich"
@@ -5844,43 +6038,43 @@ msgstr "Passwort erforderlich"
 msgid "login failed ({status})"
 msgstr "Anmeldung fehlgeschlagen ({status})"
 
-#: src/state.ts:540
+#: src/state.ts:549
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Der Decoder wurde angehalten ({why}). Aus- und wieder einschalten."
 
-#: src/state.ts:798 src/state.ts:2997
+#: src/state.ts:803 src/state.ts:2985
 msgid "nothing was received"
 msgstr "es wurde nichts empfangen"
 
-#: src/state.ts:810
+#: src/state.ts:815
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s verloren (Nullen)"
 
-#: src/state.ts:811
+#: src/state.ts:816
 msgid ", times from {source}"
 msgstr ", Zeiten von {source}"
 
-#: src/state.ts:812
+#: src/state.ts:817
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1319
+#: src/state.ts:1316
 msgid "named by the clock"
 msgstr "nach der Uhr benannt"
 
-#: src/state.ts:2997
+#: src/state.ts:2985
 msgid "only silence was heard"
 msgstr "es war nur Stille zu hören"
 
-#: src/state.ts:3007
+#: src/state.ts:2995
 msgid ", {s} s of silence left out"
 msgstr ", {s} s Stille ausgelassen"
 
-#: src/state.ts:3008
+#: src/state.ts:2996
 msgid "; ended when the audio format changed"
 msgstr "; beendet, als sich das Audioformat änderte"
 
-#: src/state.ts:3009
+#: src/state.ts:2997
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
@@ -6660,3 +6854,6 @@ msgstr "Wasserfall: Signalstärke über Frequenz und Zeit"
 
 #~ msgid "Reception here {word}: {why}"
 #~ msgstr "Empfang hier {word}: {why}"
+
+#~ msgid "Sunspot predictions and the K index from {lib} (when the owner lets the receiver fetch them)."
+#~ msgstr "Sonnenfleckenvorhersagen und der K-Index von {lib} (wenn der Betreiber den Empfänger sie abrufen lässt)."

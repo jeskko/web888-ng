@@ -112,6 +112,13 @@ test("a late answer to an earlier view doesn't put the waterfall back", () => {
   assert.deepEqual(v.settle(at(61.4e6), at(61.5e6), 300), at(61.4e6));
   // another zoom with the same centre is another view
   assert.deepEqual(v.settle(at(7.0e6, 2048), at(7.0025e6), 320), at(7.0e6, 2048));
+  // a pick from a list: the view left is noted too, as the answer to the
+  // tune before it still has that view
+  const p = new ViewSync();
+  p.note(at(7.066e6), 1000);
+  p.note(at(14.236e6), 1000);
+  assert.deepEqual(p.settle(at(7.066e6), at(14.236e6), 1100), at(14.236e6));
+  assert.deepEqual(p.settle(at(14.236e6), at(14.236e6), 1110), at(14.236e6));
   // old views are forgotten after two seconds
   assert.deepEqual(v.settle(at(7.001e6), at(7.0025e6), 2_500), at(7.001e6));
 });
