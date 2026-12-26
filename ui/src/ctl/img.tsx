@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// HF fax and SSTV decoded in this browser from this receiver's audio: the
-// button, and beside the waterfall the pictures as they arrive (fax from
+// HF fax and SSTV decoded in this browser from this receiver's audio:
+// beside the waterfall the pictures as they arrive (fax from
 // its start tone or by hand, with slant and shift nudges; SSTV from its
 // VIS code), a gallery of the last ones, PNG downloads.
 
@@ -8,17 +8,6 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../i18n.ts";
 import { FAX_STATIONS, rgba, SSTV_DIALS, type Picture } from "../img.ts";
 import { faxTrim, imgCmd, imgError, imgOn, imgState, imgVersion, pickImg, setImg, st, trimFax } from "../state.ts";
-
-export function ImgCtl() {
-  const on = imgOn.value;
-  return (
-    <div class="group">
-      <button class={on ? "on" : ""} aria-pressed={!!(on)} onClick={() => setImg(!on)} title={t("Decode HF fax (weather charts) and SSTV pictures from this receiver's audio (USB), in this browser")}>
-        FAX/SSTV
-      </button>
-    </div>
-  );
-}
 
 /** A picture on a canvas, drawn row by row as it grows. */
 function PictureView({ p, cls }: { p: Picture; cls?: string }) {

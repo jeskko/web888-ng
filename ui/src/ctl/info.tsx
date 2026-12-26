@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The receiver's info page (`/api/info`): its name, place, station and
 // antenna, the owner's words and photo, and the limits a listener meets.
-// The Info button opens it, as does a link to the page with #info.
+// The status bar's info opens it, as does a link to the page with #info.
 
 import { signal } from "@preact/signals";
 import { useDialog } from "../a11y.ts";
@@ -149,13 +149,3 @@ export function InfoPanel() {
   );
 }
 
-/** The header's Info button. */
-export function InfoCtl() {
-  return (
-    <div class="group">
-      <button class={infoOpen.value ? "on" : ""} aria-expanded={infoOpen.value} aria-haspopup="dialog" onClick={() => (infoOpen.value = !infoOpen.value)} title={t("About this receiver: where it is, its antenna, its limits")}>
-        {t("Info")}
-      </button>
-    </div>
-  );
-}

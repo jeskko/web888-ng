@@ -384,7 +384,7 @@ msgstr ""
 msgid "When"
 msgstr ""
 
-#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:97
+#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:86
 msgid "Length"
 msgstr ""
 
@@ -432,7 +432,7 @@ msgid "Set them up"
 msgstr ""
 
 #. slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported
-#: src/admin/admin.tsx:557 src/ctl/map.tsx:677
+#: src/admin/admin.tsx:557 src/ctl/map.tsx:666
 msgid "band"
 msgstr ""
 
@@ -759,7 +759,7 @@ msgstr ""
 msgid "Listeners open it with {info} on the receiver page: the station, your words, the photo and the limits. The words are in Configuration, under Info, Station and Kiwi."
 msgstr ""
 
-#: src/admin/admin.tsx:906 src/ctl/info.tsx:157
+#: src/admin/admin.tsx:906
 msgid "Info"
 msgstr ""
 
@@ -2057,7 +2057,7 @@ msgstr ""
 msgid "The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:"
 msgstr ""
 
-#: src/admin/configform.tsx:293 src/ctl/img.tsx:146
+#: src/admin/configform.tsx:293 src/ctl/img.tsx:135
 msgid "Save"
 msgstr ""
 
@@ -2147,7 +2147,7 @@ msgstr[1] ""
 msgid "Audio spectrum"
 msgstr ""
 
-#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:78 src/ctl/sigid.tsx:78 src/ctl/spots.tsx:82 src/ctl/spots.tsx:82
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:611 src/ctl/map.tsx:611 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:69 src/ctl/spots.tsx:69
 msgid "Close"
 msgstr ""
 
@@ -2801,7 +2801,7 @@ msgstr ""
 msgid "user"
 msgstr ""
 
-#: src/ctl/controls.tsx:807 src/ctl/map.tsx:678
+#: src/ctl/controls.tsx:807 src/ctl/map.tsx:667
 msgid "mode"
 msgstr ""
 
@@ -3104,63 +3104,59 @@ msgstr ""
 msgid "keys"
 msgstr ""
 
-#: src/ctl/cw.tsx:19
-msgid "Decode CW (Morse) from this receiver's audio, in this browser: every keyed signal in the passband"
-msgstr ""
-
 #. Wide = skim a 40 kHz slice of spectrum (a channelizer bin of the receiver's filter bank) instead of the narrow audio passband
-#: src/ctl/cw.tsx:41 src/ctl/dgps.tsx:162 src/ctl/rtty.tsx:57
+#: src/ctl/cw.tsx:29 src/ctl/dgps.tsx:162 src/ctl/rtty.tsx:41
 msgid "Skim 40 kHz around the dial (a channelizer bin straight from the receiver, ~1 Mbit/s) instead of the audio passband"
 msgstr ""
 
 #. Wide = skim a 40 kHz slice of spectrum (a channelizer bin) instead of the narrow audio passband
-#: src/ctl/cw.tsx:44 src/ctl/dgps.tsx:164 src/ctl/rtty.tsx:60
+#: src/ctl/cw.tsx:32 src/ctl/dgps.tsx:164 src/ctl/rtty.tsx:44
 msgid "Wide"
 msgstr ""
 
 #. Neural = a neural-network Morse decoder, as opposed to the classical (signal-processing) one
-#: src/ctl/cw.tsx:48
+#: src/ctl/cw.tsx:36
 msgid "Text from the neural decoder (trained on synthetic CW; reads weaker and rougher signals) instead of the classical one"
 msgstr ""
 
-#: src/ctl/cw.tsx:49
+#: src/ctl/cw.tsx:37
 msgid "Neural"
 msgstr ""
 
-#: src/ctl/cw.tsx:51 src/ctl/psk.tsx:34 src/ctl/rtty.tsx:63
+#: src/ctl/cw.tsx:39 src/ctl/psk.tsx:34 src/ctl/rtty.tsx:47
 msgid "Clear the text"
 msgstr ""
 
-#: src/ctl/cw.tsx:52 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:90 src/ctl/freedv.tsx:52 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:64 src/ctl/timecode.tsx:72
+#: src/ctl/cw.tsx:40 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:79 src/ctl/freedv.tsx:41 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:48 src/ctl/timecode.tsx:72
 msgid "Clear"
 msgstr ""
 
-#: src/ctl/cw.tsx:54 src/ctl/cw.tsx:54 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:92 src/ctl/digi.tsx:92 src/ctl/freedv.tsx:54 src/ctl/freedv.tsx:54 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:101 src/ctl/img.tsx:101 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:46 src/ctl/jtty.tsx:46 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:66 src/ctl/rtty.tsx:66
+#: src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:81 src/ctl/digi.tsx:81 src/ctl/freedv.tsx:43 src/ctl/freedv.tsx:43 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:50 src/ctl/rtty.tsx:50
 msgid "Stop decoding"
 msgstr ""
 
-#: src/ctl/cw.tsx:61 src/ctl/dgps.tsx:177 src/ctl/rtty.tsx:73
+#: src/ctl/cw.tsx:49 src/ctl/dgps.tsx:177 src/ctl/rtty.tsx:57
 #, placeholders
 msgid "Skimming {lo}–{hi} kHz"
 msgstr ""
 
-#: src/ctl/cw.tsx:61 src/ctl/dgps.tsx:177 src/ctl/rtty.tsx:73
+#: src/ctl/cw.tsx:49 src/ctl/dgps.tsx:177 src/ctl/rtty.tsx:57
 msgid "Waiting for the wide IQ…"
 msgstr ""
 
-#: src/ctl/cw.tsx:63
+#: src/ctl/cw.tsx:51
 msgid "CW is decoded in CW, USB and LSB."
 msgstr ""
 
-#: src/ctl/cw.tsx:67
+#: src/ctl/cw.tsx:55
 msgid "Nothing yet. Text comes a few seconds behind the audio; a wide passband (USB) reads several stations at once."
 msgstr ""
 
-#: src/ctl/cw.tsx:76
+#: src/ctl/cw.tsx:64
 msgid "Text"
 msgstr ""
 
-#: src/ctl/cw.tsx:81
+#: src/ctl/cw.tsx:69
 #, placeholders
 msgid "{hz} Hz audio; click: CW mode on this signal"
 msgstr ""
@@ -3255,7 +3251,7 @@ msgstr ""
 msgid "WSJT-X's keyboard mode"
 msgstr ""
 
-#: src/ctl/decoders.tsx:43 src/ctl/mobile.tsx:402 src/ctl/spots.tsx:29
+#: src/ctl/decoders.tsx:43 src/ctl/mobile.tsx:402
 msgid "Spots"
 msgstr ""
 
@@ -3271,19 +3267,19 @@ msgstr ""
 msgid "DX spots"
 msgstr ""
 
-#: src/ctl/decoders.tsx:45 src/ctl/spots.tsx:25
+#: src/ctl/decoders.tsx:45
 msgid "Decodes of this receiver's skimmers and live DX spots"
 msgstr ""
 
-#: src/ctl/decoders.tsx:45 src/ctl/spots.tsx:25
+#: src/ctl/decoders.tsx:45
 msgid "Decodes of this receiver's skimmers"
 msgstr ""
 
-#: src/ctl/decoders.tsx:45 src/ctl/spots.tsx:25
+#: src/ctl/decoders.tsx:45
 msgid "Live DX spots"
 msgstr ""
 
-#: src/ctl/decoders.tsx:50 src/ctl/licences.tsx:86 src/ctl/map.tsx:42 src/ctl/mobile.tsx:403
+#: src/ctl/decoders.tsx:50 src/ctl/licences.tsx:86 src/ctl/mobile.tsx:403
 msgid "Map"
 msgstr ""
 
@@ -3291,7 +3287,7 @@ msgstr ""
 msgid "the stations heard"
 msgstr ""
 
-#: src/ctl/decoders.tsx:50 src/ctl/map.tsx:41
+#: src/ctl/decoders.tsx:50
 msgid "Map of the stations heard"
 msgstr ""
 
@@ -3456,185 +3452,177 @@ msgid "Nothing yet. Tune to a beacon between 283.5 and 325 kHz; a wide passband 
 msgstr ""
 
 #: src/ctl/digi.tsx:22
-msgid "Decode FT8, FT4 or WSPR on the frequency you tune, in this browser (nothing is reported anywhere)"
-msgstr ""
-
-#: src/ctl/digi.tsx:33
 #, placeholders
 msgid "{mode} is decoded in USB."
 msgstr ""
 
 #. a decode = one successfully decoded message; cut short = the decoder stopped early to keep up
-#: src/ctl/digi.tsx:39
+#: src/ctl/digi.tsx:28
 #, placeholders
 msgid "{time}: {n} decode in {ms} (cut short)"
 msgid_plural "{time}: {n} decodes in {ms} (cut short)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ctl/digi.tsx:40
+#: src/ctl/digi.tsx:29
 #, placeholders
 msgid "{time}: {n} decode in {ms}"
 msgid_plural "{time}: {n} decodes in {ms}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ctl/digi.tsx:43
+#: src/ctl/digi.tsx:32
 msgid "decoding…"
 msgstr ""
 
-#: src/ctl/digi.tsx:44
+#: src/ctl/digi.tsx:33
 #, placeholders
 msgid "next slot {time}"
 msgstr ""
 
-#: src/ctl/digi.tsx:45
+#: src/ctl/digi.tsx:34
 msgid "waiting for audio"
 msgstr ""
 
 #. slot = the fixed 15 s (FT8), 7.5 s (FT4) or 2 min (WSPR) time period in which one transmission is sent and decoded
-#: src/ctl/digi.tsx:48
+#: src/ctl/digi.tsx:37
 msgid "Slots on the receiver's clock"
 msgstr ""
 
 #. slot = the fixed 15 s (FT8), 7.5 s (FT4) or 2 min (WSPR) time period in which one transmission is sent and decoded
-#: src/ctl/digi.tsx:48
+#: src/ctl/digi.tsx:37
 msgid "Slots on this computer's clock (the receiver's isn't known yet)"
 msgstr ""
 
-#: src/ctl/digi.tsx:50
+#: src/ctl/digi.tsx:39
 msgid "local clock"
 msgstr ""
 
-#: src/ctl/digi.tsx:68 src/ctl/spots.tsx:95
+#: src/ctl/digi.tsx:57 src/ctl/spots.tsx:82
 msgid "Mode"
 msgstr ""
 
-#: src/ctl/digi.tsx:73
+#: src/ctl/digi.tsx:62
 #, placeholders
 msgid "Common {mode} dial frequencies (USB)"
 msgstr ""
 
-#: src/ctl/digi.tsx:75 src/ctl/jtty.tsx:37
+#: src/ctl/digi.tsx:64 src/ctl/jtty.tsx:26
 msgid "Dial…"
 msgstr ""
 
 #. Deep = a slower, deeper decoder search that finds a few more weak messages
-#: src/ctl/digi.tsx:84
+#: src/ctl/digi.tsx:73
 msgid "A deeper search: a few more decodes for two to four times the CPU"
 msgstr ""
 
-#: src/ctl/digi.tsx:85
+#: src/ctl/digi.tsx:74
 msgid "Deep"
 msgstr ""
 
-#: src/ctl/digi.tsx:87 src/ctl/spots.tsx:80
+#: src/ctl/digi.tsx:76 src/ctl/spots.tsx:67
 msgid "Call or text"
 msgstr ""
 
-#: src/ctl/digi.tsx:89 src/ctl/hfdl.tsx:64
+#: src/ctl/digi.tsx:78 src/ctl/hfdl.tsx:64
 msgid "Clear the list"
 msgstr ""
 
-#: src/ctl/digi.tsx:102
+#: src/ctl/digi.tsx:91
 msgid "No decodes match."
 msgstr ""
 
-#: src/ctl/digi.tsx:105
+#: src/ctl/digi.tsx:94
 msgid "Decodes show after each 2-minute slot, from the first one heard whole."
 msgstr ""
 
-#: src/ctl/digi.tsx:106
+#: src/ctl/digi.tsx:95
 #, placeholders
 msgid "Decodes show after each 2-minute slot, from the first one heard whole. Pick a {mode} dial frequency above, or tune to one in USB."
 msgstr ""
 
-#: src/ctl/digi.tsx:108
+#: src/ctl/digi.tsx:97
 #, placeholders
 msgid "Decodes show after each {period} s slot, from the first one heard whole."
 msgstr ""
 
-#: src/ctl/digi.tsx:109
+#: src/ctl/digi.tsx:98
 #, placeholders
 msgid "Decodes show after each {period} s slot, from the first one heard whole. Pick a {mode} dial frequency above, or tune to one in USB."
 msgstr ""
 
 #. Drift = how far the WSPR signal's frequency drifted during the transmission, Hz per minute
-#: src/ctl/digi.tsx:121
+#: src/ctl/digi.tsx:110
 msgid "Drift"
 msgstr ""
 
-#: src/ctl/digi.tsx:122 src/ctl/jtty.tsx:61 src/ctl/spots.tsx:96
+#: src/ctl/digi.tsx:111 src/ctl/jtty.tsx:50 src/ctl/spots.tsx:83
 msgid "Message"
 msgstr ""
 
-#: src/ctl/freedv.tsx:19
-msgid "Decode FreeDV digital voice (RADE V2) in this browser and play it"
-msgstr ""
-
-#: src/ctl/freedv.tsx:37
+#: src/ctl/freedv.tsx:26
 msgid "The usual FreeDV frequencies"
 msgstr ""
 
-#: src/ctl/freedv.tsx:39
+#: src/ctl/freedv.tsx:28
 msgid "Frequency…"
 msgstr ""
 
-#: src/ctl/freedv.tsx:46
+#: src/ctl/freedv.tsx:35
 msgid "The sideband. If the speech is garbled, try the other one."
 msgstr ""
 
 #. over = one transmission of a conversation, from pressing the microphone button to letting go
-#: src/ctl/freedv.tsx:51
+#: src/ctl/freedv.tsx:40
 msgid "Clear the list of overs"
 msgstr ""
 
-#: src/ctl/freedv.tsx:60
+#: src/ctl/freedv.tsx:49
 msgid "FreeDV is decoded in USB or LSB: choose one."
 msgstr ""
 
-#: src/ctl/freedv.tsx:61
+#: src/ctl/freedv.tsx:50
 msgid "The passband cuts the signal: it takes 1000 to 1940 Hz."
 msgstr ""
 
-#: src/ctl/freedv.tsx:65
+#: src/ctl/freedv.tsx:54
 msgid "Loading the decoder…"
 msgstr ""
 
-#: src/ctl/freedv.tsx:68
+#: src/ctl/freedv.tsx:57
 msgid "Decoding"
 msgstr ""
 
-#: src/ctl/freedv.tsx:69
+#: src/ctl/freedv.tsx:58
 msgid "Signal to noise in 3 kHz, and how far the signal is from its place"
 msgstr ""
 
-#: src/ctl/freedv.tsx:76
+#: src/ctl/freedv.tsx:65
 msgid "A signal is there, but too high to decode."
 msgstr ""
 
-#: src/ctl/freedv.tsx:76
+#: src/ctl/freedv.tsx:65
 msgid "A signal is there, but too low to decode."
 msgstr ""
 
-#: src/ctl/freedv.tsx:78
+#: src/ctl/freedv.tsx:67
 msgid "Move the dial to the signal"
 msgstr ""
 
-#: src/ctl/freedv.tsx:79
+#: src/ctl/freedv.tsx:68
 #, placeholders
 msgid "Tune {hz} Hz"
 msgstr ""
 
-#: src/ctl/freedv.tsx:84
+#: src/ctl/freedv.tsx:73
 msgid "No FreeDV signal here."
 msgstr ""
 
-#: src/ctl/freedv.tsx:88
+#: src/ctl/freedv.tsx:77
 msgid "Play nothing while no FreeDV signal is decoded; otherwise the radio's own sound"
 msgstr ""
 
-#: src/ctl/freedv.tsx:89
+#: src/ctl/freedv.tsx:78
 msgid "Silence between overs"
 msgstr ""
 
@@ -3732,120 +3720,116 @@ msgstr ""
 msgid "The aircraft's ID on this ground station"
 msgstr ""
 
-#: src/ctl/img.tsx:16
-msgid "Decode HF fax (weather charts) and SSTV pictures from this receiver's audio (USB), in this browser"
-msgstr ""
-
-#: src/ctl/img.tsx:44
+#: src/ctl/img.tsx:33
 msgid "Decoded picture"
 msgstr ""
 
 #. IOC = index of cooperation (fax drum width/line pitch ratio); slant = image skew from the sampling-rate error, in ppm; start tone = the tone that begins a fax chart; VIS code = the digital header that names the SSTV mode
-#: src/ctl/img.tsx:74
+#: src/ctl/img.tsx:63
 #, placeholders
 msgid "Fax: IOC {ioc}, {lines} lines, slant {slant} ppm"
 msgstr ""
 
-#: src/ctl/img.tsx:76
+#: src/ctl/img.tsx:65
 #, placeholders
 msgid "Fax: start tone (IOC {ioc})"
 msgstr ""
 
-#: src/ctl/img.tsx:77
+#: src/ctl/img.tsx:66
 msgid "Fax: waiting for a start tone"
 msgstr ""
 
-#: src/ctl/img.tsx:78
+#: src/ctl/img.tsx:67
 #, placeholders
 msgid "SSTV: {mode}, {lines} lines"
 msgstr ""
 
-#: src/ctl/img.tsx:78
+#: src/ctl/img.tsx:67
 msgid "SSTV: waiting for a VIS code"
 msgstr ""
 
-#: src/ctl/img.tsx:89
+#: src/ctl/img.tsx:78
 msgid "Fax stations (the dial 1.9 kHz below) and SSTV calling frequencies, USB"
 msgstr ""
 
-#: src/ctl/img.tsx:92 src/ctl/rtty.tsx:45
+#: src/ctl/img.tsx:81 src/ctl/rtty.tsx:29
 msgid "Station…"
 msgstr ""
 
-#: src/ctl/img.tsx:107
+#: src/ctl/img.tsx:96
 msgid "Fax and SSTV are decoded in USB."
 msgstr ""
 
-#: src/ctl/img.tsx:114
+#: src/ctl/img.tsx:103
 msgid "Start a fax image now (no start tone heard), or end the one being received"
 msgstr ""
 
-#: src/ctl/img.tsx:115
+#: src/ctl/img.tsx:104
 msgid "Fax stop"
 msgstr ""
 
-#: src/ctl/img.tsx:115
+#: src/ctl/img.tsx:104
 msgid "Fax start"
 msgstr ""
 
 #. slant = image skew (lines lean) from a sample-rate error between sender and receiver
-#: src/ctl/img.tsx:118 src/ctl/img.tsx:118
+#: src/ctl/img.tsx:107 src/ctl/img.tsx:107
 msgid "Fax slant: lines lean left"
 msgstr ""
 
-#: src/ctl/img.tsx:121 src/ctl/img.tsx:121
+#: src/ctl/img.tsx:110 src/ctl/img.tsx:110
 msgid "Fax slant: lines lean right"
 msgstr ""
 
-#: src/ctl/img.tsx:124 src/ctl/img.tsx:124
+#: src/ctl/img.tsx:113 src/ctl/img.tsx:113
 msgid "Fax: move the image left"
 msgstr ""
 
-#: src/ctl/img.tsx:127 src/ctl/img.tsx:127
+#: src/ctl/img.tsx:116 src/ctl/img.tsx:116
 msgid "Fax: move the image right"
 msgstr ""
 
-#: src/ctl/img.tsx:130
+#: src/ctl/img.tsx:119
 msgid "Manual fax slant (ppm) and shift"
 msgstr ""
 
-#: src/ctl/img.tsx:134
+#: src/ctl/img.tsx:123
 msgid "End the SSTV image"
 msgstr ""
 
-#: src/ctl/img.tsx:135
+#: src/ctl/img.tsx:124
 msgid "SSTV stop"
 msgstr ""
 
-#: src/ctl/img.tsx:143
+#: src/ctl/img.tsx:132
 msgid "receiving"
 msgstr ""
 
-#: src/ctl/img.tsx:145
+#: src/ctl/img.tsx:134
 msgid "Download as PNG"
 msgstr ""
 
-#: src/ctl/img.tsx:149
+#: src/ctl/img.tsx:138
 msgid "Back to the picture being received"
 msgstr ""
 
-#: src/ctl/img.tsx:150
+#: src/ctl/img.tsx:139
 msgid "Live"
 msgstr ""
 
 #. fax station = a weather-chart radiofax transmitter; VIS code = the digital header that names the SSTV mode and starts a picture; Martin, Scottie, Robot, PD are SSTV mode families (names kept)
-#: src/ctl/img.tsx:159
+#: src/ctl/img.tsx:148
 msgid "Nothing yet: tune a fax station (its start tone begins a chart; or start one by hand) or an SSTV frequency (a picture begins with its VIS code: Martin, Scottie, Robot, PD)."
 msgstr ""
 
 #. h = hours, min = minutes (units)
-#: src/ctl/info.tsx:40 src/ctl/map.tsx:599
+#: src/ctl/info.tsx:40 src/ctl/map.tsx:588
 #, placeholders
 msgid "{n} h"
 msgstr ""
 
 #. h = hours, min = minutes (units)
-#: src/ctl/info.tsx:40 src/ctl/map.tsx:599
+#: src/ctl/info.tsx:40 src/ctl/map.tsx:588
 #, placeholders
 msgid "{n} min"
 msgstr ""
@@ -3891,7 +3875,7 @@ msgstr ""
 msgid "web888d receiver"
 msgstr ""
 
-#: src/ctl/info.tsx:68 src/ctl/spots.tsx:96 src/markers.ts:65
+#: src/ctl/info.tsx:68 src/ctl/spots.tsx:83 src/markers.ts:65
 msgid "Station"
 msgstr ""
 
@@ -3927,10 +3911,6 @@ msgstr ""
 
 #: src/ctl/info.tsx:144 src/ctl/licences.tsx:141
 msgid "Licences and credits"
-msgstr ""
-
-#: src/ctl/info.tsx:156
-msgid "About this receiver: where it is, its antenna, its limits"
 msgstr ""
 
 #: src/ctl/iqrec.tsx:12
@@ -4018,23 +3998,19 @@ msgstr ""
 msgid "Nothing yet. Messages show as their period ends, after 6 to 30 s."
 msgstr ""
 
-#: src/ctl/jtty.tsx:19
-msgid "Decode JTTY (WSJT-X's keyboard mode) from this receiver's audio, in this browser"
-msgstr ""
-
-#: src/ctl/jtty.tsx:35
+#: src/ctl/jtty.tsx:24
 msgid "Common JTTY dial frequencies (USB)"
 msgstr ""
 
-#: src/ctl/jtty.tsx:52
+#: src/ctl/jtty.tsx:41
 msgid "JTTY is decoded in USB."
 msgstr ""
 
-#: src/ctl/jtty.tsx:54
+#: src/ctl/jtty.tsx:43
 msgid "Nothing yet: messages show when they end. Signals 200–3000 Hz above the dial; JTTY has no time slots."
 msgstr ""
 
-#: src/ctl/jtty.tsx:69
+#: src/ctl/jtty.tsx:58
 #, placeholders
 msgid "{hz} Hz audio, {n} frame"
 msgid_plural "{hz} Hz audio, {n} frames"
@@ -4322,104 +4298,104 @@ msgstr ""
 msgid "Each under its own licence, as listed; their texts are in their sources."
 msgstr ""
 
-#: src/ctl/map.tsx:205
+#: src/ctl/map.tsx:194
 #, placeholders
 msgid "{km} km, {deg}° from the spotter"
 msgstr ""
 
-#: src/ctl/map.tsx:205
+#: src/ctl/map.tsx:194
 #, placeholders
 msgid "{km} km, {deg}° from here"
 msgstr ""
 
-#: src/ctl/map.tsx:258
+#: src/ctl/map.tsx:247
 #, placeholders
 msgid "The world map didn't load: {msg}"
 msgstr ""
 
-#: src/ctl/map.tsx:580 src/ctl/map.tsx:580
+#: src/ctl/map.tsx:569 src/ctl/map.tsx:569
 msgid "Projection"
 msgstr ""
 
 #. the map projection: azimuthal equidistant, centred on the receiver (great circles from it are straight lines)
-#: src/ctl/map.tsx:582
+#: src/ctl/map.tsx:571
 msgid "Great circle"
 msgstr ""
 
-#: src/ctl/map.tsx:583
+#: src/ctl/map.tsx:572
 msgid "Globe"
 msgstr ""
 
-#: src/ctl/map.tsx:584
+#: src/ctl/map.tsx:573
 msgid "Mercator"
 msgstr ""
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
+#: src/ctl/map.tsx:580 src/ctl/map.tsx:580 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
 msgid "Band"
 msgstr ""
 
-#: src/ctl/map.tsx:592 src/ctl/spots.tsx:78
+#: src/ctl/map.tsx:581 src/ctl/spots.tsx:65
 msgid "All bands"
 msgstr ""
 
-#: src/ctl/map.tsx:597 src/ctl/map.tsx:597
+#: src/ctl/map.tsx:586 src/ctl/map.tsx:586
 msgid "Show the stations heard within this time"
 msgstr ""
 
-#: src/ctl/map.tsx:602
+#: src/ctl/map.tsx:591
 msgid "Great circle lines from where each station was heard"
 msgstr ""
 
-#: src/ctl/map.tsx:603
+#: src/ctl/map.tsx:592
 msgid "Lines"
 msgstr ""
 
-#: src/ctl/map.tsx:605
+#: src/ctl/map.tsx:594
 msgid "Night and twilight now"
 msgstr ""
 
-#: src/ctl/map.tsx:606
+#: src/ctl/map.tsx:595
 msgid "Greyline"
 msgstr ""
 
-#: src/ctl/map.tsx:608
+#: src/ctl/map.tsx:597
 msgid "Stations shown"
 msgstr ""
 
-#: src/ctl/map.tsx:615
+#: src/ctl/map.tsx:604
 msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
 msgstr ""
 
-#: src/ctl/map.tsx:617 src/tdoa/main.tsx:316
+#: src/ctl/map.tsx:606 src/tdoa/main.tsx:316
 msgid "TDoA"
 msgstr ""
 
-#: src/ctl/map.tsx:619 src/ctl/map.tsx:619
+#: src/ctl/map.tsx:608 src/ctl/map.tsx:608
 msgid "Centre on this receiver"
 msgstr ""
 
-#: src/ctl/map.tsx:630
+#: src/ctl/map.tsx:619
 msgid "Map of the stations heard (also as a list below it)"
 msgstr ""
 
-#: src/ctl/map.tsx:643
+#: src/ctl/map.tsx:632
 msgid "Tap it again to tune there."
 msgstr ""
 
-#: src/ctl/map.tsx:647
+#: src/ctl/map.tsx:636
 msgid "This receiver's locator isn't set (admin: station): no lines from it."
 msgstr ""
 
-#: src/ctl/map.tsx:650
+#: src/ctl/map.tsx:639
 msgid "Bands: a click shows only that band"
 msgstr ""
 
-#: src/ctl/map.tsx:671
+#: src/ctl/map.tsx:660
 #, placeholders
 msgid "Stations as a list ({n})"
 msgstr ""
 
-#: src/ctl/map.tsx:676
+#: src/ctl/map.tsx:665
 msgid "call"
 msgstr ""
 
@@ -4726,34 +4702,29 @@ msgstr ""
 msgid "Record the audio to a WAV file, or the IQ around the dial (60 kHz)"
 msgstr ""
 
-#. FSK = frequency-shift keying (two tones); rate = baud; shift = tone spacing, Hz; framing = start, data, parity and stop bits of each character
-#: src/ctl/rtty.tsx:26
-msgid "Decode FSK/RTTY (and NAVTEX) from this receiver's audio, in this browser: rate, shift, framing and character set found from the signal"
-msgstr ""
-
-#: src/ctl/rtty.tsx:43
+#: src/ctl/rtty.tsx:27
 msgid "Stations to tune to (USB, the signal at 1 kHz)"
 msgstr ""
 
-#: src/ctl/rtty.tsx:75
+#: src/ctl/rtty.tsx:59
 msgid "RTTY is decoded in USB, LSB and CW."
 msgstr ""
 
 #. rate = baud (symbol rate); shift = frequency shift between the two tones; polarity = which tone is mark; character set = ITA2, ASCII etc.
-#: src/ctl/rtty.tsx:80
+#: src/ctl/rtty.tsx:64
 msgid "Nothing yet. Tune so that a two-tone signal is in the passband; it needs a few seconds before it locks."
 msgstr ""
 
-#: src/ctl/rtty.tsx:90
+#: src/ctl/rtty.tsx:74
 #, placeholders
 msgid "{pct} % framing errors"
 msgstr ""
 
-#: src/ctl/rtty.tsx:93
+#: src/ctl/rtty.tsx:77
 msgid "identified, not decoded"
 msgstr ""
 
-#: src/ctl/rtty.tsx:126
+#: src/ctl/rtty.tsx:110
 msgid "Read weakly: a bit near the threshold, it may have been another character"
 msgstr ""
 
@@ -4781,119 +4752,115 @@ msgstr ""
 msgid "Admin page"
 msgstr ""
 
-#: src/ctl/sigid.tsx:18
-msgid "Identify the signals in the passband (CW, RTTY, FT8, SSTV, fax, voice, data modems…), in this browser"
-msgstr ""
-
-#: src/ctl/sigid.tsx:31
+#: src/ctl/sigid.tsx:20
 #, placeholders
 msgid "{hz} Hz audio, {width} Hz wide; {classes}"
 msgstr ""
 
-#: src/ctl/sigid.tsx:48
+#: src/ctl/sigid.tsx:37
 msgid "What is this? A closer look: its width, tones, keying, symbol rate and frames, measured and explained"
 msgstr ""
 
-#: src/ctl/sigid.tsx:48 src/ctl/sigid.tsx:74
+#: src/ctl/sigid.tsx:37 src/ctl/sigid.tsx:63
 msgid "What is this?"
 msgstr ""
 
-#: src/ctl/sigid.tsx:52
+#: src/ctl/sigid.tsx:41
 msgid "Tune to it"
 msgstr ""
 
-#: src/ctl/sigid.tsx:52
+#: src/ctl/sigid.tsx:41
 #, placeholders
 msgid "Open the {mode} decoder"
 msgstr ""
 
-#: src/ctl/sigid.tsx:53 src/ctl/sigid.tsx:106
+#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95
 msgid "Tune"
 msgstr ""
 
-#: src/ctl/sigid.tsx:53 src/ctl/sigid.tsx:106
+#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95
 msgid "Decode"
 msgstr ""
 
 #. how sure the "what is this?" answer is
-#: src/ctl/sigid.tsx:62
+#: src/ctl/sigid.tsx:51
 msgid "the figures fit it"
 msgstr ""
 
 #. how sure the "what is this?" answer is
-#: src/ctl/sigid.tsx:62
+#: src/ctl/sigid.tsx:51
 msgid "likely"
 msgstr ""
 
 #. how sure the "what is this?" answer is
-#: src/ctl/sigid.tsx:62
+#: src/ctl/sigid.tsx:51
 msgid "unsure"
 msgstr ""
 
-#: src/ctl/sigid.tsx:85
+#: src/ctl/sigid.tsx:74
 #, placeholders
 msgid "A wide look: the channel in IQ (±{khz} kHz) for {n} s, then back…"
 msgstr ""
 
-#: src/ctl/sigid.tsx:87
+#: src/ctl/sigid.tsx:76
 #, placeholders
 msgid "Tuned to it; listening for {n} s…"
 msgstr ""
 
-#: src/ctl/sigid.tsx:88
+#: src/ctl/sigid.tsx:77
 #, placeholders
 msgid "Listening for {n} s…"
 msgstr ""
 
-#: src/ctl/sigid.tsx:92
+#: src/ctl/sigid.tsx:81
 msgid "Nothing stands out of the noise there."
 msgstr ""
 
-#: src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:989
+#: src/ctl/sigid.tsx:82 src/ctl/sigid.tsx:99 src/tdoa/main.tsx:989
 msgid "Again"
 msgstr ""
 
-#: src/ctl/sigid.tsx:109
+#: src/ctl/sigid.tsx:98
 msgid "Measure it again from the next 4 seconds"
 msgstr ""
 
-#: src/ctl/sigid.tsx:113
+#: src/ctl/sigid.tsx:102
 msgid "Measure it from the channel's IQ, up to 20 kHz wide, for 4 seconds, then tune back"
 msgstr ""
 
-#: src/ctl/sigid.tsx:114
+#: src/ctl/sigid.tsx:103
 msgid "Wide look"
 msgstr ""
 
-#: src/ctl/sigid.tsx:119
+#: src/ctl/sigid.tsx:108
 msgid "Measured"
 msgstr ""
 
-#: src/ctl/sigid.tsx:145
+#: src/ctl/sigid.tsx:134
 msgid "Signals"
 msgstr ""
 
-#: src/ctl/sigid.tsx:147 src/ctl/sigid.tsx:147
+#: src/ctl/sigid.tsx:136 src/ctl/sigid.tsx:136
 msgid "Stop identifying"
 msgstr ""
 
-#: src/ctl/sigid.tsx:154
+#: src/ctl/sigid.tsx:143
 msgid "Signals are identified in CW, USB and LSB."
 msgstr ""
 
-#: src/ctl/sigid.tsx:156
+#: src/ctl/sigid.tsx:145
 msgid "Nothing yet: every signal in the passband is found and identified in turn from the last 4 seconds of audio, one every 2 s. A wide passband (USB, 3 kHz) shows several at once."
 msgstr ""
 
-#: src/ctl/sigid.tsx:163
+#: src/ctl/sigid.tsx:152
 msgid "Looks like"
 msgstr ""
 
-#: src/ctl/sigid.tsx:174
+#: src/ctl/sigid.tsx:163
 msgid "Trained on synthetic signals; a guess, not a decode."
 msgstr ""
 
-#: src/ctl/sigid.tsx:175
+#: src/ctl/sigid.tsx:164
 msgid "For a closer look at one signal: its ? button, or shift-drag across it on the waterfall."
 msgstr ""
 
@@ -4902,46 +4869,46 @@ msgid "Both"
 msgstr ""
 
 #. DT = time offset of the decode from the slot start, in seconds
-#: src/ctl/spots.tsx:40
+#: src/ctl/spots.tsx:27
 #, placeholders
 msgid "{band} {mode}, DT {dt} s: click to tune"
 msgstr ""
 
-#: src/ctl/spots.tsx:42
+#: src/ctl/spots.tsx:29
 #, placeholders
 msgid "{band} {mode} DX spot by {de}: click to tune"
 msgstr ""
 
-#: src/ctl/spots.tsx:43
+#: src/ctl/spots.tsx:30
 #, placeholders
 msgid "{band} {mode} DX spot: click to tune"
 msgstr ""
 
-#: src/ctl/spots.tsx:62
+#: src/ctl/spots.tsx:49
 msgid "No spots match."
 msgstr ""
 
-#: src/ctl/spots.tsx:64
+#: src/ctl/spots.tsx:51
 msgid "No spots yet: the skimmers decode every 15 s."
 msgstr ""
 
-#: src/ctl/spots.tsx:66
+#: src/ctl/spots.tsx:53
 msgid "No DX spots in this receiver's range yet."
 msgstr ""
 
-#: src/ctl/spots.tsx:67
+#: src/ctl/spots.tsx:54
 msgid "No spots yet."
 msgstr ""
 
-#: src/ctl/spots.tsx:72
+#: src/ctl/spots.tsx:59
 msgid "Which spots the list shows"
 msgstr ""
 
-#: src/ctl/spots.tsx:79
+#: src/ctl/spots.tsx:66
 msgid "All modes"
 msgstr ""
 
-#: src/ctl/spots.tsx:80
+#: src/ctl/spots.tsx:67
 msgid "Filter by call or text"
 msgstr ""
 

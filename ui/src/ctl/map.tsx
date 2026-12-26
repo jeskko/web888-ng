@@ -34,17 +34,6 @@ const AGES = [5, 15, 30, 60, 180];
 const MAX_LINES = 1500;
 const MAX_LINES_MOVING = 200;
 
-export function MapCtl() {
-  const open = mapOpen.value;
-  return (
-    <div class="group">
-      <button class={open ? "on" : ""} aria-pressed={!!(open)} onClick={() => showMap(!open)} title={t("Map of the stations heard")}>
-        {t("Map")}
-      </button>
-    </div>
-  );
-}
-
 /** A country, with the circle around it (centre, radius in radians) to
  * leave it out quickly when it is out of view. */
 interface Country {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // FT8, FT4 and WSPR decoded in this browser from this receiver's audio, on
-// the frequency the user tunes (the skimmers' decoders, run here): the
-// button that turns it on, and its list beside the waterfall with the
+// the frequency the user tunes (the skimmers' decoders, run here):
+// its list beside the waterfall with the
 // mode, the common dial frequencies and the deeper search. Nothing
 // decoded here is reported anywhere.
 
@@ -14,17 +14,6 @@ import { clearDigi, digiDeep, digiError, digiMode, digiOn, digiRows, digiStatus,
 
 /** Rows drawn at most (the rest are a filter away). */
 const ROWS = 400;
-
-export function DigiCtl() {
-  const on = digiOn.value;
-  return (
-    <div class="group">
-      <button class={on ? "on" : ""} aria-pressed={!!(on)} onClick={() => setDigi(!on)} title={t("Decode FT8, FT4 or WSPR on the frequency you tune, in this browser (nothing is reported anywhere)")}>
-        FT8/FT4/WSPR
-      </button>
-    </div>
-  );
-}
 
 function StatusLine() {
   const d = digiStatus.value;

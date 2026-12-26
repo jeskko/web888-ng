@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// FSK / RTTY decoded in this browser from this receiver's audio: the
-// button, and beside the waterfall each two-tone signal in the passband
+// FSK / RTTY decoded in this browser from this receiver's audio:
+// beside the waterfall each two-tone signal in the passband
 // with the parameters worked out from it (rate, shift, framing, polarity,
 // character set) and its text, characters read weakly dimmed; signals
 // identified but not decodable (reversals, other codes) are listed as
@@ -14,22 +14,6 @@ import { clearRtty, pickRtty, rttyError, rttyOn, rttySignals, rttyWide, setRtty,
 
 /** Characters shown per signal (the newest). */
 const SHOWN = 1500;
-
-export function RttyCtl() {
-  const on = rttyOn.value;
-  return (
-    <div class="group">
-      <button
-        class={on ? "on" : ""} aria-pressed={!!(on)}
-        onClick={() => setRtty(!on)}
-        // i18n: FSK = frequency-shift keying (two tones); rate = baud; shift = tone spacing, Hz; framing = start, data, parity and stop bits of each character
-        title={t("Decode FSK/RTTY (and NAVTEX) from this receiver's audio, in this browser: rate, shift, framing and character set found from the signal")}
-      >
-        RTTY
-      </button>
-    </div>
-  );
-}
 
 export function RttyPanel() {
   if (!rttyOn.value) return null;

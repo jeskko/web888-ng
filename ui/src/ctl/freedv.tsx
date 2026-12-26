@@ -12,17 +12,6 @@ import { clearFreedv, freedvError, freedvNow, freedvOn, freedvOvers, freedvQuiet
 const hhmmss = (utc: number) => new Date(utc * 1000).toISOString().slice(11, 19);
 const signed = (v: number) => (Math.round(v) < 0 ? "−" : "+") + Math.abs(Math.round(v));
 
-export function FreedvCtl() {
-  const on = freedvOn.value;
-  return (
-    <div class="group">
-      <button class={on ? "on" : ""} aria-pressed={on} onClick={() => setFreedv(!on)} title={t("Decode FreeDV digital voice (RADE V2) in this browser and play it")}>
-        FreeDV
-      </button>
-    </div>
-  );
-}
-
 export function FreedvPanel() {
   if (!freedvOn.value) return null;
   const s = st.value;

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// JTTY decoded in this browser from this receiver's audio: the button that
-// turns it on, and its list beside the waterfall (with the common dial
+// JTTY decoded in this browser from this receiver's audio: its
+// list beside the waterfall (with the common dial
 // frequencies to tune to).
 
 import { formatKhz } from "../fmt.ts";
@@ -11,17 +11,6 @@ import { jttyError, jttyOn, jttyRows, pickJtty, setJtty, st } from "../state.ts"
 
 /** Rows drawn at most. */
 const ROWS = 300;
-
-export function JttyCtl() {
-  const on = jttyOn.value;
-  return (
-    <div class="group">
-      <button class={on ? "on" : ""} aria-pressed={!!(on)} onClick={() => setJtty(!on)} title={t("Decode JTTY (WSJT-X's keyboard mode) from this receiver's audio, in this browser")}>
-        JTTY
-      </button>
-    </div>
-  );
-}
 
 export function JttyPanel() {
   if (!jttyOn.value) return null;

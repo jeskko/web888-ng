@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The spot list beside the waterfall: the skimmers' decodes, the live DX
 // spots or both (filter by band, mode and text; click a row to tune
-// there) and the button that opens it.
+// there).
 
 import { useSignal } from "@preact/signals";
 import { rowAction } from "../a11y.ts";
@@ -18,19 +18,6 @@ const SOURCE_NAMES: [SpotSource, string][] = [
   ["dx", N_("DX spots")],
   ["both", N_("Both")],
 ];
-
-export function SpotsCtl() {
-  if (!spotsAvail.value && !dxAvail.value) return null;
-  const open = spotsOpen.value;
-  const what = spotsAvail.value ? (dxAvail.value ? t("Decodes of this receiver's skimmers and live DX spots") : t("Decodes of this receiver's skimmers")) : t("Live DX spots");
-  return (
-    <div class="group">
-      <button class={open ? "on" : ""} aria-pressed={!!(open)} onClick={() => showSpots(!open)} title={what}>
-        {t("Spots")}
-      </button>
-    </div>
-  );
-}
 
 const pick = (r: SpotRow) => (r.spot ? pickSpot(r.spot) : r.dx && pickDxSpot(r.dx));
 

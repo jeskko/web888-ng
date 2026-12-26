@@ -367,7 +367,7 @@ msgstr "AD-muuntimen kellon PLL menetti lukituksensa (kertoja käynnistyksestä:
 msgid "When"
 msgstr "Aika"
 
-#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:97
+#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:86
 msgid "Length"
 msgstr "Kesto"
 
@@ -413,7 +413,7 @@ msgid "Set them up"
 msgstr "Määritä ne"
 
 #. slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported
-#: src/admin/admin.tsx:557 src/ctl/map.tsx:677
+#: src/admin/admin.tsx:557 src/ctl/map.tsx:666
 msgid "band"
 msgstr "kaista"
 
@@ -718,7 +718,7 @@ msgstr "Sisältö"
 msgid "Listeners open it with {info} on the receiver page: the station, your words, the photo and the limits. The words are in Configuration, under Info, Station and Kiwi."
 msgstr "Kuuntelijat avaavat sen vastaanotinsivun {info}-linkistä: asema, omat sanasi, kuva ja rajoitukset. Tekstit ovat asetusten kohdissa Info, Station ja Kiwi."
 
-#: src/admin/admin.tsx:906 src/ctl/info.tsx:157
+#: src/admin/admin.tsx:906
 msgid "Info"
 msgstr "Tiedot"
 
@@ -1956,7 +1956,7 @@ msgstr "Tällä palvelimella ei ole asetustiedostoa, johon kirjoittaa; lomake on
 msgid "The config file has settings this server can't use. They are left out and their defaults hold; saving here writes the file without them:"
 msgstr "Asetustiedostossa on asetuksia, joita tämä palvelin ei voi käyttää. Ne jätetään pois ja niiden oletusarvot ovat voimassa; tallennus tästä kirjoittaa tiedoston ilman niitä:"
 
-#: src/admin/configform.tsx:293 src/ctl/img.tsx:146
+#: src/admin/configform.tsx:293 src/ctl/img.tsx:135
 msgid "Save"
 msgstr "Tallenna"
 
@@ -2043,7 +2043,7 @@ msgstr[1] "Näytä {n} lisää"
 msgid "Audio spectrum"
 msgstr "Äänispektri"
 
-#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:78 src/ctl/sigid.tsx:78 src/ctl/spots.tsx:82 src/ctl/spots.tsx:82
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:611 src/ctl/map.tsx:611 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:69 src/ctl/spots.tsx:69
 msgid "Close"
 msgstr "Sulje"
 
@@ -2680,7 +2680,7 @@ msgstr "Käyttäjät {n}"
 msgid "user"
 msgstr "käyttäjä"
 
-#: src/ctl/controls.tsx:807 src/ctl/map.tsx:678
+#: src/ctl/controls.tsx:807 src/ctl/map.tsx:667
 msgid "mode"
 msgstr "lähetelaji"
 
@@ -2967,62 +2967,58 @@ msgstr "Näppäimet ja hiiri (näppäin ?)"
 msgid "keys"
 msgstr "näppäimet"
 
-#: src/ctl/cw.tsx:19
-msgid "Decode CW (Morse) from this receiver's audio, in this browser: every keyed signal in the passband"
-msgstr "Dekoodaa CW:tä (sähkötystä) tämän vastaanottimen äänestä tässä selaimessa: jokainen päästökaistan sähkötyssignaali"
-
 #. Wide = skim a 40 kHz slice of spectrum (a channelizer bin of the receiver's filter bank) instead of the narrow audio passband
-#: src/ctl/cw.tsx:41 src/ctl/dgps.tsx:162 src/ctl/rtty.tsx:57
+#: src/ctl/cw.tsx:29 src/ctl/dgps.tsx:162 src/ctl/rtty.tsx:41
 msgid "Skim 40 kHz around the dial (a channelizer bin straight from the receiver, ~1 Mbit/s) instead of the audio passband"
 msgstr "Dekoodaa 40 kHz viritystaajuuden ympäriltä (kanavoijan kanava suoraan vastaanottimelta, ~1 Mbit/s) äänen päästökaistan sijaan"
 
 #. Wide = skim a 40 kHz slice of spectrum (a channelizer bin) instead of the narrow audio passband
-#: src/ctl/cw.tsx:44 src/ctl/dgps.tsx:164 src/ctl/rtty.tsx:60
+#: src/ctl/cw.tsx:32 src/ctl/dgps.tsx:164 src/ctl/rtty.tsx:44
 msgid "Wide"
 msgstr "Laaja"
 
 #. Neural = a neural-network Morse decoder, as opposed to the classical (signal-processing) one
-#: src/ctl/cw.tsx:48
+#: src/ctl/cw.tsx:36
 msgid "Text from the neural decoder (trained on synthetic CW; reads weaker and rougher signals) instead of the classical one"
 msgstr "Teksti neuroverkkodekooderilta (opetettu synteettisellä CW:llä; lukee heikompia ja karheampia signaaleja) perinteisen dekooderin sijaan"
 
-#: src/ctl/cw.tsx:49
+#: src/ctl/cw.tsx:37
 msgid "Neural"
 msgstr "Neuro"
 
-#: src/ctl/cw.tsx:51 src/ctl/psk.tsx:34 src/ctl/rtty.tsx:63
+#: src/ctl/cw.tsx:39 src/ctl/psk.tsx:34 src/ctl/rtty.tsx:47
 msgid "Clear the text"
 msgstr "Tyhjennä teksti"
 
-#: src/ctl/cw.tsx:52 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:90 src/ctl/freedv.tsx:52 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:64 src/ctl/timecode.tsx:72
+#: src/ctl/cw.tsx:40 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:79 src/ctl/freedv.tsx:41 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:48 src/ctl/timecode.tsx:72
 msgid "Clear"
 msgstr "Tyhjennä"
 
-#: src/ctl/cw.tsx:54 src/ctl/cw.tsx:54 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:92 src/ctl/digi.tsx:92 src/ctl/freedv.tsx:54 src/ctl/freedv.tsx:54 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:101 src/ctl/img.tsx:101 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:46 src/ctl/jtty.tsx:46 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:66 src/ctl/rtty.tsx:66
+#: src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:81 src/ctl/digi.tsx:81 src/ctl/freedv.tsx:43 src/ctl/freedv.tsx:43 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:50 src/ctl/rtty.tsx:50
 msgid "Stop decoding"
 msgstr "Lopeta dekoodaus"
 
-#: src/ctl/cw.tsx:61 src/ctl/dgps.tsx:177 src/ctl/rtty.tsx:73
+#: src/ctl/cw.tsx:49 src/ctl/dgps.tsx:177 src/ctl/rtty.tsx:57
 msgid "Skimming {lo}–{hi} kHz"
 msgstr "Dekoodataan {lo}–{hi} kHz"
 
-#: src/ctl/cw.tsx:61 src/ctl/dgps.tsx:177 src/ctl/rtty.tsx:73
+#: src/ctl/cw.tsx:49 src/ctl/dgps.tsx:177 src/ctl/rtty.tsx:57
 msgid "Waiting for the wide IQ…"
 msgstr "Odotetaan laajaa IQ-dataa…"
 
-#: src/ctl/cw.tsx:63
+#: src/ctl/cw.tsx:51
 msgid "CW is decoded in CW, USB and LSB."
 msgstr "CW:tä dekoodataan CW-, USB- ja LSB-tilassa."
 
-#: src/ctl/cw.tsx:67
+#: src/ctl/cw.tsx:55
 msgid "Nothing yet. Text comes a few seconds behind the audio; a wide passband (USB) reads several stations at once."
 msgstr "Ei vielä mitään. Teksti tulee muutaman sekunnin äänen jäljessä; leveä päästökaista (USB) lukee useita asemia kerralla."
 
-#: src/ctl/cw.tsx:76
+#: src/ctl/cw.tsx:64
 msgid "Text"
 msgstr "Teksti"
 
-#: src/ctl/cw.tsx:81
+#: src/ctl/cw.tsx:69
 msgid "{hz} Hz audio; click: CW mode on this signal"
 msgstr "{hz} Hz äänessä; napsauta: CW-tila tälle signaalille"
 
@@ -3116,7 +3112,7 @@ msgstr "tunnista päästökaistan signaalit"
 msgid "WSJT-X's keyboard mode"
 msgstr "WSJT-X:n näppäimistötila"
 
-#: src/ctl/decoders.tsx:43 src/ctl/mobile.tsx:402 src/ctl/spots.tsx:29
+#: src/ctl/decoders.tsx:43 src/ctl/mobile.tsx:402
 msgid "Spots"
 msgstr "Spotit"
 
@@ -3132,19 +3128,19 @@ msgstr "dekoodaukset"
 msgid "DX spots"
 msgstr "DX-spotit"
 
-#: src/ctl/decoders.tsx:45 src/ctl/spots.tsx:25
+#: src/ctl/decoders.tsx:45
 msgid "Decodes of this receiver's skimmers and live DX spots"
 msgstr "Tämän vastaanottimen taustadekooderien dekoodaukset ja reaaliaikaiset DX-spotit"
 
-#: src/ctl/decoders.tsx:45 src/ctl/spots.tsx:25
+#: src/ctl/decoders.tsx:45
 msgid "Decodes of this receiver's skimmers"
 msgstr "Tämän vastaanottimen taustadekooderien dekoodaukset"
 
-#: src/ctl/decoders.tsx:45 src/ctl/spots.tsx:25
+#: src/ctl/decoders.tsx:45
 msgid "Live DX spots"
 msgstr "Reaaliaikaiset DX-spotit"
 
-#: src/ctl/decoders.tsx:50 src/ctl/licences.tsx:86 src/ctl/map.tsx:42 src/ctl/mobile.tsx:403
+#: src/ctl/decoders.tsx:50 src/ctl/licences.tsx:86 src/ctl/mobile.tsx:403
 msgid "Map"
 msgstr "Kartta"
 
@@ -3152,7 +3148,7 @@ msgstr "Kartta"
 msgid "the stations heard"
 msgstr "kuullut asemat"
 
-#: src/ctl/decoders.tsx:50 src/ctl/map.tsx:41
+#: src/ctl/decoders.tsx:50
 msgid "Map of the stations heard"
 msgstr "Kuultujen asemien kartta"
 
@@ -3312,176 +3308,168 @@ msgid "Nothing yet. Tune to a beacon between 283.5 and 325 kHz; a wide passband 
 msgstr "Ei vielä mitään. Viritä majakalle välillä 283,5–325 kHz; leveä päästökaista (USB, 3 kHz) lukee useita kerralla."
 
 #: src/ctl/digi.tsx:22
-msgid "Decode FT8, FT4 or WSPR on the frequency you tune, in this browser (nothing is reported anywhere)"
-msgstr "Dekoodaa FT8, FT4 tai WSPR virittämältäsi taajuudelta tässä selaimessa (mitään ei raportoida minnekään)"
-
-#: src/ctl/digi.tsx:33
 msgid "{mode} is decoded in USB."
 msgstr "{mode} dekoodataan USB-tilassa."
 
 #. a decode = one successfully decoded message; cut short = the decoder stopped early to keep up
-#: src/ctl/digi.tsx:39
+#: src/ctl/digi.tsx:28
 msgid "{time}: {n} decode in {ms} (cut short)"
 msgid_plural "{time}: {n} decodes in {ms} (cut short)"
 msgstr[0] "{time}: {n} dekoodaus ajassa {ms} (katkaistu)"
 msgstr[1] "{time}: {n} dekoodausta ajassa {ms} (katkaistu)"
 
-#: src/ctl/digi.tsx:40
+#: src/ctl/digi.tsx:29
 msgid "{time}: {n} decode in {ms}"
 msgid_plural "{time}: {n} decodes in {ms}"
 msgstr[0] "{time}: {n} dekoodaus ajassa {ms}"
 msgstr[1] "{time}: {n} dekoodausta ajassa {ms}"
 
-#: src/ctl/digi.tsx:43
+#: src/ctl/digi.tsx:32
 msgid "decoding…"
 msgstr "dekoodataan…"
 
-#: src/ctl/digi.tsx:44
+#: src/ctl/digi.tsx:33
 msgid "next slot {time}"
 msgstr "seuraava jakso {time}"
 
-#: src/ctl/digi.tsx:45
+#: src/ctl/digi.tsx:34
 msgid "waiting for audio"
 msgstr "odotetaan ääntä"
 
 #. slot = the fixed 15 s (FT8), 7.5 s (FT4) or 2 min (WSPR) time period in which one transmission is sent and decoded
-#: src/ctl/digi.tsx:48
+#: src/ctl/digi.tsx:37
 msgid "Slots on the receiver's clock"
 msgstr "Jaksot vastaanottimen kellon mukaan"
 
 #. slot = the fixed 15 s (FT8), 7.5 s (FT4) or 2 min (WSPR) time period in which one transmission is sent and decoded
-#: src/ctl/digi.tsx:48
+#: src/ctl/digi.tsx:37
 msgid "Slots on this computer's clock (the receiver's isn't known yet)"
 msgstr "Jaksot tämän tietokoneen kellon mukaan (vastaanottimen kelloa ei vielä tiedetä)"
 
-#: src/ctl/digi.tsx:50
+#: src/ctl/digi.tsx:39
 msgid "local clock"
 msgstr "paikallinen kello"
 
-#: src/ctl/digi.tsx:68 src/ctl/spots.tsx:95
+#: src/ctl/digi.tsx:57 src/ctl/spots.tsx:82
 msgid "Mode"
 msgstr "Lähetelaji"
 
-#: src/ctl/digi.tsx:73
+#: src/ctl/digi.tsx:62
 msgid "Common {mode} dial frequencies (USB)"
 msgstr "Tavalliset {mode}-taajuudet (USB)"
 
-#: src/ctl/digi.tsx:75 src/ctl/jtty.tsx:37
+#: src/ctl/digi.tsx:64 src/ctl/jtty.tsx:26
 msgid "Dial…"
 msgstr "Taajuus…"
 
 #. Deep = a slower, deeper decoder search that finds a few more weak messages
-#: src/ctl/digi.tsx:84
+#: src/ctl/digi.tsx:73
 msgid "A deeper search: a few more decodes for two to four times the CPU"
 msgstr "Syvempi haku: muutama dekoodaus lisää, kahdesta neljään kertaa enemmän suoritinaikaa"
 
-#: src/ctl/digi.tsx:85
+#: src/ctl/digi.tsx:74
 msgid "Deep"
 msgstr "Syvä"
 
-#: src/ctl/digi.tsx:87 src/ctl/spots.tsx:80
+#: src/ctl/digi.tsx:76 src/ctl/spots.tsx:67
 msgid "Call or text"
 msgstr "Kutsu tai teksti"
 
-#: src/ctl/digi.tsx:89 src/ctl/hfdl.tsx:64
+#: src/ctl/digi.tsx:78 src/ctl/hfdl.tsx:64
 msgid "Clear the list"
 msgstr "Tyhjennä lista"
 
-#: src/ctl/digi.tsx:102
+#: src/ctl/digi.tsx:91
 msgid "No decodes match."
 msgstr "Mikään dekoodaus ei vastaa hakua."
 
-#: src/ctl/digi.tsx:105
+#: src/ctl/digi.tsx:94
 msgid "Decodes show after each 2-minute slot, from the first one heard whole."
 msgstr "Dekoodaukset näkyvät jokaisen 2 minuutin jakson jälkeen, alkaen ensimmäisestä kokonaan kuullusta."
 
-#: src/ctl/digi.tsx:106
+#: src/ctl/digi.tsx:95
 msgid "Decodes show after each 2-minute slot, from the first one heard whole. Pick a {mode} dial frequency above, or tune to one in USB."
 msgstr "Dekoodaukset näkyvät jokaisen 2 minuutin jakson jälkeen, alkaen ensimmäisestä kokonaan kuullusta. Valitse {mode}-taajuus yltä tai viritä sellaiselle USB-tilassa."
 
-#: src/ctl/digi.tsx:108
+#: src/ctl/digi.tsx:97
 msgid "Decodes show after each {period} s slot, from the first one heard whole."
 msgstr "Dekoodaukset näkyvät jokaisen jakson ({period} s) jälkeen, alkaen ensimmäisestä kokonaan kuullusta."
 
-#: src/ctl/digi.tsx:109
+#: src/ctl/digi.tsx:98
 msgid "Decodes show after each {period} s slot, from the first one heard whole. Pick a {mode} dial frequency above, or tune to one in USB."
 msgstr "Dekoodaukset näkyvät jokaisen jakson ({period} s) jälkeen, alkaen ensimmäisestä kokonaan kuullusta. Valitse {mode}-taajuus yltä tai viritä sellaiselle USB-tilassa."
 
 #. Drift = how far the WSPR signal's frequency drifted during the transmission, Hz per minute
-#: src/ctl/digi.tsx:121
+#: src/ctl/digi.tsx:110
 msgid "Drift"
 msgstr "Ryömintä"
 
-#: src/ctl/digi.tsx:122 src/ctl/jtty.tsx:61 src/ctl/spots.tsx:96
+#: src/ctl/digi.tsx:111 src/ctl/jtty.tsx:50 src/ctl/spots.tsx:83
 msgid "Message"
 msgstr "Viesti"
 
-#: src/ctl/freedv.tsx:19
-msgid "Decode FreeDV digital voice (RADE V2) in this browser and play it"
-msgstr "Dekoodaa FreeDV-digitaalipuhe (RADE V2) tässä selaimessa ja soita se"
-
-#: src/ctl/freedv.tsx:37
+#: src/ctl/freedv.tsx:26
 msgid "The usual FreeDV frequencies"
 msgstr "Tavalliset FreeDV-taajuudet"
 
-#: src/ctl/freedv.tsx:39
+#: src/ctl/freedv.tsx:28
 msgid "Frequency…"
 msgstr "Taajuus…"
 
-#: src/ctl/freedv.tsx:46
+#: src/ctl/freedv.tsx:35
 msgid "The sideband. If the speech is garbled, try the other one."
 msgstr "Sivunauha. Jos puhe on sekavaa, kokeile toista."
 
 #. over = one transmission of a conversation, from pressing the microphone button to letting go
-#: src/ctl/freedv.tsx:51
+#: src/ctl/freedv.tsx:40
 msgid "Clear the list of overs"
 msgstr "Tyhjennä vuorojen lista"
 
-#: src/ctl/freedv.tsx:60
+#: src/ctl/freedv.tsx:49
 msgid "FreeDV is decoded in USB or LSB: choose one."
 msgstr "FreeDV dekoodataan USB- tai LSB-tilassa: valitse jompikumpi."
 
-#: src/ctl/freedv.tsx:61
+#: src/ctl/freedv.tsx:50
 msgid "The passband cuts the signal: it takes 1000 to 1940 Hz."
 msgstr "Päästökaista leikkaa signaalia: se vie 1000–1940 Hz."
 
-#: src/ctl/freedv.tsx:65
+#: src/ctl/freedv.tsx:54
 msgid "Loading the decoder…"
 msgstr "Ladataan dekooderia…"
 
-#: src/ctl/freedv.tsx:68
+#: src/ctl/freedv.tsx:57
 msgid "Decoding"
 msgstr "Dekoodataan"
 
-#: src/ctl/freedv.tsx:69
+#: src/ctl/freedv.tsx:58
 msgid "Signal to noise in 3 kHz, and how far the signal is from its place"
 msgstr "Signaali-kohinasuhde 3 kHz:n kaistalla ja kuinka kaukana signaali on paikaltaan"
 
-#: src/ctl/freedv.tsx:76
+#: src/ctl/freedv.tsx:65
 msgid "A signal is there, but too high to decode."
 msgstr "Signaali on täällä, mutta liian ylhäällä dekoodattavaksi."
 
-#: src/ctl/freedv.tsx:76
+#: src/ctl/freedv.tsx:65
 msgid "A signal is there, but too low to decode."
 msgstr "Signaali on täällä, mutta liian alhaalla dekoodattavaksi."
 
-#: src/ctl/freedv.tsx:78
+#: src/ctl/freedv.tsx:67
 msgid "Move the dial to the signal"
 msgstr "Siirrä viritystaajuus signaalin kohdalle"
 
-#: src/ctl/freedv.tsx:79
+#: src/ctl/freedv.tsx:68
 msgid "Tune {hz} Hz"
 msgstr "Viritä {hz} Hz"
 
-#: src/ctl/freedv.tsx:84
+#: src/ctl/freedv.tsx:73
 msgid "No FreeDV signal here."
 msgstr "Täällä ei ole FreeDV-signaalia."
 
-#: src/ctl/freedv.tsx:88
+#: src/ctl/freedv.tsx:77
 msgid "Play nothing while no FreeDV signal is decoded; otherwise the radio's own sound"
 msgstr "Älä soita mitään, kun FreeDV-signaalia ei dekoodata; muuten kuuluu radion oma ääni"
 
-#: src/ctl/freedv.tsx:89
+#: src/ctl/freedv.tsx:78
 msgid "Silence between overs"
 msgstr "Hiljaisuus vuorojen välissä"
 
@@ -3576,116 +3564,112 @@ msgstr "(sen osat eivät dekoodautuneet)"
 msgid "The aircraft's ID on this ground station"
 msgstr "Lentokoneen tunnus tällä maa-asemalla"
 
-#: src/ctl/img.tsx:16
-msgid "Decode HF fax (weather charts) and SSTV pictures from this receiver's audio (USB), in this browser"
-msgstr "Dekoodaa HF-faksia (sääkarttoja) ja SSTV-kuvia tämän vastaanottimen äänestä (USB) tässä selaimessa"
-
-#: src/ctl/img.tsx:44
+#: src/ctl/img.tsx:33
 msgid "Decoded picture"
 msgstr "Dekoodattu kuva"
 
 #. IOC = index of cooperation (fax drum width/line pitch ratio); slant = image skew from the sampling-rate error, in ppm; start tone = the tone that begins a fax chart; VIS code = the digital header that names the SSTV mode
-#: src/ctl/img.tsx:74
+#: src/ctl/img.tsx:63
 msgid "Fax: IOC {ioc}, {lines} lines, slant {slant} ppm"
 msgstr "Faksi: IOC {ioc}, rivejä {lines}, vinous {slant} ppm"
 
-#: src/ctl/img.tsx:76
+#: src/ctl/img.tsx:65
 msgid "Fax: start tone (IOC {ioc})"
 msgstr "Faksi: aloitusääni (IOC {ioc})"
 
-#: src/ctl/img.tsx:77
+#: src/ctl/img.tsx:66
 msgid "Fax: waiting for a start tone"
 msgstr "Faksi: odotetaan aloitusääntä"
 
-#: src/ctl/img.tsx:78
+#: src/ctl/img.tsx:67
 msgid "SSTV: {mode}, {lines} lines"
 msgstr "SSTV: {mode}, rivejä {lines}"
 
-#: src/ctl/img.tsx:78
+#: src/ctl/img.tsx:67
 msgid "SSTV: waiting for a VIS code"
 msgstr "SSTV: odotetaan VIS-koodia"
 
-#: src/ctl/img.tsx:89
+#: src/ctl/img.tsx:78
 msgid "Fax stations (the dial 1.9 kHz below) and SSTV calling frequencies, USB"
 msgstr "Faksiasemat (viritystaajuus 1,9 kHz alempana) ja SSTV-kutsutaajuudet, USB"
 
-#: src/ctl/img.tsx:92 src/ctl/rtty.tsx:45
+#: src/ctl/img.tsx:81 src/ctl/rtty.tsx:29
 msgid "Station…"
 msgstr "Asema…"
 
-#: src/ctl/img.tsx:107
+#: src/ctl/img.tsx:96
 msgid "Fax and SSTV are decoded in USB."
 msgstr "Faksi ja SSTV dekoodataan USB-tilassa."
 
-#: src/ctl/img.tsx:114
+#: src/ctl/img.tsx:103
 msgid "Start a fax image now (no start tone heard), or end the one being received"
 msgstr "Aloita faksikuva nyt (aloitusääntä ei kuultu) tai lopeta vastaanotettava kuva"
 
-#: src/ctl/img.tsx:115
+#: src/ctl/img.tsx:104
 msgid "Fax stop"
 msgstr "Lopeta faksi"
 
-#: src/ctl/img.tsx:115
+#: src/ctl/img.tsx:104
 msgid "Fax start"
 msgstr "Aloita faksi"
 
 #. slant = image skew (lines lean) from a sample-rate error between sender and receiver
-#: src/ctl/img.tsx:118 src/ctl/img.tsx:118
+#: src/ctl/img.tsx:107 src/ctl/img.tsx:107
 msgid "Fax slant: lines lean left"
 msgstr "Faksin vinous: rivit kallistuvat vasemmalle"
 
-#: src/ctl/img.tsx:121 src/ctl/img.tsx:121
+#: src/ctl/img.tsx:110 src/ctl/img.tsx:110
 msgid "Fax slant: lines lean right"
 msgstr "Faksin vinous: rivit kallistuvat oikealle"
 
-#: src/ctl/img.tsx:124 src/ctl/img.tsx:124
+#: src/ctl/img.tsx:113 src/ctl/img.tsx:113
 msgid "Fax: move the image left"
 msgstr "Faksi: siirrä kuvaa vasemmalle"
 
-#: src/ctl/img.tsx:127 src/ctl/img.tsx:127
+#: src/ctl/img.tsx:116 src/ctl/img.tsx:116
 msgid "Fax: move the image right"
 msgstr "Faksi: siirrä kuvaa oikealle"
 
-#: src/ctl/img.tsx:130
+#: src/ctl/img.tsx:119
 msgid "Manual fax slant (ppm) and shift"
 msgstr "Faksin vinouden (ppm) ja siirron käsisäätö"
 
-#: src/ctl/img.tsx:134
+#: src/ctl/img.tsx:123
 msgid "End the SSTV image"
 msgstr "Lopeta SSTV-kuva"
 
-#: src/ctl/img.tsx:135
+#: src/ctl/img.tsx:124
 msgid "SSTV stop"
 msgstr "Lopeta SSTV"
 
-#: src/ctl/img.tsx:143
+#: src/ctl/img.tsx:132
 msgid "receiving"
 msgstr "vastaanotetaan"
 
-#: src/ctl/img.tsx:145
+#: src/ctl/img.tsx:134
 msgid "Download as PNG"
 msgstr "Lataa PNG-kuvana"
 
-#: src/ctl/img.tsx:149
+#: src/ctl/img.tsx:138
 msgid "Back to the picture being received"
 msgstr "Takaisin vastaanotettavaan kuvaan"
 
-#: src/ctl/img.tsx:150
+#: src/ctl/img.tsx:139
 msgid "Live"
 msgstr "Suora"
 
 #. fax station = a weather-chart radiofax transmitter; VIS code = the digital header that names the SSTV mode and starts a picture; Martin, Scottie, Robot, PD are SSTV mode families (names kept)
-#: src/ctl/img.tsx:159
+#: src/ctl/img.tsx:148
 msgid "Nothing yet: tune a fax station (its start tone begins a chart; or start one by hand) or an SSTV frequency (a picture begins with its VIS code: Martin, Scottie, Robot, PD)."
 msgstr "Ei vielä mitään: viritä faksiasemalle (sen aloitusääni aloittaa kartan; tai aloita käsin) tai SSTV-taajuudelle (kuva alkaa VIS-koodilla: Martin, Scottie, Robot, PD)."
 
 #. h = hours, min = minutes (units)
-#: src/ctl/info.tsx:40 src/ctl/map.tsx:599
+#: src/ctl/info.tsx:40 src/ctl/map.tsx:588
 msgid "{n} h"
 msgstr "{n} h"
 
 #. h = hours, min = minutes (units)
-#: src/ctl/info.tsx:40 src/ctl/map.tsx:599
+#: src/ctl/info.tsx:40 src/ctl/map.tsx:588
 msgid "{n} min"
 msgstr "{n} min"
 
@@ -3723,7 +3707,7 @@ msgstr "Kuunteluaikaa {time} päivässä samasta osoitteesta (päivä vaihtuu kl
 msgid "web888d receiver"
 msgstr "web888d-vastaanotin"
 
-#: src/ctl/info.tsx:68 src/ctl/spots.tsx:96 src/markers.ts:65
+#: src/ctl/info.tsx:68 src/ctl/spots.tsx:83 src/markers.ts:65
 msgid "Station"
 msgstr "Asema"
 
@@ -3758,10 +3742,6 @@ msgstr "← Tietoja vastaanottimesta"
 #: src/ctl/info.tsx:144 src/ctl/licences.tsx:141
 msgid "Licences and credits"
 msgstr "Lisenssit ja tekijät"
-
-#: src/ctl/info.tsx:156
-msgid "About this receiver: where it is, its antenna, its limits"
-msgstr "Tietoja vastaanottimesta: sijainti, antenni, rajoitukset"
 
 #: src/ctl/iqrec.tsx:12
 msgid "10 s"
@@ -3843,23 +3823,19 @@ msgstr "Kuultu:"
 msgid "Nothing yet. Messages show as their period ends, after 6 to 30 s."
 msgstr "Ei vielä mitään. Viestit näkyvät jaksonsa päättyessä, 6–30 sekunnin kuluttua."
 
-#: src/ctl/jtty.tsx:19
-msgid "Decode JTTY (WSJT-X's keyboard mode) from this receiver's audio, in this browser"
-msgstr "Dekoodaa JTTY:tä (WSJT-X:n näppäimistötila) tämän vastaanottimen äänestä tässä selaimessa"
-
-#: src/ctl/jtty.tsx:35
+#: src/ctl/jtty.tsx:24
 msgid "Common JTTY dial frequencies (USB)"
 msgstr "Tavalliset JTTY-taajuudet (USB)"
 
-#: src/ctl/jtty.tsx:52
+#: src/ctl/jtty.tsx:41
 msgid "JTTY is decoded in USB."
 msgstr "JTTY dekoodataan USB-tilassa."
 
-#: src/ctl/jtty.tsx:54
+#: src/ctl/jtty.tsx:43
 msgid "Nothing yet: messages show when they end. Signals 200–3000 Hz above the dial; JTTY has no time slots."
 msgstr "Ei vielä mitään: viestit näkyvät niiden päätyttyä. Signaalit 200–3000 Hz viritystaajuuden yläpuolella; JTTY:ssä ei ole aikajaksoja."
 
-#: src/ctl/jtty.tsx:69
+#: src/ctl/jtty.tsx:58
 msgid "{hz} Hz audio, {n} frame"
 msgid_plural "{hz} Hz audio, {n} frames"
 msgstr[0] "{hz} Hz äänessä, {n} kehys"
@@ -4133,100 +4109,100 @@ msgstr "Tällä sivulla"
 msgid "Each under its own licence, as listed; their texts are in their sources."
 msgstr "Kukin omalla lisenssillään, kuten listattu; lisenssitekstit ovat niiden lähdekoodissa."
 
-#: src/ctl/map.tsx:205
+#: src/ctl/map.tsx:194
 msgid "{km} km, {deg}° from the spotter"
 msgstr "{km} km, {deg}° spottaajasta"
 
-#: src/ctl/map.tsx:205
+#: src/ctl/map.tsx:194
 msgid "{km} km, {deg}° from here"
 msgstr "{km} km, {deg}° täältä"
 
-#: src/ctl/map.tsx:258
+#: src/ctl/map.tsx:247
 msgid "The world map didn't load: {msg}"
 msgstr "Maailmankartta ei latautunut: {msg}"
 
-#: src/ctl/map.tsx:580 src/ctl/map.tsx:580
+#: src/ctl/map.tsx:569 src/ctl/map.tsx:569
 msgid "Projection"
 msgstr "Projektio"
 
 #. the map projection: azimuthal equidistant, centred on the receiver (great circles from it are straight lines)
-#: src/ctl/map.tsx:582
+#: src/ctl/map.tsx:571
 msgid "Great circle"
 msgstr "Isoympyrä"
 
-#: src/ctl/map.tsx:583
+#: src/ctl/map.tsx:572
 msgid "Globe"
 msgstr "Maapallo"
 
-#: src/ctl/map.tsx:584
+#: src/ctl/map.tsx:573
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
+#: src/ctl/map.tsx:580 src/ctl/map.tsx:580 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
 msgid "Band"
 msgstr "Kaista"
 
-#: src/ctl/map.tsx:592 src/ctl/spots.tsx:78
+#: src/ctl/map.tsx:581 src/ctl/spots.tsx:65
 msgid "All bands"
 msgstr "Kaikki kaistat"
 
-#: src/ctl/map.tsx:597 src/ctl/map.tsx:597
+#: src/ctl/map.tsx:586 src/ctl/map.tsx:586
 msgid "Show the stations heard within this time"
 msgstr "Näytä tänä aikana kuullut asemat"
 
-#: src/ctl/map.tsx:602
+#: src/ctl/map.tsx:591
 msgid "Great circle lines from where each station was heard"
 msgstr "Isoympyräviivat sieltä, missä kukin asema kuultiin"
 
-#: src/ctl/map.tsx:603
+#: src/ctl/map.tsx:592
 msgid "Lines"
 msgstr "Viivat"
 
-#: src/ctl/map.tsx:605
+#: src/ctl/map.tsx:594
 msgid "Night and twilight now"
 msgstr "Yö ja hämärä nyt"
 
-#: src/ctl/map.tsx:606
+#: src/ctl/map.tsx:595
 msgid "Greyline"
 msgstr "Greyline"
 
-#: src/ctl/map.tsx:608
+#: src/ctl/map.tsx:597
 msgid "Stations shown"
 msgstr "Näytetyt asemat"
 
-#: src/ctl/map.tsx:615
+#: src/ctl/map.tsx:604
 msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
 msgstr "Paikanna virityksen signaali tällä ja muilla web888-vastaanottimilla (saapumisaikaero)"
 
-#: src/ctl/map.tsx:617 src/tdoa/main.tsx:316
+#: src/ctl/map.tsx:606 src/tdoa/main.tsx:316
 msgid "TDoA"
 msgstr "TDoA"
 
-#: src/ctl/map.tsx:619 src/ctl/map.tsx:619
+#: src/ctl/map.tsx:608 src/ctl/map.tsx:608
 msgid "Centre on this receiver"
 msgstr "Keskitä tähän vastaanottimeen"
 
-#: src/ctl/map.tsx:630
+#: src/ctl/map.tsx:619
 msgid "Map of the stations heard (also as a list below it)"
 msgstr "Kartta kuulluista asemista (myös luettelona sen alla)"
 
-#: src/ctl/map.tsx:643
+#: src/ctl/map.tsx:632
 msgid "Tap it again to tune there."
 msgstr "Viritä sinne napauttamalla uudelleen."
 
-#: src/ctl/map.tsx:647
+#: src/ctl/map.tsx:636
 msgid "This receiver's locator isn't set (admin: station): no lines from it."
 msgstr "Tämän vastaanottimen lokaattoria ei ole asetettu (ylläpito: station): ei viivoja siitä."
 
-#: src/ctl/map.tsx:650
+#: src/ctl/map.tsx:639
 msgid "Bands: a click shows only that band"
 msgstr "Bandit: napsautus näyttää vain sen bandin"
 
-#: src/ctl/map.tsx:671
+#: src/ctl/map.tsx:660
 msgid "Stations as a list ({n})"
 msgstr "Asemat luettelona ({n})"
 
-#: src/ctl/map.tsx:676
+#: src/ctl/map.tsx:665
 msgid "call"
 msgstr "kutsu"
 
@@ -4516,33 +4492,28 @@ msgstr "Heikosti luettu: vaihemuutos lähellä 90°, merkki on voinut olla toine
 msgid "Record the audio to a WAV file, or the IQ around the dial (60 kHz)"
 msgstr "Äänitä ääni WAV-tiedostoon tai IQ virityksen ympäriltä (60 kHz)"
 
-#. FSK = frequency-shift keying (two tones); rate = baud; shift = tone spacing, Hz; framing = start, data, parity and stop bits of each character
-#: src/ctl/rtty.tsx:26
-msgid "Decode FSK/RTTY (and NAVTEX) from this receiver's audio, in this browser: rate, shift, framing and character set found from the signal"
-msgstr "Dekoodaa FSK/RTTY:tä (ja NAVTEXia) tämän vastaanottimen äänestä tässä selaimessa: nopeus, siirto, kehystys ja merkistö tunnistetaan signaalista"
-
-#: src/ctl/rtty.tsx:43
+#: src/ctl/rtty.tsx:27
 msgid "Stations to tune to (USB, the signal at 1 kHz)"
 msgstr "Viritettäviä asemia (USB, signaali 1 kHz:n kohdalla)"
 
-#: src/ctl/rtty.tsx:75
+#: src/ctl/rtty.tsx:59
 msgid "RTTY is decoded in USB, LSB and CW."
 msgstr "RTTY dekoodataan USB-, LSB- ja CW-tilassa."
 
 #. rate = baud (symbol rate); shift = frequency shift between the two tones; polarity = which tone is mark; character set = ITA2, ASCII etc.
-#: src/ctl/rtty.tsx:80
+#: src/ctl/rtty.tsx:64
 msgid "Nothing yet. Tune so that a two-tone signal is in the passband; it needs a few seconds before it locks."
 msgstr "Ei vielä mitään. Viritä niin, että kaksiääninen signaali on päästökaistalla; lukittuminen vie muutaman sekunnin."
 
-#: src/ctl/rtty.tsx:90
+#: src/ctl/rtty.tsx:74
 msgid "{pct} % framing errors"
 msgstr "{pct} % kehysvirheitä"
 
-#: src/ctl/rtty.tsx:93
+#: src/ctl/rtty.tsx:77
 msgid "identified, not decoded"
 msgstr "tunnistettu, ei dekoodattu"
 
-#: src/ctl/rtty.tsx:126
+#: src/ctl/rtty.tsx:110
 msgid "Read weakly: a bit near the threshold, it may have been another character"
 msgstr "Heikosti luettu: bitti lähellä kynnystä, merkki on voinut olla toinen"
 
@@ -4570,114 +4541,110 @@ msgstr "Poistu vikasietotilasta"
 msgid "Admin page"
 msgstr "Ylläpitosivu"
 
-#: src/ctl/sigid.tsx:18
-msgid "Identify the signals in the passband (CW, RTTY, FT8, SSTV, fax, voice, data modems…), in this browser"
-msgstr "Tunnista päästökaistan signaalit (CW, RTTY, FT8, SSTV, faksi, puhe, datamodeemit…) tässä selaimessa"
-
-#: src/ctl/sigid.tsx:31
+#: src/ctl/sigid.tsx:20
 msgid "{hz} Hz audio, {width} Hz wide; {classes}"
 msgstr "{hz} Hz äänessä, {width} Hz leveä; {classes}"
 
-#: src/ctl/sigid.tsx:48
+#: src/ctl/sigid.tsx:37
 msgid "What is this? A closer look: its width, tones, keying, symbol rate and frames, measured and explained"
 msgstr "Mikä tämä on? Tarkempi katsaus: leveys, äänet, avainnus, symbolinopeus ja kehykset mitattuina ja selitettyinä"
 
-#: src/ctl/sigid.tsx:48 src/ctl/sigid.tsx:74
+#: src/ctl/sigid.tsx:37 src/ctl/sigid.tsx:63
 msgid "What is this?"
 msgstr "Mikä tämä on?"
 
-#: src/ctl/sigid.tsx:52
+#: src/ctl/sigid.tsx:41
 msgid "Tune to it"
 msgstr "Viritä siihen"
 
-#: src/ctl/sigid.tsx:52
+#: src/ctl/sigid.tsx:41
 msgid "Open the {mode} decoder"
 msgstr "Avaa {mode}-dekooderi"
 
-#: src/ctl/sigid.tsx:53 src/ctl/sigid.tsx:106
+#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95
 msgid "Tune"
 msgstr "Viritä"
 
-#: src/ctl/sigid.tsx:53 src/ctl/sigid.tsx:106
+#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95
 msgid "Decode"
 msgstr "Dekoodaa"
 
 #. how sure the "what is this?" answer is
-#: src/ctl/sigid.tsx:62
+#: src/ctl/sigid.tsx:51
 msgid "the figures fit it"
 msgstr "mittaukset sopivat"
 
 #. how sure the "what is this?" answer is
-#: src/ctl/sigid.tsx:62
+#: src/ctl/sigid.tsx:51
 msgid "likely"
 msgstr "todennäköinen"
 
 #. how sure the "what is this?" answer is
-#: src/ctl/sigid.tsx:62
+#: src/ctl/sigid.tsx:51
 msgid "unsure"
 msgstr "epävarma"
 
-#: src/ctl/sigid.tsx:85
+#: src/ctl/sigid.tsx:74
 msgid "A wide look: the channel in IQ (±{khz} kHz) for {n} s, then back…"
 msgstr "Laaja katsaus: kanava IQ-muodossa (±{khz} kHz) {n} s, sitten takaisin…"
 
-#: src/ctl/sigid.tsx:87
+#: src/ctl/sigid.tsx:76
 msgid "Tuned to it; listening for {n} s…"
 msgstr "Viritetty; kuunnellaan vielä {n} s…"
 
-#: src/ctl/sigid.tsx:88
+#: src/ctl/sigid.tsx:77
 msgid "Listening for {n} s…"
 msgstr "Kuunnellaan vielä {n} s…"
 
-#: src/ctl/sigid.tsx:92
+#: src/ctl/sigid.tsx:81
 msgid "Nothing stands out of the noise there."
 msgstr "Siellä ei erotu mitään kohinasta."
 
-#: src/ctl/sigid.tsx:93 src/ctl/sigid.tsx:110 src/tdoa/main.tsx:989
+#: src/ctl/sigid.tsx:82 src/ctl/sigid.tsx:99 src/tdoa/main.tsx:989
 msgid "Again"
 msgstr "Uudelleen"
 
-#: src/ctl/sigid.tsx:109
+#: src/ctl/sigid.tsx:98
 msgid "Measure it again from the next 4 seconds"
 msgstr "Mittaa uudelleen seuraavista 4 sekunnista"
 
-#: src/ctl/sigid.tsx:113
+#: src/ctl/sigid.tsx:102
 msgid "Measure it from the channel's IQ, up to 20 kHz wide, for 4 seconds, then tune back"
 msgstr "Mittaa kanavan IQ:sta, enintään 20 kHz leveältä, 4 sekuntia, sitten viritä takaisin"
 
-#: src/ctl/sigid.tsx:114
+#: src/ctl/sigid.tsx:103
 msgid "Wide look"
 msgstr "Laaja katsaus"
 
-#: src/ctl/sigid.tsx:119
+#: src/ctl/sigid.tsx:108
 msgid "Measured"
 msgstr "Mitattu"
 
-#: src/ctl/sigid.tsx:145
+#: src/ctl/sigid.tsx:134
 msgid "Signals"
 msgstr "Signaalit"
 
-#: src/ctl/sigid.tsx:147 src/ctl/sigid.tsx:147
+#: src/ctl/sigid.tsx:136 src/ctl/sigid.tsx:136
 msgid "Stop identifying"
 msgstr "Lopeta tunnistus"
 
-#: src/ctl/sigid.tsx:154
+#: src/ctl/sigid.tsx:143
 msgid "Signals are identified in CW, USB and LSB."
 msgstr "Signaalit tunnistetaan CW-, USB- ja LSB-tilassa."
 
-#: src/ctl/sigid.tsx:156
+#: src/ctl/sigid.tsx:145
 msgid "Nothing yet: every signal in the passband is found and identified in turn from the last 4 seconds of audio, one every 2 s. A wide passband (USB, 3 kHz) shows several at once."
 msgstr "Ei vielä mitään: jokainen päästökaistan signaali etsitään ja tunnistetaan vuorollaan äänen viimeisten 4 sekunnin perusteella, yksi 2 s välein. Leveä päästökaista (USB, 3 kHz) näyttää useita kerralla."
 
-#: src/ctl/sigid.tsx:163
+#: src/ctl/sigid.tsx:152
 msgid "Looks like"
 msgstr "Arvio"
 
-#: src/ctl/sigid.tsx:174
+#: src/ctl/sigid.tsx:163
 msgid "Trained on synthetic signals; a guess, not a decode."
 msgstr "Opetettu synteettisillä signaaleilla; arvaus, ei dekoodaus."
 
-#: src/ctl/sigid.tsx:175
+#: src/ctl/sigid.tsx:164
 msgid "For a closer look at one signal: its ? button, or shift-drag across it on the waterfall."
 msgstr "Tarkempi katsaus yhteen signaaliin: sen ?-painike tai Shift+veto sen yli vesiputouksessa."
 
@@ -4686,43 +4653,43 @@ msgid "Both"
 msgstr "Molemmat"
 
 #. DT = time offset of the decode from the slot start, in seconds
-#: src/ctl/spots.tsx:40
+#: src/ctl/spots.tsx:27
 msgid "{band} {mode}, DT {dt} s: click to tune"
 msgstr "{band} {mode}, DT {dt} s: viritä napsauttamalla"
 
-#: src/ctl/spots.tsx:42
+#: src/ctl/spots.tsx:29
 msgid "{band} {mode} DX spot by {de}: click to tune"
 msgstr "{band} {mode} DX-spotti, spottaaja {de}: viritä napsauttamalla"
 
-#: src/ctl/spots.tsx:43
+#: src/ctl/spots.tsx:30
 msgid "{band} {mode} DX spot: click to tune"
 msgstr "{band} {mode} DX-spotti: viritä napsauttamalla"
 
-#: src/ctl/spots.tsx:62
+#: src/ctl/spots.tsx:49
 msgid "No spots match."
 msgstr "Ei osuvia spotteja."
 
-#: src/ctl/spots.tsx:64
+#: src/ctl/spots.tsx:51
 msgid "No spots yet: the skimmers decode every 15 s."
 msgstr "Ei vielä spotteja: taustadekooderit dekoodaavat 15 s välein."
 
-#: src/ctl/spots.tsx:66
+#: src/ctl/spots.tsx:53
 msgid "No DX spots in this receiver's range yet."
 msgstr "Ei vielä DX-spotteja tämän vastaanottimen taajuusalueella."
 
-#: src/ctl/spots.tsx:67
+#: src/ctl/spots.tsx:54
 msgid "No spots yet."
 msgstr "Ei vielä spotteja."
 
-#: src/ctl/spots.tsx:72
+#: src/ctl/spots.tsx:59
 msgid "Which spots the list shows"
 msgstr "Mitkä spotit listassa näytetään"
 
-#: src/ctl/spots.tsx:79
+#: src/ctl/spots.tsx:66
 msgid "All modes"
 msgstr "Kaikki lähetelajit"
 
-#: src/ctl/spots.tsx:80
+#: src/ctl/spots.tsx:67
 msgid "Filter by call or text"
 msgstr "Suodata kutsun tai tekstin mukaan"
 
@@ -6567,3 +6534,27 @@ msgstr "Vesiputous: signaalin voimakkuus taajuuden ja ajan mukaan"
 
 #~ msgid "Nothing yet: every two-tone FSK signal in the passband is found, its rate, shift, framing (data bits, parity, stop bits), polarity and character set worked out, and decoded. A signal needs a few seconds before it locks."
 #~ msgstr "Ei vielä mitään: jokainen päästökaistan kaksitaajuuksinen FSK-signaali etsitään, sen nopeus, siirto, kehystys (databitit, pariteetti, stop-bitit), polariteetti ja merkistö selvitetään, ja se dekoodataan. Signaali tarvitsee muutaman sekunnin lukittuakseen."
+
+#~ msgid "Decode CW (Morse) from this receiver's audio, in this browser: every keyed signal in the passband"
+#~ msgstr "Dekoodaa CW:tä (sähkötystä) tämän vastaanottimen äänestä tässä selaimessa: jokainen päästökaistan sähkötyssignaali"
+
+#~ msgid "Decode FT8, FT4 or WSPR on the frequency you tune, in this browser (nothing is reported anywhere)"
+#~ msgstr "Dekoodaa FT8, FT4 tai WSPR virittämältäsi taajuudelta tässä selaimessa (mitään ei raportoida minnekään)"
+
+#~ msgid "Decode FreeDV digital voice (RADE V2) in this browser and play it"
+#~ msgstr "Dekoodaa FreeDV-digitaalipuhe (RADE V2) tässä selaimessa ja soita se"
+
+#~ msgid "Decode HF fax (weather charts) and SSTV pictures from this receiver's audio (USB), in this browser"
+#~ msgstr "Dekoodaa HF-faksia (sääkarttoja) ja SSTV-kuvia tämän vastaanottimen äänestä (USB) tässä selaimessa"
+
+#~ msgid "About this receiver: where it is, its antenna, its limits"
+#~ msgstr "Tietoja vastaanottimesta: sijainti, antenni, rajoitukset"
+
+#~ msgid "Decode JTTY (WSJT-X's keyboard mode) from this receiver's audio, in this browser"
+#~ msgstr "Dekoodaa JTTY:tä (WSJT-X:n näppäimistötila) tämän vastaanottimen äänestä tässä selaimessa"
+
+#~ msgid "Decode FSK/RTTY (and NAVTEX) from this receiver's audio, in this browser: rate, shift, framing and character set found from the signal"
+#~ msgstr "Dekoodaa FSK/RTTY:tä (ja NAVTEXia) tämän vastaanottimen äänestä tässä selaimessa: nopeus, siirto, kehystys ja merkistö tunnistetaan signaalista"
+
+#~ msgid "Identify the signals in the passband (CW, RTTY, FT8, SSTV, fax, voice, data modems…), in this browser"
+#~ msgstr "Tunnista päästökaistan signaalit (CW, RTTY, FT8, SSTV, faksi, puhe, datamodeemit…) tässä selaimessa"

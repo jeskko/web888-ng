@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Signal identification in this browser from this receiver's audio: the
-// button that turns it on, and beside the waterfall one row per signal
+// Signal identification in this browser from this receiver's audio:
+// beside the waterfall one row per signal
 // in the passband with what it looks like (a small CNN, trained on
 // synthetic signals) and, where this page has one, a button that opens
 // its decoder.
@@ -10,17 +10,6 @@ import { N_, t } from "../i18n.ts";
 import { audioBand } from "../cw.ts";
 import { CLASS_INFO, SURE, type SigRow } from "../sigid.ts";
 import { closeAsk, openSig, setSig, sigAsk, sigError, sigOn, sigRows, st, whatIs, whatIsWide } from "../state.ts";
-
-export function SigCtl() {
-  const on = sigOn.value;
-  return (
-    <div class="group">
-      <button class={on ? "on" : ""} aria-pressed={!!(on)} onClick={() => setSig(!on)} title={t("Identify the signals in the passband (CW, RTTY, FT8, SSTV, fax, voice, data modems…), in this browser")}>
-        ID
-      </button>
-    </div>
-  );
-}
 
 function Row({ r }: { r: SigRow }) {
   const best = r.top[0];

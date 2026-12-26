@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// CW decoded in this browser from this receiver's audio: the button that
-// turns it on, and beside the waterfall one row per keyed carrier in the
+// CW decoded in this browser from this receiver's audio: beside the waterfall one row per keyed carrier in the
 // passband with its speed, level and text as it settles.
 
 import { formatKhz } from "../fmt.ts";
@@ -11,17 +10,6 @@ import { clearCw, cwError, cwNeural, cwOn, cwSignals, cwWide, pickCw, setCw, set
 
 /** Characters shown per signal (the newest). */
 const SHOWN = 240;
-
-export function CwCtl() {
-  const on = cwOn.value;
-  return (
-    <div class="group">
-      <button class={on ? "on" : ""} aria-pressed={!!(on)} onClick={() => setCw(!on)} title={t("Decode CW (Morse) from this receiver's audio, in this browser: every keyed signal in the passband")}>
-        CW
-      </button>
-    </div>
-  );
-}
 
 export function CwPanel() {
   if (!cwOn.value) return null;
