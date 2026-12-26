@@ -157,6 +157,7 @@ async fn markers(
         },
         &own,
     );
+    let mut pending = 0;
     if src.contains(&"dx") {
         let max_age = sh.live.borrow().dxspots.max_age_minutes.clamp(1, 60) as f64 * 60.0;
         let now = q.t.map_or_else(
@@ -167,11 +168,27 @@ async fn markers(
             },
             |t| t as f64,
         );
-        list.extend(crate::dxspots::global().markers(q.lo, q.hi, now - max_age));
+        let dx = crate::dxspots::global();
+        let mut a = crate::chance::Asker::new(&sh, now);
+        let spots = dx.in_range(q.lo, q.hi, now - max_age);
+        list.extend(
+            dx.with_chance(spots, &mut a, now - max_age, now)
+                .into_iter()
+                .map(|(s, c)| web888_markers::Marker {
+                    chance: c.and_then(|c| serde_json::to_value(c).ok()),
+                    ..s.marker()
+                }),
+        );
+        pending = a.finish();
         list.sort_by(|a, b| a.hz.total_cmp(&b.hz));
         list.truncate(LIMIT);
     }
-    Json(serde_json::json!({ "markers": list })).into_response()
+    let mut out = serde_json::json!({ "markers": list });
+    if pending > 0 {
+        // forecasts being computed: worth asking again soon
+        out["pending"] = pending.into();
+    }
+    Json(out).into_response()
 }
 
 async fn info(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response {
@@ -290,10 +307,13 @@ async fn map_dx(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response {
         .duration_since(SystemTime::UNIX_EPOCH)
         .map_or(0.0, |d| d.as_secs_f64());
     let pos = |p: Option<(f64, f64)>| p.map(|(la, lo)| [la, lo]);
-    let spots: Vec<serde_json::Value> = crate::dxspots::global()
-        .latest(now - max_age, MAP_DX_MAX)
+    let dx = crate::dxspots::global();
+    let mut a = crate::chance::Asker::new(&sh, now);
+    let latest = dx.latest(now - max_age, MAP_DX_MAX);
+    let spots: Vec<serde_json::Value> = dx
+        .with_chance(latest, &mut a, now - max_age, now)
         .into_iter()
-        .map(|s| {
+        .map(|(s, chance)| {
             let m = s.marker();
             serde_json::json!({
                 "t": s.time,
@@ -306,10 +326,12 @@ async fn map_dx(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response {
                 "note": m.note,
                 "dx_pos": pos(s.dx_pos),
                 "de_pos": pos(s.de_pos),
+                "chance": chance,
             })
         })
         .collect();
-    Json(serde_json::json!({ "spots": spots })).into_response()
+    // (forecasts being computed: worth asking again soon)
+    Json(serde_json::json!({ "spots": spots, "pending": a.finish() })).into_response()
 }
 
 /// An error answer as the admin API gives them.

@@ -16,7 +16,8 @@
 //! crate. [`fetch`] lends it to other one-off requests (the OS update
 //! check).
 
-use std::collections::{HashSet, VecDeque};
+use crate::chance::{Asker, Chance, Kind, Near};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
@@ -58,6 +59,10 @@ const MAX_SSE_DATA: usize = 256 << 10;
 /// Each text of a spot kept, characters at most; references at most.
 const MAX_FIELD: usize = 256;
 const MAX_REFS: usize = 16;
+/// Countries (DXCC numbers) too wide for their middle to say anything
+/// about a path: the USA, Canada, Russia (both parts), Australia, Brazil,
+/// China, Argentina, Antarctica, India, Kazakhstan, Greenland.
+const WIDE: [u64; 12] = [291, 1, 54, 15, 150, 108, 318, 100, 13, 324, 130, 237];
 
 /// A spot as kept here.
 #[derive(Clone, Debug, PartialEq)]
@@ -82,6 +87,9 @@ pub struct DxSpot {
     /// it good enough for a map (a reference's place, a grid, or the
     /// country's).
     pub dx_pos: Option<(f64, f64)>,
+    /// About where it is, for a forecast: also its home, or the middle of
+    /// its country unless that is a [`WIDE`] one.
+    pub dx_about: Option<(f64, f64)>,
     /// Where the spotter is (often its country's centre).
     pub de_pos: Option<(f64, f64)>,
 }
@@ -132,7 +140,13 @@ impl DxSpot {
         let good = v.get("dx_location_good").and_then(|g| g.as_bool()) != Some(false);
         // a locator of RR73 is FT8's sign-off read as one
         let rr73 = s("dx_grid").to_ascii_uppercase().starts_with("RR73");
-        let dx_pos = pos("dx_latitude", "dx_longitude").filter(|_| good && !rr73);
+        let at = pos("dx_latitude", "dx_longitude");
+        let dx_pos = at.filter(|_| good && !rr73);
+        let wide = s("dx_location_source") == "DXCC"
+            && v.get("dx_dxcc_id")
+                .and_then(|d| d.as_u64())
+                .is_none_or(|d| WIDE.contains(&d));
+        let dx_about = at.filter(|_| !wide && !rr73);
         let de_pos = pos("de_latitude", "de_longitude");
         let mut id = s("id");
         if id.is_empty() {
@@ -151,6 +165,7 @@ impl DxSpot {
             source: s("source"),
             refs,
             dx_pos,
+            dx_about,
             de_pos,
         })
     }
@@ -204,6 +219,7 @@ impl DxSpot {
                 secs.rem_euclid(86_400) / 3600,
                 secs.rem_euclid(3600) / 60
             ),
+            chance: None,
             src: "dx".into(),
         }
     }
@@ -291,22 +307,57 @@ impl Dx {
             .collect()
     }
 
-    /// The labels in `lo..=hi` Hz: the latest spot of each station on
-    /// each band, spotted at or after `oldest` (Unix time).
-    pub fn markers(&self, lo: f64, hi: f64, oldest: f64) -> Vec<Marker> {
+    /// The nearest spotter near this receiver of each station on each
+    /// band since `oldest` (Unix time).
+    fn spotted_near(&self, a: &Asker, oldest: f64, now: f64) -> HashMap<(String, String), Near> {
         let st = self.store.lock().unwrap();
-        let mut seen: HashSet<(&str, &str)> = HashSet::new();
-        let mut out: Vec<&DxSpot> = st.spots.iter().filter(|s| s.time >= oldest).collect();
-        // the newest first, then one per station and band
-        out.sort_by(|a, b| b.time.total_cmp(&a.time));
-        let mut m: Vec<Marker> = out
+        let mut out: HashMap<(String, String), Near> = HashMap::new();
+        for s in st.spots.iter().filter(|s| s.time >= oldest) {
+            let Some(km) = s.de_pos.and_then(|p| a.near(p)) else {
+                continue;
+            };
+            let key = (s.dx.clone(), s.band.clone());
+            if out.get(&key).is_none_or(|n| km < n.km) {
+                let near = Near {
+                    by: s.de.clone(),
+                    km,
+                    snr: None,
+                    ago: (now - s.time).max(0.0).round(),
+                };
+                out.insert(key, near);
+            }
+        }
+        out
+    }
+
+    /// `spots` with the chance of hearing each here.
+    pub fn with_chance(
+        &self,
+        spots: Vec<DxSpot>,
+        a: &mut Asker,
+        oldest: f64,
+        now: f64,
+    ) -> Vec<(DxSpot, Option<Chance>)> {
+        let mut near = self.spotted_near(a, oldest, now);
+        spots
             .into_iter()
-            .filter(|s| seen.insert((s.dx.as_str(), s.band.as_str())))
-            .filter(|s| s.hz >= lo && s.hz <= hi)
-            .map(DxSpot::marker)
-            .collect();
-        m.sort_by(|a, b| a.hz.total_cmp(&b.hz));
-        m
+            .map(|s| {
+                let kind = Kind::of_spot(&s.mode, &s.mode_type);
+                let forecast = s.dx_about.and_then(|p| a.forecast(p, s.hz, kind));
+                let c = Chance::new(forecast, near.remove(&(s.dx.clone(), s.band.clone())));
+                (s, c)
+            })
+            .collect()
+    }
+
+    /// The spots in `lo..=hi` Hz for the labels: the latest of each
+    /// station on each band, spotted at or after `oldest` (Unix time), by
+    /// frequency.
+    pub fn in_range(&self, lo: f64, hi: f64, oldest: f64) -> Vec<DxSpot> {
+        let mut v = self.latest(oldest, usize::MAX);
+        v.retain(|s| s.hz >= lo && s.hz <= hi);
+        v.sort_by(|a, b| a.hz.total_cmp(&b.hz));
+        v
     }
 
     fn failed(&self, e: &str) {
@@ -522,7 +573,7 @@ fn roots(ca_file: &Path) -> Result<RootCertStore, String> {
     Ok(store)
 }
 
-fn connector(ca_file: &Path) -> Result<tokio_rustls::TlsConnector, String> {
+pub(crate) fn connector(ca_file: &Path) -> Result<tokio_rustls::TlsConnector, String> {
     let provider = Arc::new(tokio_rustls::rustls::crypto::ring::default_provider());
     let cfg = ClientConfig::builder_with_provider(provider)
         .with_safe_default_protocol_versions()
@@ -534,20 +585,20 @@ fn connector(ca_file: &Path) -> Result<tokio_rustls::TlsConnector, String> {
 
 // ------------------------------------------------------------------ HTTP
 
-trait Io: AsyncRead + AsyncWrite + Unpin + Send {}
+pub(crate) trait Io: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> Io for T {}
 
 /// `http(s)://host[:port]/prefix`.
 #[derive(Debug, PartialEq)]
-struct Base {
-    tls: bool,
+pub(crate) struct Base {
+    pub(crate) tls: bool,
     host: String,
     port: u16,
-    prefix: String,
+    pub(crate) prefix: String,
 }
 
 impl Base {
-    fn parse(url: &str) -> Result<Base, String> {
+    pub(crate) fn parse(url: &str) -> Result<Base, String> {
         let (tls, rest) = if let Some(r) = url.strip_prefix("https://") {
             (true, r)
         } else if let Some(r) = url.strip_prefix("http://") {
@@ -580,12 +631,11 @@ impl Base {
         })
     }
 
-    async fn get(
+    /// The connection (with TLS where the address says so).
+    pub(crate) async fn open(
         &self,
         tls: Option<&tokio_rustls::TlsConnector>,
-        path: &str,
-        accept: &str,
-    ) -> Result<Response, String> {
+    ) -> Result<Box<dyn Io>, String> {
         let tcp = tokio::time::timeout(
             CONNECT_TIMEOUT,
             tokio::net::TcpStream::connect((self.host.as_str(), self.port)),
@@ -593,7 +643,7 @@ impl Base {
         .await
         .map_err(|_| "connect: timed out".to_string())?
         .map_err(|e| format!("connect: {e}"))?;
-        let mut io: Box<dyn Io> = match tls {
+        Ok(match tls {
             Some(t) => {
                 let name = ServerName::try_from(self.host.clone()).map_err(|e| e.to_string())?;
                 Box::new(
@@ -604,12 +654,26 @@ impl Base {
                 )
             }
             None => Box::new(tcp),
-        };
-        let host = if (self.tls && self.port == 443) || (!self.tls && self.port == 80) {
+        })
+    }
+
+    /// The `Host` header.
+    pub(crate) fn authority(&self) -> String {
+        if (self.tls && self.port == 443) || (!self.tls && self.port == 80) {
             self.host.clone()
         } else {
             format!("{}:{}", self.host, self.port)
-        };
+        }
+    }
+
+    async fn get(
+        &self,
+        tls: Option<&tokio_rustls::TlsConnector>,
+        path: &str,
+        accept: &str,
+    ) -> Result<Response, String> {
+        let mut io = self.open(tls).await?;
+        let host = self.authority();
         let req = format!(
             "GET {}{path} HTTP/1.1\r\nHost: {host}\r\nUser-Agent: web888d/{} (+https://github.com/jeskko/web888-ng)\r\n\
              Accept: {accept}\r\nAccept-Encoding: identity\r\nConnection: close\r\n\r\n",
@@ -950,12 +1014,16 @@ mod tests {
         dx.add(spot("2", "A1A", 14.025e6, 200.0));
         dx.add(spot("3", "A1A", 7.010e6, 150.0));
         dx.add(spot("4", "B2B", 14.010e6, 50.0));
-        let m = dx.markers(13e6, 15e6, 0.0);
+        let m: Vec<Marker> = dx
+            .in_range(13e6, 15e6, 0.0)
+            .iter()
+            .map(DxSpot::marker)
+            .collect();
         let got: Vec<(&str, f64)> = m.iter().map(|m| (m.name.as_str(), m.hz)).collect();
         assert_eq!(got, [("B2B", 14.010e6), ("A1A", 14.025e6)]);
         // too old
-        assert_eq!(dx.markers(13e6, 15e6, 60.0).len(), 1);
-        assert_eq!(dx.markers(0.0, 30e6, 0.0).len(), 3);
+        assert_eq!(dx.in_range(13e6, 15e6, 60.0).len(), 1);
+        assert_eq!(dx.in_range(0.0, 30e6, 0.0).len(), 3);
         dx.prune(120.0);
         assert_eq!(dx.len(), 2);
         // a pruned id can come again
@@ -1045,6 +1113,58 @@ mod tests {
     }
 
     #[test]
+    fn where_a_station_is_about() {
+        let spot = |good: bool, source: &str, dxcc: u64| {
+            DxSpot::from_json(&serde_json::json!({
+                "id": "x", "dx_call": "N0CALL", "freq": 14e6, "time": 1.0,
+                "dx_latitude": 40.0, "dx_longitude": -90.0, "dx_dxcc_id": dxcc,
+                "dx_location_good": good, "dx_location_source": source,
+            }))
+            .map(|s| (s.dx_pos.is_some(), s.dx_about.is_some()))
+            .unwrap()
+        };
+        assert_eq!(spot(true, "SPOT", 291), (true, true));
+        assert_eq!(spot(false, "HOME QTH", 291), (false, true));
+        // the middle of a country: not of a wide one
+        assert_eq!(spot(false, "DXCC", 263), (false, true));
+        assert_eq!(spot(false, "DXCC", 291), (false, false));
+    }
+
+    #[test]
+    fn spotted_near_here_is_likely_heard_here() {
+        let dx = Dx::default();
+        let spot = |id: &str, call: &str, de: &str, de_pos, time| DxSpot {
+            id: id.into(),
+            time,
+            hz: 14_020_000.0,
+            band: "20m".into(),
+            dx: call.into(),
+            de: de.into(),
+            mode: "CW".into(),
+            mode_type: "CW".into(),
+            comment: String::new(),
+            source: "Cluster".into(),
+            refs: vec![],
+            dx_pos: None,
+            dx_about: None,
+            de_pos: Some(de_pos),
+        };
+        let (boston, dublin) = ((42.4, -71.1), (53.3, -6.3));
+        dx.add(spot("1", "A1A", "N0CALL", boston, 100.0));
+        // spotted again, from far away
+        dx.add(spot("2", "A1A", "EI0X", dublin, 160.0));
+        dx.add(spot("3", "B2B", "EI0X", dublin, 160.0));
+        let mut a = Asker::test(Some((42.02, -71.96)), 200.0);
+        let got = dx.with_chance(dx.latest(0.0, 10), &mut a, 0.0, 200.0);
+        let by = |call: &str| {
+            let (_, c) = got.iter().find(|(s, _)| s.dx == call).unwrap();
+            c.as_ref()?.near.as_ref().map(|n| (n.by.clone(), n.ago))
+        };
+        assert_eq!(by("A1A"), Some(("N0CALL".into(), 100.0)));
+        assert_eq!(by("B2B"), None);
+    }
+
+    #[test]
     fn the_builtin_roots_load() {
         assert!(roots(Path::new("/no/such/file")).is_err());
         let mut s = RootCertStore::empty();
@@ -1122,9 +1242,9 @@ mod tests {
         assert!(reqs[1].contains("User-Agent: web888d/"));
         // out of range (99 MHz) left out
         let got: Vec<String> = dx
-            .markers(0.0, 30e6, 0.0)
+            .in_range(0.0, 30e6, 0.0)
             .into_iter()
-            .map(|m| m.name)
+            .map(|s| s.dx)
             .collect();
         assert_eq!(got, ["C3C", "A1A"]);
         assert_eq!(dx.received.load(Ordering::Relaxed), 2);

@@ -58,6 +58,10 @@ pub struct Marker {
     /// When it is on the air (UTC), as published.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub schedule: String,
+    /// The chance of hearing it here now (a live DX spot's; web888d's
+    /// own, as `/api/map/dx` has it).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chance: Option<serde_json::Value>,
     /// The source list it comes from (`eibi`, `utility`, `amateur`, `own`).
     #[serde(default)]
     pub src: String,

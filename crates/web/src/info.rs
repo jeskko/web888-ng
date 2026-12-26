@@ -142,6 +142,12 @@ fn privacy(c: &web888_config::Config) -> serde_json::Value {
     if c.dxspots.enabled {
         add("Spothole", "DX spots, shown on the spectrum");
     }
+    if c.freedv.enabled {
+        add(
+            "FreeDV Reporter",
+            "the FreeDV stations on the air, while somebody has the FreeDV panel open",
+        );
+    }
     if c.report.pskreporter {
         add(
             "PSKReporter",

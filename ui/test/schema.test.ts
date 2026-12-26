@@ -84,6 +84,7 @@ test("paths, equality and labels", () => {
   assert.equal(label("wf_budget"), "WF budget");
   assert.equal(label("per_ip"), "Per IP");
   assert.equal(label("dxspots"), "DX spots");
+  assert.equal(label("freedv"), "FreeDV stations");
   assert.equal(label("ca_file"), "CA file");
   assert.equal(label("atten_db"), "Attenuator (dB)");
   assert.equal(label("serve_lan"), "Serve LAN");

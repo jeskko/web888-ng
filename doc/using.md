@@ -95,6 +95,15 @@ tune there, in its mode.
 The **Spots** list shows DX spots too, instead of or beside the skimmers'
 decodes (its first selector: Skimmers, DX spots or Both).
 
+DX spots carry a **traffic light**, in the list, on the labels and on the map:
+the chance of hearing the station here now. A full green disc: likely; half an
+amber one: possible; an empty red one: unlikely. It is likely when a spotter
+within 1000 km reported the station; otherwise the light is the propagation
+forecast for its path, band, kind of signal and hour (from half of the days
+on likely, from a tenth possible). The forecast takes an ordinary station and
+antennas: a big one gets through on red, a weak one doesn't on green. A dash:
+no forecast (160 m and 6 m, or nobody knows where the station is).
+
 The **band ribbon** between the spectrum and the scale shows the IARU
 region's amateur band plan (CW, narrow-band digital, all-mode segments) and
 the other services' bands (broadcast, maritime, aero, time signals...). Hover

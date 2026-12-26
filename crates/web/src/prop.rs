@@ -143,7 +143,7 @@ fn modes_cache() -> &'static Mutex<BTreeMap<ModesKey, Value>> {
 
 /// Paths computed at a time: each takes a core for a while, and anyone
 /// may ask.
-fn modes_turn() -> &'static Arc<Semaphore> {
+pub(crate) fn modes_turn() -> &'static Arc<Semaphore> {
     static S: OnceLock<Arc<Semaphore>> = OnceLock::new();
     S.get_or_init(|| Arc::new(Semaphore::new(1)))
 }
@@ -353,7 +353,7 @@ async fn fetch_due(c: &Propagation, dir: &Path) {
 
 /// The receiver's locator: the board GPS fix's when there is one
 /// (`[gps] locator`), else `[station]`'s.
-fn locator(c: &Config, gps: Option<&Mutex<web888_skim::fixloc::FixLocator>>) -> String {
+pub(crate) fn locator(c: &Config, gps: Option<&Mutex<web888_skim::fixloc::FixLocator>>) -> String {
     if c.locator_from_gps()
         && let Some(l) = gps.and_then(|g| g.lock().ok()?.locator.clone())
     {
@@ -422,6 +422,23 @@ fn inputs(c: &Config, loc: &str, now: f64) -> Result<Key, String> {
             .collect(),
         locator: loc.to_string(),
     })
+}
+
+/// The settings, date and sunspot number a forecast for `bands_mhz` is
+/// made with now, or why there can be none.
+pub(crate) fn request(
+    c: &Config,
+    loc: &str,
+    bands_mhz: &[f64],
+    now: f64,
+) -> Result<prop::Request, String> {
+    if !c.propagation.enabled {
+        return Err("no forecasts ([propagation] enabled)".into());
+    }
+    let mut c = c.clone();
+    c.propagation.bands_mhz = bands_mhz.to_vec();
+    c.propagation.targets = Propagation::default().targets;
+    inputs(&c, loc, now).map(|k| k.req)
 }
 
 /// The forecast for `k` (blocking: ~0.6 s per region on the receiver).

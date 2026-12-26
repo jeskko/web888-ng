@@ -2,15 +2,110 @@
 // FreeDV digital voice (RADE V2) decoded in this browser from this
 // receiver's audio (USB or LSB) and played in place of it: beside the waterfall,
 // whether there is a signal and how good, which way to tune to one that is
-// off, and the overs heard.
+// off, the stations on the air (`/api/freedv/stations`: the FreeDV
+// Reporter's, when the receiver's owner has it on), and the overs heard.
 
+import { useEffect, useState } from "preact/hooks";
 import { formatKhz } from "../fmt.ts";
 import { t } from "../i18n.ts";
-import { FREEDV_KHZ, freedvFits, overTime } from "../freedv.ts";
-import { clearFreedv, freedvError, freedvNow, freedvOn, freedvOvers, freedvQuiet, pickFreedv, setFreedv, setFreedvQuiet, setFreedvSide, st, tune } from "../state.ts";
+import { Light } from "./light.tsx";
+import { FREEDV_KHZ, freedvDecodes, freedvFits, overTime, sortStations, type FreedvStations } from "../freedv.ts";
+import { api, clearFreedv, freedvError, freedvNow, freedvOn, freedvOvers, freedvQuiet, pickFreedv, setFreedv, setFreedvQuiet, setFreedvSide, st, tune } from "../state.ts";
 
 const hhmmss = (utc: number) => new Date(utc * 1000).toISOString().slice(11, 19);
 const signed = (v: number) => (Math.round(v) < 0 ? "−" : "+") + Math.abs(Math.round(v));
+
+/** Rows shown until "Show all". */
+const FEW = 8;
+
+/** The stations on the air, the likeliest to be heard first; a press tunes
+ * to one. Asked for only while shown: the receiver follows the reporter as
+ * long as somebody asks. */
+function Stations() {
+  const [d, setD] = useState<FreedvStations | null>(null);
+  const [all, setAll] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let gone = false;
+    const load = async () => {
+      let next = 10_000;
+      if (!document.hidden) {
+        try {
+          const r = await fetch(api("api/freedv/stations"));
+          const v = r.ok ? ((await r.json()) as FreedvStations) : null;
+          if (gone) return;
+          setD(v);
+          if (!v?.enabled) return; // not on this receiver
+          next = v.connected ? 3000 : v.error ? 10_000 : 1000;
+        } catch {
+          // the receiver is away; the page says so elsewhere
+        }
+      }
+      if (!gone) timer = setTimeout(load, next);
+    };
+    void load();
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
+  }, []);
+  if (!d?.enabled) return null;
+  const list = sortStations(d.stations);
+  const shown = all ? list : list.slice(0, FEW);
+  return (
+    <section class="freedv-stations" aria-label={t("Stations on the air")}>
+      <h4>
+        {t("Stations on the air")}{" "}
+        <a href="https://qso.freedv.org" target="_blank" rel="noreferrer" title={t("Where FreeDV stations tell their frequency and whom they hear")}>
+          FreeDV Reporter
+        </a>
+      </h4>
+      {!d.connected ? (
+        <p class="dim">{d.error ? t("The FreeDV Reporter doesn't answer.") : t("Loading…")}</p>
+      ) : list.length === 0 ? (
+        <p class="dim">{t("Nobody has transmitted in the last hour.")}</p>
+      ) : (
+        <table class="freedv-overs num">
+          <thead>
+            <tr>
+              <th>{t("Station")}</th>
+              <th>kHz</th>
+              <th>km</th>
+              <th title={t("The chance of hearing it here")}>{t("Chance")}</th>
+              <th title={t("When it last transmitted")}>{t("Last")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((s) => {
+              const no = !freedvDecodes(s);
+              return (
+                <tr key={`${s.call} ${s.hz}`} class={`${s.tx ? "live" : ""} ${no ? "dim" : ""} ${st.value?.hz === s.hz ? "here" : ""}`}>
+                  <td>
+                    <button class="link" onClick={() => pickFreedv(s.hz, s.sideband ?? "usb")} title={no ? t("It sends {mode}, which isn't decoded here.", { mode: s.mode }) : t("Tune to it")}>
+                      {s.call}
+                    </button>
+                  </td>
+                  <td>
+                    {formatKhz(s.hz).slice(0, -2)}
+                    {s.sideband === "lsb" && " LSB"}
+                  </td>
+                  <td title={s.grid}>{s.km ?? "–"}</td>
+                  <td>{no ? s.mode : <Light chance={s.chance} word />}</td>
+                  <td>{s.tx ? t("now") : t("{n} min", { n: Math.max(1, Math.round(s.ago / 60)) })}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {d.connected && list.length > FEW && (
+        <button class="link" aria-expanded={all} onClick={() => setAll(!all)}>
+          {all ? t("Show fewer") : t("Show all {n}", { n: list.length })}
+        </button>
+      )}
+    </section>
+  );
+}
 
 export function FreedvPanel() {
   if (!freedvOn.value) return null;
@@ -74,6 +169,7 @@ export function FreedvPanel() {
             )}
           </p>
         )}
+        <Stations />
         <label title={t("Play nothing while no FreeDV signal is decoded; otherwise the radio's own sound")}>
           <input type="checkbox" checked={freedvQuiet.value} onChange={(e) => setFreedvQuiet(e.currentTarget.checked)} /> {t("Silence between overs")}
         </label>

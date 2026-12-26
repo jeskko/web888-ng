@@ -10,10 +10,12 @@ pub mod backup;
 mod big;
 pub mod binview;
 pub mod bootloader;
+pub mod chance;
 pub mod clockview;
 pub mod codec;
 pub mod dxspots;
 pub mod extclk;
+pub mod freedvrep;
 pub mod gpschrony;
 pub mod info;
 pub mod kiwi;
@@ -108,6 +110,7 @@ pub fn router(shared: Arc<Shared>, ui_dir: PathBuf) -> Router {
         .merge(markers::routes())
         .merge(info::routes())
         .merge(prop::routes())
+        .merge(freedvrep::routes())
         .merge(ovl::routes())
         .merge(kiwi::routes())
         .merge(update::routes())

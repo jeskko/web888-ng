@@ -235,6 +235,23 @@ the number of listeners: at start the spots of the last `max_age_minutes`,
 then each new one as it comes. Only these requests go out (the User-Agent
 names web888d); nothing is sent to Spothole.
 
+## FreeDV stations
+
+```toml
+[freedv]
+enabled = false                      # list the stations in the FreeDV panel
+server = "https://qso.freedv.org"
+ca_file = ""                         # CA bundle (PEM); empty: as for DX spots
+```
+
+Off by default. When on, the FreeDV panel lists the stations on the
+[FreeDV Reporter](https://qso.freedv.org) that transmit or did in the last
+hour, with the chance of hearing each here: the propagation forecast for its
+path (`[propagation]`), and whether a receiver within 1000 km reports it.
+web888d follows the reporter over one connection, only while somebody has the
+panel open (about 9 MB an hour), and sends nothing about the receiver or its
+listeners.
+
 ## HPSDR clients
 
 Point an HPSDR client (SparkSDR, SDR++'s hermes source, Thetis...) at the unit

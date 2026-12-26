@@ -97,6 +97,8 @@ Prometheus); `$__rate_interval` then follows it.
 | `clock_chip_error` | gauge | | 1 while talking to the clock chip fails |
 | `pps_stamps_total`, `pps_stamps_skipped_total` | counter | | PPS stamps (the FPGA's latch of the streams' positions at an edge) that timed the RX frames, and those not used (no second named: no steady GPS; out of step with the frames read; refused by the timebase) |
 | `dxspots_enabled`, `dxspots_connected`, `dxspots_held` | gauge | | live DX spots: following, the stream open, spots held |
+| `freedv_reporter_connected`, `freedv_reporter_stations` | gauge | | the FreeDV Reporter: followed now (only while a FreeDV panel is open), stations on it |
+| `freedv_reporter_errors_total` | counter | | failed connections to it |
 | `dxspots_received_total`, `dxspots_errors_total` | counter | | spots taken in; failed connections |
 | `log_sink_configured`, `log_sink_connected` | gauge | `sink` (mqtt, syslog) | a server is set; connected |
 | `log_sink_messages_total`, `_dropped_total`, `_errors_total` | counter | `sink` | messages sent and dropped; failed connects and sends |

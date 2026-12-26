@@ -33,6 +33,7 @@ while (Date.now() - t0 < Number(secs) * 1000) {
   console.log(`${Math.round((Date.now() - t0) / 1000)} s:`, await p.ev(`[...document.querySelectorAll('.freedv .spots-list > p')].map((x) => x.textContent).join(' | ')`), "|", heard, "| underruns", await p.ev(`document.querySelector('.status')?.textContent.match(/([0-9]+) underrun/)?.[1] ?? 'none'`));
   if (process.env.TUNE) await p.ev(`${q(".freedv-now button")}?.click()`);
 }
+console.log("stations:", await p.ev(`document.querySelector(".freedv-stations")?.innerText ?? "none"`));
 console.log("overs:", await p.ev(`[...document.querySelectorAll('.freedv-overs tbody tr')].map((r) => [...r.children].map((c) => c.textContent).join(' ')).join('\\n')`));
 console.log("freq:", await p.ev(`${q(".freq")}.textContent`));
 if (process.env.PLAYED) {

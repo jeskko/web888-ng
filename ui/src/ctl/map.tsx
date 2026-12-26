@@ -5,6 +5,8 @@
 // the world-atlas package). Mercator, or azimuthal equidistant centred
 // anywhere (drag to turn the globe under it); the greyline on top.
 
+import { chanceTitle } from "../chance.ts";
+import { Light } from "./light.tsx";
 import { t } from "../i18n.ts";
 import { useSignal } from "@preact/signals";
 import {
@@ -192,6 +194,12 @@ function Tooltip({ p, rx }: { p: MapPoint; rx: LatLon | null }) {
         <>
           <br />
           {p.layer === "dx" ? t("{km} km, {deg}° from the spotter", { km, deg: deg! }) : t("{km} km, {deg}° from here", { km, deg: deg! })}
+        </>
+      )}
+      {p.chance && (
+        <>
+          <br />
+          <Light chance={p.chance} /> {chanceTitle(p.chance)}
         </>
       )}
       <br />

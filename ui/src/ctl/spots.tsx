@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The spot list beside the waterfall: the skimmers' decodes, the live DX
 // spots or both (filter by band, mode and text; click a row to tune
-// there).
+// there). DX spots carry the traffic light of their chance to be heard
+// here.
 
 import { useSignal } from "@preact/signals";
 import { rowAction } from "../a11y.ts";
 import { formatKhz } from "../fmt.ts";
 import { N_, t } from "../i18n.ts";
+import { Light } from "./light.tsx";
 import { choices, filterRows, spotRows, utcTime, type SpotRow, type SpotSource } from "../spots.ts";
 import { dxAvail, mapDx, pickDxSpot, pickSpot, setSpotsSrc, showSpots, spots, spotsAvail, spotsOpen, spotsSrcNow } from "../state.ts";
 
@@ -37,6 +39,8 @@ export function SpotPanel() {
   const src = spotsSrcNow.value;
   const all = spotRows(spots.value, mapDx.value, src);
   const list = filterRows(all, { band: band.value, mode: mode.value, text: text.value });
+  // (none at all: the receiver makes no forecasts)
+  const lights = src !== "skim" && mapDx.value.some((d) => d.chance);
   const select = (v: typeof band, opts: string[], none: string) => (
     <select aria-label={none} value={v.value} onChange={(e) => (v.value = (e.target as HTMLSelectElement).value)}>
       <option value="">{none}</option>
@@ -80,6 +84,7 @@ export function SpotPanel() {
                 <th>UTC</th>
                 <th class="r">kHz</th>
                 <th class="r">{src === "dx" ? t("Mode") : "dB"}</th>
+                {lights && <th aria-label={t("Chance")} title={t("The chance of hearing it here")} />}
                 <th>{src === "dx" ? t("Station") : t("Message")}</th>
               </tr>
             </thead>
@@ -89,6 +94,7 @@ export function SpotPanel() {
                   <td class="dim">{utcTime(r.t)}</td>
                   <td class="r">{formatKhz(r.hz).slice(0, -2)}</td>
                   <td class="r">{r.snr ?? <span class="dx-tag">{r.mode}</span>}</td>
+                  {lights && <td>{r.dx && <Light chance={r.dx.chance} />}</td>}
                   <td class="msg">{r.text}</td>
                 </tr>
               ))}

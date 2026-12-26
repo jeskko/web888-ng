@@ -592,6 +592,18 @@ pre.log { flex: 1; margin: 0; min-height: 200px; overflow: auto; white-space: pr
 .freedv-overs th, .freedv-overs td { padding: 1px 12px 1px 0; text-align: left; font-weight: normal; }
 .freedv-overs th { color: var(--dim); }
 .freedv-overs .live { color: var(--accent); }
+.freedv-overs .dim { color: var(--dim); }
+.freedv-overs .here { font-weight: bold; }
+.light { white-space: nowrap; }
+.disc { display: inline-block; width: 0.65em; height: 0.65em; border-radius: 50%; border: 1.5px solid; forced-color-adjust: none; }
+.disc.likely { color: var(--ok); background: currentColor; }
+.disc.possible { color: var(--warn); background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.disc.unlikely { color: var(--bad); }
+/* the disc alone where the words don't fit */
+@media (max-width: 640px) { .freedv-stations .light .word { display: none; } }
+.freedv-stations h4 { margin: 12px 0 0; }
+.freedv-stations h4 a { font-weight: normal; font-size: 0.8571rem; }
+.freedv-stations .freedv-overs { margin-top: 4px; }
 .dgps-alm { border-collapse: collapse; font-size: 0.8571rem; }
 .dgps-alm td, .dgps-alm th { padding: 0 6px 0 0; white-space: nowrap; text-align: left; font-weight: normal; }
 .dgps-spark { vertical-align: middle; }

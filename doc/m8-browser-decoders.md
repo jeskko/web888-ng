@@ -581,6 +581,20 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
 * **Speed:** 36 times real time in Node on a Xeon E5-1680 v4, 3 % of a
   core; without a signal 470 times. Not measured on a phone yet.
   `rade.wasm` is 2.9 MB.
+* **Stations on the air** (`[freedv]`, off by default): the panel lists the
+  stations on the [FreeDV Reporter](https://qso.freedv.org) that transmitted
+  in the last hour, those on the air now first, then by the chance of hearing
+  them here; a press tunes there, in the sideband the station gives (about
+  half do; USB else). web888d follows the reporter in its "view" role
+  (`crates/web/src/freedvrep.rs`), one connection, only while a panel is open.
+  Seen on 2026-12-26: about 100 stations, 18 of them transmitting within
+  seven minutes, and no reporting receiver within 1500 km of ours that heard
+  any: the forecast is needed beside the reception reports.
+* **The chance** (`crates/web/src/chance.rs`, for the DX spots too): VOACAP's
+  reliability for the path at the SNR the signal needs (RADE V2: 35 dB in
+  1 Hz, which is 0 dB in 3 kHz; speech 48, CW 27, FT8 13), one engine run per
+  2 by 1 degree square and kind of signal, kept for the month; or a receiver
+  within 1000 km that hears it. **Not yet compared with what is received.**
 * **Not done:** the text channel (a call sign in 25 bit/s beside the
   speech: `Status::bit` has its soft bits; the coding is in freedv-gui).
   The speech isn't in the page's audio recording, which keeps the radio's

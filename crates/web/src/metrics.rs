@@ -963,6 +963,25 @@ fn uploaders(o: &mut Out, sh: &Shared) {
         "Failed connections to the DX spot server.",
         n(&dx.errors),
     );
+    let fd = crate::freedvrep::global();
+    o.one(
+        "freedv_reporter_connected",
+        "gauge",
+        "Following the FreeDV Reporter ([freedv]; only while a FreeDV panel is open).",
+        flag(fd.connected.load(Ordering::Relaxed)),
+    );
+    o.one(
+        "freedv_reporter_stations",
+        "gauge",
+        "Stations on the FreeDV Reporter.",
+        fd.len() as f64,
+    );
+    o.one(
+        "freedv_reporter_errors_total",
+        "counter",
+        "Failed connections to the FreeDV Reporter.",
+        n(&fd.errors),
+    );
     let sinks = [
         ("mqtt", &web888_skim::sink::MQTT),
         ("syslog", &web888_skim::sink::SYSLOG),

@@ -1555,10 +1555,10 @@ export function setFreedvSide(side: "usb" | "lsb"): void {
   else setModePassband("usb", 300, 2700);
 }
 
-/** A FreeDV frequency was picked (Hz): the dial there, in view, in USB
- * unless LSB is chosen. */
-export function pickFreedv(dial: number): void {
-  const side = st.value?.mode === "lsb" ? "lsb" : "usb";
+/** A FreeDV frequency was picked (Hz): the dial there, in view, in the
+ * sideband given, else in USB unless LSB is chosen. */
+export function pickFreedv(dial: number, sideband?: "usb" | "lsb"): void {
+  const side = sideband ?? (st.value?.mode === "lsb" ? "lsb" : "usb");
   tune(dial);
   setFreedvSide(side);
   const v = st.value?.wf;
@@ -2442,7 +2442,10 @@ async function loadLabels(range: [number, number], src: string[], reg: number): 
   try {
     const r = await fetch(api(`api/markers?${q}`));
     if (!r.ok) return;
-    freqMarkers.value = ((await r.json()) as { markers: FreqMarker[] }).markers;
+    const d = (await r.json()) as { markers: FreqMarker[]; pending?: number };
+    freqMarkers.value = d.markers;
+    // the DX spots' forecasts are being computed: again soon
+    if (d.pending) window.setTimeout(() => labelTick.value++, 5000);
   } catch {
     // the next view change or tick tries again
     fetched = null;
@@ -2533,10 +2536,18 @@ async function loadMapInfo(): Promise<void> {
   }
 }
 
+/** Seconds until the DX spots are worth asking for again: soon while the
+ * receiver computes their forecasts. */
+let mapDxNext = 60;
+
 async function loadMapDx(): Promise<void> {
+  mapDxNext = 60;
   try {
     const r = await fetch(api("api/map/dx"));
-    if (r.ok) mapDx.value = ((await r.json()) as { spots: DxMapSpot[] }).spots;
+    if (!r.ok) return;
+    const d = (await r.json()) as { spots: DxMapSpot[]; pending?: number };
+    mapDx.value = d.spots;
+    if (d.pending) mapDxNext = 5;
   } catch {
     // the next minute tries again
   }
@@ -2580,9 +2591,17 @@ effect(() => {
   const onMap = mapOpen.value && mapOpts.value.layers.includes("dx");
   const inList = spotsOpen.value && dxAvail.value && spotsSrcNow.value !== "skim";
   if (!onMap && !inList) return;
-  void loadMapDx();
-  const id = window.setInterval(() => void loadMapDx(), 60_000);
-  return () => window.clearInterval(id);
+  let id = 0;
+  let gone = false;
+  const again = () =>
+    void loadMapDx().then(() => {
+      if (!gone) id = window.setTimeout(again, mapDxNext * 1000);
+    });
+  again();
+  return () => {
+    gone = true;
+    window.clearTimeout(id);
+  };
 });
 
 // ---- a newer OS release (server crates/web/src/update.rs, GET /api/update) ----

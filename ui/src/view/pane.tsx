@@ -8,6 +8,7 @@
 // Also: the palette, peak hold, UTC time marks down the waterfall's left
 // edge, and a snapshot of the pane as a PNG (`paneHooks.saveImage`).
 
+import { LIGHTS } from "../chance.ts";
 import { useEffect, useRef } from "preact/hooks";
 import { formatKhz, snap, stepTo } from "../fmt.ts";
 import { t } from "../i18n.ts";
@@ -250,7 +251,7 @@ export function Pane() {
       const bars = skimmers.value.map((k) => ({ lo: k.lo, hi: k.hi, colour: modeColour(k.mode), waiting: !k.on }));
       // labels and the band plan are on air: not with a converter's offset
       const direct = !r?.freq_offset_hz;
-      const labels = direct ? freqMarkers.value.map((m) => ({ hz: m.hz, text: m.name, colour: markerColour(m), item: m })) : [];
+      const labels = direct ? freqMarkers.value.map((m) => ({ hz: m.hz, text: m.name, colour: markerColour(m), light: m.chance && LIGHTS[m.chance.level], item: m })) : [];
       const plan = ribbonOn.value && direct ? bandPlan.value : null;
       const rib = plan ? ribbon(plan, v.start, v.start + v.span) : [];
       const sigs = sigLabels.value.map((g) => ({ lo: g.rfLo, hi: g.rfHi, hz: g.rf, text: t(CLASS_INFO[g.cls].label), colour: classColour(g.cls), sure: g.sure, item: g }));

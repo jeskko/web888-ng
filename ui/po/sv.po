@@ -79,7 +79,7 @@ msgstr "Vanlig HTTP: lösenordet går okrypterat över nätverket. Använd {http
 msgid "Back to the receiver"
 msgstr "Tillbaka till mottagaren"
 
-#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:904 src/admin/configform.tsx:263 src/ctl/info.tsx:141 src/ctl/licences.tsx:170 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:904 src/admin/configform.tsx:263 src/ctl/freedv.tsx:64 src/ctl/info.tsx:141 src/ctl/licences.tsx:170 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr "Laddar…"
 
@@ -367,7 +367,7 @@ msgstr "AD-omvandlarklockans PLL tappade låsningen (gånger sedan start: {n})."
 msgid "When"
 msgstr "När"
 
-#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:86
+#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:182
 msgid "Length"
 msgstr "Längd"
 
@@ -396,7 +396,7 @@ msgid "samples"
 msgstr "sampel"
 
 #. skimmer = a background decoder that listens to a band (FT8, WSPR...) and reports the spots it hears
-#: src/admin/admin.tsx:547 src/ctl/spots.tsx:17 src/map.ts:19
+#: src/admin/admin.tsx:547 src/ctl/spots.tsx:19 src/map.ts:20
 msgid "Skimmers"
 msgstr "Bakgrundsavkodare"
 
@@ -413,7 +413,7 @@ msgid "Set them up"
 msgstr "Ställ in dem"
 
 #. slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported
-#: src/admin/admin.tsx:557 src/ctl/map.tsx:666
+#: src/admin/admin.tsx:557 src/ctl/map.tsx:674
 msgid "band"
 msgstr "band"
 
@@ -666,11 +666,11 @@ msgstr "Medföljande listor"
 msgid "Broadcast (EiBi {season})"
 msgstr "Rundradio (EiBi {season})"
 
-#: src/admin/admin.tsx:838 src/markers.ts:63
+#: src/admin/admin.tsx:838 src/markers.ts:66
 msgid "Utility"
 msgstr "Utility"
 
-#: src/admin/admin.tsx:842 src/markers.ts:64
+#: src/admin/admin.tsx:842 src/markers.ts:67
 msgid "Amateur"
 msgstr "Amatörradio"
 
@@ -2029,7 +2029,7 @@ msgstr "ett heltal krävs"
 msgid "not a text field"
 msgstr "inte ett textfält"
 
-#: src/admin/util.tsx:66
+#: src/admin/util.tsx:66 src/ctl/freedv.tsx:103
 msgid "Show fewer"
 msgstr "Visa färre"
 
@@ -2039,11 +2039,40 @@ msgid_plural "Show {n} more"
 msgstr[0] "Visa {n} till"
 msgstr[1] "Visa {n} till"
 
+#. how sure the "what is this?" answer is
+#: src/chance.ts:28 src/ctl/sigid.tsx:51
+msgid "likely"
+msgstr "trolig"
+
+#: src/chance.ts:28
+msgid "possible"
+msgstr "möjlig"
+
+#: src/chance.ts:28
+msgid "unlikely"
+msgstr "osannolik"
+
+#: src/chance.ts:34
+msgid "{call}, {km} km from this receiver, hears it at {snr} dB"
+msgstr "{call}, {km} km från den här mottagaren, hör den med {snr} dB"
+
+#: src/chance.ts:35
+msgid "{call}, {km} km from this receiver, hears it"
+msgstr "{call}, {km} km från den här mottagaren, hör den"
+
+#: src/chance.ts:36
+msgid "by the propagation forecast, an ordinary station gets through on {pct} % of days at this hour"
+msgstr "enligt vågutbredningsprognosen hörs en vanlig station {pct} % av dagarna vid den här timmen"
+
+#: src/chance.ts:41
+msgid "Reception here {word}: {why}"
+msgstr "Mottagning här {word}: {why}"
+
 #: src/ctl/afspec.tsx:157 src/ctl/mobile.tsx:404
 msgid "Audio spectrum"
 msgstr "Ljudspektrum"
 
-#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:611 src/ctl/map.tsx:611 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:69 src/ctl/spots.tsx:69
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:619 src/ctl/map.tsx:619 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
 msgid "Close"
 msgstr "Stäng"
 
@@ -2680,7 +2709,7 @@ msgstr "Användare {n}"
 msgid "user"
 msgstr "användare"
 
-#: src/ctl/controls.tsx:807 src/ctl/map.tsx:667
+#: src/ctl/controls.tsx:807 src/ctl/map.tsx:675
 msgid "mode"
 msgstr "mod"
 
@@ -2990,11 +3019,11 @@ msgstr "Neural"
 msgid "Clear the text"
 msgstr "Rensa texten"
 
-#: src/ctl/cw.tsx:40 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:79 src/ctl/freedv.tsx:41 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:48 src/ctl/timecode.tsx:72
+#: src/ctl/cw.tsx:40 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:79 src/ctl/freedv.tsx:136 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:48 src/ctl/timecode.tsx:72
 msgid "Clear"
 msgstr "Rensa"
 
-#: src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:81 src/ctl/digi.tsx:81 src/ctl/freedv.tsx:43 src/ctl/freedv.tsx:43 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:50 src/ctl/rtty.tsx:50
+#: src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:81 src/ctl/digi.tsx:81 src/ctl/freedv.tsx:138 src/ctl/freedv.tsx:138 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:50 src/ctl/rtty.tsx:50
 msgid "Stop decoding"
 msgstr "Sluta avkoda"
 
@@ -3124,7 +3153,7 @@ msgstr "avkodningar och DX-spottar"
 msgid "decodes"
 msgstr "avkodningar"
 
-#: src/ctl/decoders.tsx:44 src/ctl/licences.tsx:94 src/ctl/spots.tsx:18 src/map.ts:21 src/markers.ts:66
+#: src/ctl/decoders.tsx:44 src/ctl/licences.tsx:94 src/ctl/spots.tsx:20 src/map.ts:22 src/markers.ts:69
 msgid "DX spots"
 msgstr "DX-spots"
 
@@ -3350,7 +3379,7 @@ msgstr "Perioder enligt den här datorns klocka (mottagarens är inte känd än)
 msgid "local clock"
 msgstr "lokal klocka"
 
-#: src/ctl/digi.tsx:57 src/ctl/spots.tsx:82
+#: src/ctl/digi.tsx:57 src/ctl/spots.tsx:86
 msgid "Mode"
 msgstr "Mod"
 
@@ -3371,7 +3400,7 @@ msgstr "En djupare sökning: några fler avkodningar för två till fyra gånger
 msgid "Deep"
 msgstr "Djup"
 
-#: src/ctl/digi.tsx:76 src/ctl/spots.tsx:67
+#: src/ctl/digi.tsx:76 src/ctl/spots.tsx:71
 msgid "Call or text"
 msgstr "Anropssignal eller text"
 
@@ -3404,72 +3433,129 @@ msgstr "Avkodningar visas efter varje period på {period} s, från den första s
 msgid "Drift"
 msgstr "Drift"
 
-#: src/ctl/digi.tsx:111 src/ctl/jtty.tsx:50 src/ctl/spots.tsx:83
+#: src/ctl/digi.tsx:111 src/ctl/jtty.tsx:50 src/ctl/spots.tsx:88
 msgid "Message"
 msgstr "Meddelande"
 
-#: src/ctl/freedv.tsx:26
+#: src/ctl/freedv.tsx:56 src/ctl/freedv.tsx:58
+msgid "Stations on the air"
+msgstr "Stationer i luften"
+
+#: src/ctl/freedv.tsx:59
+msgid "Where FreeDV stations tell their frequency and whom they hear"
+msgstr "Här berättar FreeDV-stationer sin frekvens och vilka de hör"
+
+#: src/ctl/freedv.tsx:64
+msgid "The FreeDV Reporter doesn't answer."
+msgstr "FreeDV Reporter svarar inte."
+
+#: src/ctl/freedv.tsx:66
+msgid "Nobody has transmitted in the last hour."
+msgstr "Ingen har sänt den senaste timmen."
+
+#: src/ctl/freedv.tsx:71 src/ctl/info.tsx:68 src/ctl/spots.tsx:88 src/markers.ts:68
+msgid "Station"
+msgstr "Station"
+
+#: src/ctl/freedv.tsx:74 src/ctl/spots.tsx:87
+msgid "The chance of hearing it here"
+msgstr "Chansen att höra den här"
+
+#: src/ctl/freedv.tsx:74 src/ctl/spots.tsx:87
+msgid "Chance"
+msgstr "Chans"
+
+#: src/ctl/freedv.tsx:75
+msgid "When it last transmitted"
+msgstr "När den senast sände"
+
+#: src/ctl/freedv.tsx:75
+msgid "Last"
+msgstr "Senast"
+
+#: src/ctl/freedv.tsx:84
+msgid "It sends {mode}, which isn't decoded here."
+msgstr "Den sänder {mode}, som inte avkodas här."
+
+#: src/ctl/freedv.tsx:84 src/ctl/sigid.tsx:41
+msgid "Tune to it"
+msgstr "Ställ in den"
+
+#: src/ctl/freedv.tsx:94 src/ctl/mobile.tsx:293
+msgid "now"
+msgstr "nu"
+
+#. h = hours, min = minutes (units)
+#: src/ctl/freedv.tsx:94 src/ctl/info.tsx:40 src/ctl/map.tsx:596
+msgid "{n} min"
+msgstr "{n} min"
+
+#: src/ctl/freedv.tsx:103
+msgid "Show all {n}"
+msgstr "Visa alla {n}"
+
+#: src/ctl/freedv.tsx:121
 msgid "The usual FreeDV frequencies"
 msgstr "De vanliga FreeDV-frekvenserna"
 
-#: src/ctl/freedv.tsx:28
+#: src/ctl/freedv.tsx:123
 msgid "Frequency…"
 msgstr "Frekvens…"
 
-#: src/ctl/freedv.tsx:35
+#: src/ctl/freedv.tsx:130
 msgid "The sideband. If the speech is garbled, try the other one."
 msgstr "Sidbandet. Om talet är förvrängt, prova det andra."
 
 #. over = one transmission of a conversation, from pressing the microphone button to letting go
-#: src/ctl/freedv.tsx:40
+#: src/ctl/freedv.tsx:135
 msgid "Clear the list of overs"
 msgstr "Rensa listan över pass"
 
-#: src/ctl/freedv.tsx:49
+#: src/ctl/freedv.tsx:144
 msgid "FreeDV is decoded in USB or LSB: choose one."
 msgstr "FreeDV avkodas i USB eller LSB: välj ett av dem."
 
-#: src/ctl/freedv.tsx:50
+#: src/ctl/freedv.tsx:145
 msgid "The passband cuts the signal: it takes 1000 to 1940 Hz."
 msgstr "Passbandet skär av signalen: den upptar 1000–1940 Hz."
 
-#: src/ctl/freedv.tsx:54
+#: src/ctl/freedv.tsx:149
 msgid "Loading the decoder…"
 msgstr "Läser in avkodaren…"
 
-#: src/ctl/freedv.tsx:57
+#: src/ctl/freedv.tsx:152
 msgid "Decoding"
 msgstr "Avkodar"
 
-#: src/ctl/freedv.tsx:58
+#: src/ctl/freedv.tsx:153
 msgid "Signal to noise in 3 kHz, and how far the signal is from its place"
 msgstr "Signal/brus i 3 kHz, och hur långt signalen är från sin plats"
 
-#: src/ctl/freedv.tsx:65
+#: src/ctl/freedv.tsx:160
 msgid "A signal is there, but too high to decode."
 msgstr "En signal finns här, men för högt upp för att avkodas."
 
-#: src/ctl/freedv.tsx:65
+#: src/ctl/freedv.tsx:160
 msgid "A signal is there, but too low to decode."
 msgstr "En signal finns här, men för långt ner för att avkodas."
 
-#: src/ctl/freedv.tsx:67
+#: src/ctl/freedv.tsx:162
 msgid "Move the dial to the signal"
 msgstr "Flytta avstämningen till signalen"
 
-#: src/ctl/freedv.tsx:68
+#: src/ctl/freedv.tsx:163
 msgid "Tune {hz} Hz"
 msgstr "Ställ in {hz} Hz"
 
-#: src/ctl/freedv.tsx:73
+#: src/ctl/freedv.tsx:168
 msgid "No FreeDV signal here."
 msgstr "Ingen FreeDV-signal här."
 
-#: src/ctl/freedv.tsx:77
+#: src/ctl/freedv.tsx:173
 msgid "Play nothing while no FreeDV signal is decoded; otherwise the radio's own sound"
 msgstr "Spela ingenting medan ingen FreeDV-signal avkodas; annars hörs radions eget ljud"
 
-#: src/ctl/freedv.tsx:78
+#: src/ctl/freedv.tsx:174
 msgid "Silence between overs"
 msgstr "Tyst mellan passen"
 
@@ -3664,14 +3750,9 @@ msgid "Nothing yet: tune a fax station (its start tone begins a chart; or start 
 msgstr "Inget ännu: ställ in en faxstation (dess startton inleder en karta; eller starta en för hand) eller en SSTV-frekvens (en bild börjar med sin VIS-kod: Martin, Scottie, Robot, PD)."
 
 #. h = hours, min = minutes (units)
-#: src/ctl/info.tsx:40 src/ctl/map.tsx:588
+#: src/ctl/info.tsx:40 src/ctl/map.tsx:596
 msgid "{n} h"
 msgstr "{n} h"
-
-#. h = hours, min = minutes (units)
-#: src/ctl/info.tsx:40 src/ctl/map.tsx:588
-msgid "{n} min"
-msgstr "{n} min"
 
 #: src/ctl/info.tsx:46
 msgid "{n} receivers, {open} of them open without the password."
@@ -3706,10 +3787,6 @@ msgstr "{time} lyssning per dygn från en adress (dygnet byts kl. 00:00 UTC)."
 #: src/ctl/info.tsx:62
 msgid "web888d receiver"
 msgstr "web888d-mottagare"
-
-#: src/ctl/info.tsx:68 src/ctl/spots.tsx:83 src/markers.ts:65
-msgid "Station"
-msgstr "Station"
 
 #: src/ctl/info.tsx:80
 msgid "Contact"
@@ -4109,100 +4186,104 @@ msgstr "På den här sidan"
 msgid "Each under its own licence, as listed; their texts are in their sources."
 msgstr "Var och en under sin egen licens, enligt listan; licenstexterna finns i deras källkod."
 
-#: src/ctl/map.tsx:194
+#: src/ctl/light.tsx:10
+msgid "Reception here: no forecast"
+msgstr "Mottagning här: ingen prognos"
+
+#: src/ctl/map.tsx:196
 msgid "{km} km, {deg}° from the spotter"
 msgstr "{km} km, {deg}° från spottaren"
 
-#: src/ctl/map.tsx:194
+#: src/ctl/map.tsx:196
 msgid "{km} km, {deg}° from here"
 msgstr "{km} km, {deg}° härifrån"
 
-#: src/ctl/map.tsx:247
+#: src/ctl/map.tsx:255
 msgid "The world map didn't load: {msg}"
 msgstr "Världskartan laddades inte: {msg}"
 
-#: src/ctl/map.tsx:569 src/ctl/map.tsx:569
+#: src/ctl/map.tsx:577 src/ctl/map.tsx:577
 msgid "Projection"
 msgstr "Projektion"
 
 #. the map projection: azimuthal equidistant, centred on the receiver (great circles from it are straight lines)
-#: src/ctl/map.tsx:571
+#: src/ctl/map.tsx:579
 msgid "Great circle"
 msgstr "Storcirkel"
 
-#: src/ctl/map.tsx:572
+#: src/ctl/map.tsx:580
 msgid "Globe"
 msgstr "Glob"
 
-#: src/ctl/map.tsx:573
+#: src/ctl/map.tsx:581
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:580 src/ctl/map.tsx:580 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
+#: src/ctl/map.tsx:588 src/ctl/map.tsx:588 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
 msgid "Band"
 msgstr "Band"
 
-#: src/ctl/map.tsx:581 src/ctl/spots.tsx:65
+#: src/ctl/map.tsx:589 src/ctl/spots.tsx:69
 msgid "All bands"
 msgstr "Alla band"
 
-#: src/ctl/map.tsx:586 src/ctl/map.tsx:586
+#: src/ctl/map.tsx:594 src/ctl/map.tsx:594
 msgid "Show the stations heard within this time"
 msgstr "Visa stationerna som hörts under den här tiden"
 
-#: src/ctl/map.tsx:591
+#: src/ctl/map.tsx:599
 msgid "Great circle lines from where each station was heard"
 msgstr "Storcirkellinjer från där varje station hördes"
 
-#: src/ctl/map.tsx:592
+#: src/ctl/map.tsx:600
 msgid "Lines"
 msgstr "Linjer"
 
-#: src/ctl/map.tsx:594
+#: src/ctl/map.tsx:602
 msgid "Night and twilight now"
 msgstr "Natt och skymning/gryning nu"
 
-#: src/ctl/map.tsx:595
+#: src/ctl/map.tsx:603
 msgid "Greyline"
 msgstr "Grålinje"
 
-#: src/ctl/map.tsx:597
+#: src/ctl/map.tsx:605
 msgid "Stations shown"
 msgstr "Visade stationer"
 
-#: src/ctl/map.tsx:604
+#: src/ctl/map.tsx:612
 msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
 msgstr "Lokalisera signalen vid inställningen med den här och andra web888-mottagare (tidsskillnad vid ankomst)"
 
-#: src/ctl/map.tsx:606 src/tdoa/main.tsx:316
+#: src/ctl/map.tsx:614 src/tdoa/main.tsx:316
 msgid "TDoA"
 msgstr "TDoA"
 
-#: src/ctl/map.tsx:608 src/ctl/map.tsx:608
+#: src/ctl/map.tsx:616 src/ctl/map.tsx:616
 msgid "Centre on this receiver"
 msgstr "Centrera på den här mottagaren"
 
-#: src/ctl/map.tsx:619
+#: src/ctl/map.tsx:627
 msgid "Map of the stations heard (also as a list below it)"
 msgstr "Karta över hörda stationer (även som lista under den)"
 
-#: src/ctl/map.tsx:632
+#: src/ctl/map.tsx:640
 msgid "Tap it again to tune there."
 msgstr "Tryck igen för att ställa in den frekvensen."
 
-#: src/ctl/map.tsx:636
+#: src/ctl/map.tsx:644
 msgid "This receiver's locator isn't set (admin: station): no lines from it."
 msgstr "Mottagarens lokator är inte satt (admin: station): inga linjer från den."
 
-#: src/ctl/map.tsx:639
+#: src/ctl/map.tsx:647
 msgid "Bands: a click shows only that band"
 msgstr "Band: ett klick visar bara det bandet"
 
-#: src/ctl/map.tsx:660
+#: src/ctl/map.tsx:668
 msgid "Stations as a list ({n})"
 msgstr "Stationer som lista ({n})"
 
-#: src/ctl/map.tsx:665
+#: src/ctl/map.tsx:673
 msgid "call"
 msgstr "anrop"
 
@@ -4335,10 +4416,6 @@ msgstr "Mer"
 #: src/ctl/mobile.tsx:231
 msgid "Back to the menu"
 msgstr "Tillbaka till menyn"
-
-#: src/ctl/mobile.tsx:293
-msgid "now"
-msgstr "nu"
 
 #. what to record: the audio
 #: src/ctl/mobile.tsx:337 src/ctl/rec.tsx:50 src/tdoa/main.tsx:343
@@ -4554,10 +4631,6 @@ msgid "What is this?"
 msgstr "Vad är det här?"
 
 #: src/ctl/sigid.tsx:41
-msgid "Tune to it"
-msgstr "Ställ in den"
-
-#: src/ctl/sigid.tsx:41
 msgid "Open the {mode} decoder"
 msgstr "Öppna {mode}-avkodaren"
 
@@ -4573,11 +4646,6 @@ msgstr "Avkoda"
 #: src/ctl/sigid.tsx:51
 msgid "the figures fit it"
 msgstr "mätvärdena stämmer"
-
-#. how sure the "what is this?" answer is
-#: src/ctl/sigid.tsx:51
-msgid "likely"
-msgstr "trolig"
 
 #. how sure the "what is this?" answer is
 #: src/ctl/sigid.tsx:51
@@ -4648,48 +4716,48 @@ msgstr "Tränad på syntetiska signaler; en gissning, inte en avkodning."
 msgid "For a closer look at one signal: its ? button, or shift-drag across it on the waterfall."
 msgstr "En närmare titt på en signal: dess ?-knapp, eller Shift+dra över den i vattenfallet."
 
-#: src/ctl/spots.tsx:19
+#: src/ctl/spots.tsx:21
 msgid "Both"
 msgstr "Båda"
 
 #. DT = time offset of the decode from the slot start, in seconds
-#: src/ctl/spots.tsx:27
+#: src/ctl/spots.tsx:29
 msgid "{band} {mode}, DT {dt} s: click to tune"
 msgstr "{band} {mode}, DT {dt} s: klicka för att ställa in"
 
-#: src/ctl/spots.tsx:29
+#: src/ctl/spots.tsx:31
 msgid "{band} {mode} DX spot by {de}: click to tune"
 msgstr "{band} {mode} DX-spot av {de}: klicka för att ställa in"
 
-#: src/ctl/spots.tsx:30
+#: src/ctl/spots.tsx:32
 msgid "{band} {mode} DX spot: click to tune"
 msgstr "{band} {mode} DX-spot: klicka för att ställa in"
 
-#: src/ctl/spots.tsx:49
+#: src/ctl/spots.tsx:53
 msgid "No spots match."
 msgstr "Inga spots matchar."
 
-#: src/ctl/spots.tsx:51
+#: src/ctl/spots.tsx:55
 msgid "No spots yet: the skimmers decode every 15 s."
 msgstr "Inga spots ännu: bakgrundsavkodarna avkodar var 15:e sekund."
 
-#: src/ctl/spots.tsx:53
+#: src/ctl/spots.tsx:57
 msgid "No DX spots in this receiver's range yet."
 msgstr "Inga DX-spots inom mottagarens område ännu."
 
-#: src/ctl/spots.tsx:54
+#: src/ctl/spots.tsx:58
 msgid "No spots yet."
 msgstr "Inga spots ännu."
 
-#: src/ctl/spots.tsx:59
+#: src/ctl/spots.tsx:63
 msgid "Which spots the list shows"
 msgstr "Vilka spots listan visar"
 
-#: src/ctl/spots.tsx:66
+#: src/ctl/spots.tsx:70
 msgid "All modes"
 msgstr "Alla moder"
 
-#: src/ctl/spots.tsx:67
+#: src/ctl/spots.tsx:71
 msgid "Filter by call or text"
 msgstr "Filtrera på anropssignal eller text"
 
@@ -4873,97 +4941,97 @@ msgstr "Försök igen"
 msgid "Web-888 receiver"
 msgstr "Web-888-mottagare"
 
-#: src/map.ts:19
+#: src/map.ts:20
 msgid "This receiver's FT8/FT4/WSPR skimmers: senders with a known locator"
 msgstr "Mottagarens FT8/FT4/WSPR-bakgrundsavkodare: sändare med känd lokator"
 
-#: src/map.ts:20
+#: src/map.ts:21
 msgid "Browser"
 msgstr "Webbläsare"
 
-#: src/map.ts:20
+#: src/map.ts:21
 msgid "What this browser decoded: FT8/FT4/WSPR and JS8 senders with a known locator, HFDL aircraft positions and ground stations"
 msgstr "Det den här webbläsaren avkodat: FT8/FT4/WSPR- och JS8-sändare med känd lokator, HFDL-flygplanspositioner och markstationer"
 
-#: src/map.ts:21
+#: src/map.ts:22
 msgid "Live DX cluster spots (Spothole), from the spotter to the station"
 msgstr "Live-spots från DX-kluster (Spothole), från spottaren till stationen"
 
-#: src/map.ts:271
+#: src/map.ts:277
 msgid "ground station"
 msgstr "markstation"
 
-#: src/map.ts:275
+#: src/map.ts:281
 msgid "aircraft {n}"
 msgstr "flygplan {n}"
 
-#: src/map.ts:279
+#: src/map.ts:285
 msgid "aircraft"
 msgstr "flygplan"
 
 #. kinds of frequency labels on the spectrum: Broadcast = shortwave broadcasters, Utility = non-broadcast services (time signals, maritime, aero), Amateur = amateur radio, Station = the receiver's own list, DX spots = long-distance amateur contacts reported by the DX cluster
-#: src/markers.ts:62
+#: src/markers.ts:65
 msgid "Broadcast"
 msgstr "Rundradio"
 
 #. kinds of frequency labels on the spectrum: Broadcast = shortwave broadcasters, Utility = non-broadcast services (time signals, maritime, aero), Amateur = amateur radio, Station = the receiver's own list, DX spots = long-distance amateur contacts reported by the DX cluster
-#: src/markers.ts:62
+#: src/markers.ts:65
 msgid "Shortwave broadcasts on the air now (EiBi schedules)"
 msgstr "Kortvågsrundradio i luften nu (EiBi-scheman)"
 
-#: src/markers.ts:63
+#: src/markers.ts:66
 msgid "Time signals, maritime, aero, weather fax, beacons"
 msgstr "Tidssignaler, sjöfart, flyg, väderfax, fyrar"
 
-#: src/markers.ts:64
+#: src/markers.ts:67
 msgid "Digital-mode dials and calling frequencies of the IARU region"
 msgstr "Frekvenser för digitala moder och anropsfrekvenser i IARU-regionen"
 
-#: src/markers.ts:65
+#: src/markers.ts:68
 msgid "This receiver's own list (from its admin)"
 msgstr "Mottagarens egen lista (från dess administration)"
 
-#: src/markers.ts:66
+#: src/markers.ts:69
 msgid "Live DX cluster spots (from Spothole), the latest of each station"
 msgstr "Live-spots från DX-kluster (från Spothole), den senaste för varje station"
 
-#: src/markers.ts:148
+#: src/markers.ts:151
 msgid "{name} ({service}) {lo}-{hi} kHz: {note}"
 msgstr "{name} ({service}) {lo}–{hi} kHz: {note}"
 
-#: src/markers.ts:149
+#: src/markers.ts:152
 msgid "{name} ({service}) {lo}-{hi} kHz"
 msgstr "{name} ({service}) {lo}–{hi} kHz"
 
-#: src/markers.ts:164
+#: src/markers.ts:167
 msgid "{name} {lo}-{hi} kHz: {use}, {note}"
 msgstr "{name} {lo}–{hi} kHz: {use}, {note}"
 
-#: src/markers.ts:165
+#: src/markers.ts:168
 msgid "{name} {lo}-{hi} kHz: {use}"
 msgstr "{name} {lo}–{hi} kHz: {use}"
 
-#: src/markers.ts:176
+#: src/markers.ts:179
 msgid "narrow-band digital"
 msgstr "smalbandig digital"
 
-#: src/markers.ts:177
+#: src/markers.ts:180
 msgid "all modes"
 msgstr "alla moder"
 
-#: src/markers.ts:178
+#: src/markers.ts:181
 msgid "beacons"
 msgstr "fyrar"
 
-#: src/markers.ts:179
+#: src/markers.ts:182
 msgid "satellite"
 msgstr "satellit"
 
-#: src/markers.ts:189
+#: src/markers.ts:192
 msgid "{schedule} UTC"
 msgstr "{schedule} UTC"
 
-#: src/markers.ts:191
+#: src/markers.ts:195
 msgid "{info}: click to tune"
 msgstr "{info}: klicka för att ställa in"
 
@@ -5440,7 +5508,7 @@ msgstr "Identifieraren gissade på {mode} ({p} %), men mätvärdena passar bätt
 msgid "The identifier guessed {mode}, which the figures don't bear out."
 msgstr "Identifieraren gissade på {mode}, vilket mätvärdena inte stöder."
 
-#: src/sigdesc.ts:566 src/view/pane.tsx:43
+#: src/sigdesc.ts:566 src/view/pane.tsx:44
 msgid "{a} or {b}?"
 msgstr "{a} eller {b}?"
 
@@ -5764,7 +5832,7 @@ msgstr "inloggningen misslyckades ({status})"
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Avkodaren stannade ({why}). Stäng av den och slå på den igen."
 
-#: src/state.ts:798 src/state.ts:2978
+#: src/state.ts:798 src/state.ts:2997
 msgid "nothing was received"
 msgstr "inget togs emot"
 
@@ -5784,19 +5852,19 @@ msgstr "{name} ({s} s{lost}{when})"
 msgid "named by the clock"
 msgstr "namngiven efter klockan"
 
-#: src/state.ts:2978
+#: src/state.ts:2997
 msgid "only silence was heard"
 msgstr "bara tystnad hördes"
 
-#: src/state.ts:2988
+#: src/state.ts:3007
 msgid ", {s} s of silence left out"
 msgstr ", {s} s tystnad utelämnad"
 
-#: src/state.ts:2989
+#: src/state.ts:3008
 msgid "; ended when the audio format changed"
 msgstr "; avslutad när ljudformatet ändrades"
 
-#: src/state.ts:2990
+#: src/state.ts:3009
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
@@ -6209,51 +6277,51 @@ msgstr "{name}: ställ in dess bärvåg ({khz} kHz) i passbandet i USB, LSB elle
 msgid "No time station in the passband: pick one to tune to."
 msgstr "Ingen tidssignalstation i passbandet: välj en att ställa in."
 
-#: src/view/pane.tsx:44
+#: src/view/pane.tsx:45
 msgid "click to tune to it"
 msgstr "klicka för att ställa in den"
 
-#: src/view/pane.tsx:44
+#: src/view/pane.tsx:45
 msgid "click to open its decoder"
 msgstr "klicka för att öppna dess avkodare"
 
-#: src/view/pane.tsx:44
+#: src/view/pane.tsx:45
 msgid "click for a closer look"
 msgstr "klicka för en närmare titt"
 
-#: src/view/pane.tsx:45
+#: src/view/pane.tsx:46
 msgid "{what} ({p} %), {khz} kHz, {width} Hz wide, {db} dB: {hint}; {act}"
 msgstr "{what} ({p} %), {khz} kHz, {width} Hz bred, {db} dB: {hint}; {act}"
 
-#: src/view/pane.tsx:83
+#: src/view/pane.tsx:84
 msgid "Waterfall unavailable: {why}"
 msgstr "Vattenfallet är inte tillgängligt: {why}"
 
-#: src/view/pane.tsx:489
+#: src/view/pane.tsx:490
 msgid "{mode} skimmer, dial {khz} kHz{waiting}: click to tune there"
 msgstr "{mode}-bakgrundsavkodare, frekvens {khz} kHz{waiting}: klicka för att ställa in den frekvensen"
 
-#: src/view/pane.tsx:492
+#: src/view/pane.tsx:493
 msgid " (waiting for a channel)"
 msgstr " (väntar på en kanal)"
 
-#: src/view/pane.tsx:495
+#: src/view/pane.tsx:496
 msgid "{khz} kHz {mode}"
 msgstr "{khz} kHz {mode}"
 
-#: src/view/pane.tsx:495
+#: src/view/pane.tsx:496
 msgid "click to tune there"
 msgstr "klicka för att ställa in den frekvensen"
 
-#: src/view/pane.tsx:495
+#: src/view/pane.tsx:496
 msgid "click to listen along"
 msgstr "klicka för att lyssna med"
 
-#: src/view/pane.tsx:606
+#: src/view/pane.tsx:607
 msgid "Spectrum, frequency scale and labels (the labels near the dial are also listed as text)"
 msgstr "Spektrum, frekvensskala och etiketter (etiketterna nära den inställda frekvensen finns också som text)"
 
-#: src/view/pane.tsx:607
+#: src/view/pane.tsx:608
 msgid "Waterfall: signal strength over frequency and time"
 msgstr "Vattenfall: signalstyrka över frekvens och tid"
 
@@ -6558,3 +6626,9 @@ msgstr "Vattenfall: signalstyrka över frekvens och tid"
 
 #~ msgid "Identify the signals in the passband (CW, RTTY, FT8, SSTV, fax, voice, data modems…), in this browser"
 #~ msgstr "Identifiera signalerna i passbandet (CW, RTTY, FT8, SSTV, fax, tal, datamodem…), i den här webbläsaren"
+
+#~ msgid "No forecast for its path"
+#~ msgstr "Ingen prognos för dess sträcka"
+
+#~ msgid "Propagation forecast: heard on {pct} % of days at this hour, with 100 W and simple antennas"
+#~ msgstr "Vågutbredningsprognos: hörs {pct} % av dagarna vid den här timmen, med 100 W och enkla antenner"

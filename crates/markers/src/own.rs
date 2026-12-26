@@ -126,6 +126,7 @@ pub fn parse(text: &str) -> Result<Vec<Marker>, String> {
             params: None,
             note: get(col("note")).into(),
             schedule: get(col("schedule")).into(),
+            chance: None,
             src: "own".into(),
         });
         if out.len() > MAX_MARKERS {

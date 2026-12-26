@@ -3,6 +3,7 @@
 // skimmers' spots, this browser's own decodes and the live DX spots, each
 // with the receiving end for its line, and the bands' colours.
 
+import type { Chance } from "./chance.ts";
 import { N_, t } from "./i18n.ts";
 import { bandOf } from "./bands.ts";
 import type { DigiRow } from "./digi.ts";
@@ -42,6 +43,8 @@ export interface MapPoint {
   /** Click: a skimmer spot to tune to, or a frequency and mode. */
   spot?: Spot;
   tune?: { hz: number; mode: Tune };
+  /** The chance of hearing it here (DX spots). */
+  chance?: Chance | null;
 }
 
 /** A DX spot as `/api/map/dx` gives it. */
@@ -56,6 +59,8 @@ export interface DxMapSpot {
   note: string;
   dx_pos: LatLon | null;
   de_pos: LatLon | null;
+  /** The chance of hearing it here. */
+  chance?: Chance | null;
 }
 
 /** Band colours, chosen to stay apart with colour blindness (simulated
@@ -205,6 +210,7 @@ export function dxPoints(list: DxMapSpot[], oldest: number): MapPoint[] {
       hz: s.hz,
       text: s.note,
       tune: { hz: s.hz, mode: s.tune },
+      chance: s.chance,
     });
   }
   return latestEach(out);

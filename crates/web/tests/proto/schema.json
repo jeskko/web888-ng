@@ -176,6 +176,15 @@
         "ca_file": ""
       }
     },
+    "freedv": {
+      "description": "The stations on the FreeDV Reporter, listed in the FreeDV panel\n(apply at once).",
+      "$ref": "#/$defs/FreedvReporter",
+      "default": {
+        "enabled": false,
+        "server": "https://qso.freedv.org",
+        "ca_file": ""
+      }
+    },
     "update": {
       "description": "Updates of the OS (web888-ng-os) from the admin page: the check for\na new release and its install (apply at once).",
       "$ref": "#/$defs/Update",
@@ -1080,6 +1089,28 @@
           "minimum": 1,
           "maximum": 60,
           "default": 30
+        },
+        "ca_file": {
+          "description": "CA certificates (PEM) to check the server with; empty: the\nsystem's, else the built-in roots of Let's Encrypt.",
+          "type": "string",
+          "default": ""
+        }
+      },
+      "additionalProperties": false
+    },
+    "FreedvReporter": {
+      "description": "FreeDV stations on the air: while a listener has the FreeDV panel open,\nweb888d follows the FreeDV Reporter (<https://qso.freedv.org>), where\nFreeDV programs say on which frequency they are, when they transmit and\nwhom they hear. The panel lists the stations with the chance of hearing\neach (the VOACAP forecast for its path). web888d only reads: nothing\nabout the receiver or its listeners is sent.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "List the stations (a connection to `server` while the panel is open\nsomewhere).",
+          "type": "boolean",
+          "default": false
+        },
+        "server": {
+          "description": "The FreeDV Reporter's address.",
+          "type": "string",
+          "default": "https://qso.freedv.org"
         },
         "ca_file": {
           "description": "CA certificates (PEM) to check the server with; empty: the\nsystem's, else the built-in roots of Let's Encrypt.",

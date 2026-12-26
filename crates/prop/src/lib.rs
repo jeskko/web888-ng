@@ -354,6 +354,12 @@ pub fn path(r: &Request, t: &Target) -> PathForecast {
     p
 }
 
+/// The reliability (0 to 1) per `[band][hour]` of a signal from `t` that
+/// needs `snr_db` (dB in 1 Hz): one engine run. Never panics.
+pub fn reliability(r: &Request, t: &Target, snr_db: f64) -> Result<Vec<Vec<Option<f64>>>, String> {
+    run(&engine_request(r, t, snr_db), &r.bands_mhz).map(|a| a.rel)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

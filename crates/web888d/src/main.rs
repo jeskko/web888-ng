@@ -206,6 +206,7 @@ impl ServeArgs {
             c.report.pskreporter = false;
             c.report.wsprnet = false;
             c.dxspots.enabled = false;
+            c.freedv.enabled = false;
             web888_web::webcheck::rescue(&mut c.web);
         }
         let r = &mut c.radio;
@@ -1370,6 +1371,8 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
         if let Some(g) = shared.skim.as_ref().and_then(|s| s.gps.clone()) {
             edge_utc = Some(Box::new(move |seen| g.lock().unwrap().pps.edge_utc(seen)));
         }
+        // the stations on the FreeDV Reporter (`[freedv]`), when asked for
+        rt.spawn(web888_web::freedvrep::run(shared.live.clone()));
         // HF propagation forecasts (`[propagation]`)
         let gps = shared.skim.as_ref().and_then(|s| s.fix_locator.clone());
         rt.spawn(web888_web::prop::run(shared.live.clone(), gps));

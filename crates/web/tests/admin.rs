@@ -389,6 +389,7 @@ async fn admin_api() {
             "mqtt",
             "markers",
             "dxspots",
+            "freedv",
             "update",
             "kiwi",
             "info",

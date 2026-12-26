@@ -281,6 +281,7 @@ The machine-readable form is `GET /api/openapi.json` (§8.4).
 | `GET /api/bandplan?region=` | a region's amateur band plan and other services' bands | yes |
 | `GET /api/info` | name, location, station, description, privacy, the visitor rules | yes |
 | `GET /api/info/photo`, `/api/info/licences` | the photo; the third-party licences | yes |
+| `GET /api/freedv/stations` | FreeDV stations on the air, from the FreeDV Reporter (`[freedv]`), with the chance of hearing each; asking keeps the receiver's connection to the reporter for a minute | experimental |
 | `GET /api/propagation` | the VOACAP forecast and its inputs | experimental |
 | `GET /api/propagation/modes?from=LAT,LON&to=LAT,LON&mhz=F[&t=UNIX]` | one path's sky-wave modes (VOACAP) for each hour of `t`'s month: `{year, month, hour, ssn, ssn_source, hours}`, `hours[h]` the modes at h UTC, least lossy first (`hops`, `layer`, `elev_deg`, `delay_ms`, `vheight_km`, `loss_db`); a CORS answer for `[web] allowed_origins` | experimental |
 | `GET /api/map/info`, `/api/map/dx` | the receiver's locator; live DX spots with places | experimental |

@@ -150,6 +150,7 @@ export function getIn(obj: Json | undefined, path: string[]): Json | undefined {
 /** "wf_budget" -> "WF budget", "atten_db" -> "Attenuator (dB)" */
 export function label(key: string): string {
   if (key === "dxspots") return "DX spots";
+  if (key === "freedv") return "FreeDV stations";
   if (key === "update") return "OS updates";
   if (key === "timecode") return "Time codes";
   if (key === "timesync") return "Time sync";

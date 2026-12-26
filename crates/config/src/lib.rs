@@ -95,6 +95,9 @@ pub struct Config {
     /// Live DX spots from a Spothole server, as labels on the spectrum
     /// (apply at once).
     pub dxspots: DxSpots,
+    /// The stations on the FreeDV Reporter, listed in the FreeDV panel
+    /// (apply at once).
+    pub freedv: FreedvReporter,
     /// Updates of the OS (web888-ng-os) from the admin page: the check for
     /// a new release and its install (apply at once).
     pub update: Update,
@@ -1061,6 +1064,35 @@ impl Default for DxSpots {
     }
 }
 
+/// FreeDV stations on the air: while a listener has the FreeDV panel open,
+/// web888d follows the FreeDV Reporter (<https://qso.freedv.org>), where
+/// FreeDV programs say on which frequency they are, when they transmit and
+/// whom they hear. The panel lists the stations with the chance of hearing
+/// each (the VOACAP forecast for its path). web888d only reads: nothing
+/// about the receiver or its listeners is sent.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(default, deny_unknown_fields)]
+pub struct FreedvReporter {
+    /// List the stations (a connection to `server` while the panel is open
+    /// somewhere).
+    pub enabled: bool,
+    /// The FreeDV Reporter's address.
+    pub server: String,
+    /// CA certificates (PEM) to check the server with; empty: the
+    /// system's, else the built-in roots of Let's Encrypt.
+    pub ca_file: PathBuf,
+}
+
+impl Default for FreedvReporter {
+    fn default() -> Self {
+        FreedvReporter {
+            enabled: false,
+            server: "https://qso.freedv.org".into(),
+            ca_file: PathBuf::new(),
+        }
+    }
+}
+
 /// OS updates: on the web888-ng-os image (with RAUC), the admin page shows
 /// whether a newer release is out and installs it into the other root
 /// slot (the receiver keeps running; a reboot starts the new system, and
@@ -1484,6 +1516,7 @@ impl Config {
             || self.kiwi != new.kiwi
             || self.markers != new.markers
             || self.dxspots != new.dxspots
+            || self.freedv != new.freedv
             || self.update != new.update
             || a.default_freq != b.default_freq
             || a.wf_budget != b.wf_budget

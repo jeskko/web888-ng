@@ -18,6 +18,8 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["preserve_order"] }
 crossbeam-channel = "0.5.17"
 hyper-util = { version = "0.1.21", features = ["server-auto", "tokio", "service", "http1", "http2"] }
+# (the version axum uses) the FreeDV Reporter's WebSocket
+tokio-tungstenite = { version = "0.29.0", default-features = false, features = ["handshake"] }
 tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "logging", "tls12"] }
 rcgen = { version = "0.14.10", default-features = false, features = ["pem", "ring"] }
 web888-config.workspace = true

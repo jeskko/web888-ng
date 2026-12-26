@@ -293,6 +293,9 @@
           "src": {
             "type": "string",
             "description": "eibi, utility, amateur, own, dx"
+          },
+          "chance": {
+            "$ref": "#/components/schemas/Chance"
           }
         },
         "required": [
@@ -311,6 +314,10 @@
             "items": {
               "$ref": "#/components/schemas/Marker"
             }
+          },
+          "pending": {
+            "type": "integer",
+            "description": "paths whose forecast is being computed: ask again in a few seconds"
           }
         },
         "required": [
@@ -831,6 +838,9 @@
                     "type": "number"
                   },
                   "description": "[lat, lon]"
+                },
+                "chance": {
+                  "$ref": "#/components/schemas/Chance"
                 }
               },
               "required": [
@@ -847,12 +857,159 @@
               ],
               "additionalProperties": false
             }
+          },
+          "pending": {
+            "type": "integer",
+            "description": "paths whose forecast is being computed: ask again in a few seconds"
           }
         },
         "required": [
           "spots"
         ],
         "additionalProperties": false
+      },
+      "Chance": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "description": "the chance of hearing it here now; null: not known (yet)",
+        "required": [
+          "level",
+          "forecast",
+          "near"
+        ],
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "likely",
+              "possible",
+              "unlikely"
+            ]
+          },
+          "forecast": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "VOACAP's reliability for the path at this hour (0 to 1)"
+          },
+          "near": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "description": "a receiver within 1000 km of this one that hears it (then `likely`, whatever the forecast)",
+            "properties": {
+              "by": {
+                "type": "string"
+              },
+              "km": {
+                "type": "number"
+              },
+              "snr": {
+                "type": "number"
+              },
+              "ago": {
+                "type": "number",
+                "description": "seconds"
+              }
+            }
+          }
+        }
+      },
+      "FreedvStations": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "connected",
+          "stations"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "`[freedv] enabled`"
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "following the FreeDV Reporter; false at first: asking starts the connection"
+          },
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "why it isn't connected"
+          },
+          "online": {
+            "type": "integer",
+            "description": "stations on the reporter, on any frequency"
+          },
+          "stations": {
+            "type": "array",
+            "description": "those in the receiver's range that transmit or did in the last hour, the latest first",
+            "items": {
+              "type": "object",
+              "properties": {
+                "call": {
+                  "type": "string"
+                },
+                "grid": {
+                  "type": "string"
+                },
+                "hz": {
+                  "type": "number",
+                  "description": "the dial"
+                },
+                "sideband": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "usb",
+                    "lsb",
+                    null
+                  ]
+                },
+                "mode": {
+                  "type": "string",
+                  "description": "RADEV2, RADEV1, ..."
+                },
+                "tx": {
+                  "type": "boolean",
+                  "description": "transmitting now"
+                },
+                "ago": {
+                  "type": "number",
+                  "description": "seconds since it last transmitted"
+                },
+                "km": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "distance"
+                },
+                "bearing": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "description": "from the receiver (degrees)"
+                },
+                "chance": {
+                  "$ref": "#/components/schemas/Chance"
+                },
+                "heard_by": {
+                  "type": "integer",
+                  "description": "receivers that reported it in the last 10 minutes"
+                }
+              }
+            }
+          }
+        }
       },
       "Propagation": {
         "type": "object",
@@ -1324,6 +1481,30 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/freedv/stations": {
+      "get": {
+        "summary": "FreeDV stations on the air (from the FreeDV Reporter) and the chance of hearing them",
+        "tags": [
+          "public"
+        ],
+        "x-stability": "experimental",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreedvStations"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "a listener password is set and the request may not read"
           }
         }
       }

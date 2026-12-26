@@ -2,7 +2,10 @@
 // FreeDV (RADE V2) in the browser (pure parts, unit-tested): the usual
 // frequencies, the receiver's state as the worker gives it
 // (freedv/worker.ts, the web888-rade crate in WebAssembly), and the log
-// of overs heard.
+// of overs heard, and the stations on the FreeDV Reporter in the order of
+// their chance here.
+
+import type { Chance } from "./chance.ts";
 
 /** The rate of what the worker gives to be heard. */
 export const FREEDV_RATE = 16000;
@@ -72,4 +75,42 @@ export function freedvFits(lo: number, hi: number): boolean {
 export function overTime(o: FreedvOver): string {
   const s = Math.round(o.to - o.from);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
+
+/** A station of `GET /api/freedv/stations`. */
+export interface FreedvStation {
+  call: string;
+  grid: string;
+  /** The dial. */
+  hz: number;
+  sideband: "usb" | "lsb" | null;
+  mode: string;
+  tx: boolean;
+  /** Seconds since it last transmitted. */
+  ago: number;
+  km: number | null;
+  bearing: number | null;
+  /** The chance of hearing it here. */
+  chance: Chance | null;
+  heard_by: number;
+}
+
+export interface FreedvStations {
+  enabled: boolean;
+  connected: boolean;
+  error?: string | null;
+  online?: number;
+  stations: FreedvStation[];
+}
+
+/** Whether this page decodes what the station sends (not said: probably). */
+export function freedvDecodes(s: FreedvStation): boolean {
+  return s.mode === "" || s.mode === "RADEV2";
+}
+
+/** The stations, the best to tune to first: what can be decoded, then
+ * those transmitting, then by the chance, then the latest. */
+export function sortStations(l: FreedvStation[]): FreedvStation[] {
+  const rank = (s: FreedvStation) => ({ likely: 3, possible: 2, unlikely: 0, none: 1 })[s.chance?.level ?? "none"];
+  return [...l].sort((a, b) => Number(freedvDecodes(b)) - Number(freedvDecodes(a)) || Number(b.tx) - Number(a.tx) || rank(b) - rank(a) || (b.chance?.forecast ?? 0) - (a.chance?.forecast ?? 0) || a.ago - b.ago || (a.call < b.call ? -1 : 1));
 }

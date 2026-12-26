@@ -73,6 +73,8 @@ export interface FreqLabel<T = unknown> {
   hz: number;
   text: string;
   colour: string;
+  /** A disc before the text, filled so far, in its own colour. */
+  light?: { fill: number; colour: string };
   item: T;
 }
 
@@ -377,7 +379,9 @@ export class Spectrum {
       ctx.textAlign = "center";
       const rowH = LABEL_ROW_PX * dpr;
       const top = LABEL_TOP_PX * dpr;
-      const items = labels.map((l) => ({ item: l, x: x(l.hz), width: ctx.measureText(l.text).width })).filter((l) => l.x >= 0 && l.x <= w);
+      const disc = 7 * dpr; // and a gap
+      const wide = (l: FreqLabel) => ctx.measureText(l.text).width + (l.light ? disc + 3 * dpr : 0);
+      const items = labels.map((l) => ({ item: l, x: x(l.hz), width: wide(l) })).filter((l) => l.x >= 0 && l.x <= w);
       for (const p of placeLabels(items, LABEL_ROWS, 4 * dpr)) {
         const l = p.item;
         const y0 = top + Math.max(p.row, 0) * rowH;
@@ -387,11 +391,33 @@ export class Spectrum {
           ctx.fillRect(Math.round(p.x), top + LABEL_ROWS * rowH, dpr, 3 * dpr);
           continue;
         }
-        const tw = ctx.measureText(l.text).width;
+        const tw = wide(l);
         ctx.fillStyle = "rgba(11, 14, 22, 0.7)";
         ctx.fillRect(p.x - tw / 2 - dpr, y0, tw + 2 * dpr, rowH - 2 * dpr);
+        const base = y0 + rowH - 5 * dpr;
         ctx.fillStyle = l.colour;
-        ctx.fillText(l.text, p.x, y0 + rowH - 5 * dpr);
+        if (l.light) {
+          // the disc at the left end, the text at the right
+          ctx.textAlign = "right";
+          ctx.fillText(l.text, p.x + tw / 2, base);
+          ctx.textAlign = "center";
+          const r = disc / 2 - dpr / 2;
+          const cx = p.x - tw / 2 + disc / 2;
+          const cy = base - 3.5 * dpr;
+          ctx.fillStyle = ctx.strokeStyle = l.light.colour;
+          ctx.lineWidth = dpr;
+          ctx.beginPath();
+          ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+          ctx.stroke();
+          if (l.light.fill > 0) {
+            // from the left
+            const half = Math.PI * l.light.fill;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, Math.PI - half, Math.PI + half);
+            ctx.fill();
+          }
+          ctx.fillStyle = l.colour;
+        } else ctx.fillText(l.text, p.x, base);
         ctx.fillRect(Math.round(p.x), y0 + rowH - 2 * dpr, dpr, 3 * dpr);
         this.labelHits.push({ x0: p.x - tw / 2, x1: p.x + tw / 2, y0, y1: y0 + rowH, item: l.item });
       }

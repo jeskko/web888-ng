@@ -4,6 +4,7 @@
 // colours, the ribbon's pieces for a view, and the texts (pure,
 // unit-tested).
 
+import { chanceTitle, type Chance } from "./chance.ts";
 import { formatKhz } from "./fmt.ts";
 import { N_, t } from "./i18n.ts";
 
@@ -21,6 +22,8 @@ export interface FreqMarker {
   category?: string;
   note?: string;
   schedule?: string;
+  /** The chance of hearing it here (DX spots). */
+  chance?: Chance;
   src: string;
 }
 
@@ -188,6 +191,7 @@ export function markerTitle(m: FreqMarker): string {
   const parts = [`${khz(m.hz)} kHz ${m.name} (${kind}${m.mode.toUpperCase()})`];
   if (m.schedule) parts.push(t("{schedule} UTC", { schedule: m.schedule }));
   if (m.note) parts.push(m.note);
+  if (m.chance) parts.push(chanceTitle(m.chance));
   return t("{info}: click to tune", { info: parts.join(" · ") });
 }
 

@@ -233,6 +233,7 @@ impl Entry {
             params: None,
             note,
             schedule,
+            chance: None,
             src: "eibi".into(),
         }
     }
