@@ -94,10 +94,26 @@ await tap(...(await grip()));
 await sleep(300);
 console.log("again:", (await grip())[1]);
 await p.shot(`${out}/tabs.png`);
-await size(+H, +W);
+// held sideways, less what the browser's own bars take
+const [SW, SH] = [+H, +W - (Number(process.env.BARS) || 70)];
+await size(SW, SH);
 await sleep(800);
-console.log("sideways: view", await rect(".m-view"), "panel", await rect(".m-panel"), "·", await cut(".m-app"));
-await p.shot(`${out}/sideways.png`);
+const wf = async () => (await rect(".pane .waterfall"))?.slice(2).join("x");
+console.log(`sideways ${SW}x${SH}: waterfall`, await wf(), "panel", await rect(".m-panel"), "wheel", await rect(".m-wheel"), "·", await cut(".m-dock"));
+await p.shot(`${out}/side-panel.png`);
+while (await rect(".m-panel")) { await click(".m-panel .close"); await sleep(200); }
+await sleep(400);
+console.log("  alone: waterfall", await wf(), "dock's end", await p.ev("Math.round(document.querySelector('.m-dock').getBoundingClientRect().bottom)"), "its content's", await p.ev("Math.round(document.querySelector('.m-wheel').getBoundingClientRect().bottom)"));
+await p.shot(`${out}/side.png`);
+const shut = () => click(".m-sheet-head button:last-child");
+for (const [name, ...sels] of [["keypad", ".m-freq"], ["bands", ".m-keys .m-row:nth-child(2) button:last-child"], ["decoders", decoders], ["menu", more], ["noise", more, ".m-menu button:nth-child(2)"], ["waterfall", more, ".m-menu button:nth-child(4)"], ["config", more, ".m-menu button:last-child"]]) {
+  for (const x of sels) { await click(x); await sleep(300); }
+  const b = await p.ev("(() => { const b = document.querySelector('.m-sheet-body'); return [b.scrollHeight, b.clientHeight].join('/'); })()");
+  console.log(`  ${name}:`, await rect(".m-sheet"), "content/shown", b, "·", await cut(".m-sheet"));
+  await p.shot(`${out}/side-${name}.png`);
+  await shut();
+  await sleep(200);
+}
 await size(+W, +H);
 await sleep(500);
 while (await rect(".m-panel")) { await click(".m-panel .close"); await sleep(200); }

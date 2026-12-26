@@ -61,6 +61,10 @@ a touch device held sideways (`pointer: coarse` and at most 500 px high).
   decoders and for the map, spots and pictures. Its bar is one row, swiped
   sideways where it is longer. Held sideways, the panel is beside the
   waterfall.
+* **Held sideways** (at most 500 px high): the dial and the dock are a
+  column on the right, the waterfall as tall as the screen; a low sheet
+  covers the column and a part of the view. Stacked as upright, they left
+  the waterfall a few pixels under Safari's own bars.
 * **More**: a menu of one screen. What is adjusted by eye or ear (audio,
   noise, passband, waterfall, labels, memories, users) opens as a low sheet
   over the dock: no dimming, the waterfall above it still tunes. ◀ goes
@@ -97,8 +101,7 @@ a touch device held sideways (`pointer: coarse` and at most 500 px high).
   short-way-round angle, keypad entry and its meaning, band lookup, the
   tune sync.
 * Not done: inertia on the wheel (a flick), haptics on iOS (Safari has no
-  `vibrate`), a landscape layout of its own (the dock stays at the
-  bottom), swipe on the dial, an "add to home screen" manifest.
+  `vibrate`), swipe on the dial, an "add to home screen" manifest.
 
 ## 5. Open questions
 

@@ -493,13 +493,6 @@ pre.log { flex: 1; margin: 0; min-height: 200px; overflow: auto; white-space: pr
 .m-app .m-panel .spots-bar input[type="text"] { width: 8em; flex: none; }
 .m-app .m-panel .spots-bar button, .m-app .m-panel .spots-bar select, .m-app .m-panel .spots-bar input[type="text"] { min-height: 38px; padding: 4px 10px; font-size: 1rem; }
 .m-app .m-panel .spots-bar .close { position: sticky; top: 0; right: 8px; min-width: 40px; margin: 0 8px 0 auto; background: var(--panel); box-shadow: 0 0 0 8px var(--panel); }
-@media (orientation: landscape) and (max-height: 500px) {
-  .m-mid { flex-direction: row; }
-  .m-panel .spots-bar select { max-width: 20vw; }
-  .m-panel { flex: 0 0 50%; border-top: 0; border-left: 1px solid var(--line); padding-top: 6px; }
-  .m-app .m-grip { display: none; }
-  .m-sheet.low { max-height: 70dvh; }
-}
 .m-sheet .status { padding: 8px 0 0; }
 .m-sheet .status .right { align-items: center; margin-left: 0; width: 100%; gap: 4px 20px; }
 .m-sheet .status .link { padding: 0; border: 0; box-shadow: none; font-size: 1rem; }
@@ -517,6 +510,36 @@ pre.log { flex: 1; margin: 0; min-height: 200px; overflow: auto; white-space: pr
   .m-app .m-keys button { font-size: 1rem; }
   .m-keys .m-row:nth-child(2) > * { flex: 1 1 auto; }
   .m-cap { width: 60px; height: 60px; margin: -30px 0 0 -30px; }
+}
+
+/* held sideways: the dial and the dock in a column on the right, the
+   waterfall (and a panel beside it) as tall as the screen */
+@media (orientation: landscape) and (max-height: 500px) {
+  .m-app { display: grid; grid-template: "banner banner" auto "mid top" auto "mid dock" minmax(0, 1fr) / minmax(0, 1fr) auto; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  .m-app > .banner { grid-area: banner; }
+  .m-mid { grid-area: mid; flex-direction: row; }
+  .m-view { min-height: 0; }
+  .m-panel { flex: 0 0 50%; border-top: 0; border-left: 1px solid var(--line); padding-top: 6px; }
+  .m-panel .spots-bar select { max-width: 20vw; }
+  .m-app .m-grip { display: none; }
+  .m-top { grid-area: top; width: 256px; box-sizing: border-box; padding: 4px 10px 0; border-left: 1px solid var(--line); }
+  .m-top .m-freq { font-size: 2rem; }
+  .m-info { height: 18px; font-size: 0.9286rem; }
+  .m-meter { margin: 2px -10px 0; }
+  .m-dock { grid-area: dock; width: 256px; box-sizing: border-box; min-height: 0; flex-direction: column; justify-content: space-evenly; gap: 6px; padding: 6px 10px max(6px, env(safe-area-inset-bottom)); border-top: 0; border-left: 1px solid var(--line); }
+  .m-keys { flex: none; width: 100%; gap: 5px; }
+  .m-app .m-keys button { min-height: 38px; font-size: 1rem; }
+  /* what the keys leave: the column less the dial (65 px), the keys and the gaps */
+  .m-wheel { --d: clamp(84px, calc(100dvh - 218px - env(safe-area-inset-bottom)), 170px); width: var(--d); height: var(--d); }
+  .m-cap { width: 48%; height: 48%; margin: 0; transform: translate(-50%, -50%); min-height: 0 !important; font-size: 0.8571rem !important; }
+  .m-sheet { max-height: 96dvh; }
+  .m-sheet-back { padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  /* over the column and a part of the view: the rest of it stays in use */
+  .m-sheet.low { inset: 0 0 0 auto; box-sizing: border-box; width: calc(max(256px, min(400px, 50vw)) + env(safe-area-inset-right)); padding-right: env(safe-area-inset-right); max-height: none; border-top: 0; border-left: 1px solid var(--line); border-radius: 0; }
+  .m-sheet-head { padding: 4px 14px; }
+  .m-menu, .m-bands, .m-pad { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .m-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .m-pad .k { min-height: 50px; }
 }
 
 .ico { width: 22px; height: 22px; fill: currentColor; display: block; margin: 0 auto; }
