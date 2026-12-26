@@ -38,10 +38,10 @@ test("what it means: quiet only when everything is known to be", () => {
 });
 
 test("paths: noted when much, or all of it", () => {
-  const s: Space = { ...quiet, aurora_pct: { time: "", here: 3, paths: [12, 45] }, absorbed_mhz: { time: "", here: 0, paths: [0.2, 14.6] } };
+  const s: Space = { ...quiet, aurora_pct: { time: "", here: 3, paths: [30, 55] }, absorbed_mhz: { time: "", here: 0, paths: [0.2, 14.6] } };
   assert.deepEqual(pathNotes(s, 0), []);
-  assert.deepEqual(pathNotes(s, 0, true), ["aurora 12 %"]);
-  assert.deepEqual(pathNotes(s, 1), ["aurora 45 %", "absorbed < 15 MHz"]);
+  assert.deepEqual(pathNotes(s, 0, true), ["aurora 30 %"]);
+  assert.deepEqual(pathNotes(s, 1), ["aurora 55 %", "absorbed < 15 MHz"]);
   assert.deepEqual(pathNotes(null, 0, true), []);
   assert.deepEqual([7.1, 14.1, 18.1].map((f) => absorbed(s, 1, f)), [true, true, false]);
   assert.equal(absorbed(s, 0, 0.1), false);

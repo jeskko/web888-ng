@@ -52,7 +52,7 @@ export interface Space extends SpaceBrief {
 export type Level = "good" | "fair" | "poor";
 
 /** From here on a path is said to be affected. */
-export const AURORA_PCT = 30;
+export const AURORA_PCT = 50;
 export const ABSORBED_MHZ = 5;
 /** A solar wind this far south (nT) brings storms. */
 const BZ_SOUTH = -10;
@@ -100,7 +100,7 @@ export function spaceNotes(s: Space, kp: KpNow | null): string[] {
   return out;
 }
 
-/** What the way from region `i` meets now ("aurora 45 %"), when it is
+/** What the way from region `i` meets now ("aurora 55 %"), when it is
  *  much; with `all`, whatever is known. */
 export function pathNotes(s: Space | null | undefined, i: number, all = false): string[] {
   const out: string[] = [];

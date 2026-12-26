@@ -524,7 +524,8 @@ layout and several ideas come from the author's `jeskko/wx`.
 
 * **The last two are grids over the Earth**, looked up at the receiver and
   along the great circle from each region. A region is marked when its path
-  meets aurora of 30 % or more, or absorption at 5 MHz or higher; bands
+  meets aurora of 50 % or more (on a quiet evening paths in the north
+  reach 30 %), or absorption at 5 MHz or higher; bands
   below that frequency are striped. The forecast's figures don't change.
   How well the marks agree with real reception isn't measured.
 * **Fetched only while somebody looks.** The status bar ("SFI 96 · A 14 ·
