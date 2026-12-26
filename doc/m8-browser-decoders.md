@@ -595,9 +595,28 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   1 Hz, which is 0 dB in 3 kHz; speech 48, CW 27, FT8 13), one engine run per
   2 by 1 degree square and kind of signal, kept for the month; or a receiver
   within 1000 km that hears it. **Not yet compared with what is received.**
-* **Not done:** the text channel (a call sign in 25 bit/s beside the
-  speech: `Status::bit` has its soft bits; the coding is in freedv-gui).
-  The speech isn't in the page's audio recording, which keeps the radio's
+* **Who it is** (`crates/rade/src/text.rs`): beside the speech a V2 signal
+  repeats its sender's call sign, a bit with each frame (25 a second): 8
+  characters to a block of 112 bits (4.5 s; LDPC(112,56), CRC-8,
+  interleaved), longer ones in up to 4 blocks. That is all freedv-backend,
+  which defines it, sends: no locator, no name. Repeats are summed. The CRC
+  alone passes noise some 6 times an hour, so a block must decode twice,
+  from different bits, in this over or an earlier one; then 20 hours of
+  noise gave nothing. In noise (each over 60 s, median time to the call sign,
+  100 overs each):
+
+  | bit SNR | 8 characters or fewer | 9 to 16 |
+  |---|---|---|
+  | 3 dB | 11 s | 20 s |
+  | 0 dB | 15 s | 32 s |
+  | −3 dB | 20 s | 42 s |
+  | −4.6 dB | 29 s | 41 of 100 in time |
+
+  Off the air (166 minutes of 20 and 40 m, 2026-12-26): ten stations; of
+  the overs over 13.5 s 40 of 55 had their call sign, of those of 9 to 13.5 s
+  20 of 42, of shorter ones hardly any. The panel shows it with the state
+  and in the list of overs.
+* **Not done:** the speech isn't in the page's audio recording, which keeps the radio's
   sound.
 * **Sideband.** FreeDV's rule is USB on every band, but on 40 m LSB is
   heard too. The prefix looks the same either way, so on the wrong

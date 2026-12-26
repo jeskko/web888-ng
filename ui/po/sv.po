@@ -79,7 +79,7 @@ msgstr "Vanlig HTTP: lösenordet går okrypterat över nätverket. Använd {http
 msgid "Back to the receiver"
 msgstr "Tillbaka till mottagaren"
 
-#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:904 src/admin/configform.tsx:263 src/ctl/freedv.tsx:64 src/ctl/info.tsx:141 src/ctl/licences.tsx:170 src/ctl/prop.tsx:224
+#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:904 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:171 src/ctl/prop.tsx:224
 msgid "Loading…"
 msgstr "Laddar…"
 
@@ -367,7 +367,7 @@ msgstr "AD-omvandlarklockans PLL tappade låsningen (gånger sedan start: {n})."
 msgid "When"
 msgstr "När"
 
-#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:182
+#: src/admin/admin.tsx:501 src/ctl/freedv.tsx:193
 msgid "Length"
 msgstr "Längd"
 
@@ -2029,7 +2029,7 @@ msgstr "ett heltal krävs"
 msgid "not a text field"
 msgstr "inte ett textfält"
 
-#: src/admin/util.tsx:66 src/ctl/freedv.tsx:103
+#: src/admin/util.tsx:66 src/ctl/freedv.tsx:107
 msgid "Show fewer"
 msgstr "Visa färre"
 
@@ -3019,11 +3019,11 @@ msgstr "Neural"
 msgid "Clear the text"
 msgstr "Rensa texten"
 
-#: src/ctl/cw.tsx:40 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:79 src/ctl/freedv.tsx:136 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:48 src/ctl/timecode.tsx:72
+#: src/ctl/cw.tsx:40 src/ctl/dgps.tsx:168 src/ctl/digi.tsx:79 src/ctl/freedv.tsx:140 src/ctl/hfdl.tsx:65 src/ctl/js8.tsx:62 src/ctl/psk.tsx:35 src/ctl/rtty.tsx:48 src/ctl/timecode.tsx:72
 msgid "Clear"
 msgstr "Rensa"
 
-#: src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:81 src/ctl/digi.tsx:81 src/ctl/freedv.tsx:138 src/ctl/freedv.tsx:138 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:50 src/ctl/rtty.tsx:50
+#: src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:81 src/ctl/digi.tsx:81 src/ctl/freedv.tsx:142 src/ctl/freedv.tsx:142 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:50 src/ctl/rtty.tsx:50
 msgid "Stop decoding"
 msgstr "Sluta avkoda"
 
@@ -3153,7 +3153,7 @@ msgstr "avkodningar och DX-spottar"
 msgid "decodes"
 msgstr "avkodningar"
 
-#: src/ctl/decoders.tsx:44 src/ctl/licences.tsx:94 src/ctl/spots.tsx:20 src/map.ts:22 src/markers.ts:69
+#: src/ctl/decoders.tsx:44 src/ctl/licences.tsx:95 src/ctl/spots.tsx:20 src/map.ts:22 src/markers.ts:69
 msgid "DX spots"
 msgstr "DX-spots"
 
@@ -3169,7 +3169,7 @@ msgstr "Avkodningar från mottagarens bakgrundsavkodare"
 msgid "Live DX spots"
 msgstr "Live-DX-spots"
 
-#: src/ctl/decoders.tsx:50 src/ctl/licences.tsx:86 src/ctl/mobile.tsx:403
+#: src/ctl/decoders.tsx:50 src/ctl/licences.tsx:87 src/ctl/mobile.tsx:403
 msgid "Map"
 msgstr "Karta"
 
@@ -3437,127 +3437,135 @@ msgstr "Drift"
 msgid "Message"
 msgstr "Meddelande"
 
-#: src/ctl/freedv.tsx:56 src/ctl/freedv.tsx:58
+#: src/ctl/freedv.tsx:60 src/ctl/freedv.tsx:62
 msgid "Stations on the air"
 msgstr "Stationer i luften"
 
-#: src/ctl/freedv.tsx:59
+#: src/ctl/freedv.tsx:63
 msgid "Where FreeDV stations tell their frequency and whom they hear"
 msgstr "Här berättar FreeDV-stationer sin frekvens och vilka de hör"
 
-#: src/ctl/freedv.tsx:64
+#: src/ctl/freedv.tsx:68
 msgid "The FreeDV Reporter doesn't answer."
 msgstr "FreeDV Reporter svarar inte."
 
-#: src/ctl/freedv.tsx:66
+#: src/ctl/freedv.tsx:70
 msgid "Nobody has transmitted in the last hour."
 msgstr "Ingen har sänt den senaste timmen."
 
-#: src/ctl/freedv.tsx:71 src/ctl/info.tsx:68 src/ctl/spots.tsx:88 src/markers.ts:68
+#: src/ctl/freedv.tsx:75 src/ctl/freedv.tsx:191 src/ctl/info.tsx:68 src/ctl/spots.tsx:88 src/markers.ts:68
 msgid "Station"
 msgstr "Station"
 
-#: src/ctl/freedv.tsx:74 src/ctl/spots.tsx:87
+#: src/ctl/freedv.tsx:78 src/ctl/spots.tsx:87
 msgid "The chance of hearing it here"
 msgstr "Chansen att höra den här"
 
-#: src/ctl/freedv.tsx:74 src/ctl/spots.tsx:87
+#: src/ctl/freedv.tsx:78 src/ctl/spots.tsx:87
 msgid "Chance"
 msgstr "Chans"
 
-#: src/ctl/freedv.tsx:75
+#: src/ctl/freedv.tsx:79
 msgid "When it last transmitted"
 msgstr "När den senast sände"
 
-#: src/ctl/freedv.tsx:75
+#: src/ctl/freedv.tsx:79
 msgid "Last"
 msgstr "Senast"
 
-#: src/ctl/freedv.tsx:84
+#: src/ctl/freedv.tsx:88
 msgid "It sends {mode}, which isn't decoded here."
 msgstr "Den sänder {mode}, som inte avkodas här."
 
-#: src/ctl/freedv.tsx:84 src/ctl/sigid.tsx:41
+#: src/ctl/freedv.tsx:88 src/ctl/sigid.tsx:41
 msgid "Tune to it"
 msgstr "Ställ in den"
 
-#: src/ctl/freedv.tsx:94 src/ctl/mobile.tsx:293
+#: src/ctl/freedv.tsx:98 src/ctl/mobile.tsx:293
 msgid "now"
 msgstr "nu"
 
 #. h = hours, min = minutes (units)
-#: src/ctl/freedv.tsx:94 src/ctl/info.tsx:40 src/ctl/map.tsx:596
+#: src/ctl/freedv.tsx:98 src/ctl/info.tsx:40 src/ctl/map.tsx:596
 msgid "{n} min"
 msgstr "{n} min"
 
-#: src/ctl/freedv.tsx:103
+#: src/ctl/freedv.tsx:107
 msgid "Show all {n}"
 msgstr "Visa alla {n}"
 
-#: src/ctl/freedv.tsx:121
+#: src/ctl/freedv.tsx:125
 msgid "The usual FreeDV frequencies"
 msgstr "De vanliga FreeDV-frekvenserna"
 
-#: src/ctl/freedv.tsx:123
+#: src/ctl/freedv.tsx:127
 msgid "Frequency…"
 msgstr "Frekvens…"
 
-#: src/ctl/freedv.tsx:130
+#: src/ctl/freedv.tsx:134
 msgid "The sideband. If the speech is garbled, try the other one."
 msgstr "Sidbandet. Om talet är förvrängt, prova det andra."
 
 #. over = one transmission of a conversation, from pressing the microphone button to letting go
-#: src/ctl/freedv.tsx:135
+#: src/ctl/freedv.tsx:139
 msgid "Clear the list of overs"
 msgstr "Rensa listan över pass"
 
-#: src/ctl/freedv.tsx:144
+#: src/ctl/freedv.tsx:148
 msgid "FreeDV is decoded in USB or LSB: choose one."
 msgstr "FreeDV avkodas i USB eller LSB: välj ett av dem."
 
-#: src/ctl/freedv.tsx:145
+#: src/ctl/freedv.tsx:149
 msgid "The passband cuts the signal: it takes 1000 to 1940 Hz."
 msgstr "Passbandet skär av signalen: den upptar 1000–1940 Hz."
 
-#: src/ctl/freedv.tsx:149
+#: src/ctl/freedv.tsx:153
 msgid "Loading the decoder…"
 msgstr "Läser in avkodaren…"
 
-#: src/ctl/freedv.tsx:152
+#: src/ctl/freedv.tsx:156
 msgid "Decoding"
 msgstr "Avkodar"
 
-#: src/ctl/freedv.tsx:153
+#: src/ctl/freedv.tsx:160
+msgid "The call sign the signal itself carries"
+msgstr "Anropssignalen som signalen själv bär med sig"
+
+#: src/ctl/freedv.tsx:163
 msgid "Signal to noise in 3 kHz, and how far the signal is from its place"
 msgstr "Signal/brus i 3 kHz, och hur långt signalen är från sin plats"
 
-#: src/ctl/freedv.tsx:160
+#: src/ctl/freedv.tsx:170
 msgid "A signal is there, but too high to decode."
 msgstr "En signal finns här, men för högt upp för att avkodas."
 
-#: src/ctl/freedv.tsx:160
+#: src/ctl/freedv.tsx:170
 msgid "A signal is there, but too low to decode."
 msgstr "En signal finns här, men för långt ner för att avkodas."
 
-#: src/ctl/freedv.tsx:162
+#: src/ctl/freedv.tsx:172
 msgid "Move the dial to the signal"
 msgstr "Flytta avstämningen till signalen"
 
-#: src/ctl/freedv.tsx:163
+#: src/ctl/freedv.tsx:173
 msgid "Tune {hz} Hz"
 msgstr "Ställ in {hz} Hz"
 
-#: src/ctl/freedv.tsx:168
+#: src/ctl/freedv.tsx:178
 msgid "No FreeDV signal here."
 msgstr "Ingen FreeDV-signal här."
 
-#: src/ctl/freedv.tsx:173
+#: src/ctl/freedv.tsx:183
 msgid "Play nothing while no FreeDV signal is decoded; otherwise the radio's own sound"
 msgstr "Spela ingenting medan ingen FreeDV-signal avkodas; annars hörs radions eget ljud"
 
-#: src/ctl/freedv.tsx:174
+#: src/ctl/freedv.tsx:184
 msgid "Silence between overs"
 msgstr "Tyst mellan passen"
+
+#: src/ctl/freedv.tsx:191
+msgid "The call sign the signal itself carries: it takes some 5 to 15 seconds to receive"
+msgstr "Anropssignalen som signalen själv bär med sig: det tar omkring 5 till 15 sekunder att ta emot den"
 
 #. kinds of HFDL message parts (the worker names them; ACARS stays as is): squitter = ground station announcement burst; logon/logoff = aircraft registering with / leaving a ground station; frequencies = list of channels the aircraft is told to use; system table = the ground stations' broadcast list of stations and channels; bad = part whose checksum failed
 #: src/ctl/hfdl.tsx:14
@@ -3816,7 +3824,7 @@ msgstr "Om den här mottagaren"
 msgid "← About this receiver"
 msgstr "← Om den här mottagaren"
 
-#: src/ctl/info.tsx:144 src/ctl/licences.tsx:141
+#: src/ctl/info.tsx:144 src/ctl/licences.tsx:142
 msgid "Licences and credits"
 msgstr "Licenser och tack"
 
@@ -4074,115 +4082,115 @@ msgid "{lib} (BSD-3-Clause), a Rust implementation of Opus following libopus (©
 msgstr "{lib} (BSD-3-Clause), en Rust-implementation av Opus som följer libopus (© Xiph.Org, Skype, Jean-Marc Valin med flera)."
 
 #: src/ctl/licences.tsx:59
-msgid "The receiver ported from {lib} (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), the voice from libopus's FARGAN (BSD-3-Clause, Jean-Marc Valin and others), with their networks' weights."
-msgstr "Mottagaren porterad från {lib} (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), talet från libopus FARGAN (BSD-3-Clause, Jean-Marc Valin med flera), med deras näts vikter."
+msgid "The receiver ported from {lib} (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), the call signs after {text} (BSD-2-Clause, Mooneer Salem), the voice from libopus's FARGAN (BSD-3-Clause, Jean-Marc Valin and others), with their networks' weights."
+msgstr "Mottagaren porterad från {lib} (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), anropssignalerna efter {text} (BSD-2-Clause, Mooneer Salem), talet från libopus FARGAN (BSD-3-Clause, Jean-Marc Valin med flera), med deras näts vikter."
 
-#: src/ctl/licences.tsx:64 src/ctl/mobile.tsx:411
+#: src/ctl/licences.tsx:65 src/ctl/mobile.tsx:411
 msgid "Propagation"
 msgstr "Vågutbredning"
 
-#: src/ctl/licences.tsx:65
+#: src/ctl/licences.tsx:66
 msgid "{lib} (Apache-2.0, © 2026 Jonathan McSweet), a translation of VOACAP (Voice of America; NTIA/ITS, a US Government work; maintained by Greg Hand; voacapl by J.A. Watson, CC0). NTIA/ITS makes no warranty as to its accuracy and does not endorse its use."
 msgstr "{lib} (Apache-2.0, © 2026 Jonathan McSweet), en portering av VOACAP (Voice of America; NTIA/ITS, ett verk av USA:s regering; underhålls av Greg Hand; voacapl av J.A. Watson, CC0). NTIA/ITS lämnar ingen garanti för dess riktighet och ställer sig inte bakom dess användning."
 
-#: src/ctl/licences.tsx:75
+#: src/ctl/licences.tsx:76
 msgid "Ionospheric maps"
 msgstr "Jonosfärskartor"
 
-#: src/ctl/licences.tsx:76
+#: src/ctl/licences.tsx:77
 msgid "VOACAP's coefficients: NTIA/ITS work, and CCIR Reports 322 (atmospheric noise) and 340 (foF2, M(3000)F2), which ITU-R Study Group 3 publishes for free use in its {sw}. Not covered by the GPL."
 msgstr "VOACAP:s koefficienter: NTIA/ITS:s verk, samt CCIR-rapporterna 322 (atmosfäriskt brus) och 340 (foF2, M(3000)F2), som ITU-R:s studiegrupp 3 publicerar för fri användning i sin {sw}. Omfattas inte av GPL."
 
-#: src/ctl/licences.tsx:78
+#: src/ctl/licences.tsx:79
 msgid "P.372 and P.533 software"
 msgstr "P.372- och P.533-programvara"
 
-#: src/ctl/licences.tsx:82
+#: src/ctl/licences.tsx:83
 msgid "Shortwave schedules"
 msgstr "Kortvågsscheman"
 
-#: src/ctl/licences.tsx:83
+#: src/ctl/licences.tsx:84
 msgid "{lib} by Eike Bierwirth, free to use and distribute."
 msgstr "{lib} av Eike Bierwirth, fri att använda och sprida."
 
-#: src/ctl/licences.tsx:87
+#: src/ctl/licences.tsx:88
 msgid "{lib} (public domain), via world-atlas."
 msgstr "{lib} (public domain), via world-atlas."
 
-#: src/ctl/licences.tsx:90
+#: src/ctl/licences.tsx:91
 msgid "Space weather"
 msgstr "Rymdväder"
 
-#: src/ctl/licences.tsx:91
+#: src/ctl/licences.tsx:92
 msgid "Sunspot predictions and the K index from {lib} (when the owner lets the receiver fetch them)."
 msgstr "Solfläcksprognoser och K-index från {lib} (när ägaren låter mottagaren hämta dem)."
 
-#: src/ctl/licences.tsx:95
+#: src/ctl/licences.tsx:96
 msgid "From {lib} (DX clusters, POTA, SOTA and others), when enabled."
 msgstr "Från {lib} (DX-kluster, POTA, SOTA med flera), när det är aktiverat."
 
-#: src/ctl/licences.tsx:97
+#: src/ctl/licences.tsx:98
 msgid "Band plans, stations"
 msgstr "Bandplaner, stationer"
 
-#: src/ctl/licences.tsx:97
+#: src/ctl/licences.tsx:98
 msgid "Our own compilation from the IARU's, the ITU's and the operators' publications."
 msgstr "Vår egen sammanställning från IARU:s, ITU:s och stationernas egna publikationer."
 
-#: src/ctl/licences.tsx:137
+#: src/ctl/licences.tsx:138
 msgid "The library list didn't load ({msg})."
 msgstr "Bibliotekslistan laddades inte ({msg})."
 
-#: src/ctl/licences.tsx:143
+#: src/ctl/licences.tsx:144
 msgid "{server}: free software under the {gpl}. Sources: {web}, {hw}, {os}. Not affiliated with the Web-888 / RX-888 vendor."
 msgstr "{server}: fri programvara under {gpl}. Källkod: {web}, {hw}, {os}. Inte knutet till leverantören av Web-888 / RX-888."
 
-#: src/ctl/licences.tsx:145
+#: src/ctl/licences.tsx:146
 msgid "GNU GPL, version 3 or later"
 msgstr "GNU GPL, version 3 eller senare"
 
-#: src/ctl/licences.tsx:146
+#: src/ctl/licences.tsx:147
 msgid "the server and web UI"
 msgstr "servern och webbgränssnittet"
 
-#: src/ctl/licences.tsx:147
+#: src/ctl/licences.tsx:148
 msgid "the FPGA design and driver"
 msgstr "FPGA-designen och drivrutinen"
 
-#: src/ctl/licences.tsx:148
+#: src/ctl/licences.tsx:149
 msgid "the OS image"
 msgstr "OS-avbilden"
 
 #. AI = artificial intelligence
-#: src/ctl/licences.tsx:152
+#: src/ctl/licences.tsx:153
 msgid "AI"
 msgstr "AI"
 
-#: src/ctl/licences.tsx:154
+#: src/ctl/licences.tsx:155
 msgid "The CW decoder and the signal identifier use small neural networks, trained by this project on synthetic signals; they run in your browser, and what they say can be wrong. Much of web888-ng's code and documentation was written with an AI coding assistant (Anthropic's Claude) at the project author's direction."
 msgstr "CW-avkodaren och signalidentifieringen använder små neurala nätverk, tränade av det här projektet på syntetiska signaler; de körs i din webbläsare, och det de säger kan vara fel. Mycket av web888-ng:s kod och dokumentation har skrivits med en AI-kodassistent (Anthropics Claude) under projektförfattarens ledning."
 
-#: src/ctl/licences.tsx:158
+#: src/ctl/licences.tsx:159
 msgid "Code it builds on"
 msgstr "Kod som det bygger på"
 
-#: src/ctl/licences.tsx:160
+#: src/ctl/licences.tsx:161
 msgid "Data"
 msgstr "Data"
 
-#: src/ctl/licences.tsx:162
+#: src/ctl/licences.tsx:163
 msgid "Libraries"
 msgstr "Bibliotek"
 
-#: src/ctl/licences.tsx:165
+#: src/ctl/licences.tsx:166
 msgid "In the server (Rust crates)"
 msgstr "I servern (Rust-crates)"
 
-#: src/ctl/licences.tsx:166
+#: src/ctl/licences.tsx:167
 msgid "In this page"
 msgstr "På den här sidan"
 
-#: src/ctl/licences.tsx:167
+#: src/ctl/licences.tsx:168
 msgid "Each under its own licence, as listed; their texts are in their sources."
 msgstr "Var och en under sin egen licens, enligt listan; licenstexterna finns i deras källkod."
 

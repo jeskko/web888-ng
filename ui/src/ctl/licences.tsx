@@ -56,8 +56,9 @@ const ported = (): [string, preact.ComponentChildren][] => [
   ],
   [
     "FreeDV",
-    tx("The receiver ported from {lib} (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), the voice from libopus's FARGAN (BSD-3-Clause, Jean-Marc Valin and others), with their networks' weights.", {
+    tx("The receiver ported from {lib} (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), the call signs after {text} (BSD-2-Clause, Mooneer Salem), the voice from libopus's FARGAN (BSD-3-Clause, Jean-Marc Valin and others), with their networks' weights.", {
       lib: <A href="https://github.com/freedv/rade_c">rade_c</A>,
+      text: <A href="https://github.com/freedv/freedv-backend">freedv-backend</A>,
     }),
   ],
   [

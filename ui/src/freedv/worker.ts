@@ -2,8 +2,9 @@
 // Web Worker: the FreeDV RADE V2 receiver (crates/rade-wasm, rade.wasm)
 // off the page's thread. In: {pcm: Float32Array, gen} (12 kHz mono, USB),
 // {quiet: boolean} (silence or the radio between overs) or {reset: true}.
-// Out: {ready: true} once loaded, {audio: Float32Array, status, gen} for
-// each pcm (16 kHz: the speech, else what is heard between overs),
+// Out: {ready: true} once loaded, {audio: Float32Array, status, call, gen}
+// for each pcm (16 kHz: the speech, else what is heard between overs;
+// call: what the over's sender calls itself, "" until known),
 // {error} if it can't load.
 
 interface Rade {
@@ -12,6 +13,8 @@ interface Rade {
   rade_push(n: number): number;
   rade_audio(): number;
   rade_status(): number;
+  rade_call(): number;
+  rade_call_len(): number;
   rade_quiet(on: number): void;
   rade_reset(): void;
 }
@@ -37,7 +40,8 @@ self.onmessage = (e: MessageEvent) => {
   const n = x.rade_push(pcm.length);
   const audio = new Float32Array(x.memory.buffer, x.rade_audio(), n).slice();
   const status = [...new Float32Array(x.memory.buffer, x.rade_status(), 4)];
-  post({ audio, status, gen: d.gen }, [audio.buffer]);
+  const call = String.fromCharCode(...new Uint8Array(x.memory.buffer, x.rade_call(), x.rade_call_len()));
+  post({ audio, status, call, gen: d.gen }, [audio.buffer]);
 };
 
 (async () => {

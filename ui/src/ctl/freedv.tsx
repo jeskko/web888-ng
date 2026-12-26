@@ -2,7 +2,7 @@
 // FreeDV digital voice (RADE V2) decoded in this browser from this
 // receiver's audio (USB or LSB) and played in place of it: beside the waterfall,
 // whether there is a signal and how good, which way to tune to one that is
-// off, the stations on the air (`/api/freedv/stations`: the FreeDV
+// off, who sends it, the stations on the air (`/api/freedv/stations`: the FreeDV
 // Reporter's, when the receiver's owner has it on), and the overs heard.
 
 import { useEffect, useState } from "preact/hooks";
@@ -14,6 +14,9 @@ import { api, clearFreedv, freedvError, freedvNow, freedvOn, freedvOvers, freedv
 
 const hhmmss = (utc: number) => new Date(utc * 1000).toISOString().slice(11, 19);
 const signed = (v: number) => (Math.round(v) < 0 ? "−" : "+") + Math.abs(Math.round(v));
+
+/** How far the stations are that the reporter has named. */
+const distances = new Map<string, number>();
 
 /** Rows shown until "Show all". */
 const FEW = 8;
@@ -34,6 +37,7 @@ function Stations() {
           const r = await fetch(api("api/freedv/stations"));
           const v = r.ok ? ((await r.json()) as FreedvStations) : null;
           if (gone) return;
+          for (const s of v?.stations ?? []) if (s.km !== null) distances.set(s.call, s.km);
           setD(v);
           if (!v?.enabled) return; // not on this receiver
           next = v.connected ? 3000 : v.error ? 10_000 : 1000;
@@ -150,6 +154,12 @@ export function FreedvPanel() {
             ) : now.sync && !now.mistuned ? (
               <>
                 <strong class="freedv-sync">{t("Decoding")}</strong>
+                {now.call && (
+                  <>
+                    {" "}
+                    <strong title={t("The call sign the signal itself carries")}>{now.call}</strong>
+                  </>
+                )}
                 <span class="num" title={t("Signal to noise in 3 kHz, and how far the signal is from its place")}>
                   {" "}
                   {now.snr.toFixed(0)} dB · {signed(up * now.offset)} Hz
@@ -178,6 +188,7 @@ export function FreedvPanel() {
             <thead>
               <tr>
                 <th>UTC</th>
+                <th title={t("The call sign the signal itself carries: it takes some 5 to 15 seconds to receive")}>{t("Station")}</th>
                 <th>kHz</th>
                 <th>{t("Length")}</th>
                 <th>SNR</th>
@@ -187,6 +198,7 @@ export function FreedvPanel() {
               {freedvOvers.value.map((o) => (
                 <tr key={o.from} class={o.live ? "live" : ""}>
                   <td>{hhmmss(o.from)}</td>
+                  <td title={distances.has(o.call) ? `${distances.get(o.call)} km` : undefined}>{o.call || "–"}</td>
                   <td>{formatKhz(o.hz).slice(0, -2)}</td>
                   <td>{overTime(o)}</td>
                   <td>{o.snr.toFixed(0)} dB</td>

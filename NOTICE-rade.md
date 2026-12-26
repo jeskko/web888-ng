@@ -11,6 +11,10 @@ The FreeDV decoder of the web UI (`crates/rade`, `crates/rade-wasm`,
   `model/rade-v2.bin` holds its decoder's and frame sync's weights,
   converted by `tools/rade/weights.py`; `tests/over.bin` is made from its
   test recording.
+* **The call sign beside the speech**, of **freedv-backend**
+  (<https://github.com/freedv/freedv-backend>, commit 01468cc, 2026-12-26):
+  `src/text.rs` is written after its `rade_text.cpp` and `ldpc_code.h`, and
+  has the code's table from `HRA_56_56.h`; by Mooneer Salem, BSD 2-Clause.
 * **FARGAN**, the neural vocoder, of **libopus** 1.6.1, by Jean-Marc
   Valin: `src/fargan.rs` and `src/nn.rs` are written after its
   `dnn/fargan.c`, `dnn/nnet.c` and `dnn/vec.h`, and `model/fargan.bin`
@@ -44,6 +48,33 @@ The changes from the originals are named at the top of the files.
 > CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 > OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 > OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+## freedv-backend (rade_text.cpp, ldpc_code.h, HRA_56_56.h)
+
+> Author: Mooneer Salem. All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without
+> modification, are permitted provided that the following conditions
+> are met:
+>
+> - Redistributions of source code must retain the above copyright
+> notice, this list of conditions and the following disclaimer.
+>
+> - Redistributions in binary form must reproduce the above copyright
+> notice, this list of conditions and the following disclaimer in the
+> documentation and/or other materials provided with the distribution.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+> ``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+> LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+> A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER
+> OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+> EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+> PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+> PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+> LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+> NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+> SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## libopus
 

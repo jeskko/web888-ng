@@ -19,6 +19,8 @@ export interface FreedvStatus {
   /** A signal too far off to decode (in sync too: to garble): 1 too high,
    * -1 too low, 0 none. */
   mistuned: -1 | 0 | 1;
+  /** Who sends, as the signal itself says; "" until it is certain. */
+  call: string;
 }
 
 /** An over heard. */
@@ -32,6 +34,8 @@ export interface FreedvOver {
   snr: number;
   n: number;
   live: boolean;
+  /** Who it was; "" if that didn't become clear. */
+  call: string;
 }
 
 /** The audio the signal takes: 14 carriers from 1062 to 1875 Hz, and
@@ -46,9 +50,9 @@ const SHORTEST = 1;
  * says which: on the wrong one the receiver syncs, and gives garble. */
 export const FREEDV_KHZ = [1867, 3622, 3640, 3690, 3694, 3800, 5368.5, 5403.5, 7174, 7194, 14236, 14240, 18118, 21313, 24933, 28330, 28720];
 
-/** The worker's `rade_status()`. */
-export function freedvStatus(v: ArrayLike<number>): FreedvStatus {
-  return { sync: v[0] > 0.5, snr: v[1], offset: v[2], mistuned: Math.sign(v[3]) as -1 | 0 | 1 };
+/** The worker's `rade_status()` and `rade_call()`. */
+export function freedvStatus(v: ArrayLike<number>, call = ""): FreedvStatus {
+  return { sync: v[0] > 0.5, snr: v[1], offset: v[2], mistuned: Math.sign(v[3]) as -1 | 0 | 1, call };
 }
 
 /** The overs (newest first) after a report at `now` (UTC s). */
@@ -57,12 +61,14 @@ export function applyFreedv(prev: FreedvOver[], s: FreedvStatus, now: number, hz
   // on the wrong carriers: that was no speech
   if (s.mistuned) return head?.live ? rest : prev;
   if (head?.live) {
-    if (s.sync && head.hz === hz) return [{ ...head, to: now, snr: (head.snr * head.n + s.snr) / (head.n + 1), n: head.n + 1 }, ...rest];
+    // another call sign: somebody else, whose signal followed at once
+    const same = !head.call || !s.call || head.call === s.call;
+    if (s.sync && head.hz === hz && same) return [{ ...head, call: s.call || head.call, to: now, snr: (head.snr * head.n + s.snr) / (head.n + 1), n: head.n + 1 }, ...rest];
     const done = head.to - head.from >= SHORTEST ? [{ ...head, live: false }, ...rest] : rest;
     return s.sync ? applyFreedv(done, s, now, hz) : done;
   }
   if (!s.sync) return prev;
-  return [{ from: now, to: now, hz, snr: s.snr, n: 1, live: true }, ...prev].slice(0, KEEP);
+  return [{ from: now, to: now, hz, snr: s.snr, n: 1, live: true, call: s.call }, ...prev].slice(0, KEEP);
 }
 
 /** Whether a passband (LSB's is negative) lets the whole signal through. */

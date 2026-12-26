@@ -57,10 +57,17 @@ fn main() {
         let (rate, x) = read(&a[0]);
         assert_eq!(rate, 12_000, "12 kHz, please");
         let mut r = Receiver::new(Between::Nothing).unwrap();
-        let mut y = Vec::new();
+        let (mut y, mut at, mut call) = (Vec::new(), 0, String::new());
         let t = std::time::Instant::now();
         for x in x.chunks(512) {
             r.push(x, &mut y);
+            at += x.len();
+            if r.call() != call {
+                call = r.call().into();
+                if !call.is_empty() {
+                    println!("{:.1} s: {call}", at as f64 / 12e3);
+                }
+            }
         }
         let took = t.elapsed().as_secs_f64();
         write(&a[1], &y);

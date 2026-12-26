@@ -5,8 +5,8 @@ import { chanceTitle, type Chance } from "../src/chance.ts";
 import { applyFreedv, freedvFits, freedvStatus, overTime, sortStations, type FreedvOver, type FreedvStation } from "../src/freedv.ts";
 
 test("the worker's status", () => {
-  assert.deepEqual(freedvStatus([1, 7.5, -12, 0]), { sync: true, snr: 7.5, offset: -12, mistuned: 0 });
-  assert.deepEqual(freedvStatus([0, -30, 70, 1]), { sync: false, snr: -30, offset: 70, mistuned: 1 });
+  assert.deepEqual(freedvStatus([1, 7.5, -12, 0]), { sync: true, snr: 7.5, offset: -12, mistuned: 0, call: "" });
+  assert.deepEqual(freedvStatus([0, -30, 70, 1]), { sync: false, snr: -30, offset: 70, mistuned: 1, call: "" });
 });
 
 test("overs: begun, followed, ended, too short, retuned", () => {
@@ -35,6 +35,19 @@ test("overs: begun, followed, ended, too short, retuned", () => {
   o = applyFreedv(applyFreedv(o, on(3), 90, 14_236_000), on(3), 95, 14_236_000);
   o = applyFreedv(o, on(9), 96, 7_177_000);
   assert.deepEqual(o.map((x) => [x.hz, x.live]), [[7_177_000, true], [14_236_000, false], [14_236_000, false]]);
+});
+
+test("overs: who sends them", () => {
+  const on = (call = "") => freedvStatus([1, 5, 0, 0], call);
+  let o: FreedvOver[] = [];
+  for (let t = 0; t < 10; t++) o = applyFreedv(o, on(), t, 14_236_000);
+  assert.equal(o[0].call, "");
+  o = applyFreedv(o, on("N0CALL"), 10, 14_236_000);
+  assert.deepEqual([o.length, o[0].call, o[0].from], [1, "N0CALL", 0]);
+  // another station right after it, before the receiver lost the signal
+  for (let t = 11; t < 15; t++) o = applyFreedv(o, on("N0CALL/P"), t, 14_236_000);
+  o = applyFreedv(o, freedvStatus([0, -20, 0, 0], "N0CALL/P"), 15, 14_236_000);
+  assert.deepEqual(o.map((x) => [x.call, x.from, x.to, x.live]), [["N0CALL/P", 11, 14, false], ["N0CALL", 0, 10, false]]);
 });
 
 test("the passband", () => {

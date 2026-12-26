@@ -11,6 +11,8 @@
 //! * `rade_status()`: 7 floats: in sync (0/1), SNR (dB in 3 kHz), offset
 //!   (Hz), mistuned (-1, 0, 1: too high; then the offset is to 94 Hz), overs heard, the data channel's last soft
 //!   bit, timing (samples)
+//! * `rade_call()`, `rade_call_len()`: what the over's sender calls itself
+//!   (ASCII, a call sign in practice); empty until known
 //! * `rade_reset()`: a new stream (after retuning)
 
 use std::cell::RefCell;
@@ -74,6 +76,16 @@ pub extern "C" fn rade_status() -> *const f32 {
         ];
         s.status.as_ptr()
     })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn rade_call() -> *const u8 {
+    STATE.with_borrow(|s| s.receiver.call().as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn rade_call_len() -> usize {
+    STATE.with_borrow(|s| s.receiver.call().len())
 }
 
 #[unsafe(no_mangle)]

@@ -1493,12 +1493,12 @@ function freedvStart(): Worker {
     stopped.call(w, e);
   };
   w.onmessage = (e: MessageEvent) => {
-    const d = e.data as { ready?: true; error?: string; audio?: Float32Array; status?: number[]; gen?: number };
+    const d = e.data as { ready?: true; error?: string; audio?: Float32Array; status?: number[]; call?: string; gen?: number };
     if (d.error) freedvError.value = d.error;
     if (d.ready) freedvReady = true;
     if (!d.audio || !d.status || d.gen !== freedvGen) return;
     if (d.audio.length > 0) player.push(d.audio, FREEDV_RATE);
-    const s = freedvStatus(d.status);
+    const s = freedvStatus(d.status, d.call);
     const now = Date.now() / 1000;
     if (freedvNow.value && s.sync === freedvNow.value.sync && s.mistuned === freedvNow.value.mistuned && Math.abs(now - freedvShown) < 0.25) return;
     freedvShown = now;

@@ -10,11 +10,13 @@ mod fargan;
 mod modem;
 mod net;
 mod nn;
+mod text;
 
 pub use fargan::{FEATURES, FRAME, Fargan};
 pub use modem::{Block, Modem, Status};
 pub use net::FRAMES;
 pub use nn::{BadWeights, Blob};
+pub use text::Text;
 
 use num_complex::Complex32;
 
@@ -99,6 +101,8 @@ pub struct Receiver {
     step: f32,
     x: Vec<Complex32>,
     overs: u32,
+    text: Text,
+    call: String,
 }
 
 /// 8 to 16 kHz: a half-band low-pass.
@@ -143,6 +147,8 @@ impl Receiver {
             step: 0.0,
             x: Vec::new(),
             overs: 0,
+            text: Text::default(),
+            call: String::new(),
         })
     }
 
@@ -164,6 +170,16 @@ impl Receiver {
             if is && !was {
                 self.vocoder.reset();
                 self.overs += 1;
+                self.text.restart();
+                self.call.clear();
+            }
+            // a signal on the wrong carriers has another's bits
+            let s = self.modem.status();
+            if b.features.is_some()
+                && s.mistuned == 0
+                && let Some(t) = self.text.push(s.bit)
+            {
+                self.call = t;
             }
             for f in b.features.iter().flatten() {
                 let mut pcm = [0f32; FRAME];
@@ -198,6 +214,12 @@ impl Receiver {
 
     pub fn status(&self) -> Status {
         self.modem.status()
+    }
+
+    /// What the sender of this over, or of the last one, calls itself: a
+    /// call sign in practice; empty until it is certain ([`Text`]).
+    pub fn call(&self) -> &str {
+        &self.call
     }
 
     /// Times the receiver found a signal.
