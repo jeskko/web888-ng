@@ -254,6 +254,16 @@ starts only when no FT8/FT4 slot waits, and while one runs the others'
 shares of the time count one decoder less. A lone decoder thread takes
 everything in turn.
 
+A day of it on a Web-888 (2026-12-25 16:20 to 12-26 13:20 UTC): FT8 on 11
+bands, FT4 on 9 and WSPR on 80, 40, 30 and 20 m, few listeners. WSPR
+decoded all but one of 2511 slots in time (1751 spots, 0.9-1.5 s of CPU a
+slot, 3.6 % of a core together), and FT8 and FT4 lost none to it: the one
+slot shed, six FT4 slots cut and one dropped came from reading a day of the
+journal on the unit. All 24 bands together took 0.46 of the two cores on
+average, 0.61 in the busiest half hour. The suggested set in
+[configuration.md](configuration.md#a-suggested-set) comes from this and
+twelve days of `/metrics`.
+
 **Load shedding (2026-10-30).** The decoder threads run at
 `SCHED_IDLE`, so listeners always come first; with many of them the
 decoders get too little time and every band decodes poorly (on the unit
