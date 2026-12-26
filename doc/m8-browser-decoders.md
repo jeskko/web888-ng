@@ -592,12 +592,14 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   tell: the frame sync network's metric for the two ways to pair symbols is
   4 to 18 times apart on a right signal, 1 to 3 times on garble. Not used
   yet.)
-* **On air:** found by a search of our older recordings for the prefix.
-  7197 kHz LSB, 2026-10-22 14:47 UTC, HackRF: 16 s at 2 dB, German that
-  Whisper transcribes, the same from rade_c; also when the recording is played
-  through web888d and the page (`--backend iq`, `freedv.mjs` with
-  `MODE=lsb`). The rest of that minute, at −5 to −6 dB in short pieces,
-  isn't understood.
+* **On air:** two found by a search of our older recordings (HackRF) for
+  the prefix. 7197 kHz LSB, 2026-10-22 14:47 UTC: 16 s at 2 dB, German
+  that Whisper transcribes, the same from rade_c; also when the recording
+  is played through web888d and the page (`--backend iq`, `freedv.mjs`
+  with `MODE=lsb`). The rest of that minute, at −5 to −6 dB in short
+  pieces, isn't understood. 7174 kHz USB, 2026-11-15 16:30 UTC: French,
+  19 s, transcribed too; the same group had been on RADE V1 in LSB there
+  just before.
 
 ## 3. Shared UI
 
