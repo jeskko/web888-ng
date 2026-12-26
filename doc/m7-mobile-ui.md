@@ -19,11 +19,13 @@ to type is not practical either.
 |---|---|---|
 | 1, always | waterfall and spectrum, the dial, audio on/off, the signal meter | the view, the top bar, the dock |
 | 2, one tap, thumb reach | mode (USB LSB CW AM), step down/up, passband, band, the VFO wheel | the dock (bottom) |
-| 3, one more tap | AGC and its speed and gain, NB, NR, squelch, stereo, volume, zoom (−, +, Centre, Full), colour range, callsign, users, share, spots, status | the *More* sheet |
+| 2, beside the waterfall | a decoder, the spots, the map, the audio spectrum | a panel between the view and the dock |
+| 3, two taps, the waterfall still in view | AGC and its speed and gain, NB, NR, squelch, stereo, volume, passband tuning, zoom (−, +, Centre, Full), colours, labels, memories, users | *More*, then a low sheet |
+| 4, once in a while | language, callsign, share, the screen kept on, status, admin | *More*, *Configuration* |
 | not on the phone | tooltips, the step dropdown (the wheel's centre replaces it), keyboard shortcuts, the wheel over a digit | desktop only |
 
 Volume is the phone's own buttons (media volume); the slider is under
-*More*.
+*More*, *Audio*.
 
 ## 3. The layout (`ui/src/ctl/mobile.tsx`)
 
@@ -38,7 +40,7 @@ a touch device held sideways (`pointer: coarse` and at most 500 px high).
   finger distance is one zoom step (x2), around the fingers' middle.
 * **Dock** (thumb zone): left, three rows of 44 px keys: modes; step down,
   step up, passband (tap cycles the presets), *Bands*; *Audio* (start, then
-  mute) and *More*. Right, the **VFO wheel**.
+  mute), *Decoders* and *More*. Right, the **VFO wheel**.
 * **VFO wheel** (150 px): turn it, 24 clicks a turn, one click is one
   step; the first click lands on the step's grid, as the arrow buttons do
   (`wheelTarget`). The centre shows the step; tapping it goes through 0.1,
@@ -50,6 +52,19 @@ a touch device held sideways (`pointer: coarse` and at most 500 px high).
   key. Digits and a point; two Go keys show what the entry would mean, as
   kHz (the keyboard's way: 7074 is 7074 kHz) or as MHz. The callsign is the
   only text field and uses the real keyboard (16 px, so iOS doesn't zoom).
+* **Panel** (`ctl/mpanels.tsx`, its rules in `mpanel.ts`): what
+  *Decoders* or the menu's Spots, Map and Audio spectrum open sits between
+  the waterfall and the dock, so one can tune, watch and read at once. One
+  shows at a time; with several on, tabs choose (a map of the browser's
+  own decodes needs both). The grip above it is dragged for the height, a
+  tap makes it tall or low; the height is remembered, apart for the
+  decoders and for the map, spots and pictures. Its bar is one row, swiped
+  sideways where it is longer. Held sideways, the panel is beside the
+  waterfall.
+* **More**: a menu of one screen. What is adjusted by eye or ear (audio,
+  noise, passband, waterfall, labels, memories, users) opens as a low sheet
+  over the dock: no dimming, the waterfall above it still tunes. ◀ goes
+  back to the menu.
 * **Bands**: 160 m to 6 m (IARU region 1 edges, `ui/src/bands.ts`). Where
   you were on the band you leave (frequency and mode) is remembered in the
   browser and comes back; the first time it is a usual place (e.g. 7.100
@@ -58,16 +73,17 @@ a touch device held sideways (`pointer: coarse` and at most 500 px high).
 
 ## 4. Notes
 
-* The existing controls (`AudioCtl`, `DspCtl`, `ZoomCtl`, ..., and the
-  JTTY button and its list, from v0.6.0) are reused in the *More* sheet, so what they do is the same as on the desktop; only
-  their sizes change (`.m-app` in `style.css`: 44 px keys, no `:hover`
-  styles, `touch-action: manipulation`, safe-area insets).
-* The panels added since (Spots with DX spots, Map, FT8/FT4/WSPR, JTTY)
-  open in *More* under a 3-column grid of their buttons. The map takes
-  70 % of the screen height; drag turns or pans it, pinch zooms. A phone
-  has no hover, so a tap shows the nearest station within 24 px (its
-  details placed on the side with room), and a second tap on it tunes
-  there; a drag hides them. Checked at 390 × 844 with touch events
+* The existing controls (`AudioCtl`, `DspCtl`, `ZoomCtl`, ...) and panels
+  are reused, so what they do is the same as on the desktop; only their
+  sizes change (`.m-app` in `style.css`: 44 px keys, 38 px in a panel's
+  bar, no `:hover` styles, `touch-action: manipulation`, safe-area insets).
+* Until 2026-12 *More* was one sheet with everything: 73 controls over four
+  screens, 85 % of the screen covered and dimmed, the decoders' buttons
+  3.5 screens down and their panels under them, out of sight as soon as
+  one closed the sheet to tune.
+* A phone has no hover, so on the map a tap shows the nearest station
+  within 24 px (its details placed on the side with room), and a second tap
+  on it tunes there; a drag hides them. Checked with touch events
   (`ui/tools/cdp/phone.mjs`).
 * Tuning faster than the server answers (the wheel sends a `tune` per
   click): its `state` for an earlier tune arrived after we had tuned on and

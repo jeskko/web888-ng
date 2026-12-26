@@ -49,7 +49,10 @@ for the thumb. `?ui=mobile` and `?ui=desktop` force one.
 * The dock at the bottom has the modes, steps, passband, a band picker, a
   VFO wheel (its centre picks 0.1 to 100 kHz per click) and a keypad for
   the frequency.
-* The rest is under **More**.
+* **Decoders** opens a decoder between the waterfall and the dock. Drag its
+  grip for more or less height, or tap it; with several on, tabs choose.
+* The rest is under **More**: what you adjust there opens low, so you see
+  and hear the change, and the waterfall still tunes.
 * While audio plays, the screen stays on until 30 minutes after the last
   touch, as a locked phone may stop the audio and the decoders. **More**,
   Configuration, "Keep the screen on" changes it (tablets have it in
@@ -77,7 +80,7 @@ FT8, FT4 and WSPR [m4-skimmers.md](m4-skimmers.md) §10.
 
 ## Frequency labels and the band ribbon
 
-The **Labels** button (on the phone under More) chooses what the spectrum
+The **Labels** button (on the phone under **More**) chooses what the spectrum
 shows along its top when the view is 3 MHz wide or narrower. Click a label to
 tune there, in its mode.
 
@@ -102,7 +105,7 @@ Where the data comes from, and its terms:
 
 ## Map
 
-The **Map** button (on the phone under More) shows the stations heard on a
+The **Map** button (on the phone under **More**) shows the stations heard on a
 world map beside the waterfall:
 
 * **Skimmers:** senders of the skimmers' FT8, FT4 and WSPR spots, placed by

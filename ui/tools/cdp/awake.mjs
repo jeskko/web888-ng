@@ -25,6 +25,8 @@ await step("paused", `document.querySelector('.m-dock .m-row:last-child button')
 await step("playing again", `document.querySelector('.m-dock .m-row:last-child button').click()`);
 await p.ev(`document.querySelector('.m-dock .m-row:last-child button:last-child').click()`);
 await sleep(500);
+await p.ev(`document.querySelector('.m-menu button:last-child').click()`);
+await sleep(500);
 const set = (v) => `(() => { const s = ${q("select.awake")}; s.value = ${JSON.stringify(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`;
 console.log("setting:", await p.ev(`(() => { const s = ${q("select.awake")}; return s && [s.value, s.disabled, s.closest('label').nextSibling.textContent].join(' | '); })()`));
 await p.ev(`${q("select.awake")}?.scrollIntoView({ block: 'center' })`);

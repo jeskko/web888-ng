@@ -43,7 +43,7 @@ kill $P
 | `admin.mjs` | admin pages, config form, phone layout | an admin password; `ADMIN_PW` |
 | `clock.mjs` | the admin Clock tab: its cards as text, screenshots (desktop, phone); `FAKE=clock.json` feeds the page a recorded answer (a server without chrony or bins) | `ADMIN_PW` |
 | `tokens.mjs` | API tokens in the admin page: make one (shown once), a request with it, the list, revoking it; the phone layout | an admin password; `ADMIN_PW`, `OUT` |
-| `phone.mjs` | the phone layout's panels with touch: More, Spots, Map (tap, tap again to tune), FT8/FT4/WSPR, Labels, status | a running server; `OUT` dir as the 2nd argument |
+| `phone.mjs` | the phone layout with touch: the dock, every sheet of the menu (what it covers, anything cut), a tap on the waterfall beside one, every decoder's panel, tabs, the grip, held sideways, the map (tap, tap again to tune); `LANG_=fi`, a size as 3rd and 4th argument | a running server; `OUT` dir as the 2nd argument |
 | `ops.mjs` | Logs (each source, the filter), Configuration's Backup (download, then restore it through the file input), Update's Boot loader card, the phone layout | an admin password; `ADMIN_PW`, `OUT` |
 | `update.mjs` | the Update tab: check for an OS release; `ACT=install` installs it into the other slot, `ACT=reboot` reboots | the OS image with RAUC (the emulator); `ADMIN_PW` |
 | `idle.mjs` | idle limit ends the session, no auto-reconnect | `[limits] idle_minutes = 1` |

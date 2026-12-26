@@ -9,7 +9,7 @@ import type { Signal } from "@preact/signals";
 import { N_, t } from "../i18n.ts";
 import { afOn, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, showMap, showSpots, spotsAvail, spotsOpen, cwOn, dgpsOn, digiOn, freedvOn, hfdlOn, imgOn, js8On, jttyOn, pskOn, rttyOn, setCw, setDgps, setDigi, setFreedv, setHfdl, setImg, setJs8, setJtty, setPsk, setRtty, setSig, setTc, sigOn, tcOn } from "../state.ts";
 
-interface Decoder {
+export interface Decoder {
   label: string;
   /** a few words beside the name */
   hint: string;
@@ -36,7 +36,7 @@ export const DECODERS: Decoder[] = [
 ];
 
 /** The panels beside the waterfall that aren't decoders. */
-function views(): Decoder[] {
+export function views(): Decoder[] {
   const v: Decoder[] = [];
   if (spotsAvail.value || dxAvail.value) {
     v.push({

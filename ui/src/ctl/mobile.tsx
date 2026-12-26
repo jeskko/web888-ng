@@ -3,13 +3,15 @@
 // goes, the dial on top, and a dock for the thumb: modes, steps, the
 // band picker, a VFO wheel (its centre picks the resolution). Frequency
 // entry is a keypad of our own (no on-screen keyboard shoving the page
-// about); everything rarely used is in a sheet under "More".
+// about). A decoder, the spots or the map open between the waterfall and
+// the dock (mpanels.tsx). "More" is a menu of one screen; what it opens to
+// adjust is a low sheet that leaves the waterfall in view, and in use.
 
 import { useSignal, type Signal } from "@preact/signals";
 import { useDialog } from "../a11y.ts";
 import type { ComponentChildren } from "preact";
-import { useRef } from "preact/hooks";
-import { t, tc } from "../i18n.ts";
+import { useEffect, useRef } from "preact/hooks";
+import { N_, t, tc } from "../i18n.ts";
 import { BANDS, bandLabel, bandOf, bandsIn } from "../bands.ts";
 import { bandwidths, formatKhz, shownOffset, stepTo } from "../fmt.ts";
 import { keypadHz, keypadPress } from "../keypad.ts";
@@ -28,7 +30,6 @@ import {
   pickPassband,
   setVolume,
   setWheelStep,
-  spotsOpen,
   startAudio,
   st,
   tuneInView,
@@ -36,24 +37,19 @@ import {
   wheelStep,
 } from "../state.ts";
 import { angleDelta, nextWheelStep, takeClicks, wheelLabel, wheelTarget, CLICKS_PER_TURN } from "../wheel.ts";
-import { JttyCtl, JttyPanel } from "./jtty.tsx";
-import { CwCtl, CwPanel } from "./cw.tsx";
-import { RttyCtl, RttyPanel } from "./rtty.tsx";
-import { ImgCtl, ImgPanel } from "./img.tsx";
-import { FreedvCtl, FreedvPanel } from "./freedv.tsx";
-import { DigiCtl, DigiPanel } from "./digi.tsx";
-import { MapCtl, MapPanel } from "./map.tsx";
-import { ConfigBody } from "./config.tsx";
+import { GeneralConfig, WaterfallConfig } from "./config.tsx";
+import { DECODERS, views } from "./decoders.tsx";
+import { LabelOptions } from "./labels.tsx";
 import { MemCtl } from "./memories.tsx";
-import { InfoCtl, InfoPanel } from "./info.tsx";
-import { PropCtl, PropPanel } from "./prop.tsx";
-import { AfPanel } from "./afspec.tsx";
+import { InfoPanel } from "./info.tsx";
+import { PropPanel, propOpen } from "./prop.tsx";
 import { AudioRecCtl } from "./audiorec.tsx";
-import { SpotPanel, SpotsCtl } from "./spots.tsx";
-import { AttLamp, AudioCtl, CodecCtl, ContrastCtl, DspCtl, FilterBody, LeaseBanner, LookCtl, StatusBar, UsersCtl, ZoomCtl } from "./controls.tsx";
+import { AttLamp, AudioCtl, CodecCtl, ContrastCtl, DspCtl, FilterBody, LeaseBanner, LookCtl, StatusBar, UserList, ZoomCtl } from "./controls.tsx";
+import { DecoderList, PanelDock, togglePanel } from "./mpanels.tsx";
 import { NearDial } from "./neardial.tsx";
 
-type SheetName = "keypad" | "bands" | "more" | null;
+type LowName = "audio" | "noise" | "passband" | "waterfall" | "labels" | "memories" | "users";
+type SheetName = "keypad" | "bands" | "decoders" | "more" | "config" | LowName | null;
 
 /** Flat one-colour icons (they take the text colour; the text characters
  * for these are drawn as coloured emoji on iOS). */
@@ -204,7 +200,7 @@ function Dock({ open }: { open: (s: SheetName) => void }) {
           {/* the amateur bands are on air: not with a converter's offset */}
           {!radio.value?.freq_offset_hz && <button onClick={() => open("bands")}>{t("Bands")}</button>}
         </div>
-        <div class="m-row">
+        <div class="m-row last">
           {audioOn.value ? (
             <button
               onClick={() => setVolume(volume.value, !muted.value)}
@@ -218,7 +214,8 @@ function Dock({ open }: { open: (s: SheetName) => void }) {
               <PlayIcon />
             </button>
           )}
-          <button onClick={() => open("more")}>⋯ {t("More")}</button>
+          <button class={DECODERS.some((d) => d.on.value) ? "wide on" : "wide"} onClick={() => open("decoders")}>{t("Decoders")}</button>
+          <button onClick={() => open("more")}>{t("More")}</button>
         </div>
       </div>
       <Wheel />
@@ -226,17 +223,47 @@ function Dock({ open }: { open: (s: SheetName) => void }) {
   );
 }
 
-function Sheet({ title, close, children }: { title: string; close: () => void; children: ComponentChildren }) {
+/** The back button to the menu, where `back` is given. */
+function SheetHead({ title, close, back }: { title: string; close: () => void; back?: () => void }) {
+  return (
+    <div class="m-sheet-head">
+      {back && (
+        <button class="back" onClick={back} aria-label={t("Back to the menu")}>
+          <LeftIcon />
+        </button>
+      )}
+      <b>{title}</b>
+      <button onClick={close} aria-label={t("Close")}>
+        ✕
+      </button>
+    </div>
+  );
+}
+
+/** A low sheet over the dock: what is adjusted shows (and sounds) above
+ * it, and the waterfall still tunes. Not modal. */
+function LowSheet({ title, close, back, children }: { title: string; close: () => void; back: () => void; children: ComponentChildren }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    box.current?.focus();
+    const key = (e: KeyboardEvent) => e.key === "Escape" && close();
+    document.addEventListener("keydown", key);
+    return () => document.removeEventListener("keydown", key);
+  }, []);
+  return (
+    <div ref={box} class="m-sheet low" role="dialog" aria-label={title} tabIndex={-1}>
+      <SheetHead title={title} close={close} back={back} />
+      <div class="m-sheet-body">{children}</div>
+    </div>
+  );
+}
+
+function Sheet({ title, close, back, children }: { title: string; close: () => void; back?: () => void; children: ComponentChildren }) {
   const box = useDialog(true, close);
   return (
     <div class="m-sheet-back" onClick={(e) => e.target === e.currentTarget && close()}>
       <div ref={box} class="m-sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <div class="m-sheet-head">
-          <b>{title}</b>
-          <button onClick={close} aria-label={t("Close")}>
-            ✕
-          </button>
-        </div>
+        <SheetHead title={title} close={close} back={back} />
         <div class="m-sheet-body">{children}</div>
       </div>
     </div>
@@ -304,51 +331,89 @@ function Bands({ close }: { close: () => void }) {
   );
 }
 
-function More({ close }: { close: () => void }) {
+/** What the menu opens as a low sheet. */
+const LOW: Record<LowName, { title: string; body: () => ComponentChildren }> = {
+  audio: {
+    title: N_("Audio"),
+    body: () => (
+      <>
+        <AudioCtl />
+        <div class="group">
+          <CodecCtl />
+          <AudioRecCtl />
+        </div>
+      </>
+    ),
+  },
+  noise: { title: N_("Noise"), body: () => <DspCtl inline /> },
+  passband: { title: N_("Passband"), body: () => <FilterBody /> },
+  waterfall: {
+    title: N_("Waterfall"),
+    body: () => (
+      <>
+        <ZoomCtl />
+        <ContrastCtl inline />
+        <LookCtl />
+        <WaterfallConfig />
+      </>
+    ),
+  },
+  labels: {
+    title: N_("Labels"),
+    body: () => (
+      <div class="user-config">
+        <LabelOptions />
+      </div>
+    ),
+  },
+  memories: { title: N_("Memories"), body: () => <MemCtl inline /> },
+  users: { title: N_("Users"), body: () => st.value && <UserList /> },
+};
+
+/** The menu: one screen, each entry opening its own sheet or panel. */
+function More({ open, close }: { open: (s: SheetName) => void; close: () => void }) {
+  const low = (n: LowName) => <button onClick={() => open(n)}>{t(LOW[n].title)}</button>;
+  const panel = (label: string, name: string) => {
+    const d = views().find((v) => v.label === label);
+    return (
+      d && (
+        <button
+          class={d.on.value ? "on" : ""}
+          aria-pressed={d.on.value}
+          onClick={() => {
+            togglePanel(d);
+            close();
+          }}
+        >
+          {t(name)}
+        </button>
+      )
+    );
+  };
   return (
     <Sheet title={t("More")} close={close}>
-      <h4>{t("Audio")}</h4>
-      <AudioCtl />
-      <div class="group">
-        <CodecCtl />
+      <div class="m-menu">
+        {low("audio")}
+        {low("noise")}
+        {low("passband")}
+        {low("waterfall")}
+        {low("labels")}
+        {low("memories")}
+        {panel("Spots", N_("Spots"))}
+        {panel("Map", N_("Map"))}
+        {panel("AF", N_("Audio spectrum"))}
+        <button
+          onClick={() => {
+            close();
+            propOpen.value = true;
+          }}
+        >
+          {t("Propagation")}
+        </button>
+        {low("users")}
+        <button onClick={() => open("config")}>{t("Configuration")}</button>
       </div>
-      <AudioRecCtl />
-      <h4>{t("Passband")}</h4>
-      <FilterBody />
-      <h4>{t("Noise")}</h4>
-      <DspCtl inline />
-      <h4>{t("Waterfall")}</h4>
-      <ZoomCtl />
-      <ContrastCtl inline />
-      <LookCtl af />
-      <h4>{t("Memories")}</h4>
-      <MemCtl inline />
-      <h4>{t("Configuration")}</h4>
-      <ConfigBody />
-      <h4>{t("Users")}</h4>
-      <UsersCtl />
-      <div class="m-panels">
-        <SpotsCtl />
-        <MapCtl />
-        <DigiCtl />
-        <CwCtl />
-        <RttyCtl />
-        <ImgCtl />
-        <FreedvCtl />
-        <JttyCtl />
-        <PropCtl />
-        <InfoCtl />
-      </div>
-      {spotsOpen.value && <SpotPanel />}
-      <CwPanel />
-      <RttyPanel />
-      <ImgPanel />
-      <FreedvPanel />
-      <JttyPanel />
-      <DigiPanel />
-      <AfPanel />
-      <MapPanel />
-      <StatusBar />
+      <StatusBar phone />
     </Sheet>
   );
 }
@@ -359,19 +424,40 @@ export function MobileApp({ overlay }: { overlay: ComponentChildren }) {
   const sheet = useSignal<SheetName>(null);
   const open = (s: SheetName) => (sheet.value = s);
   const close = () => (sheet.value = null);
+  const back = () => (sheet.value = "more");
+  const name = sheet.value;
+  const low = name && name in LOW ? LOW[name as LowName] : null;
   return (
     <div class="m-app">
       <Top open={open} />
       <LeaseBanner />
-      <div class="m-view">
-        <Pane />
-        <NearDial />
-        {overlay}
+      <div class="m-mid">
+        <div class="m-view">
+          <Pane />
+          <NearDial />
+          {overlay}
+        </div>
+        <PanelDock />
       </div>
       <Dock open={open} />
-      {sheet.value === "keypad" && <Keypad close={close} />}
-      {sheet.value === "bands" && <Bands close={close} />}
-      {sheet.value === "more" && <More close={close} />}
+      {name === "keypad" && <Keypad close={close} />}
+      {name === "bands" && <Bands close={close} />}
+      {name === "decoders" && (
+        <Sheet title={t("Decoders")} close={close}>
+          <DecoderList picked={close} />
+        </Sheet>
+      )}
+      {name === "more" && <More open={open} close={close} />}
+      {name === "config" && (
+        <Sheet title={t("Configuration")} close={close} back={back}>
+          <GeneralConfig />
+        </Sheet>
+      )}
+      {low && (
+        <LowSheet key={name} title={t(low.title)} close={close} back={back}>
+          {low.body()}
+        </LowSheet>
+      )}
       <InfoPanel />
       <PropPanel />
     </div>

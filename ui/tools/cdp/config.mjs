@@ -69,9 +69,11 @@ await p.cdp("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, dev
 await p.cdp("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
 await p.goto(url + "?ui=mobile");
 await sleep(4000);
-await p.ev(`${btn("⋯ More")}?.click()`);
+await p.ev(`document.querySelector(".m-dock .last button:last-child").click()`);
+await sleep(500);
+await p.ev(`document.querySelector(".m-menu button:last-child").click()`);
 await sleep(800);
-console.log("  in More:", await p.ev(`[...document.querySelectorAll(".m-sheet .user-config h4")].map((h) => h.textContent).join(", ")`));
+console.log("  in Configuration:", await p.ev(`[...document.querySelectorAll(".m-sheet .user-config label")].map((h) => h.firstChild.textContent).join(", ")`));
 const ow = await p.ev("(() => { const b = document.querySelector('.m-sheet-body'); return b ? [b.scrollWidth, b.clientWidth] : null; })()");
 console.log("  sheet width (scroll, client):", JSON.stringify(ow));
 await p.ev(`document.querySelector(".m-sheet .user-config")?.scrollIntoView()`);

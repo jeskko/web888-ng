@@ -82,8 +82,6 @@ import {
   setPeakHold,
   guestOpen,
   guestLogin,
-  afOn,
-  setAf,
   osUpdate,
   load,
   save,
@@ -791,7 +789,7 @@ export function UsersCtl() {
   );
 }
 
-function UserList() {
+export function UserList() {
   const s = st.value!;
   const own = lease.value?.granted;
   const pick = (f: () => void) => () => {
@@ -976,10 +974,9 @@ export function ContrastCtl({ inline = false }: { inline?: boolean }) {
   );
 }
 
-/** Peak hold and a snapshot; `af`: the audio spectrum too (the phone;
- * in the header's Panels otherwise). The waterfall's colours and time
- * marks are in Config. */
-export function LookCtl({ af = false }: { af?: boolean }) {
+/** Peak hold and a snapshot. The waterfall's colours and time marks are
+ * in Config. */
+export function LookCtl() {
   return (
     <div class="group look">
       <button class={peakHold.value ? "on" : ""} aria-pressed={!!(peakHold.value)} onClick={() => setPeakHold(!peakHold.value)} title={t("Peak hold: the highest level each frequency reached (pink), on the spectrum")}>
@@ -994,11 +991,6 @@ export function LookCtl({ af = false }: { af?: boolean }) {
       <button onClick={() => paneHooks.saveImage?.()} title={t("Save the spectrum and waterfall as a PNG image (with time marks and the frequency)")}>
         PNG
       </button>
-      {af && (
-        <button class={afOn.value ? "on" : ""} aria-pressed={!!(afOn.value)} onClick={() => setAf(!afOn.value)} title={t("Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)")}>
-          AF
-        </button>
-      )}
     </div>
   );
 }
@@ -1065,7 +1057,8 @@ function setFigures(on: boolean) {
   save("figures", on ? "1" : "0");
 }
 
-export function StatusBar() {
+/** `phone`: without the keyboard's help. */
+export function StatusBar({ phone = false }: { phone?: boolean }) {
   const c = conn.value;
   const s = status.value;
   const a = audioStats.value;
@@ -1178,9 +1171,11 @@ export function StatusBar() {
         >
           {t("info")}
         </button>
-        <button type="button" class="link" aria-haspopup="dialog" onClick={() => (helpOpen.value = true)} title={t("Keys and mouse (key ?)")}>
-          {t("keys")}
-        </button>
+        {!phone && (
+          <button type="button" class="link" aria-haspopup="dialog" onClick={() => (helpOpen.value = true)} title={t("Keys and mouse (key ?)")}>
+            {t("keys")}
+          </button>
+        )}
         <a href="#/admin">{t("admin")}</a>
       </span>
     </div>

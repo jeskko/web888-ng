@@ -3,8 +3,8 @@
 // whether their frequency is shared, the data saver, the waterfall's
 // colours and time marks, and the frequency labels. All remembered in
 // this browser (the name and sharing also go to the server). Opened from
-// the header's Config button (`#config`); the phone's More sheet shows it
-// inline.
+// the header's Config button (`#config`); the phone has them in its own
+// sheets (ctl/mobile.tsx).
 
 import { signal } from "@preact/signals";
 import { announceDecodes, setAnnounceDecodes } from "./speak.ts";
@@ -39,10 +39,9 @@ const AWAKE_LABELS: Record<AwakeMode, string> = {
   play: N_("As long as it plays"),
 };
 
-/** The settings themselves (the box's body, and the phone's sheet). */
-export function ConfigBody() {
+/** The language, the name and sharing, reading out, a phone's screen. */
+export function GeneralConfig() {
   const s = st.value;
-  const p = palette.value;
   return (
     <div class="user-config">
       <label class="config-row">
@@ -107,7 +106,15 @@ export function ConfigBody() {
           </span>
         </>
       )}
-      <h4>{t("Waterfall")}</h4>
+    </div>
+  );
+}
+
+/** The waterfall's: colours, time marks, the data saver. */
+export function WaterfallConfig() {
+  const p = palette.value;
+  return (
+    <div class="user-config">
       <label class="config-row">
         {t("Colours")}
         <span class="config-palette">
@@ -135,9 +142,22 @@ export function ConfigBody() {
           <span class="hint">{t("a coarser waterfall for a quarter of the data")}</span>
         </span>
       </label>
-      <h4>{t("Labels")}</h4>
-      <LabelOptions />
     </div>
+  );
+}
+
+/** All of them. */
+export function ConfigBody() {
+  return (
+    <>
+      <GeneralConfig />
+      <h4>{t("Waterfall")}</h4>
+      <WaterfallConfig />
+      <h4>{t("Labels")}</h4>
+      <div class="user-config">
+        <LabelOptions />
+      </div>
+    </>
   );
 }
 
