@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bandHz, bandName, cellTitle, forecastBasis, forecastTitle, relColor, stormNote, type Forecast } from "../src/prop.ts";
+import { bandHz, bandName, cellTitle, forecastBasis, forecastCheck, forecastTitle, relColor, stormNote, type Forecast } from "../src/prop.ts";
 
 const f: Forecast = {
   computed: 0,
@@ -51,6 +51,8 @@ test("what the forecast is and how it was made", () => {
   assert.equal(forecastTitle(f), "November 2026, sunspot number 83 (NOAA's prediction)");
   assert.equal(forecastTitle({ ...f, day: 17, ssn_source: { kind: "builtin" } }), "17 November 2026, sunspot number 83 (built-in table)");
   assert.match(forecastBasis(f), /month's median; 100 W .* a rural receiver/);
+  assert.equal(forecastCheck(f), null);
+  assert.match(forecastCheck({ ...f, short_db: 20 })!, /: 20 dB are taken off/);
   assert.match(forecastBasis({ ...f, engine: "truecast", noise_dbw: -136 }), /Truecast.*noisy/);
 });
 

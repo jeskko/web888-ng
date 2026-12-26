@@ -83,6 +83,14 @@ pub const MODES: [Mode; 3] = [
     },
 ];
 
+/// So much weaker (dB) than a station of [`Request::power_w`] into an
+/// isotropic antenna, received as well as that, real signals are. VOACAP
+/// ranks paths, bands and hours well but calls nearly everything open;
+/// measured in December 2026 at 65° N, on geomagnetically quiet and
+/// disturbed days (`doc/m8-browser-decoders.md` §2.11). Taken off the power
+/// in every forecast here.
+pub const SHORT_DB: f64 = 20.0;
+
 /// What to forecast.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Request {
@@ -96,7 +104,8 @@ pub struct Request {
     pub lat: f64,
     pub lon: f64,
     pub bands_mhz: Vec<f64>,
-    /// Transmit power (W), isotropic antennas at both ends.
+    /// Transmit power (W), isotropic antennas at both ends; the forecast
+    /// takes [`SHORT_DB`] off.
     pub power_w: f64,
     /// Man-made noise at 3 MHz at the receiver (dBW in 1 Hz).
     pub noise_dbw: f64,
@@ -232,7 +241,7 @@ fn engine_request(r: &Request, t: &Target, snr_db: f64) -> String {
         "fromLabel": "", "fromLat": t.lat, "fromLon": t.lon,
         "toLabel": "", "toLat": r.lat, "toLon": r.lon,
         "year": r.year, "month": r.month,
-        "watts": r.power_w,
+        "watts": r.power_w * 10f64.powf(-SHORT_DB / 10.0),
         "requiredSnrDb": snr_db,
         "noiseDbw": r.noise_dbw,
         "bands": r.bands_mhz,
@@ -483,6 +492,34 @@ mod tests {
         assert_eq!(tc.error, None);
         let mid = |p: &PathForecast| p.muf[12].unwrap();
         assert!((mid(&tc) - mid(&p)).abs() < 5.0);
+    }
+
+    #[test]
+    fn real_signals_are_weaker() {
+        let (r, t) = (
+            req(),
+            Target {
+                name: "Europe".into(),
+                lat: 50.0,
+                lon: 10.0,
+            },
+        );
+        // what is taken off the power is as much more SNR needed
+        let q = engine_request(&r, &t, 27.0);
+        let nominal = q.replace("\"watts\":1.0", "\"watts\":100.0");
+        assert_ne!(q, nominal);
+        let nominal = nominal.replace(
+            "\"requiredSnrDb\":27.0",
+            &format!("\"requiredSnrDb\":{:.1}", 27.0 + SHORT_DB),
+        );
+        let (a, b) = (run(&q, &r.bands_mhz), run(&nominal, &r.bands_mhz));
+        let (a, b) = (a.unwrap(), b.unwrap());
+        for (a, b) in a.rel.iter().flatten().zip(b.rel.iter().flatten()) {
+            assert!((a.unwrap() - b.unwrap()).abs() < 0.02, "{a:?} {b:?}");
+        }
+        for (a, b) in a.snr.iter().flatten().zip(b.snr.iter().flatten()) {
+            assert!((a.unwrap() + SHORT_DB - b.unwrap()).abs() <= 1.0);
+        }
     }
 
     #[test]

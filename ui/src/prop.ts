@@ -39,6 +39,8 @@ export interface Forecast {
   engine: "voacap" | "truecast";
   power_w: number;
   noise_dbw: number;
+  /** What the server took off the power (dB): since v0.27.0. */
+  short_db?: number;
   rx: { locator: string; lat: number; lon: number };
   modes: PropMode[];
   bands: number[];
@@ -106,6 +108,12 @@ export function forecastBasis(f: Forecast): string {
   if (dbw <= -150) return t("{model}; {power} W with simple (isotropic) antennas at both ends, a rural receiver.", v);
   if (dbw <= -145) return t("{model}; {power} W with simple (isotropic) antennas at both ends, a residential receiver.", v);
   return t("{model}; {power} W with simple (isotropic) antennas at both ends, a noisy (industrial) receiver.", v);
+}
+
+/** What is known of the figures against real reception. */
+export function forecastCheck(f: Forecast): string | null {
+  if (!f.short_db) return null;
+  return t("Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours.", { db: f.short_db });
 }
 
 /** A warning when the field is disturbed: VOACAP knows only quiet days. */

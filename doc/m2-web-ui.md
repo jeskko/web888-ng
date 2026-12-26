@@ -472,7 +472,9 @@ with VOACAP forecasts from a few regions to this receiver
   hour: the MUF, and for each band the reliability (the share of days a
   signal gets through) for three kinds of signal, SSB (48 dB in 1 Hz),
   CW (27) and FT8 (13), and the median SNR. The transmitter is
-  `power_w` (100 W) with isotropic antennas at both ends; the receiver's
+  `power_w` (100 W) with isotropic antennas at both ends, less 20 dB
+  (`SHORT_DB`, since v0.27.0): real signals are that much weaker, measured
+  on two receivers at 65° N (`m8-browser-decoders.md` §2.11); the receiver's
   man-made noise is `noise_dbw` (-150 dBW at 3 MHz, rural). One engine
   run per region and mode: 7 regions take 3.8 s on the receiver, in the
   blocking pool, once when an input changes (the month, the sunspot

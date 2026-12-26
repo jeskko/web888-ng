@@ -7,7 +7,7 @@
 import { signal } from "@preact/signals";
 import { useDialog } from "../a11y.ts";
 import { useEffect, useState } from "preact/hooks";
-import { bandHz, bandName, cellTitle, forecastBasis, forecastTitle, relColor, stormNote, type PropReply } from "../prop.ts";
+import { bandHz, bandName, cellTitle, forecastBasis, forecastCheck, forecastTitle, relColor, stormNote, type PropReply } from "../prop.ts";
 import { t } from "../i18n.ts";
 import { api, radio, tuneInView } from "../state.ts";
 import { cssGradient } from "../view/colormap.ts";
@@ -186,7 +186,7 @@ function Body({ d }: { d: PropReply }) {
         <span class="dim">{t("Share of days a signal gets through:")}</span> <span class="prop-scale" style={{ background: cssGradient("viridis") }} /> <span class="dim">0 – 100 %</span>
       </p>
       <p class="dim prop-basis">
-        {t("From each region to this receiver ({locator}).", { locator: f.rx.locator })} {forecastBasis(f)}
+        {t("From each region to this receiver ({locator}).", { locator: f.rx.locator })} {forecastBasis(f)} {forecastCheck(f)}
       </p>
       {d.fetch_errors.length > 0 && <p class="dim">{d.fetch_errors.join("; ")}</p>}
     </>

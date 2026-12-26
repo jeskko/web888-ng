@@ -611,8 +611,11 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
 
   Of WSPR signals heard by a receiver within 1000 km ours heard 19 % (29 %
   when it had them at −15 dB or better, 7 % when weaker), of the others
-  0.5 %. Not covered: other latitudes, summer, bands above 20 m (few
-  signals), SSB.
+  0.5 %. The forecast itself takes the 20 dB off (`crates/prop`), so the
+  Prop panel agrees with the lights. For speech (48 dB), judged by WSPR
+  signals scaled to 100 W, hardly any path is good then: 0.3 % of the
+  stations would have been readable. Not covered: other latitudes, summer,
+  bands above 20 m (few signals), real SSB stations.
 * **Who it is** (`crates/rade/src/text.rs`): beside the speech a V2 signal
   repeats its sender's call sign, a bit with each frame (25 a second): 8
   characters to a block of 112 bits (4.5 s; LDPC(112,56), CRC-8,

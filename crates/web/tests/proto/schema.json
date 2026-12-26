@@ -1254,7 +1254,7 @@
           "default": ""
         },
         "power_w": {
-          "description": "The transmitter's power (W), with isotropic antennas at both ends.",
+          "description": "The transmitter's power (W), with isotropic antennas at both ends;\nthe forecast takes 20 dB off, as real signals are weaker.",
           "type": "number",
           "format": "double",
           "minimum": 0.1,

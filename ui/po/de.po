@@ -5123,124 +5123,128 @@ msgstr "Fragen zu Ihren Daten richten Sie an den Betreiber des Empfängers."
 msgid "Some of what can be heard here is not meant for the public: aircraft, ships, utility and private stations. In Finland and many other countries you may listen, but you must not pass on or make use of what such messages say."
 msgstr "Manches, was hier zu hören ist, ist nicht für die Allgemeinheit bestimmt: Flugfunk, Seefunk, Utility-Stationen und private Stationen. In Finnland und vielen anderen Ländern dürfen Sie zuhören, aber den Inhalt solcher Nachrichten weder weitergeben noch verwerten."
 
-#: src/prop.ts:58
+#: src/prop.ts:60
 msgid "January"
 msgstr "Januar"
 
-#: src/prop.ts:59
+#: src/prop.ts:61
 msgid "February"
 msgstr "Februar"
 
-#: src/prop.ts:60
+#: src/prop.ts:62
 msgid "March"
 msgstr "März"
 
-#: src/prop.ts:61
+#: src/prop.ts:63
 msgid "April"
 msgstr "April"
 
-#: src/prop.ts:62
+#: src/prop.ts:64
 msgid "May"
 msgstr "Mai"
 
-#: src/prop.ts:63
+#: src/prop.ts:65
 msgid "June"
 msgstr "Juni"
 
-#: src/prop.ts:64
+#: src/prop.ts:66
 msgid "July"
 msgstr "Juli"
 
-#: src/prop.ts:65
+#: src/prop.ts:67
 msgid "August"
 msgstr "August"
 
-#: src/prop.ts:66
+#: src/prop.ts:68
 msgid "September"
 msgstr "September"
 
-#: src/prop.ts:67
+#: src/prop.ts:69
 msgid "October"
 msgstr "Oktober"
 
-#: src/prop.ts:68
+#: src/prop.ts:70
 msgid "November"
 msgstr "November"
 
-#: src/prop.ts:69
+#: src/prop.ts:71
 msgid "December"
 msgstr "Dezember"
 
-#: src/prop.ts:93
+#: src/prop.ts:95
 msgid "{day} {month} {year}"
 msgstr "{day}. {month} {year}"
 
-#: src/prop.ts:93
+#: src/prop.ts:95
 msgid "{month} {year}"
 msgstr "{month} {year}"
 
-#: src/prop.ts:94
+#: src/prop.ts:96
 msgid "set by the owner"
 msgstr "vom Betreiber gesetzt"
 
-#: src/prop.ts:94
+#: src/prop.ts:96
 msgid "NOAA's prediction"
 msgstr "Vorhersage der NOAA"
 
-#: src/prop.ts:94
+#: src/prop.ts:96
 msgid "built-in table"
 msgstr "eingebaute Tabelle"
 
 #. SSN = sunspot number, the solar activity the forecast assumes
-#: src/prop.ts:96
+#: src/prop.ts:98
 msgid "{when}, sunspot number {ssn} ({src})"
 msgstr "{when}, Sonnenfleckenzahl {ssn} ({src})"
 
-#: src/prop.ts:101
+#: src/prop.ts:103
 msgid "VOACAP adjusted to the day (hfcast Truecast)"
 msgstr "VOACAP, an den Tag angepasst (hfcast Truecast)"
 
-#: src/prop.ts:101
+#: src/prop.ts:103
 msgid "VOACAP, the month's median"
 msgstr "VOACAP, Monatsmedian"
 
 #. the receiving site's noise level (VOACAP's man-made noise at 3 MHz): remote, rural, residential, noisy
-#: src/prop.ts:105
+#: src/prop.ts:107
 msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a remote receiver."
 msgstr "{model}; {power} W mit einfachen (isotropen) Antennen an beiden Enden, ein Empfänger in abgelegener Lage."
 
-#: src/prop.ts:106
+#: src/prop.ts:108
 msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a rural receiver."
 msgstr "{model}; {power} W mit einfachen (isotropen) Antennen an beiden Enden, ein Empfänger in ländlicher Lage."
 
-#: src/prop.ts:107
+#: src/prop.ts:109
 msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a residential receiver."
 msgstr "{model}; {power} W mit einfachen (isotropen) Antennen an beiden Enden, ein Empfänger in Wohngebiet."
 
-#: src/prop.ts:108
+#: src/prop.ts:110
 msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a noisy (industrial) receiver."
 msgstr "{model}; {power} W mit einfachen (isotropen) Antennen an beiden Enden, ein Empfänger in störungsreicher (industrieller) Lage."
 
+#: src/prop.ts:116
+msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours."
+msgstr "Wirkliche Signale sind schwächer als die einer solchen Station: dafür sind {db} dB abgezogen, nach Messungen mit zwei Empfängern im Norden. Trotzdem hört man weniger Stationen, als die Zahlen sagen; sie taugen zum Vergleich von Bändern und Stunden."
+
 #. Kp = planetary geomagnetic index (0-9)
-#: src/prop.ts:115
+#: src/prop.ts:123
 msgid "Geomagnetic storm: Kp reached {kp} in the last 24 hours. The forecast is too optimistic, especially on long and polar paths."
 msgstr "Geomagnetischer Sturm: Kp erreichte {kp} in den letzten 24 Stunden. Die Vorhersage ist zu optimistisch, besonders auf langen und polaren Funkstrecken."
 
 #. reliability = VOACAP circuit reliability, % of days the path works; here the forecast has no figure for that hour
-#: src/prop.ts:128
+#: src/prop.ts:136
 msgid "{path}, {band}, {hour} UTC: no reliability figure for {mode}"
 msgstr "{path}, {band}, {hour} UTC: keine Zuverlässigkeitsangabe für {mode}"
 
-#: src/prop.ts:129
+#: src/prop.ts:137
 msgid "{path}, {band}, {hour} UTC: no reliability figure for {mode}; SNR {snr} dB in 1 Hz"
 msgstr "{path}, {band}, {hour} UTC: keine Zuverlässigkeitsangabe für {mode}; SNR {snr} dB in 1 Hz"
 
 #. SNR = signal-to-noise ratio, in a 1 Hz bandwidth
-#: src/prop.ts:134
+#: src/prop.ts:142
 msgid "{path}, {band}, {hour} UTC: {mode} gets through on {pct} % of days"
 msgstr "{path}, {band}, {hour} UTC: {mode} kommt an {pct} % der Tage durch"
 
-#: src/prop.ts:135
+#: src/prop.ts:143
 msgid "{path}, {band}, {hour} UTC: {mode} gets through on {pct} % of days, SNR {snr} dB in 1 Hz"
 msgstr "{path}, {band}, {hour} UTC: {mode} kommt an {pct} % der Tage durch, SNR {snr} dB in 1 Hz"
 

@@ -455,6 +455,7 @@ fn compute(k: &Key, source: prop::SsnSource) -> Value {
         "engine": r.engine,
         "power_w": r.power_w,
         "noise_dbw": r.noise_dbw,
+        "short_db": prop::SHORT_DB,
         "rx": { "locator": k.locator, "lat": r.lat, "lon": r.lon },
         "modes": prop::MODES,
         "bands": r.bands_mhz,

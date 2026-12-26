@@ -8,11 +8,13 @@
 //! it. The forecast knows neither the station's power nor its antenna, so
 //! the answer is one of three words, not a figure to trust.
 //!
-//! Measured in December 2026 at 65° N ([`SHORT_DB`], `doc/m8` §2.11): of
-//! DX spots of FT8 and FT4 with a good chance 23 % were heard within a
-//! quarter of an hour of the spot, with a fair or poor one 3 %; of WSPR signals strong
-//! enough for RADE 7, 2 and 0.1 %. Of those a receiver within 1000 km
-//! heard, 19 % were heard in the same two minutes, 0.5 % of the others.
+//! Measured in December 2026 at 65° N (`doc/m8-browser-decoders.md`
+//! §2.11), with the 20 dB the forecasts take off ([`prop::SHORT_DB`]): of DX
+//! spots of FT8 and FT4 with a good chance 23 % were heard within a quarter
+//! of an hour of the spot, with a fair or poor one 3 %; of WSPR stations,
+//! 7, 2 and 0.1 % were strong enough for RADE. Of those a receiver within
+//! 1000 km heard, 19 % were heard in the same two minutes, 0.5 % of the
+//! others.
 //!
 //! A path (from a 2 by 1 degree square) and kind of signal take one engine
 //! run (~0.2 s on the receiver), computed when first asked for, one at a
@@ -40,10 +42,6 @@ pub const NEAR_KM: f64 = 1000.0;
 /// From these reliabilities on it is good, or fair.
 const GOOD: f64 = 0.5;
 const FAIR: f64 = 0.1;
-/// So much weaker than forecast (100 W, isotropic antennas, a quiet place)
-/// real signals are: the forecast ranks paths well as it is, but calls
-/// nearly all of them good. On geomagnetically quiet days and stormy ones.
-const SHORT_DB: f64 = 20.0;
 /// Heard near here with less than this (dB) isn't a good chance here.
 const NEAR_SNR: f64 = 3.0;
 
@@ -106,8 +104,7 @@ pub struct Near {
 #[derive(Clone, Debug, PartialEq, Serialize)]
 pub struct Chance {
     pub level: Level,
-    /// The forecast's reliability, 0 to 1, for a signal [`SHORT_DB`] weaker
-    /// than nominal; none: not (yet) computed, or a band without one.
+    /// The forecast's reliability, 0 to 1, none: not (yet) computed, or a band without one.
     pub forecast: Option<f64>,
     pub near: Option<Near>,
 }
@@ -300,7 +297,7 @@ async fn compute(f: &'static Forecasts, paths: Vec<Path>) {
         let r = req.clone();
         let got = tokio::task::spawn_blocking(move || {
             let _turn = turn;
-            prop::reliability(&r, &t, path.1.needs_db() + SHORT_DB)
+            prop::reliability(&r, &t, path.1.needs_db())
         })
         .await;
         {

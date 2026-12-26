@@ -428,7 +428,8 @@ pub struct Propagation {
     /// CA certificates (PEM) to check the server with; empty: the
     /// system's.
     pub ca_file: PathBuf,
-    /// The transmitter's power (W), with isotropic antennas at both ends.
+    /// The transmitter's power (W), with isotropic antennas at both ends;
+    /// the forecast takes 20 dB off, as real signals are weaker.
     #[schemars(range(min = 0.1, max = 1000000.0))]
     pub power_w: f64,
     /// Man-made noise at the receiver, at 3 MHz (dBW in 1 Hz): -136
