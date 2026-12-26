@@ -64,6 +64,7 @@ class FakeSocket {
 
 let hash = "";
 g.window = g;
+g.matchMedia = () => ({ matches: false }); // no touch screen
 g.location = { hash: "", protocol: "http:", host: "rx", pathname: "/", href: "http://rx/" };
 g.document = { documentElement: {}, baseURI: "http://rx/", addEventListener() {} };
 g.addEventListener ??= () => {};
