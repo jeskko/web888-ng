@@ -50,6 +50,11 @@ for the thumb. `?ui=mobile` and `?ui=desktop` force one.
   VFO wheel (its centre picks 0.1 to 100 kHz per click) and a keypad for
   the frequency.
 * The rest is under **More**.
+* While audio plays, the screen stays on until 30 minutes after the last
+  touch, as a locked phone may stop the audio and the decoders. **More**,
+  Configuration, "Keep the screen on" changes it (tablets have it in
+  **Config**). It works only over HTTPS, and the phone may refuse when its
+  battery is low.
 
 Design: [m7-mobile-ui.md](m7-mobile-ui.md).
 

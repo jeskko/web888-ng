@@ -22,11 +22,11 @@ msgstr "Takt"
 msgid "Sessions"
 msgstr "Sitzungen"
 
-#: src/admin/admin.tsx:26 src/ctl/config.tsx:131 src/ctl/config.tsx:136 src/ctl/mobile.tsx:326
+#: src/admin/admin.tsx:26 src/ctl/config.tsx:161 src/ctl/config.tsx:166 src/ctl/mobile.tsx:326
 msgid "Configuration"
 msgstr "Konfiguration"
 
-#: src/admin/admin.tsx:27 src/ctl/config.tsx:108
+#: src/admin/admin.tsx:27 src/ctl/config.tsx:138
 msgid "Labels"
 msgstr "Beschriftungen"
 
@@ -2110,117 +2110,147 @@ msgid "Rec"
 msgstr "Aufn."
 
 #. names of waterfall colour palettes
-#: src/ctl/config.tsx:23
+#: src/ctl/config.tsx:24
 msgid "Default"
 msgstr "Standard"
 
 #. the default colours, but brighter at every step for stronger signals (also with colour blindness)
-#: src/ctl/config.tsx:25
+#: src/ctl/config.tsx:26
 msgid "Even brightness (colour-blind safe)"
 msgstr "Gleichmäßige Helligkeit (farbenblindtauglich)"
 
 #. Viridis: a perceptually uniform colour scale that people with colour blindness see as well
-#: src/ctl/config.tsx:27
+#: src/ctl/config.tsx:28
 msgid "Viridis (colour-blind safe)"
 msgstr "Viridis (farbenblindtauglich)"
 
-#: src/ctl/config.tsx:28
+#: src/ctl/config.tsx:29
 msgid "Heat"
 msgstr "Wärme"
 
-#: src/ctl/config.tsx:29
+#: src/ctl/config.tsx:30
 msgid "Phosphor"
 msgstr "Phosphor"
 
-#: src/ctl/config.tsx:30
+#: src/ctl/config.tsx:31
 msgid "Grey"
 msgstr "Grau"
 
-#: src/ctl/config.tsx:40
+#. how long a phone's screen is kept on
+#: src/ctl/config.tsx:36
+msgid "No"
+msgstr "Nein"
+
+#. (keep the screen on) for 30 minutes from the last touch
+#: src/ctl/config.tsx:38
+msgid "30 minutes from the last touch"
+msgstr "30 Minuten ab der letzten Berührung"
+
+#: src/ctl/config.tsx:39
+msgid "As long as it plays"
+msgstr "Solange Ton läuft"
+
+#: src/ctl/config.tsx:49
 msgid "Language"
 msgstr "Sprache"
 
-#: src/ctl/config.tsx:42
+#: src/ctl/config.tsx:51
 msgid "Automatic (the browser's)"
 msgstr "Automatisch (die des Browsers)"
 
-#: src/ctl/config.tsx:50
+#: src/ctl/config.tsx:59
 msgid "Shown to the other listeners (at most {n} characters)"
 msgstr "Wird den anderen Hörern angezeigt (höchstens {n} Zeichen)"
 
-#: src/ctl/config.tsx:51
+#: src/ctl/config.tsx:60
 msgid "Callsign or nickname"
 msgstr "Rufzeichen oder Spitzname"
 
-#: src/ctl/config.tsx:56
+#: src/ctl/config.tsx:65
 msgid "callsign"
 msgstr "Rufzeichen"
 
-#: src/ctl/config.tsx:66
+#: src/ctl/config.tsx:75
 msgid "Share my frequency"
 msgstr "Meine Frequenz teilen"
 
-#: src/ctl/config.tsx:68
+#: src/ctl/config.tsx:77
 msgid "others see it on their scale and may listen along while they wait for a receiver"
 msgstr "andere sehen sie auf ihrer Skala und können mithören, während sie auf einen Empfänger warten"
 
-#: src/ctl/config.tsx:68
+#: src/ctl/config.tsx:77
 msgid "private: others see that you are here, not where"
 msgstr "privat: andere sehen, dass Sie da sind, aber nicht wo"
 
-#: src/ctl/config.tsx:73
+#: src/ctl/config.tsx:82
 msgid "a screen reader speaks new CW, RTTY, PSK and JS8 text every few seconds"
 msgstr "ein Screenreader liest neuen CW-, RTTY-, PSK- und JS8-Text alle paar Sekunden vor"
 
-#: src/ctl/config.tsx:76
+#: src/ctl/config.tsx:85
 msgid "Read out decoded text"
 msgstr "Dekodierten Text vorlesen"
 
-#: src/ctl/config.tsx:77
+#: src/ctl/config.tsx:86
 msgid "for screen readers"
 msgstr "für Screenreader"
 
-#: src/ctl/config.tsx:80 src/ctl/mobile.tsx:320
+#: src/ctl/config.tsx:92
+msgid "Keep the screen on"
+msgstr "Bildschirm anlassen"
+
+#: src/ctl/config.tsx:103
+msgid "Only while audio plays. When the screen locks, the audio and the decoders may stop."
+msgstr "Nur solange Ton läuft. Wenn der Bildschirm gesperrt wird, können Ton und Dekoder stehen bleiben."
+
+#: src/ctl/config.tsx:105
+msgid "This browser can't do it."
+msgstr "Dieser Browser kann das nicht."
+
+#: src/ctl/config.tsx:106
+msgid "Works only when the page is opened over HTTPS."
+msgstr "Funktioniert nur, wenn die Seite über HTTPS geöffnet ist."
+
+#: src/ctl/config.tsx:110 src/ctl/mobile.tsx:320
 msgid "Waterfall"
 msgstr "Wasserfall"
 
-#: src/ctl/config.tsx:82
+#: src/ctl/config.tsx:112
 msgid "Colours"
 msgstr "Farben"
 
-#: src/ctl/config.tsx:97
+#: src/ctl/config.tsx:127
 msgid "Time marks"
 msgstr "Zeitmarken"
 
-#: src/ctl/config.tsx:98
+#: src/ctl/config.tsx:128
 msgid "UTC down the waterfall's left edge"
 msgstr "UTC am linken Rand des Wasserfalls"
 
-#: src/ctl/config.tsx:101
+#: src/ctl/config.tsx:131
 msgid "half the waterfall lines a second and a bin for every two pixels (about a quarter of its data)"
 msgstr "halb so viele Wasserfallzeilen je Sekunde und ein Wert je zwei Pixel (etwa ein Viertel der Daten)"
 
-#: src/ctl/config.tsx:104
+#: src/ctl/config.tsx:134
 msgid "Data saver"
 msgstr "Datensparmodus"
 
-#: src/ctl/config.tsx:105
+#: src/ctl/config.tsx:135
 msgid "a coarser waterfall for a quarter of the data"
 msgstr "ein gröberer Wasserfall mit einem Viertel der Daten"
 
-#: src/ctl/config.tsx:118
+#: src/ctl/config.tsx:148
 msgid "Your settings: language, name, sharing, data saver, waterfall colours, labels"
 msgstr "Ihre Einstellungen: Sprache, Name, Teilen, Datensparmodus, Wasserfallfarben, Beschriftungen"
 
-#: src/ctl/config.tsx:119
+#: src/ctl/config.tsx:149
 msgid "Config"
 msgstr "Einst."
 
-#: src/ctl/config.tsx:133 src/ctl/config.tsx:133 src/ctl/info.tsx:138 src/ctl/info.tsx:138 src/ctl/prop.tsx:220 src/ctl/prop.tsx:220
+#: src/ctl/config.tsx:163 src/ctl/config.tsx:163 src/ctl/info.tsx:138 src/ctl/info.tsx:138 src/ctl/prop.tsx:220 src/ctl/prop.tsx:220
 msgid "Close (Escape)"
 msgstr "Schließen (Escape)"
 
-#: src/ctl/config.tsx:138
+#: src/ctl/config.tsx:168
 msgid "Kept in this browser."
 msgstr "In diesem Browser gespeichert."
 
@@ -5739,51 +5769,51 @@ msgstr "viele Träger zugleich: MT63, das 39-Ton-Modem, OFDM-Daten wie VARA (hie
 msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
 msgstr "3G ALE (MIL-STD-188-141B): 2400-Bd-PSK-Bursts (hier nicht dekodiert)"
 
-#: src/state.ts:181
+#: src/state.ts:182
 msgid "password needed"
 msgstr "Passwort erforderlich"
 
-#: src/state.ts:205
+#: src/state.ts:206
 msgid "login failed ({status})"
 msgstr "Anmeldung fehlgeschlagen ({status})"
 
-#: src/state.ts:539
+#: src/state.ts:540
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Der Decoder wurde angehalten ({why}). Aus- und wieder einschalten."
 
-#: src/state.ts:797 src/state.ts:2956
+#: src/state.ts:798 src/state.ts:2978
 msgid "nothing was received"
 msgstr "es wurde nichts empfangen"
 
-#: src/state.ts:809
+#: src/state.ts:810
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s verloren (Nullen)"
 
-#: src/state.ts:810
+#: src/state.ts:811
 msgid ", times from {source}"
 msgstr ", Zeiten von {source}"
 
-#: src/state.ts:811
+#: src/state.ts:812
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1318
+#: src/state.ts:1319
 msgid "named by the clock"
 msgstr "nach der Uhr benannt"
 
-#: src/state.ts:2956
+#: src/state.ts:2978
 msgid "only silence was heard"
 msgstr "es war nur Stille zu hören"
 
-#: src/state.ts:2966
+#: src/state.ts:2988
 msgid ", {s} s of silence left out"
 msgstr ", {s} s Stille ausgelassen"
 
-#: src/state.ts:2967
+#: src/state.ts:2989
 msgid "; ended when the audio format changed"
 msgstr "; beendet, als sich das Audioformat änderte"
 
-#: src/state.ts:2968
+#: src/state.ts:2990
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

@@ -12,7 +12,8 @@ import { useDialog } from "../a11y.ts";
 import { useEffect } from "preact/hooks";
 import { cssGradient, PALETTE_NAMES, type Palette } from "../view/colormap.ts";
 import { NAME_MAX } from "../proto.ts";
-import { dataSaver, myName, palette, setDataSaver, setName, setPalette, setShare, setWfTimes, st, wfTimes } from "../state.ts";
+import { AWAKE_MODES, type AwakeMode } from "../awake.ts";
+import { awakeMode, canAwake, dataSaver, myName, palette, setAwake, setDataSaver, setName, setPalette, setShare, setWfTimes, st, touchDevice, wfTimes } from "../state.ts";
 import { languages, langPref, N_, setLanguage, t } from "../i18n.ts";
 import { LabelOptions } from "./labels.tsx";
 
@@ -28,6 +29,14 @@ export const PALETTE_LABELS: Record<Palette, string> = {
   heat: N_("Heat"),
   phosphor: N_("Phosphor"),
   grey: N_("Grey"),
+};
+
+// i18n: how long a phone's screen is kept on
+const AWAKE_LABELS: Record<AwakeMode, string> = {
+  off: N_("No"),
+  // i18n: (keep the screen on) for 30 minutes from the last touch
+  "30": N_("30 minutes from the last touch"),
+  play: N_("As long as it plays"),
 };
 
 /** The settings themselves (the box's body, and the phone's sheet). */
@@ -77,6 +86,27 @@ export function ConfigBody() {
           <span class="hint">{t("for screen readers")}</span>
         </span>
       </label>
+      {touchDevice && (
+        <>
+          <label class="config-row">
+            {t("Keep the screen on")}
+            <select class="awake" disabled={!canAwake} value={canAwake ? awakeMode.value : "off"} onChange={(e) => setAwake(e.currentTarget.value as AwakeMode)}>
+              {AWAKE_MODES.map((m) => (
+                <option key={m} value={m}>
+                  {t(AWAKE_LABELS[m])}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span class="hint">
+            {canAwake
+              ? t("Only while audio plays. When the screen locks, the audio and the decoders may stop.")
+              : isSecureContext
+                ? t("This browser can't do it.")
+                : t("Works only when the page is opened over HTTPS.")}
+          </span>
+        </>
+      )}
       <h4>{t("Waterfall")}</h4>
       <label class="config-row">
         {t("Colours")}

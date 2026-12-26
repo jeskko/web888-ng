@@ -6,6 +6,7 @@
 import { batch, computed, effect, signal, type Signal } from "@preact/signals";
 import { t } from "./i18n.ts";
 import { Player, type PlayerStats } from "./audio/player.ts";
+import { Awake, AWAKE_MODES, type AwakeMode } from "./awake.ts";
 import { bandOf, type Band } from "./bands.ts";
 import { clamp, formatKhz, PBT_MAX, pbtEdges, setShownOffset, shownOffset, snapFor, stepFor } from "./fmt.ts";
 import { formatHash, parseHash } from "./hash.ts";
@@ -2346,6 +2347,27 @@ export function setVolume(v: number, mute = muted.value): void {
   volume.value = v;
   muted.value = mute;
   player.setVolume(mute ? 0 : v);
+}
+
+/** A phone or a tablet: the screen locks by itself. */
+export const touchDevice = window.matchMedia("(pointer: coarse)").matches;
+/** The browser can keep the screen on (over HTTPS only). */
+export const canAwake = "wakeLock" in navigator;
+/** How long the screen stays on while audio plays (remembered). */
+export const awakeMode = signal<AwakeMode>(AWAKE_MODES.find((m) => m === load("awake")) ?? "30");
+export function setAwake(m: AwakeMode): void {
+  awakeMode.value = m;
+  save("awake", m);
+}
+if (touchDevice && canAwake) {
+  const awake = new Awake(() => navigator.wakeLock.request("screen"));
+  const visible = signal(!document.hidden);
+  document.addEventListener("visibilitychange", () => (visible.value = !document.hidden));
+  for (const e of ["pointerdown", "keydown"]) window.addEventListener(e, () => awake.touch(), { capture: true, passive: true });
+  effect(() => {
+    const playing = audioOn.value && !muted.value && (conn.value === "open" || conn.value === "connecting");
+    awake.set(awakeMode.value, playing, visible.value);
+  });
 }
 
 // -------------------------------------------------------------- labels
