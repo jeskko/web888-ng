@@ -615,8 +615,36 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   0.5 %. The forecast itself takes the 20 dB off (`crates/prop`), so the
   Prop panel agrees with the lights. For speech (48 dB), judged by WSPR
   signals scaled to 100 W, hardly any path is good then: 0.3 % of the
-  stations would have been readable. Not covered: other latitudes, summer,
-  bands above 20 m (few signals), real SSB stations.
+  stations would have been readable. Not covered: real SSB stations.
+* **Other latitudes, summer, and above the MUF** (2026-12-27): WSPR at 22
+  receivers (20 in June) from 62° N to 41° S on 80 to 15 m, 10-25 December and 10-25 June
+  2026 (wspr.live; one slot an hour, a quarter of the transmitters), 1.1
+  million pairs of a transmitter on the air and a receiver at work. The
+  signals as from 100 W, 35 dB in 1 Hz needed; forecast and heard, by the
+  band's frequency over the path's MUF:
+
+  | f / MUF | 0.7-0.85 | 0.85-1 | 1-1.15 | 1.15-1.3 | 1.3-1.5 | 1.5-1.75 | 1.75-2 |
+  |---|---|---|---|---|---|---|---|
+  | December, forecast | 22 % | 27 % | 21 % | 12 % | 8 % | 8 % | 7 % |
+  | December, heard | 15 % | 13 % | 9 % | 5 % | 3 % | 3 % | 2 % |
+  | June, forecast | 10 % | 18 % | 16 % | 18 % | 24 % | 33 % | 37 % |
+  | June, heard | 11 % | 15 % | 15 % | 14 % | 12 % | 14 % | 13 % |
+
+  * The 20 dB fit there too; north of 58° N the forecast stays three to four
+    times too high in December, below the MUF as well.
+  * Above the MUF it promises two to three times too much. The reliability is
+    now multiplied by 1 at the MUF, falling to 0.4 at 1.2 times it and above
+    (`crates/prop`, `above_muf`). The best factor for December alone is 0.3,
+    for June alone 0.4 to 0.5. The log loss of the pairs above the MUF falls from
+    0.193 to 0.155 (December) and 0.375 to 0.328 (June), at every latitude in
+    the north; south of the equator (three receivers) it is no better in June
+    and worse in December. A hard limit, or some dB more, fits worse.
+  * The lights: of the good ones 42 % are heard instead of 39 % (December),
+    46 % instead of 37 % (June). The price: in June more of what is heard is
+    only fair (28 % of the heard stations are good, 43 % before).
+  * Our units' FT8 of 22-26 December: 20 m at 00-04 UTC, where at most a few
+    stations an hour are heard, goes from 61-77 % to 24-31 %, 30 m from
+    88-97 % to 35-39 %. Still too high for the north.
 * **Who it is** (`crates/rade/src/text.rs`): beside the speech a V2 signal
   repeats its sender's call sign, a bit with each frame (25 a second): 8
   characters to a block of 112 bits (4.5 s; LDPC(112,56), CRC-8,

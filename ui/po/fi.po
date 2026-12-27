@@ -5355,8 +5355,8 @@ msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a noisy
 msgstr "{model}; lähetysteho {power} W, yksinkertaiset (isotrooppiset) antennit molemmissa päissä, häiriöinen (teollisuusalueen) vastaanotin."
 
 #: src/prop.ts:119
-msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours."
-msgstr "Todelliset signaalit ovat tällaisen aseman signaalia heikompia: siksi luvuista on vähennetty {db} dB kahdella pohjoisella vastaanottimella tehdyn mittauksen mukaan. Asemia kuuluu silti vähemmän kuin luvut lupaavat, joten vertaa niillä kaistoja ja tunteja."
+msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, and more above the highest usable frequency, as measured at receivers around the world. In the far north still fewer stations are heard than the figures say, so use them to compare bands and hours."
+msgstr "Todelliset signaalit ovat tällaisen aseman signaalia heikompia: siksi luvuista on vähennetty {db} dB, ja suurimman käyttökelpoisen taajuuden yläpuolella enemmän, eri puolilla maailmaa olevilla vastaanottimilla tehdyn mittauksen mukaan. Kaukana pohjoisessa asemia kuuluu silti vähemmän kuin luvut lupaavat, joten vertaa niillä kaistoja ja tunteja."
 
 #. Kp = planetary geomagnetic index (0-9)
 #: src/prop.ts:126
@@ -6881,3 +6881,6 @@ msgstr "Vesiputous: signaalin voimakkuus taajuuden ja ajan mukaan"
 
 #~ msgid "now {mhz}"
 #~ msgstr "nyt {mhz}"
+
+#~ msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours."
+#~ msgstr "Todelliset signaalit ovat tällaisen aseman signaalia heikompia: siksi luvuista on vähennetty {db} dB kahdella pohjoisella vastaanottimella tehdyn mittauksen mukaan. Asemia kuuluu silti vähemmän kuin luvut lupaavat, joten vertaa niillä kaistoja ja tunteja."

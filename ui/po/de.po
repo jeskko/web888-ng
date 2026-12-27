@@ -5355,8 +5355,8 @@ msgid "{model}; {power} W with simple (isotropic) antennas at both ends, a noisy
 msgstr "{model}; {power} W mit einfachen (isotropen) Antennen an beiden Enden, ein Empfänger in störungsreicher (industrieller) Lage."
 
 #: src/prop.ts:119
-msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours."
-msgstr "Wirkliche Signale sind schwächer als die einer solchen Station: dafür sind {db} dB abgezogen, nach Messungen mit zwei Empfängern im Norden. Trotzdem hört man weniger Stationen, als die Zahlen sagen; sie taugen zum Vergleich von Bändern und Stunden."
+msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, and more above the highest usable frequency, as measured at receivers around the world. In the far north still fewer stations are heard than the figures say, so use them to compare bands and hours."
+msgstr "Wirkliche Signale sind schwächer als die einer solchen Station: dafür sind {db} dB abgezogen, oberhalb der höchsten brauchbaren Frequenz mehr, nach Messungen mit Empfängern in aller Welt. Im hohen Norden hört man trotzdem weniger Stationen, als die Zahlen sagen; sie taugen zum Vergleich von Bändern und Stunden."
 
 #. Kp = planetary geomagnetic index (0-9)
 #: src/prop.ts:126
@@ -6881,3 +6881,6 @@ msgstr "Wasserfall: Signalstärke über Frequenz und Zeit"
 
 #~ msgid "now {mhz}"
 #~ msgstr "jetzt {mhz}"
+
+#~ msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours."
+#~ msgstr "Wirkliche Signale sind schwächer als die einer solchen Station: dafür sind {db} dB abgezogen, nach Messungen mit zwei Empfängern im Norden. Trotzdem hört man weniger Stationen, als die Zahlen sagen; sie taugen zum Vergleich von Bändern und Stunden."

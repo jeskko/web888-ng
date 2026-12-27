@@ -116,7 +116,7 @@ export function forecastBasis(f: Forecast): string {
 /** What is known of the figures against real reception. */
 export function forecastCheck(f: Forecast): string | null {
   if (!f.short_db) return null;
-  return t("Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours.", { db: f.short_db });
+  return t("Real signals are weaker than such a station's: {db} dB are taken off for that, and more above the highest usable frequency, as measured at receivers around the world. In the far north still fewer stations are heard than the figures say, so use them to compare bands and hours.", { db: f.short_db });
 }
 
 /** A warning when the field is disturbed: VOACAP knows only quiet days. */

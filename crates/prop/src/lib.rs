@@ -93,6 +93,22 @@ pub const MODES: [Mode; 3] = [
 /// in every forecast here.
 pub const SHORT_DB: f64 = 20.0;
 
+/// What is left of the reliability well above the MUF ([`above_muf`]).
+const ABOVE_MUF: f64 = 0.4;
+/// From this many times the MUF on.
+const WELL_ABOVE: f64 = 1.2;
+
+/// What to multiply the engine's reliability by at `mhz` when the path's
+/// MUF is `muf`. VOACAP goes on giving weak signals good chances far above
+/// it (scatter, sporadic E), two to three times what is heard: measured
+/// with WSPR at 22 receivers from 62° N to 41° S, December and June 2026
+/// (`doc/m8-browser-decoders.md` §2.11). Not zero: in summer an eighth of
+/// them are heard.
+fn above_muf(mhz: f64, muf: f64) -> f64 {
+    let x = ((mhz / muf - 1.0) / (WELL_ABOVE - 1.0)).clamp(0.0, 1.0);
+    1.0 - (1.0 - ABOVE_MUF) * x
+}
+
 /// What to forecast.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Request {
@@ -126,7 +142,7 @@ pub struct PathForecast {
     pub muf: Vec<Option<f64>>,
     pub fot: Vec<Option<f64>>,
     /// Per mode ([`MODES`]): the LUF per hour, and the reliability (0 to
-    /// 1) per `[band][hour]`.
+    /// 1) per `[band][hour]`, less above the MUF than the engine says.
     pub luf: Vec<Vec<Option<f64>>>,
     pub rel: Vec<Vec<Vec<Option<f64>>>>,
     /// `[band][hour]`: the median SNR (dB in 1 Hz).
@@ -282,6 +298,7 @@ fn read_answer(bands: &[f64], out: &str) -> Result<Answer, String> {
         .get("cells")
         .and_then(|c| c.as_array())
         .ok_or("no cells")?;
+    let muf = hours(&v, "mufByHour");
     let mut rel = vec![vec![None; 24]; bands.len()];
     let mut snr = vec![vec![None; 24]; bands.len()];
     for c in cells {
@@ -296,11 +313,17 @@ fn read_answer(bands: &[f64], out: &str) -> Result<Answer, String> {
             continue;
         };
         let h = h as usize % 24;
-        rel[b][h] = c.get("reliability").and_then(|x| x.as_f64());
+        let above = muf[h]
+            .filter(|&m| m > 0.0)
+            .map_or(1.0, |m| above_muf(bands[b], m));
+        rel[b][h] = c
+            .get("reliability")
+            .and_then(|x| x.as_f64())
+            .map(|r| r * above);
         snr[b][h] = c.get("snr").and_then(|x| x.as_f64());
     }
     Ok(Answer {
-        muf: hours(&v, "mufByHour"),
+        muf,
         luf: hours(&v, "lufByHour"),
         fot: hours(&v, "fotByHour"),
         rel,
@@ -494,6 +517,27 @@ mod tests {
         assert_eq!(tc.error, None);
         let mid = |p: &PathForecast| p.muf[12].unwrap();
         assert!((mid(&tc) - mid(&p)).abs() < 5.0);
+    }
+
+    #[test]
+    fn less_above_the_muf() {
+        assert_eq!(above_muf(7.1, 8.0), 1.0);
+        assert_eq!(above_muf(8.0, 8.0), 1.0);
+        assert!((above_muf(8.8, 8.0) - 0.7).abs() < 1e-9);
+        assert_eq!(above_muf(9.6, 8.0), ABOVE_MUF);
+        assert_eq!(above_muf(28.4, 8.0), ABOVE_MUF);
+        let cell = |f, h| serde_json::json!({ "freqMhz": f, "hour": h, "reliability": 0.9 });
+        let mut muf = vec![20.0; 24];
+        muf[2] = 7.0;
+        let out = serde_json::json!({
+            "mufByHour": muf,
+            "cells": [cell(14.1, 1), cell(14.1, 2), cell(7.1, 2)],
+        });
+        let a = read_answer(&[7.1, 14.1], &out.to_string()).unwrap();
+        assert_eq!(a.rel[1][1], Some(0.9));
+        assert!((a.rel[1][2].unwrap() - 0.36).abs() < 1e-9);
+        assert!((a.rel[0][2].unwrap() - 0.9).abs() < 0.05);
+        assert_eq!(a.rel[0][1], None);
     }
 
     #[test]
