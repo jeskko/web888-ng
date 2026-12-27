@@ -159,7 +159,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | VHF airband by undersampling (98.304 / 110.592 MHz clocks, RF switch) | ✓ | ~ **experimental** (v0.10.0, `band = "vhf"`): 98.304-147.456 MHz on the VHF channelizer, NBFM; airband, APRS and a 2 m repeater received (2026-12-03); 110.592 MHz (to 165.9 MHz, marine VHF) only with the frozen tuned bitstream | **V** (the filter measured; 110.592 MHz with the channelizer?) |
 | External 10 MHz reference, GPSDO output on CLK2 | ✓ | ✓ `[ext_clk]` (`doc/api.md` §8.7): a clock out on its own PLL, GPS-corrected; a 10 MHz reference in, checked for lock at start | — |
 | ADC dither, PGA, DC-offset trim | ✓ | ✓ dither and PGA (admin Status, live); no DC trim (the channelizer has no DC term) | – |
-| GPS: position via gpsd, PPS clock correction | ✓ | ✓ the board's receiver read directly (no gpsd): fix, locator, PPS to chrony, the ADC clock locked to it, sample times | – |
+| GPS: position via gpsd, PPS clock correction | ✓ | ✓ the board's receiver read directly (no gpsd): fix, locator, PPS to chrony, the ADC clock locked to it, sample times; checks for jamming and false signals (`doc/admin.md`) | – |
 
 ## 3. Order
 

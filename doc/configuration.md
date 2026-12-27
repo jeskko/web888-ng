@@ -84,10 +84,16 @@ locator = "FN42aa"
 [gps]
 locator = false         # take the locator from the GPS fix instead
 discipline_adc = true   # lock the ADC clock to the GPS
+static_location = false # the antenna doesn't move: warn about false positions
+static_position = ""    # its place, "lat, lon, height"; empty: learned in a day
 ```
 
 The board's own GPS is used by default; without a fix the configured locator
-holds. The rest of `[gps]` (ports, the PPS to chrony) seldom needs changing:
+holds.
+
+`static_location` is for a receiver that stays where it is: a position, height
+or movement that doesn't fit is then warned about ([admin.md](admin.md),
+GPS checks). The rest of `[gps]` (ports, the PPS to chrony) seldom needs changing:
 [api.md](api.md) §8.6.
 
 ## Time-code stations

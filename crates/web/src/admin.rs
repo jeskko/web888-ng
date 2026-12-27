@@ -108,6 +108,7 @@ pub fn routes() -> Router<Arc<Shared>> {
         .route("/api/admin/skimmers", get(skimmers))
         .route("/api/admin/clock", get(crate::clockview::clock))
         .route("/api/admin/clock/serve", post(serve_lan))
+        .route("/api/admin/gps/learn", post(crate::gpswatch::learn))
         .route("/metrics", get(metrics))
 }
 
@@ -439,6 +440,9 @@ fn parse(v: Value) -> Result<Config, Fail> {
             StatusCode::BAD_REQUEST,
             "syslog.server: one host name or address (and port), no spaces",
         ));
+    }
+    if let Err(e) = c.gps.place() {
+        return Err(Fail::new(StatusCode::BAD_REQUEST, e));
     }
     Ok(c)
 }

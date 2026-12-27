@@ -18,6 +18,7 @@ pub mod nmea;
 pub mod pair;
 pub mod speed;
 pub mod sys;
+pub mod watch;
 
 use std::io::Read;
 use std::os::unix::net::UnixDatagram;
@@ -97,6 +98,8 @@ pub struct Fix {
     pub lon: Option<f64>,
     /// Above mean sea level (m).
     pub alt_m: Option<f64>,
+    /// Over ground (m/s).
+    pub speed_mps: Option<f64>,
     /// The held locator (6 characters).
     pub locator: Option<String>,
     /// When the last valid fix came (system time, s).
@@ -196,6 +199,8 @@ pub struct Status {
     pub fix: Fix,
     pub satellites: Vec<SatView>,
     pub pps: PpsState,
+    /// Whether it is believable ([`watch`]; web888-web fills it in).
+    pub watch: watch::Report,
 }
 
 /// No sentence understood for this long: the port is opened again.
@@ -221,6 +226,7 @@ impl Status {
         self.fix.used = 0;
         self.fix.mode = 0;
         self.fix.hdop = None;
+        self.fix.speed_mps = None;
         self.pps.steady = 0;
         self.pps.offset_s = None;
         self.pps.last_pair = None;
@@ -502,6 +508,7 @@ fn epoch_done(
     f.used = e.used;
     f.hdop = e.hdop;
     f.alt_m = e.alt;
+    f.speed_mps = e.speed;
     f.utc = e.utc;
     f.report_offset_s = e.utc.map(|u| u as f64 - e.start);
     let mut fix_cb = None;

@@ -17,6 +17,7 @@ pub mod dxspots;
 pub mod extclk;
 pub mod freedvrep;
 pub mod gpschrony;
+pub mod gpswatch;
 pub mod info;
 pub mod kiwi;
 pub mod logs;

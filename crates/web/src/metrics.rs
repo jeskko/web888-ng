@@ -1245,6 +1245,32 @@ fn gps_metrics(o: &mut Out, g: &web888_gps::Status) {
         "1 while web888d keeps the GPS refclock out of chrony's choice (its samples stopped).",
         flag(g.pps.chrony_noselect),
     );
+    let by_check = |v: &dyn Fn(&web888_gps::watch::Row) -> Option<f64>| -> Vec<(String, f64)> {
+        g.watch
+            .checks
+            .iter()
+            .filter(|r| r.state != web888_gps::watch::State::Off)
+            .filter_map(|r| Some((labels(&[("check", r.check.name())]), v(r)?)))
+            .collect()
+    };
+    o.put(
+        "gps_check_warning",
+        "gauge",
+        "1 while what the GPS says fails this check (jamming, spoofing, a fault, a moved antenna).",
+        &by_check(&|r| Some(flag(r.state == web888_gps::watch::State::Warn))),
+    );
+    o.put(
+        "gps_check_warnings_total",
+        "counter",
+        "Warnings of each GPS check since the start.",
+        &by_check(&|r| Some(r.warnings as f64)),
+    );
+    o.put(
+        "gps_check_value",
+        "gauge",
+        "Each GPS check's latest figure (position, height: m from the station's place; speed: m/s; time: s, GPS ahead of the other clocks; oscillator: ppb in 5 minutes; signals: dB under the usual; strengths: dB spread).",
+        &by_check(&|r| r.value),
+    );
 }
 
 #[cfg(test)]

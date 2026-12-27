@@ -315,7 +315,9 @@
         "pps_delay_ms": 0.0,
         "label_shift_s": 0,
         "locator": false,
-        "discipline_adc": true
+        "discipline_adc": true,
+        "static_location": false,
+        "static_position": ""
       }
     },
     "ext_clk": {
@@ -1509,6 +1511,16 @@
           "description": "Lock the ADC clock itself to the PPS (zynqsdr): the board\noscillator's error, measured over the last minutes, is taken out\nof the clock chip's PLL, so tuning, the channelizer's bins and\nsample rates are all right to a part in 10^10 (within 16 ppb for\nan oscillator within ~30 ppb of exact: the PLL's finest step\nthere). The last correction is held without GPS; off puts the PLL\nback as the board started it. Not with an external reference\n(`[ext_clk] mode = \"in\"`).",
           "type": "boolean",
           "default": true
+        },
+        "static_location": {
+          "description": "The antenna doesn't move: a fix away from the station's place, at\nanother height or moving is warned about (a false or jammed\nsignal, a fault). The place is learned from a day's fixes, or\n`static_position`. It only warns: the Clock tab, the log, syslog,\nMQTT, the metrics.",
+          "type": "boolean",
+          "default": false
+        },
+        "static_position": {
+          "description": "The antenna's place, instead of learning it: `latitude, longitude`\nin degrees (north and east positive), and the height above sea\nlevel in metres if known (`42.3583, -71.0603, 12`). Empty: learned.",
+          "type": "string",
+          "default": ""
         }
       },
       "additionalProperties": false

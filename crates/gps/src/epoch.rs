@@ -36,6 +36,8 @@ pub struct Epoch {
     pub hdop: Option<f64>,
     pub alt: Option<f64>,
     pub pos: Option<(f64, f64)>,
+    /// Over ground (m/s).
+    pub speed: Option<f64>,
 }
 
 /// Groups sentences into [`Epoch`]s and keeps the satellites in view.
@@ -89,9 +91,14 @@ impl Tracker {
         let e = self.cur.as_mut().unwrap();
         match s {
             Sentence::Rmc {
-                valid, pos, date, ..
+                valid,
+                pos,
+                speed,
+                date,
+                ..
             } => {
                 e.valid |= *valid;
+                e.speed = *speed;
                 if *valid && pos.is_some() {
                     e.pos = *pos;
                 }

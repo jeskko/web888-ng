@@ -785,6 +785,31 @@ FIFO, §8.5's `clock_ppm`). web888d (`[gps]`, crate `web888-gps`):
   doesn't flap). This replaces the gpsd client (`[station] gpsd`,
   removed: an old config's key is ignored with a warning).
 
+**Is it believable?** (`web888_gps::watch`, fed once a second by
+web888-web's `gpswatch`.) Seven checks, each with a limit, a time over it
+before it warns and under it before that ends; what they mean is in
+`doc/admin.md`. In `gps.watch` of the Clock tab's answer: `checks` (`check`,
+`state` off/waiting/ok/warn, `value`, `limit`, `since`, `warnings`), the
+antenna's `place`, `learning` (0-1). Choices:
+
+* `position` and `height`: the last 10 fixes' mean offset against the place;
+  the limit is 50 m (100 m), or 6 times the scatter seen while learning. 3D
+  fixes with at least 5 satellites and HDOP under 3 only. A fix in doubt isn't
+  averaged into the place.
+* `time`: the last pulse against chrony's other sources (`chronyc sources`, once
+  a minute), outside the error bound of more than half of them, two at least.
+  An asymmetric network path can't cause it: the bound includes half the delay.
+* `oscillator`: `clock_oscillator_ppb` now and 5 minutes ago. The crystal's own
+  wander was at most 8.6 ppb in 15 days of two units. Not judged for 30 minutes
+  after a start or a lost fix.
+* `signals`: the mean C/N0 of the best 8 satellites (missing ones count as 0)
+  against its average over hours. Low for a day, it becomes the usual one.
+* `strengths`: the standard deviation of the used satellites' C/N0, 8 at least.
+
+`POST /api/admin/gps/learn` forgets the learned place
+(`gps-place.json` in `[web] state_dir`, mode 0600). Nothing here changes what
+goes to chrony or the ADC clock.
+
 The Clock tab's answer (`GET /api/admin/clock`) gains `gps` (the above,
 the position included: admin only) and `pps` (the FPGA's periods, the
 last, those the ADC clock loop rejected, its `adc_ppm`); the metrics

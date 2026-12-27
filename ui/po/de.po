@@ -79,7 +79,7 @@ msgstr "Einfaches HTTP: Das Passwort geht unverschlüsselt über das Netzwerk. N
 msgid "Back to the receiver"
 msgstr "Zurück zum Empfänger"
 
-#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:904 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:171 src/ctl/prop.tsx:293
+#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:1049 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:171 src/ctl/prop.tsx:293
 msgid "Loading…"
 msgstr "Wird geladen …"
 
@@ -162,7 +162,7 @@ msgid "({rate}/s now)"
 msgstr "(derzeit {rate}/s)"
 
 #. the ADC's sample clock error, measured on the stations' carriers (atomic clocks)
-#: src/admin/admin.tsx:200 src/admin/clock.tsx:455
+#: src/admin/admin.tsx:200 src/admin/clock.tsx:470
 msgid "ADC clock"
 msgstr "ADC-Takt"
 
@@ -176,7 +176,7 @@ msgid "by GPS"
 msgstr "nach GPS"
 
 #. the ADC clock is corrected by the LF time-code stations' carriers (no GPS PPS)
-#: src/admin/admin.tsx:204 src/admin/clock.tsx:569
+#: src/admin/admin.tsx:204 src/admin/clock.tsx:584
 msgid "by the time-code stations"
 msgstr "nach den Zeitzeichensendern"
 
@@ -229,7 +229,7 @@ msgstr "Verluste RX/WF"
 msgid "Waterfall views"
 msgstr "Wasserfall-Ansichten"
 
-#: src/admin/admin.tsx:279 src/admin/admin.tsx:1087 src/admin/clock.tsx:355 src/admin/clock.tsx:820 src/admin/configform.tsx:56
+#: src/admin/admin.tsx:279 src/admin/admin.tsx:1087 src/admin/clock.tsx:370 src/admin/clock.tsx:965 src/admin/configform.tsx:56
 msgid "none"
 msgstr "keine"
 
@@ -466,7 +466,7 @@ msgstr "Kein Hochladen: Die Station braucht ein Rufzeichen und einen Locator."
 msgid "Not uploading."
 msgstr "Kein Hochladen."
 
-#: src/admin/admin.tsx:608 src/admin/admin.tsx:647 src/admin/clock.tsx:397 src/admin/clock.tsx:485
+#: src/admin/admin.tsx:608 src/admin/admin.tsx:647 src/admin/clock.tsx:412 src/admin/clock.tsx:500 src/admin/clock.tsx:760
 msgid "Set it up"
 msgstr "Einrichten"
 
@@ -604,11 +604,11 @@ msgstr "{class} (Token {name})"
 msgid "{rx}, listening to #{n}"
 msgstr "{rx}, hört #{n} mit"
 
-#: src/admin/admin.tsx:748 src/admin/clock.tsx:220
+#: src/admin/admin.tsx:748 src/admin/clock.tsx:235
 msgid "yes"
 msgstr "ja"
 
-#: src/admin/admin.tsx:748 src/admin/clock.tsx:220
+#: src/admin/admin.tsx:748 src/admin/clock.tsx:235
 msgid "no"
 msgstr "nein"
 
@@ -1256,7 +1256,7 @@ msgid "Admin pages"
 msgstr "Verwaltungsseiten"
 
 #. the serial port the GPS receiver talks on
-#: src/admin/admin.tsx:1710 src/admin/clock.tsx:582 src/tdoa/main.tsx:996
+#: src/admin/admin.tsx:1710 src/admin/clock.tsx:597 src/tdoa/main.tsx:996
 msgid "Receiver"
 msgstr "Empfänger"
 
@@ -1265,660 +1265,775 @@ msgid "Log out"
 msgstr "Abmelden"
 
 #. chrony's states of a time source; selected = the one the clock follows; combined = averaged in with it; falseticker = disagrees with the others
-#: src/admin/clock.tsx:187
+#: src/admin/clock.tsx:202
 msgid "selected"
 msgstr "ausgewählt"
 
-#: src/admin/clock.tsx:189
+#: src/admin/clock.tsx:204
 msgid "combined"
 msgstr "kombiniert"
 
-#: src/admin/clock.tsx:191
+#: src/admin/clock.tsx:206
 msgid "not combined"
 msgstr "nicht kombiniert"
 
-#: src/admin/clock.tsx:193
+#: src/admin/clock.tsx:208
 msgid "unusable"
 msgstr "unbrauchbar"
 
-#: src/admin/clock.tsx:195
+#: src/admin/clock.tsx:210
 msgid "a falseticker"
 msgstr "fehlerhaft (Falseticker)"
 
-#: src/admin/clock.tsx:197
+#: src/admin/clock.tsx:212
 msgid "too variable"
 msgstr "zu schwankend"
 
-#: src/admin/clock.tsx:216
+#: src/admin/clock.tsx:231
 msgid "System clock"
 msgstr "Systemuhr"
 
-#: src/admin/clock.tsx:217
+#: src/admin/clock.tsx:232
 msgid "chrony doesn't answer (chronyc): the kernel's view only."
 msgstr "chrony antwortet nicht (chronyc): nur die Sicht des Kernels."
 
-#: src/admin/clock.tsx:219
+#: src/admin/clock.tsx:234
 msgid "Synchronised"
 msgstr "Synchronisiert"
 
 #. the reference = the time source the clock follows now; LF = this receiver's own time-code stations
 #. what the ADC's clock is made from
-#: src/admin/clock.tsx:224 src/admin/clock.tsx:805
+#: src/admin/clock.tsx:239 src/admin/clock.tsx:950
 msgid "Reference"
 msgstr "Referenz"
 
-#: src/admin/clock.tsx:227
+#: src/admin/clock.tsx:242
 msgid "LF: this receiver's time-code stations"
 msgstr "LF: die Zeitzeichensender dieses Empfängers"
 
-#: src/admin/clock.tsx:229
+#: src/admin/clock.tsx:244
 msgid "GPS: this receiver's GPS and its PPS"
 msgstr "GPS: das GPS dieses Empfängers und sein PPS"
 
-#: src/admin/clock.tsx:231
+#: src/admin/clock.tsx:246
 msgid "stratum {n}"
 msgstr "Stratum {n}"
 
 #. how far the system clock is from the reference now, and which way
-#: src/admin/clock.tsx:234 src/tdoa/main.tsx:1001
+#: src/admin/clock.tsx:249 src/tdoa/main.tsx:1001
 msgid "Offset"
 msgstr "Abweichung"
 
-#: src/admin/clock.tsx:239
+#: src/admin/clock.tsx:254
 msgid "{s} slow"
 msgstr "{s} nach"
 
-#: src/admin/clock.tsx:240
+#: src/admin/clock.tsx:255
 msgid "{s} fast"
 msgstr "{s} vor"
 
-#: src/admin/clock.tsx:241
+#: src/admin/clock.tsx:256
 msgid "(RMS {s})"
 msgstr "(RMS {s})"
 
 #. the crystal's rate error that chrony corrects; skew = its uncertainty
-#: src/admin/clock.tsx:244 src/admin/clock.tsx:271 src/ctl/mobile.tsx:290
+#: src/admin/clock.tsx:259 src/admin/clock.tsx:286 src/ctl/mobile.tsx:290
 msgid "Frequency"
 msgstr "Frequenz"
 
-#: src/admin/clock.tsx:249
+#: src/admin/clock.tsx:264
 msgid "{ppm} ppm slow"
 msgstr "{ppm} ppm zu langsam"
 
-#: src/admin/clock.tsx:250
+#: src/admin/clock.tsx:265
 msgid "{ppm} ppm fast"
 msgstr "{ppm} ppm zu schnell"
 
 #. the largest error the clock may have against true time: half the path's delay plus the dispersion
-#: src/admin/clock.tsx:254
+#: src/admin/clock.tsx:269
 msgid "Error bound"
 msgstr "Fehlergrenze"
 
-#: src/admin/clock.tsx:256
+#: src/admin/clock.tsx:271
 msgid "Updated every"
 msgstr "Aktualisiert alle"
 
 #. leap second status: Normal, Insert second, Delete second, Not synchronised
-#: src/admin/clock.tsx:261
+#: src/admin/clock.tsx:276
 msgid "Leap status"
 msgstr "Schaltsekundenstatus"
 
-#: src/admin/clock.tsx:269
+#: src/admin/clock.tsx:284
 msgid "Estimated error"
 msgstr "Geschätzter Fehler"
 
-#: src/admin/clock.tsx:272
+#: src/admin/clock.tsx:287
 msgid "{ppm} ppm correction"
 msgstr "{ppm} ppm Korrektur"
 
 #. chrony = the program that keeps the system clock; its sources = NTP servers and reference clocks
-#: src/admin/clock.tsx:285
+#: src/admin/clock.tsx:300
 msgid "chrony's sources"
 msgstr "Quellen von chrony"
 
-#: src/admin/clock.tsx:287
+#: src/admin/clock.tsx:302
 msgid "None."
 msgstr "Keine."
 
-#: src/admin/clock.tsx:292 src/admin/clock.tsx:363
+#: src/admin/clock.tsx:307 src/admin/clock.tsx:378
 msgid "source"
 msgstr "Quelle"
 
-#: src/admin/clock.tsx:293
+#: src/admin/clock.tsx:308
 msgid "state"
 msgstr "Zustand"
 
 #. reach = which of the last 8 polls got an answer
-#: src/admin/clock.tsx:295
+#: src/admin/clock.tsx:310
 msgid "The last 8 polls, oldest first: ■ answered, □ not"
 msgstr "Die letzten 8 Abfragen, älteste zuerst: ■ beantwortet, □ nicht"
 
 #. reach = which of the last 8 polls got an answer
-#: src/admin/clock.tsx:295
+#: src/admin/clock.tsx:310
 msgid "reach"
 msgstr "Erreichbarkeit"
 
-#: src/admin/clock.tsx:296
+#: src/admin/clock.tsx:311
 msgid "last"
 msgstr "zuletzt"
 
 #. the system clock against the source at its last sample (+: the clock is ahead), ± its error bound
-#: src/admin/clock.tsx:298
+#: src/admin/clock.tsx:313
 msgid "The system clock against the source at its last sample (+: the clock is ahead), ± its error bound"
 msgstr "Die Systemuhr gegenüber der Quelle bei ihrem letzten Messwert (+: die Uhr geht vor), ± ihre Fehlergrenze"
 
-#: src/admin/clock.tsx:299 src/admin/clock.tsx:364
+#: src/admin/clock.tsx:314 src/admin/clock.tsx:379
 msgid "offset"
 msgstr "Abweichung"
 
-#: src/admin/clock.tsx:307
+#: src/admin/clock.tsx:322
 msgid "LF (time-code stations)"
 msgstr "LF (Zeitzeichensender)"
 
-#: src/admin/clock.tsx:307
+#: src/admin/clock.tsx:322
 msgid "GPS (PPS)"
 msgstr "GPS (PPS)"
 
 #. what this receiver sends to chrony each minute: its time sources combined
 #. the system clock's error at the last PPS edge, as sent to chrony (true time minus the clock's)
-#: src/admin/clock.tsx:332 src/admin/clock.tsx:547
+#: src/admin/clock.tsx:347 src/admin/clock.tsx:562
 msgid "To chrony"
 msgstr "An chrony"
 
 #. the combined sample: the system clock's offset (true time minus the clock's) ± its standard error
-#: src/admin/clock.tsx:335
+#: src/admin/clock.tsx:350
 msgid "Last sample"
 msgstr "Letzter Messwert"
 
-#: src/admin/clock.tsx:338
+#: src/admin/clock.tsx:353
 msgid "from {n} source"
 msgid_plural "from {n} sources"
 msgstr[0] "aus {n} Quelle"
 msgstr[1] "aus {n} Quellen"
 
-#: src/admin/clock.tsx:340
+#: src/admin/clock.tsx:355
 msgid "Samples"
 msgstr "Messwerte"
 
-#: src/admin/clock.tsx:342
+#: src/admin/clock.tsx:357
 msgid "{sent} sent, {failed} failed (no chrony), {none} minutes with none usable"
 msgstr "{sent} gesendet, {failed} fehlgeschlagen (kein chrony), {none} Minuten ohne brauchbaren"
 
 #. minutes whose sources were too unsure alone are averaged together before a sample goes to chrony
-#: src/admin/clock.tsx:349
+#: src/admin/clock.tsx:364
 msgid "Pooling"
 msgstr "Zusammenfassen"
 
-#: src/admin/clock.tsx:352
+#: src/admin/clock.tsx:367
 msgid "{n} unsure minute waiting"
 msgid_plural "{n} unsure minutes waiting"
 msgstr[0] "{n} unsichere Minute wartet"
 msgstr[1] "{n} unsichere Minuten warten"
 
-#: src/admin/clock.tsx:354
+#: src/admin/clock.tsx:369
 msgid "last sample from {n} minute"
 msgid_plural "last sample from {n} minutes"
 msgstr[0] "letzter Messwert aus {n} Minute"
 msgstr[1] "letzter Messwert aus {n} Minuten"
 
-#: src/admin/clock.tsx:356
+#: src/admin/clock.tsx:371
 msgid "{n} pool dropped as too unsure"
 msgid_plural "{n} pools dropped as too unsure"
 msgstr[0] "{n} Gruppe als zu unsicher verworfen"
 msgstr[1] "{n} Gruppen als zu unsicher verworfen"
 
 #. minutes the source was in the combined sample / left out of it
-#: src/admin/clock.tsx:366
+#: src/admin/clock.tsx:381
 msgid "used"
 msgstr "verwendet"
 
-#: src/admin/clock.tsx:367
+#: src/admin/clock.tsx:382
 msgid "left out"
 msgstr "ausgelassen"
 
 #. LF time-code stations (DCF77, MSF, RBU, DCF39 ...) decoded on the receiver
-#: src/admin/clock.tsx:396 src/admin/clock.tsx:408
+#: src/admin/clock.tsx:411 src/admin/clock.tsx:423
 msgid "Time-code stations"
 msgstr "Zeitzeichensender"
 
-#: src/admin/clock.tsx:397
+#: src/admin/clock.tsx:412
 msgid "Not watched: they are off, or the receiver has no channelizer."
 msgstr "Nicht beobachtet: Sie sind aus, oder der Empfänger hat keine Filterbank."
 
-#: src/admin/clock.tsx:409
+#: src/admin/clock.tsx:424
 msgid "Minute {when} UTC ({ago} ago)."
 msgstr "Minute {when} UTC (vor {ago})."
 
-#: src/admin/clock.tsx:413
+#: src/admin/clock.tsx:428
 msgid "station"
 msgstr "Sender"
 
 #. SNR = signal-to-noise ratio of the carrier in 1 Hz
-#: src/admin/clock.tsx:415 src/sigdesc.ts:664
+#: src/admin/clock.tsx:430 src/sigdesc.ts:664
 msgid "SNR"
 msgstr "SNR"
 
 #. minutes confirmed / decoded but not confirmed / not decoded since the start
-#: src/admin/clock.tsx:417
+#: src/admin/clock.tsx:432
 msgid "Minutes confirmed / decoded but unconfirmed / not decoded"
 msgstr "Minuten bestätigt / dekodiert, aber unbestätigt / nicht dekodiert"
 
-#: src/admin/clock.tsx:418
+#: src/admin/clock.tsx:433
 msgid "minutes"
 msgstr "Minuten"
 
 #. late = how late the station's time arrives by the system clock (ms); for EFR, after its 10 s mark
-#: src/admin/clock.tsx:421
+#: src/admin/clock.tsx:436
 msgid "late"
 msgstr "verspätet"
 
 #. the system clock's error by this station (true minus system time), ± its scatter
-#: src/admin/clock.tsx:423
+#: src/admin/clock.tsx:438
 msgid "The system clock's error by this station (true minus system time, ms), ± the scatter of its last minutes"
 msgstr "Der Fehler der Systemuhr nach diesem Sender (wahre minus Systemzeit, ms), ± die Streuung seiner letzten Minuten"
 
-#: src/admin/clock.tsx:424
+#: src/admin/clock.tsx:439
 msgid "clock offset"
 msgstr "Uhrabweichung"
 
-#: src/admin/clock.tsx:433
+#: src/admin/clock.tsx:448
 msgid "(shed)"
 msgstr "(abgeworfen)"
 
-#: src/admin/clock.tsx:449 src/admin/clock.tsx:579
+#: src/admin/clock.tsx:464 src/admin/clock.tsx:594
 msgid "Details"
 msgstr "Einzelheiten"
 
 #. the noise floor of each frequency bin the stations are watched in
-#: src/admin/clock.tsx:452
+#: src/admin/clock.tsx:467
 msgid "Noise floor"
 msgstr "Rauschpegel"
 
-#: src/admin/clock.tsx:456
+#: src/admin/clock.tsx:471
 msgid "{ppm} ppm (carriers)"
 msgstr "{ppm} ppm (Träger)"
 
 #. the CPU's crystal as it runs (without NTP's correction) against the ADC clock
-#: src/admin/clock.tsx:458
+#: src/admin/clock.tsx:473
 msgid "CPU crystal"
 msgstr "CPU-Quarz"
 
-#: src/admin/clock.tsx:460
+#: src/admin/clock.tsx:475
 msgid "{ppm} ppm against the ADC clock"
 msgstr "{ppm} ppm gegenüber dem ADC-Takt"
 
-#: src/admin/clock.tsx:463
+#: src/admin/clock.tsx:478
 msgid "Monitor CPU"
 msgstr "CPU der Überwachung"
 
-#: src/admin/clock.tsx:464
+#: src/admin/clock.tsx:479
 msgid "{pct} % of a core"
 msgstr "{pct} % eines Kerns"
 
 #. the GPS fix: none, 2D (no height), 3D
-#: src/admin/clock.tsx:480
+#: src/admin/clock.tsx:495
 msgctxt "GPS fix"
 msgid "none"
 msgstr "keiner"
 
 #. the GPS fix: none, 2D (no height), 3D
-#: src/admin/clock.tsx:480
+#: src/admin/clock.tsx:495
 msgid "3D"
 msgstr "3D"
 
 #. the GPS fix: none, 2D (no height), 3D
-#: src/admin/clock.tsx:480
+#: src/admin/clock.tsx:495
 msgid "2D"
 msgstr "2D"
 
 #. the GPS receiver on the board, and its pulse per second (PPS)
 #. the receiver's clock: where its time comes from (GPS: the board's satellite receiver; NTP: the internet's time servers; holdover: no source now, kept by its own oscillator; none: never set)
-#: src/admin/clock.tsx:484 src/admin/clock.tsx:939 src/ctl/timecode.tsx:23
+#: src/admin/clock.tsx:499 src/admin/clock.tsx:1085 src/ctl/timecode.tsx:23
 msgid "GPS"
 msgstr "GPS"
 
-#: src/admin/clock.tsx:485
+#: src/admin/clock.tsx:500
 msgid "Off."
 msgstr "Aus."
 
-#: src/admin/clock.tsx:488 src/admin/clock.tsx:541 src/admin/clock.tsx:584
+#: src/admin/clock.tsx:503 src/admin/clock.tsx:556 src/admin/clock.tsx:599
 msgid "not open"
 msgstr "nicht geöffnet"
 
 #. the GPS antenna as the receiver reports it: OK, OPEN (not connected), SHORT
-#: src/admin/clock.tsx:494 src/ctl/info.tsx:74 src/tdoa/main.tsx:412 src/tdoa/main.tsx:450 src/tdoa/main.tsx:1000
+#: src/admin/clock.tsx:509 src/ctl/info.tsx:74 src/tdoa/main.tsx:412 src/tdoa/main.tsx:450 src/tdoa/main.tsx:1000
 msgid "Antenna"
 msgstr "Antenne"
 
-#: src/admin/clock.tsx:496
+#: src/admin/clock.tsx:511
 msgid "open (not connected)"
 msgstr "offen (nicht angeschlossen)"
 
-#: src/admin/clock.tsx:496
+#: src/admin/clock.tsx:511
 msgid "short circuit"
 msgstr "Kurzschluss"
 
-#: src/admin/clock.tsx:496
+#: src/admin/clock.tsx:511
 msgid "OK"
 msgstr "OK"
 
-#: src/admin/clock.tsx:498
+#: src/admin/clock.tsx:513
 msgid "Fix"
 msgstr "Fix"
 
-#: src/admin/clock.tsx:504
+#: src/admin/clock.tsx:519
 msgid "{n} satellite used"
 msgid_plural "{n} satellites used"
 msgstr[0] "{n} Satellit genutzt"
 msgstr[1] "{n} Satelliten genutzt"
 
-#: src/admin/clock.tsx:506
+#: src/admin/clock.tsx:521
 msgid "{ago} ago"
 msgstr "vor {ago}"
 
 #. where the GPS says the receiver is
-#: src/admin/clock.tsx:513 src/tdoa/main.tsx:410
+#: src/admin/clock.tsx:528 src/admin/clock.tsx:661 src/tdoa/main.tsx:410
 msgid "Position"
 msgstr "Position"
 
-#: src/admin/clock.tsx:517
+#: src/admin/clock.tsx:532
 msgid "(the station's locator)"
 msgstr "(der Locator der Station)"
 
 #. satellites in view whose signal the receiver tracks, per system (GPS, GLONASS, BeiDou, Galileo)
-#: src/admin/clock.tsx:522 src/admin/clock.tsx:725
+#: src/admin/clock.tsx:537 src/admin/clock.tsx:870
 msgid "Satellites"
 msgstr "Satelliten"
 
-#: src/admin/clock.tsx:525
+#: src/admin/clock.tsx:540
 msgid "none tracked"
 msgstr "keine verfolgt"
 
 #. per satellite system (GPS, GLONASS...): satellites the fix uses, those heard (a signal), those in view (above the horizon)
-#: src/admin/clock.tsx:530
+#: src/admin/clock.tsx:545
 msgid "{used} used, {heard} heard, {view} in view"
 msgstr "{used} genutzt, {heard} empfangen, {view} sichtbar"
 
 #. the PPS edges the kernel timestamps, paired with the GPS receiver's reports
-#: src/admin/clock.tsx:537
+#: src/admin/clock.tsx:552
 msgid "PPS edges"
 msgstr "PPS-Flanken"
 
-#: src/admin/clock.tsx:540
+#: src/admin/clock.tsx:555
 msgid "{n} seen, {steady} s steady"
 msgstr "{n} gesehen, {steady} s stabil"
 
-#: src/admin/clock.tsx:543
+#: src/admin/clock.tsx:558
 msgid "{u} reports without an edge, {b} out of step"
 msgstr "{u} Meldungen ohne Flanke, {b} außer Takt"
 
-#: src/admin/clock.tsx:550
+#: src/admin/clock.tsx:565
 msgid "{sent} sent, {failed} failed"
 msgstr "{sent} gesendet, {failed} fehlgeschlagen"
 
 #. the GPS went silent, so web888d told chrony not to choose it until it is steady again
-#: src/admin/clock.tsx:553
+#: src/admin/clock.tsx:568
 msgid "Out of chrony's choice until steady again"
 msgstr "Von chrony nicht gewählt, bis wieder stabil"
 
 #. the FPGA's count of ADC clock cycles between PPS edges: the ADC clock's error
-#: src/admin/clock.tsx:563
+#: src/admin/clock.tsx:578
 msgid "ADC clock (PPS)"
 msgstr "ADC-Takt (PPS)"
 
-#: src/admin/clock.tsx:566
+#: src/admin/clock.tsx:581
 msgid "no pulses"
 msgstr "keine Pulse"
 
-#: src/admin/clock.tsx:571
+#: src/admin/clock.tsx:586
 msgid "{n} periods, {r} rejected, last {c}"
 msgstr "{n} Perioden, {r} verworfen, die letzte {c}"
 
-#: src/admin/clock.tsx:585
+#: src/admin/clock.tsx:600
 msgid "{n} sentences, last {ago} ago"
 msgstr "{n} Sätze, der letzte vor {ago}"
 
-#: src/admin/clock.tsx:586
+#: src/admin/clock.tsx:601
 msgid "{n} unreadable"
 msgid_plural "{n} unreadable"
 msgstr[0] "{n} unlesbar"
 msgstr[1] "{n} unlesbar"
 
 #. the serial line's speed to the GPS receiver
-#: src/admin/clock.tsx:591
+#: src/admin/clock.tsx:606
 msgid "Speed"
 msgstr "Geschwindigkeit"
 
 #. web888d told the receiver to use this speed when it started (it was at its default, 9600)
-#: src/admin/clock.tsx:595
+#: src/admin/clock.tsx:610
 msgid "(set from 9600 at start)"
 msgstr "(beim Start von 9600 umgestellt)"
 
 #. how long after the pulse (PPS) the receiver's report of that second began
-#: src/admin/clock.tsx:602
+#: src/admin/clock.tsx:617
 msgid "Report"
 msgstr "Meldung"
 
-#: src/admin/clock.tsx:604
+#: src/admin/clock.tsx:619
 msgid "{ms} ms after the pulse"
 msgstr "{ms} ms nach dem Impuls"
 
 #. the GPS receiver's own text messages (firmware, model)
-#: src/admin/clock.tsx:611
+#: src/admin/clock.tsx:626
 msgid "Says"
 msgstr "Meldet"
 
+#: src/admin/clock.tsx:642
+msgid "GPS puts the antenna {m} m from its place."
+msgstr "Laut GPS steht die Antenne {m} m von ihrem Standort entfernt."
+
+#: src/admin/clock.tsx:644
+msgid "GPS puts the antenna {m} m too high."
+msgstr "Laut GPS steht die Antenne {m} m zu hoch."
+
+#: src/admin/clock.tsx:644
+msgid "GPS puts the antenna {m} m too low."
+msgstr "Laut GPS steht die Antenne {m} m zu tief."
+
+#: src/admin/clock.tsx:646
+msgid "GPS says the antenna is moving."
+msgstr "Laut GPS bewegt sich die Antenne."
+
+#: src/admin/clock.tsx:648
+msgid "GPS time is {d} from the other clocks."
+msgstr "Die GPS-Zeit weicht {d} von den anderen Uhren ab."
+
+#: src/admin/clock.tsx:650
+msgid "The GPS pulses drift against the board's oscillator."
+msgstr "Die GPS-Pulse driften gegenüber dem Oszillator der Platine."
+
+#: src/admin/clock.tsx:652
+msgid "The GPS signals are {db} dB weaker than usual: jamming, or the antenna."
+msgstr "Die GPS-Signale sind {db} dB schwächer als üblich: Störung, oder die Antenne."
+
+#: src/admin/clock.tsx:654
+msgid "All GPS satellites are equally strong: they may come from one transmitter."
+msgstr "Alle GPS-Satelliten sind gleich stark: Sie könnten von einem einzigen Sender kommen."
+
+#: src/admin/clock.tsx:663
+msgid "Height"
+msgstr "Höhe"
+
+#: src/admin/clock.tsx:665
+msgid "Movement"
+msgstr "Bewegung"
+
+#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:33 src/ctl/timecode.tsx:45
+msgid "Time"
+msgstr "Zeit"
+
+#: src/admin/clock.tsx:669
+msgid "Pulse rate"
+msgstr "Pulsrate"
+
+#: src/admin/clock.tsx:671
+msgid "Signal level"
+msgstr "Signalpegel"
+
+#: src/admin/clock.tsx:673
+msgid "Signal spread"
+msgstr "Signalstreuung"
+
+#. a check's limit: the figure before it must stay under {limit}
+#: src/admin/clock.tsx:684
+msgid "limit {limit}"
+msgstr "Grenze {limit}"
+
+#. a check's limit: the figure before it must stay over {limit}
+#: src/admin/clock.tsx:700
+msgid "at least {limit}"
+msgstr "mindestens {limit}"
+
+#: src/admin/clock.tsx:711
+msgid "Forget the antenna's place and learn it again? It takes a day. A false position can't be noticed during the first hour."
+msgstr "Den Standort der Antenne vergessen und neu lernen? Das dauert einen Tag. In der ersten Stunde kann eine falsche Position nicht bemerkt werden."
+
+#. checks whether what the GPS receiver says is believable (jamming, false signals, faults)
+#: src/admin/clock.tsx:724
+msgid "GPS checks"
+msgstr "GPS-Prüfungen"
+
+#: src/admin/clock.tsx:731 src/ctl/controls.tsx:833 src/ctl/controls.tsx:851
+msgid "waiting"
+msgstr "wartet"
+
+#. how long a warning has lasted: "for 5 min"
+#: src/admin/clock.tsx:733
+msgid "for {time}"
+msgstr "seit {time}"
+
+#: src/admin/clock.tsx:734
+msgid "{n} warning"
+msgid_plural "{n} warnings"
+msgstr[0] "{n} Warnung"
+msgstr[1] "{n} Warnungen"
+
+#. where the GPS antenna is, as learned or given: fixes are compared to it
+#: src/admin/clock.tsx:741
+msgid "Antenna's place"
+msgstr "Standort der Antenne"
+
+#: src/admin/clock.tsx:746
+msgid "learning, {pct} %"
+msgstr "wird gelernt, {pct} %"
+
+#: src/admin/clock.tsx:746
+msgid "(given)"
+msgstr "(vorgegeben)"
+
+#: src/admin/clock.tsx:746
+msgid "(learned)"
+msgstr "(gelernt)"
+
+#: src/admin/clock.tsx:750
+msgid "Learn again"
+msgstr "Neu lernen"
+
+#: src/admin/clock.tsx:760
+msgid "Does the antenna stay in one place? Then a false position can be noticed too."
+msgstr "Bleibt die Antenne an einem Ort? Dann kann auch eine falsche Position bemerkt werden."
+
 #. the ADC clock itself kept on frequency by trimming the clock chip's PLL against GPS
-#: src/admin/clock.tsx:631
+#: src/admin/clock.tsx:776
 msgid "ADC clock trim"
 msgstr "ADC-Takt-Trimmung"
 
 #. {why}: the reason, e.g. "the reference on EXT CLK"
-#: src/admin/clock.tsx:636
+#: src/admin/clock.tsx:781
 msgid "none: {why}"
 msgstr "keine: {why}"
 
-#: src/admin/clock.tsx:640 src/admin/clock.tsx:811 src/tdoa/main.tsx:356
+#: src/admin/clock.tsx:785 src/admin/clock.tsx:956 src/tdoa/main.tsx:356
 msgid "off"
 msgstr "aus"
 
-#: src/admin/clock.tsx:641
+#: src/admin/clock.tsx:786
 msgid "{ppb} ppb, not updated"
 msgstr "{ppb} ppb, nicht nachgeführt"
 
 #. the board oscillator's error (ppb) taken out of the ADC clock
-#: src/admin/clock.tsx:643
+#: src/admin/clock.tsx:788
 msgid "{ppb} ppb taken out"
 msgstr "{ppb} ppb herausgerechnet"
 
-#: src/admin/clock.tsx:644 src/admin/clock.tsx:822
+#: src/admin/clock.tsx:789 src/admin/clock.tsx:967
 msgid "(GPS)"
 msgstr "(GPS)"
 
-#: src/admin/clock.tsx:644 src/admin/clock.tsx:822
+#: src/admin/clock.tsx:789 src/admin/clock.tsx:967
 msgid "(held: no GPS now)"
 msgstr "(gehalten: gerade kein GPS)"
 
 #. what the ADC clock is still off by: the clock chip's PLL can't step finer there
-#: src/admin/clock.tsx:647
+#: src/admin/clock.tsx:792
 msgid "{ppb} ppb left (the PLL's finest step)"
 msgstr "{ppb} ppb Rest (feinster PLL-Schritt)"
 
 #. a sky plot: where the GPS satellites are in the sky
-#: src/admin/clock.tsx:688
+#: src/admin/clock.tsx:833
 msgid "Satellites in the sky"
 msgstr "Satelliten am Himmel"
 
 #. compass point north, on the sky plot
-#: src/admin/clock.tsx:695
+#: src/admin/clock.tsx:840
 msgctxt "compass"
 msgid "N"
 msgstr "N"
 
-#: src/admin/clock.tsx:726
+#: src/admin/clock.tsx:871
 msgid "{n} in the fix"
 msgid_plural "{n} in the fix"
 msgstr[0] "{n} in der Position"
 msgstr[1] "{n} in der Position"
 
 #. a satellite's elevation, degrees above the horizon (a short column head)
-#: src/admin/clock.tsx:739
+#: src/admin/clock.tsx:884
 msgid "Elevation"
 msgstr "Elevation"
 
-#: src/admin/clock.tsx:740
+#: src/admin/clock.tsx:885
 msgid "El"
 msgstr "Elev."
 
 #. a satellite's azimuth, compass degrees from north (a short column head)
-#: src/admin/clock.tsx:743
+#: src/admin/clock.tsx:888
 msgid "Azimuth"
 msgstr "Azimut"
 
-#: src/admin/clock.tsx:744
+#: src/admin/clock.tsx:889
 msgid "Az"
 msgstr "Az."
 
 #. the satellite is used in the position fix (a short column head: a tick)
-#: src/admin/clock.tsx:750
+#: src/admin/clock.tsx:895
 msgid "In fix"
 msgstr "In der Position"
 
 #. the receiver's timebase: how sample times map to UTC
-#: src/admin/clock.tsx:780
+#: src/admin/clock.tsx:925
 msgid "Receiver timebase"
 msgstr "Zeitbasis des Empfängers"
 
-#: src/admin/clock.tsx:782
+#: src/admin/clock.tsx:927
 msgid "Source"
 msgstr "Quelle"
 
-#: src/admin/clock.tsx:784
+#: src/admin/clock.tsx:929
 msgid "Uncertainty"
 msgstr "Unsicherheit"
 
 #. the sample stream's rate against the system clock
-#: src/admin/clock.tsx:787
+#: src/admin/clock.tsx:932
 msgid "Stream rate"
 msgstr "Datenstromrate"
 
 #. the board's external clock connector (labelled EXT CLK on the box)
-#: src/admin/clock.tsx:802
+#: src/admin/clock.tsx:947
 msgid "EXT CLK connector"
 msgstr "EXT-CLK-Anschluss"
 
-#: src/admin/clock.tsx:806
+#: src/admin/clock.tsx:951
 msgid "10 MHz on EXT CLK"
 msgstr "10 MHz an EXT CLK"
 
-#: src/admin/clock.tsx:806
+#: src/admin/clock.tsx:951
 msgid "the board's oscillator"
 msgstr "der Oszillator der Platine"
 
 #. the clock signal the board sends out on the connector
-#: src/admin/clock.tsx:808
+#: src/admin/clock.tsx:953
 msgid "Clock out"
 msgstr "Taktausgang"
 
 #. how much the clock out is corrected for the board oscillator's error
-#: src/admin/clock.tsx:817
+#: src/admin/clock.tsx:962
 msgid "Correction"
 msgstr "Korrektur"
 
-#: src/admin/clock.tsx:828
+#: src/admin/clock.tsx:973
 msgid "Set to take a 10 MHz reference, but the clock chip didn't lock to it at start: the board's oscillator is used."
 msgstr "Auf eine 10-MHz-Referenz eingestellt, aber der Taktbaustein hat beim Start nicht darauf eingerastet: der Oszillator der Platine wird verwendet."
 
-#: src/admin/clock.tsx:830
+#: src/admin/clock.tsx:975
 msgid "Switching the reference in or out takes a restart."
 msgstr "Die Referenz ein- oder auszuschalten erfordert einen Neustart."
 
-#: src/admin/clock.tsx:849
+#: src/admin/clock.tsx:994
 msgid "Serve this receiver's clock to the local network over NTP (UDP port 123)?"
 msgstr "Die Uhr dieses Empfängers über NTP (UDP-Port 123) im lokalen Netz bereitstellen?"
 
-#: src/admin/clock.tsx:851
+#: src/admin/clock.tsx:996
 msgid "Any device on a private or link-local network address (10.x, 172.16-31.x, 192.168.x, 169.254.x, IPv6 fc00::/7, fe80::/10) can then ask it the time — on a shared network (hotel, campsite, event) that is everyone on it."
 msgstr "Jedes Gerät mit einer privaten oder link-lokalen Adresse (10.x, 172.16-31.x, 192.168.x, 169.254.x, IPv6 fc00::/7, fe80::/10) kann ihn dann nach der Zeit fragen — in einem geteilten Netz (Hotel, Campingplatz, Veranstaltung) sind das alle darin."
 
-#: src/admin/clock.tsx:852
+#: src/admin/clock.tsx:997
 msgid "Clients set their clocks by it. Without the Internet the time comes from the time-code stations alone: milliseconds at best, and only while they are received. When chrony has no usable source it says so (unsynchronised) and clients should ignore it."
 msgstr "Clients stellen ihre Uhren danach. Ohne Internet kommt die Zeit allein von den Zeitzeichensendern: bestenfalls auf Millisekunden und nur, solange sie empfangen werden. Hat chrony keine brauchbare Quelle, meldet es das (nicht synchronisiert), und Clients sollten es ignorieren."
 
-#: src/admin/clock.tsx:853
+#: src/admin/clock.tsx:998
 msgid "Never forward port 123 to the receiver from the Internet: it would be open to abuse, and addresses from outside aren't served anyway."
 msgstr "Leiten Sie Port 123 niemals aus dem Internet zum Empfänger weiter: er wäre offen für Missbrauch, und Adressen von außen werden ohnehin nicht bedient."
 
-#: src/admin/clock.tsx:854
+#: src/admin/clock.tsx:999
 msgid "It costs little CPU, but a flood of requests would load the receiver."
 msgstr "Es kostet wenig CPU, aber eine Flut von Anfragen würde den Empfänger belasten."
 
 #. NTP = the network time protocol; serving it = other computers on the network set their clocks by this receiver
-#: src/admin/clock.tsx:873
+#: src/admin/clock.tsx:1018
 msgid "NTP for the local network"
 msgstr "NTP für das lokale Netz"
 
-#: src/admin/clock.tsx:874
+#: src/admin/clock.tsx:1019
 msgid "Other computers on the local network can set their clocks by this receiver (UDP port 123)"
 msgstr "Andere Computer im lokalen Netz können ihre Uhren nach diesem Empfänger stellen (UDP-Port 123)"
 
-#: src/admin/clock.tsx:876
+#: src/admin/clock.tsx:1021
 msgid "serve the clock to the local network"
 msgstr "die Uhr im lokalen Netz bereitstellen"
 
-#: src/admin/clock.tsx:879
+#: src/admin/clock.tsx:1024
 msgid "chrony didn't take it: {e}"
 msgstr "chrony hat es nicht übernommen: {e}"
 
-#: src/admin/clock.tsx:882
+#: src/admin/clock.tsx:1027
 msgid "Open to every device on private and link-local addresses. Don't forward port 123 from the Internet."
 msgstr "Offen für alle Geräte mit privaten und link-lokalen Adressen. Leiten Sie Port 123 nicht aus dem Internet weiter."
 
-#: src/admin/clock.tsx:884
+#: src/admin/clock.tsx:1029
 msgid "Networks"
 msgstr "Netze"
 
 #. NTP requests chrony has answered (or dropped) since it started
-#: src/admin/clock.tsx:887
+#: src/admin/clock.tsx:1032
 msgid "Requests"
 msgstr "Anfragen"
 
-#: src/admin/clock.tsx:890
+#: src/admin/clock.tsx:1035
 msgid "({n} dropped)"
 msgstr "({n} verworfen)"
 
-#: src/admin/clock.tsx:895
+#: src/admin/clock.tsx:1040
 msgid "For places without a good Internet connection: the computers there can take their time from the receiver."
 msgstr "Für Orte ohne gute Internetverbindung: Die Computer dort können ihre Zeit vom Empfänger beziehen."
 
-#: src/admin/clock.tsx:937
+#: src/admin/clock.tsx:1083
 msgid "the time-code stations"
 msgstr "den Zeitzeichensendern"
 
 #. {ref}: what the clock follows: GPS, the time-code stations, an NTP server's name
-#: src/admin/clock.tsx:948
+#: src/admin/clock.tsx:1094
 msgid "The clock isn't synchronised"
 msgstr "Die Uhr ist nicht synchronisiert"
 
 #. {ref}: what the clock follows: GPS, the time-code stations, an NTP server's name
-#: src/admin/clock.tsx:948
+#: src/admin/clock.tsx:1094
 msgid "The clock follows {ref}"
 msgstr "Die Uhr folgt {ref}"
 
 #. {ref}: what the clock follows: GPS, the time-code stations, an NTP server's name
-#: src/admin/clock.tsx:948
+#: src/admin/clock.tsx:1094
 msgid "The clock is synchronised"
 msgstr "Die Uhr ist synchronisiert"
 
-#: src/admin/clock.tsx:949
+#: src/admin/clock.tsx:1095
 msgid "Within {error} of true time"
 msgstr "Höchstens {error} von der wahren Zeit entfernt"
 
-#: src/admin/clock.tsx:951
+#: src/admin/clock.tsx:1097
 msgid "GPS has no fix."
 msgstr "GPS hat keine Position."
 
-#: src/admin/clock.tsx:952
+#: src/admin/clock.tsx:1099
 msgid "No time-code station was decoded in the last minute."
 msgstr "In der letzten Minute wurde kein Zeitzeichensender dekodiert."
 
@@ -2740,10 +2855,6 @@ msgstr "Die Frequenz ist privat"
 msgid "Waiting for a receiver"
 msgstr "Wartet auf einen Empfänger"
 
-#: src/ctl/controls.tsx:833 src/ctl/controls.tsx:851
-msgid "waiting"
-msgstr "wartet"
-
 #: src/ctl/controls.tsx:843
 msgid "background decoders"
 msgstr "Hintergrund-Dekoder"
@@ -3119,10 +3230,6 @@ msgstr "Wetterkarten und Bilder"
 #: src/ctl/decoders.tsx:32
 msgid "HF weather charts and SSTV pictures (USB)"
 msgstr "KW-Wetterkarten und SSTV-Bilder (USB)"
-
-#: src/ctl/decoders.tsx:33 src/ctl/timecode.tsx:45
-msgid "Time"
-msgstr "Zeit"
 
 #: src/ctl/decoders.tsx:33
 msgid "time-code stations: DCF77, MSF, WWVB, JJY, WWV/WWVH"

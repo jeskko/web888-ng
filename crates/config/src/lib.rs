@@ -246,6 +246,48 @@ pub struct Gps {
     /// back as the board started it. Not with an external reference
     /// (`[ext_clk] mode = "in"`).
     pub discipline_adc: bool,
+    /// The antenna doesn't move: a fix away from the station's place, at
+    /// another height or moving is warned about (a false or jammed
+    /// signal, a fault). The place is learned from a day's fixes, or
+    /// `static_position`. It only warns: the Clock tab, the log, syslog,
+    /// MQTT, the metrics.
+    pub static_location: bool,
+    /// The antenna's place, instead of learning it: `latitude, longitude`
+    /// in degrees (north and east positive), and the height above sea
+    /// level in metres if known (`42.3583, -71.0603, 12`). Empty: learned.
+    pub static_position: String,
+}
+
+impl Gps {
+    /// `static_position` as numbers; none when empty.
+    pub fn place(&self) -> Result<Option<(f64, f64, Option<f64>)>, String> {
+        let s = self.static_position.trim();
+        if s.is_empty() {
+            return Ok(None);
+        }
+        let bad = || "gps.static_position: latitude, longitude and maybe a height, as 42.3583, -71.0603, 12";
+        let v = s
+            .split(',')
+            .map(|x| x.trim().parse::<f64>().ok().filter(|x| x.is_finite()))
+            .collect::<Option<Vec<_>>>()
+            .ok_or_else(bad)?;
+        match v[..] {
+            [lat, lon] | [lat, lon, _] if lat.abs() <= 90.0 && lon.abs() <= 180.0 => {
+                Ok(Some((lat, lon, v.get(2).copied())))
+            }
+            _ => Err(bad().into()),
+        }
+    }
+
+    /// What the receiver's reader needs: without the settings that only
+    /// judge what it says, so changing them doesn't reopen the port.
+    pub fn reader(&self) -> Gps {
+        Gps {
+            static_location: false,
+            static_position: String::new(),
+            ..self.clone()
+        }
+    }
 }
 
 impl Default for Gps {
@@ -260,6 +302,8 @@ impl Default for Gps {
             label_shift_s: 0,
             locator: false,
             discipline_adc: true,
+            static_location: false,
+            static_position: String::new(),
         }
     }
 }
@@ -1544,6 +1588,31 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_station_s_place() {
+        let g = |s: &str| {
+            Gps {
+                static_position: s.into(),
+                ..Default::default()
+            }
+            .place()
+        };
+        assert_eq!(g("  "), Ok(None));
+        assert_eq!(g("42.5, -71.25"), Ok(Some((42.5, -71.25, None))));
+        assert_eq!(g("-42.5,171,12.5"), Ok(Some((-42.5, 171.0, Some(12.5)))));
+        for bad in [
+            "42.5",
+            "91, 0",
+            "0, 181",
+            "1, 2, 3, 4",
+            "FN42aa",
+            "42.5, nan",
+            "1,,2",
+        ] {
+            assert!(g(bad).is_err(), "{bad}");
+        }
+    }
 
     /// The manual's suggested skimmers (`doc/skimmers.toml`) are read
     /// whole, and WSPR is the first to give way.

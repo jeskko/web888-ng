@@ -71,6 +71,20 @@ interface GpsSat {
   snr: number | null;
   used: boolean;
 }
+interface GpsCheck {
+  check: "position" | "height" | "speed" | "time" | "oscillator" | "signals" | "strengths";
+  state: "off" | "waiting" | "ok" | "warn";
+  value: number | null;
+  limit: number | null;
+  since: number | null;
+  warnings: number;
+}
+interface GpsWatch {
+  checks: GpsCheck[];
+  static_location: boolean;
+  place: { lat: number; lon: number; alt_m: number | null; spread_m: number; entered: boolean } | null;
+  learning: number | null;
+}
 interface Gps {
   enabled: boolean;
   locator_used: boolean;
@@ -113,6 +127,7 @@ interface Gps {
     send_errors: number;
     chrony_noselect?: boolean;
   };
+  watch?: GpsWatch;
 }
 interface Clock {
   now: number;
@@ -619,6 +634,136 @@ function GpsCard({ c }: { c: Clock }) {
   );
 }
 
+/** What a failed check means, in a sentence. */
+function checkWarning(k: GpsCheck): string {
+  const v = k.value ?? 0;
+  switch (k.check) {
+    case "position":
+      return t("GPS puts the antenna {m} m from its place.", { m: v.toFixed(0) });
+    case "height":
+      return v >= 0 ? t("GPS puts the antenna {m} m too high.", { m: v.toFixed(0) }) : t("GPS puts the antenna {m} m too low.", { m: (-v).toFixed(0) });
+    case "speed":
+      return t("GPS says the antenna is moving.");
+    case "time":
+      return t("GPS time is {d} from the other clocks.", { d: secs(Math.abs(v)) });
+    case "oscillator":
+      return t("The GPS pulses drift against the board's oscillator.");
+    case "signals":
+      return t("The GPS signals are {db} dB weaker than usual: jamming, or the antenna.", { db: v.toFixed(0) });
+    case "strengths":
+      return t("All GPS satellites are equally strong: they may come from one transmitter.");
+  }
+}
+
+function checkName(k: GpsCheck): string {
+  switch (k.check) {
+    case "position":
+      return t("Position");
+    case "height":
+      return t("Height");
+    case "speed":
+      return t("Movement");
+    case "time":
+      return t("Time");
+    case "oscillator":
+      return t("Pulse rate");
+    case "signals":
+      return t("Signal level");
+    case "strengths":
+      return t("Signal spread");
+  }
+}
+
+/** A check's figure, and what it is compared to. */
+function checkFigure(k: GpsCheck): [string, string] {
+  const v = k.value;
+  const l = k.limit ?? 0;
+  if (v === null) return ["–", ""];
+  const signed = (d: number) => `${v > 0 ? "+" : ""}${v.toFixed(d)}`;
+  // i18n: a check's limit: the figure before it must stay under {limit}
+  const max = (s: string) => t("limit {limit}", { limit: s });
+  switch (k.check) {
+    case "position":
+      return [`${v.toFixed(1)} m`, max(`${l.toFixed(0)} m`)];
+    case "height":
+      return [`${signed(1)} m`, max(`${l.toFixed(0)} m`)];
+    case "speed":
+      return [`${v.toFixed(1)} m/s`, max(`${l.toFixed(0)} m/s`)];
+    case "time":
+      return [secs(v, true), max(secs(l))];
+    case "oscillator":
+      return [`${signed(1)} ppb`, max(`${l.toFixed(0)} ppb`)];
+    case "signals":
+      return [`${v > 0 ? "−" : "+"}${Math.abs(v).toFixed(1)} dB`, max(`−${l.toFixed(0)} dB`)];
+    case "strengths":
+      // i18n: a check's limit: the figure before it must stay over {limit}
+      return [`${v.toFixed(1)} dB`, t("at least {limit}", { limit: `${l.toFixed(0)} dB` })];
+  }
+}
+
+/** Is the GPS believable (`web888_gps::watch`): each check, and the
+ * antenna's place it is held to (`[gps] static_location`). */
+function GpsChecksCard({ c, reload }: { c: Clock; reload: () => void }) {
+  const [err, setErr] = useState<string | null>(null);
+  const w = c.gps?.enabled ? c.gps.watch : null;
+  if (!w || w.checks.length === 0) return null;
+  const again = async () => {
+    if (!confirm(t("Forget the antenna's place and learn it again? It takes a day. A false position can't be noticed during the first hour."))) return;
+    setErr(null);
+    try {
+      await call("POST", "api/admin/gps/learn", {});
+      reload();
+    } catch (e) {
+      setErr((e as Error).message);
+    }
+  };
+  const on = w.checks.filter((k) => k.state !== "off");
+  return (
+    <section class="card">
+      {/* i18n: checks whether what the GPS receiver says is believable (jamming, false signals, faults) */}
+      <h3>{t("GPS checks")}</h3>
+      <dl>
+        {on.map((k) => {
+          const [v, l] = checkFigure(k);
+          return [
+            <dt key={k.check}>{checkName(k)}</dt>,
+            <dd key={`${k.check}-v`} class={k.state === "warn" ? "warn" : ""}>
+              {k.state === "waiting" ? <span class="dim">{t("waiting")}</span> : v} {k.state !== "waiting" && <span class="dim">{l}</span>}
+              {/* i18n: how long a warning has lasted: "for 5 min" */}
+              {k.state === "warn" && k.since !== null && <div>{t("for {time}", { time: ago(k.since) })}</div>}
+              {k.state !== "warn" && k.warnings > 0 && <span class="dim">{", "}{tn("{n} warning", "{n} warnings", k.warnings)}</span>}
+            </dd>,
+          ];
+        })}
+        {w.static_location && (
+          <>
+            {/* i18n: where the GPS antenna is, as learned or given: fixes are compared to it */}
+            <dt>{t("Antenna's place")}</dt>
+            <dd>
+              {w.place ? `${w.place.lat.toFixed(5)}, ${w.place.lon.toFixed(5)}` : "–"}
+              {w.place && w.place.alt_m !== null && ` ${w.place.alt_m.toFixed(0)} m`}{" "}
+              <span class="dim">
+                {w.learning !== null ? t("learning, {pct} %", { pct: Math.floor(w.learning * 100) }) : w.place?.entered ? t("(given)") : t("(learned)")}
+              </span>
+              {!w.place?.entered && (
+                <div>
+                  <button onClick={() => void again()}>{t("Learn again")}</button>
+                </div>
+              )}
+            </dd>
+          </>
+        )}
+      </dl>
+      {err && <p class="warn">{err}</p>}
+      {!w.static_location && (
+        <p class="dim">
+          {t("Does the antenna stay in one place? Then a false position can be noticed too.")} <a href="#/admin/config/gps">{t("Set it up")}</a>
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** The ADC clock locked to GPS by trimming the clock chip's PLL
  * (`[gps] discipline_adc`). */
 function AdcTrim({ x }: { x: ExtClk }) {
@@ -919,6 +1064,7 @@ export function ClockPage() {
         </div>
         <div class="col">
           <GpsCard c={c} />
+          <GpsChecksCard c={c} reload={() => void load()} />
         </div>
       </div>
       <SatellitesCard c={c} />
@@ -949,6 +1095,7 @@ function ClockHealth({ c }: { c: Clock }) {
       facts={synced && bound ? t("Within {error} of true time", { error: bound }) : undefined}
       problems={[
         f && !f.valid && t("GPS has no fix."),
+        ...(c.gps?.enabled ? (c.gps.watch?.checks ?? []) : []).filter((k) => k.state === "warn").map(checkWarning),
         st.length > 0 && !st.some((x) => x.ok) && t("No time-code station was decoded in the last minute."),
       ]}
     />

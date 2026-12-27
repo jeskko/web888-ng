@@ -2610,6 +2610,38 @@
         }
       }
     },
+    "/api/admin/gps/learn": {
+      "post": {
+        "summary": "Forget the GPS antenna's learned place and learn it anew ([gps] static_location)",
+        "tags": [
+          "admin"
+        ],
+        "x-stability": "unstable",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "token": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Any"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no admin login or token"
+          }
+        }
+      }
+    },
     "/api/admin/clock/serve": {
       "post": {
         "summary": "Serve the system clock to the local network over NTP ([timesync] serve_lan; applied to chrony at once)",

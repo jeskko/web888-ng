@@ -132,6 +132,25 @@ pub(crate) fn chronyc(args: &[&str]) -> Option<Vec<Vec<String>>> {
     )
 }
 
+/// chrony's other sources (all but `refid`, the GPS), as the GPS checks
+/// want them; those not answering left out.
+pub(crate) fn others(refid: &str) -> Vec<web888_gps::watch::Other> {
+    chronyc(&["-n", "sources"])
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|v| other(v, refid))
+        .collect()
+}
+
+fn other(v: &[String], refid: &str) -> Option<web888_gps::watch::Other> {
+    let f = |i: usize| v.get(i)?.parse::<f64>().ok();
+    let reach = u32::from_str_radix(v.get(5)?, 8).ok()?;
+    (reach != 0 && v.get(2)? != refid).then_some(web888_gps::watch::Other {
+        ahead_s: f(7)?,
+        error_s: f(9)?,
+    })
+}
+
 fn chrony() -> Value {
     let Some(tr) = chronyc(&["-n", "tracking"]) else {
         return json!({ "available": false });
@@ -180,4 +199,27 @@ fn chrony() -> Value {
         })
         .collect();
     json!({ "available": true, "tracking": tracking, "sources": sources })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sources_beside_the_gps() {
+        let v = |l: &str| l.split(',').map(String::from).collect::<Vec<_>>();
+        let ntp = v("^,-,192.0.2.1,1,10,377,132,-0.000130,-0.000130,0.009329");
+        let o = other(&ntp, "GPS").unwrap();
+        assert_eq!((o.ahead_s, o.error_s), (-0.00013, 0.009329));
+        assert_eq!(
+            other(&v("#,*,GPS,0,4,377,15,-0.0,-0.0,0.000001"), "GPS"),
+            None
+        );
+        // never answered
+        assert_eq!(
+            other(&v("^,?,192.0.2.2,0,10,0,4294967295,0.0,0.0,0.0"), "GPS"),
+            None
+        );
+        assert_eq!(other(&v("^,?"), "GPS"), None);
+    }
 }

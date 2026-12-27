@@ -151,11 +151,12 @@ pub fn system_of_id(id: u8) -> &'static str {
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Sentence {
-    /// Recommended minimum: time, validity, position, date.
+    /// Recommended minimum: time, validity, position, speed (m/s), date.
     Rmc {
         time: Option<f64>,
         valid: bool,
         pos: Option<(f64, f64)>,
+        speed: Option<f64>,
         date: Option<i64>,
     },
     /// Fix data: time, quality (0 none, 1 GPS, 2 DGPS, ...), satellites
@@ -209,6 +210,8 @@ pub fn parse(line: &str) -> Option<Sentence> {
             time: f.first().and_then(|s| time_of_day(s)),
             valid: f.get(1) == Some(&"A"),
             pos: pos(&f, 2),
+            // knots
+            speed: num(&f, 6).map(|k: f64| k * 1852.0 / 3600.0),
             date: f.get(8).and_then(|s| rmc_date(s)),
         },
         "GGA" => Sentence::Gga {
@@ -360,6 +363,7 @@ mod tests {
                 time: None,
                 valid: false,
                 pos: None,
+                speed: None,
                 date: None
             })
         );
@@ -374,11 +378,12 @@ mod tests {
     #[test]
     fn a_fix() {
         let rmc =
-            with_checksum("GNRMC,101502.000,A,4221.4980,N,07103.6180,W,0.00,0.00,021226,,,A,V");
+            with_checksum("GNRMC,101502.000,A,4221.4980,N,07103.6180,W,1.94,0.00,021226,,,A,V");
         let Some(Sentence::Rmc {
             time,
             valid,
             pos,
+            speed,
             date,
         }) = parse(&rmc)
         else {
@@ -386,6 +391,7 @@ mod tests {
         };
         assert_eq!(time, Some(10.0 * 3600.0 + 15.0 * 60.0 + 2.0));
         assert!(valid);
+        assert!((speed.unwrap() - 0.998).abs() < 1e-3);
         assert_eq!(date, Some(20_789));
         let (lat, lon) = pos.unwrap();
         assert!((lat - 42.3583).abs() < 1e-4 && (lon + 71.0603).abs() < 1e-4);

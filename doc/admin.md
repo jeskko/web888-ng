@@ -30,6 +30,30 @@ next start and the file is deleted.
 
 A login lasts 12 hours. Five failed tries per address per minute are allowed.
 
+## GPS checks
+
+**Clock** shows whether what the board's GPS says is believable. A check that
+fails is listed at the top of the page, logged, and sent to syslog and MQTT
+(with the `band` events); its metric is `gps_check_warning`. The checks only
+warn: the clock still follows the GPS.
+
+| Check | Warns when | Likely cause |
+|---|---|---|
+| Position, height | the fix is 50 m (height: 100 m) or more from the antenna's place, for 30 s | false signals (spoofing), or the antenna was moved |
+| Movement | faster than 1 m/s for 10 s | false signals |
+| Time | GPS time is outside the error bounds of most NTP servers and time-code stations (typically 5-20 ms) | false signals, a receiver fault |
+| Pulse rate | the pulses' rate moves over 20 ppb in 5 minutes against the board's oscillator | time being dragged away slowly |
+| Signal level | the eight best signals are 8 dB weaker than usual for a minute | jamming, or the antenna, its cable, snow |
+| Signal spread | the satellites are all equally strong (within 2 dB) for 5 minutes | one transmitter instead of the sky |
+
+The first three need `[gps] static_location`. The antenna's place is then
+learned from a day of fixes (used after the first hour), or given as
+`static_position`. Press **Learn again** after moving the antenna. It is kept in
+the state directory and shown to admins only.
+
+Not everything can be noticed: signals that keep the position, the time and the
+levels right pass, and a place learned from false signals is a false place.
+
 ## OS updates
 
 On the web888-ng-os card image (with RAUC), the **Update** tab shows the

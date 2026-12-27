@@ -633,7 +633,7 @@ fn start_skimmers(
     let board_gps = {
         let (cfg_live, fix_live, gps) = (live.clone(), live.clone(), gps.clone());
         web888_gps::spawn(
-            move || cfg_live.borrow().gps.clone(),
+            move || cfg_live.borrow().gps.reader(),
             Box::new(move |mode, loc| {
                 if !fix_live.borrow().locator_from_gps() {
                     return;
@@ -1379,7 +1379,13 @@ fn run_serve(a: ServeArgs) -> AnyResult<()> {
         rt.spawn(web888_web::spacewx::run(shared.live.clone()));
         // chrony told when the board's GPS stops and comes back
         if let Some(g) = shared.skim.as_ref().and_then(|s| s.gps.clone()) {
-            rt.spawn(web888_web::gpschrony::run(shared.live.clone(), g));
+            rt.spawn(web888_web::gpschrony::run(shared.live.clone(), g.clone()));
+            // is what it says believable
+            rt.spawn(web888_web::gpswatch::run(
+                shared.live.clone(),
+                g,
+                w.state_dir.clone(),
+            ));
         }
         // the EXT CLK connector's clock out (`[ext_clk]`, zynqsdr)
         if cfg.radio.backend == Backend::Zynqsdr {

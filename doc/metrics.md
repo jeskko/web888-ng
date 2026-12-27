@@ -84,6 +84,7 @@ Prometheus); `$__rate_interval` then follows it.
 | `gps_pps_edges_total`, `gps_pps_steady_seconds`, `gps_pps_offset_seconds` | counter, gauge, gauge | | the kernel's PPS edges read, the seconds in a row they paired with the receiver's reports (samples go to chrony from 3), the system clock's error at the last (UTC minus system) |
 | `gps_chrony_samples_total`, `gps_chrony_send_errors_total` | counter | | PPS samples sent to chrony, and those its socket didn't take |
 | `gps_chrony_noselect` | gauge | | 1 while web888d keeps the GPS out of chrony's choice (`[gps] chrony_refid`: its samples stopped) |
+| `gps_check_warning`, `gps_check_warnings_total`, `gps_check_value` | gauge, counter, gauge | `check` (position, height, speed, time, oscillator, signals, strengths) | the GPS checks (`doc/admin.md`): 1 while one warns, its warnings since the start, its latest figure (m, m, m/s, s, ppb in 5 minutes, dB under the usual, dB spread). Position, height and speed with `[gps] static_location` only |
 | `pps_periods_total`, `pps_rejected_total`, `pps_last_period_clocks` | counter, counter, gauge | | the FPGA's PPS periods (ADC clocks between edges), those the ADC clock loop rejected, the last one (absent before the first) |
 | `timebase_source` | gauge | | where the RX frames' times come from: 0 none, 1 the host clock (NTP), 2 holdover, 3 GPS |
 | `timebase_uncertainty_seconds` | gauge | | one standard uncertainty of an RX frame's UTC |
