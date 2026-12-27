@@ -18,6 +18,7 @@
 //! receiver. Any panic in it is caught and reported as an error for that
 //! path.
 
+pub mod iono;
 mod sky;
 pub mod space;
 use serde::Serialize;

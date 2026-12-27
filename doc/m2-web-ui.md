@@ -521,13 +521,45 @@ layout and several ideas come from the author's `jeskko/wx`.
 | X-ray class, the latest flare | `json/goes/primary/xray-flares-latest.json` | 5 min |
 | absorption (D-RAP): the highest frequency losing 1 dB | `text/drap_global_frequencies.txt` | 5 min |
 | aurora (OVATION): the chance overhead | `json/ovation_aurora_latest.json` (0.9 MB, 0.16 MB as sent) | 15 min |
+| the F2 layer now (GloTEC, 2026-12-27): the highest usable frequency | `products/glotec/geojson_2d_urt/glotec_icao_*.geojson` (2.5 MB, sent as it is) | 30 min |
 
-* **The last two are grids over the Earth**, looked up at the receiver and
+* **Aurora and absorption are grids over the Earth**, looked up at the receiver and
   along the great circle from each region. A region is marked when its path
   meets aurora of 50 % or more (on a quiet evening paths in the north
   reach 30 %), or absorption at 5 MHz or higher; bands
   below that frequency are striped. The forecast's figures don't change.
   How well the marks agree with real reception isn't measured.
+* **The highest usable frequency now** (`crates/prop/src/iono.rs`), under the
+  forecast's MUF. The forecast is the month's median day, and
+  the K index says little about the F2 layer, which stays thin for days
+  after a storm. GloTEC is NOAA's model of the electrons over the Earth,
+  fed with GNSS measurements, every 10 minutes and there 25 minutes later.
+  Where the signal turns (the path's middle; over 4000 km, 2000 km from
+  each end, as VOACAP does) the peak density gives the critical frequency
+  (8.98·10⁻⁶ √NmF2), and the secant law with the height the MUF. Of the
+  two ends the weaker decides.
+  * **Only where it was measured.** A cell without observations
+    (`quality_flag` 0, two of three) shows the model's climatology, so it
+    is left out; a place needs 4 measured cells of the 9 around it, whose
+    mean is taken (one cell is noisy at night). About one map in sixteen has a patch of
+    absurd cells (a layer below the ground), mostly over Scandinavia on
+    winter nights, which drags its neighbours along: no figure within two
+    cells of one. Where only one end was
+    measured the figure is a limit, "≤9.1", shown when it is below the
+    forecast's MUF. Over the oceans there is often none.
+  * **It is below the forecast on most days**: the median of 32 maps
+    (December 2026), six receivers and their paths is 0.81 of it. A part is
+    the sunspot number: with 50 instead of NOAA's predicted 81 it is 0.92.
+    So the gap itself says little; it is orange, and a sentence says so,
+    when the weaker end has under 70 % of its usual electrons (the median
+    of 30 days).
+  * Checked: the MUF for 3000 km from an ionosonde's own density and height
+    is that ionosonde's within 1 % (the median of 20); GloTEC's critical
+    frequency was within 0.4 MHz of nearly all of Europe's ionosondes at one
+    moment, 1 MHz high in Alaska and New England. Over 15 nights the figure
+    for Europe followed the number of FT8 signals on 30 m only loosely
+    (rank correlation 0.45). An estimate, not a promise; the forecast's
+    figures and the traffic lights don't follow it.
 * **Fetched only while somebody looks.** The status bar ("SFI 96 · A 14 ·
   Kp 1.3", with R, S or G when one is up; a click opens the panel) asks
   `GET /api/spaceweather` every 5 minutes and needs the first two files,

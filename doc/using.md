@@ -112,7 +112,11 @@ Below it is the **space weather** from NOAA: radio blackouts, radiation and
 geomagnetic storms now and in the days to come, the K index as a chart, and
 what the Sun is doing. A region is marked in orange when aurora or a solar
 flare's absorption is on its way to the receiver now, and the absorbed bands
-are striped. Hold the mouse over a figure to see what it means. The bottom bar
+are striped. Under the forecast's highest usable frequency (MUF) stands the one
+of **now**, estimated from NOAA's map of the ionosphere where that has
+measurements. It is usually about a fifth below the forecast; orange means that
+the ionosphere is much thinner than usual, so try a lower band. With ≤ only
+part of the way was measured. Hold the mouse over a figure to see what it means. The bottom bar
 (on a phone, *More*) shows the solar flux, A and Kp, and R, S or G in a
 blackout or storm.
 

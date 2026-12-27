@@ -38,6 +38,14 @@ interface Along {
   paths: number[];
 }
 
+/** Of a long path's ends the weaker: MHz, whether both were measured,
+ *  and the electrons there, % of the usual. */
+export interface PathMuf {
+  mhz: number;
+  whole: boolean;
+  usual_pct: number;
+}
+
 export interface Space extends SpaceBrief {
   /** Three hours each, the last day and the days to come. */
   kp?: { time: string; kp: number; forecast: boolean }[];
@@ -46,6 +54,8 @@ export interface Space extends SpaceBrief {
   xray?: { time: string; class: string; flare: string | null; flare_time: string | null };
   absorbed_mhz?: Along | null;
   aurora_pct?: Along | null;
+  /** The highest frequency each region's path carries now (none where nothing was measured). */
+  muf?: { time: string; paths: (PathMuf | null)[] } | null;
   errors?: string[];
 }
 
@@ -54,6 +64,8 @@ export type Level = "good" | "fair" | "poor";
 /** From here on a path is said to be affected. */
 export const AURORA_PCT = 50;
 export const ABSORBED_MHZ = 5;
+/** With fewer electrons (% of the usual) the ionosphere is said to be thin. */
+export const THIN_PCT = 70;
 /** A solar wind this far south (nT) brings storms. */
 const BZ_SOUTH = -10;
 
@@ -86,7 +98,7 @@ export function briefText(s: SpaceNow): { figures: string[]; alerts: string[] } 
 }
 
 /** What it means for HF now, the worst first; empty when nothing is known. */
-export function spaceNotes(s: Space, kp: KpNow | null): string[] {
+export function spaceNotes(s: Space, kp: KpNow | null, thin: string[] = []): string[] {
   const out: string[] = [];
   const c = s.scales;
   if (c && c.r > 0) out.push(t("Radio blackout (R{n}): a solar flare is absorbing HF on the sunlit side of the Earth, the lowest bands most. It usually passes in an hour or two.", { n: c.r }));
@@ -96,9 +108,20 @@ export function spaceNotes(s: Space, kp: KpNow | null): string[] {
   if (bz !== undefined && bz <= BZ_SOUTH) out.push(t("The solar wind's magnetic field points far south (Bz {bz} nT): a geomagnetic storm may start or grow within hours.", { bz: Math.round(bz) }));
   const next = c?.days.find((d) => (d.g ?? 0) > c.g);
   if (next) out.push(t("A geomagnetic storm (G{n}) is forecast for {day}.", { n: next.g!, day: dayName(next.date, "long") }));
-  if (out.length === 0 && c && (kp?.max24 ?? 9) < 4) out.push(t("Quiet: nothing now disturbs HF propagation."));
+  if (thin.length > 0) out.push(t("The ionosphere is thinner than usual on the way from {regions}: the higher bands close early there. It can stay so for days after a geomagnetic storm.", { regions: thin.join(", ") }));
+  if (out.length === 0 && c && (kp?.max24 ?? 9) < 4) out.push(t("Quiet: no solar flare, radiation storm or geomagnetic storm now."));
   return out;
 }
+
+/** The highest frequency the way from region `i` carries now, when that is
+ *  known, or known to be less than the forecast's (`muf`, MHz). */
+export function mufNow(s: Space | null | undefined, i: number, muf: number | null | undefined): PathMuf | null {
+  const m = s?.muf?.paths[i];
+  return m && (m.whole || (muf != null && m.mhz < muf)) ? m : null;
+}
+
+/** "9.1", or as a limit "≤9.1". */
+export const mufText = (m: PathMuf): string => `${m.whole ? "" : "≤"}${m.mhz.toFixed(1)}`;
 
 /** What the way from region `i` meets now ("aurora 55 %"), when it is
  *  much; with `all`, whatever is known. */

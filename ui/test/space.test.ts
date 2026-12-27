@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { absorbed, briefText, dayName, kpLevel, pathNotes, scaleLevel, scaleWord, spaceNotes, type Space } from "../src/space.ts";
+import { absorbed, briefText, dayName, kpLevel, mufNow, mufText, pathNotes, scaleLevel, scaleWord, spaceNotes, type Space } from "../src/space.ts";
 
 const day = (date: string, g: number) => ({ date, r1_pct: 5, r3_pct: 1, s1_pct: 1, g });
 const quiet: Space = {
@@ -45,4 +45,18 @@ test("paths: noted when much, or all of it", () => {
   assert.deepEqual(pathNotes(null, 0, true), []);
   assert.deepEqual([7.1, 14.1, 18.1].map((f) => absorbed(s, 1, f)), [true, true, false]);
   assert.equal(absorbed(s, 0, 0.1), false);
+});
+
+test("the highest frequency now: measured, or a limit below the forecast", () => {
+  const m = (mhz: number, whole: boolean, usual_pct = 100) => ({ mhz, whole, usual_pct });
+  const s: Space = { ...quiet, muf: { time: "", paths: [m(9.1, true), m(8, false), m(22.3, false), null] } };
+  assert.equal(mufText(mufNow(s, 0, 8)!), "9.1");
+  assert.equal(mufText(mufNow(s, 1, 12.5)!), "≤8.0");
+  assert.equal(mufNow(s, 2, 12.5), null);
+  assert.equal(mufNow(s, 1, null), null);
+  assert.equal(mufNow(s, 3, 12.5), null);
+  assert.equal(mufNow(null, 0, 12.5), null);
+  const notes = spaceNotes(quiet, kp, ["Europe", "Asia"]);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /thinner than usual on the way from Europe, Asia/);
 });

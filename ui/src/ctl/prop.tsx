@@ -9,7 +9,7 @@ import { useDialog } from "../a11y.ts";
 import { useEffect, useState } from "preact/hooks";
 import { bandHz, bandName, cellTitle, forecastBasis, forecastCheck, forecastTitle, relColor, stormNote, type PropReply } from "../prop.ts";
 import { t } from "../i18n.ts";
-import { absorbed, pathNotes } from "../space.ts";
+import { absorbed, mufNow, mufText, pathNotes, THIN_PCT } from "../space.ts";
 import { api, radio, tuneInView } from "../state.ts";
 import { SPACE_EVERY, SPACE_SOON, SpaceSection } from "./space.tsx";
 import { cssGradient } from "../view/colormap.ts";
@@ -38,6 +38,24 @@ function BandLabel({ mhz, short = false }: { mhz: number; short?: boolean }) {
   );
 }
 
+/** What the highest frequency now comes from. */
+const nowTitle = () => t("The highest frequency the ionosphere carries on this way now (MHz), worked out from NOAA's GloTEC model where it has measurements; with ≤ only part of the way was measured, and it may be lower. It is usually about a fifth below the forecast; orange: the ionosphere is much thinner than usual");
+
+/** The month's usual MUF at this hour, and today's under it. */
+function MufCell({ d, i, muf }: { d: PropReply; i: number; muf: number | null | undefined }) {
+  const now = mufNow(d.space, i, muf);
+  return (
+    <td class="prop-muf">
+      {muf?.toFixed(1) ?? ""}
+      {now && (
+        <span class={`prop-dist nowrap${now.usual_pct < THIN_PCT ? " warn" : ""}`} title={nowTitle()}>
+          {mufText(now)}
+        </span>
+      )}
+    </td>
+  );
+}
+
 /** Every region, every band, at the hour now. */
 function NowTable({ d, hour }: { d: PropReply & { forecast: NonNullable<PropReply["forecast"]> }; hour: number }) {
   const f = d.forecast;
@@ -53,7 +71,10 @@ function NowTable({ d, hour }: { d: PropReply & { forecast: NonNullable<PropRepl
             </th>
           ))}
           {/* i18n: MUF = maximum usable frequency */}
-          <th title={t("Maximum usable frequency now (MHz)")}>MUF</th>
+          <th title={t("Maximum usable frequency at this hour (MHz): the forecast, and under it what the ionosphere carries now where that is known")}>
+            MUF
+            {f.paths.some((p, i) => mufNow(d.space, i, p.muf[hour])) && <span class="prop-dist">{t("now")}</span>}
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -92,7 +113,7 @@ function NowTable({ d, hour }: { d: PropReply & { forecast: NonNullable<PropRepl
                     </td>
                   );
                 })}
-                <td class="prop-muf">{p.muf[hour]?.toFixed(1) ?? ""}</td>
+                <MufCell d={d} i={i} muf={p.muf[hour]} />
               </>
             )}
           </tr>
@@ -161,7 +182,8 @@ function Body({ d }: { d: PropReply }) {
   }, []);
   if (!d.enabled) return <p class="dim">{t("The owner has turned the forecast off.")}</p>;
   const f = d.forecast;
-  const space = d.space && <SpaceSection s={d.space} kp={d.kp} />;
+  const thin = f?.paths.filter((p, i) => (mufNow(d.space, i, p.muf[hour])?.usual_pct ?? 100) < THIN_PCT).map((p) => p.name) ?? [];
+  const space = d.space && <SpaceSection s={d.space} kp={d.kp} thin={thin} />;
   if (!f)
     return (
       <>
@@ -173,6 +195,8 @@ function Body({ d }: { d: PropReply }) {
   const storm = stormNote(d.kp);
   const region = f.paths[regionIx.value];
   const way = region ? pathNotes(d.space, regionIx.value, true) : [];
+  const muf = region ? mufNow(d.space, regionIx.value, region.muf[hour]) : null;
+  if (muf) way.unshift(t("MUF {mhz} MHz (electrons: {pct} % of the usual)", { mhz: mufText(muf), pct: muf.usual_pct }));
   return (
     <>
       <p class="prop-what">

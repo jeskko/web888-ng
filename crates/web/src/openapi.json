@@ -1052,7 +1052,7 @@
               "object",
               "null"
             ],
-            "description": "the space weather, at the receiver and on each path"
+            "description": "the space weather, at the receiver and on each path; muf.paths: per path the highest usable frequency now {mhz, whole (else a limit), usual_pct}, or null"
           },
           "forecast": {
             "type": [

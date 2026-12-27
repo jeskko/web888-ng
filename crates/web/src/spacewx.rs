@@ -3,7 +3,8 @@
 //! SWPC's public files (`[propagation] space_url`): the planetary K index
 //! and its forecast, NOAA's storm scales, the solar flux and A index, the
 //! solar wind, the Sun's X-rays, and at the receiver and along each
-//! region's path to it, aurora and absorption in the D layer.
+//! region's path to it, aurora and absorption in the D layer, and the
+//! highest frequency the F2 layer carries there (GloTEC).
 //!
 //! Files are fetched only when a request asks for what they hold and the
 //! copy here is old: the few figures of the page's status bar
@@ -22,7 +23,7 @@ use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use tokio::sync::{Notify, watch};
 use web888_config::{Config, Propagation};
-use web888_prop::space;
+use web888_prop::{iono, space};
 
 /// Data older than this (s) isn't shown.
 const OLD: f64 = 3.0 * 3600.0;
@@ -41,6 +42,7 @@ enum What {
     Xray,
     Absorption,
     Aurora,
+    Ionosphere,
 }
 
 struct File {
@@ -62,7 +64,7 @@ const fn file(what: What, path: &'static str, every: f64, max: usize) -> File {
 }
 
 /// The first [`BRIEF`] are what the status bar shows.
-const FILES: [File; 8] = [
+const FILES: [File; 9] = [
     file(What::Scales, "/products/noaa-scales.json", 280.0, 64 << 10),
     file(What::Indices, "/text/wwv.txt", 1700.0, 64 << 10),
     file(
@@ -102,6 +104,13 @@ const FILES: [File; 8] = [
         880.0,
         3 << 20,
     ),
+    // 2.5 MB, sent as it is; the name goes on with the time ([`glotec`])
+    file(
+        What::Ionosphere,
+        "/products/glotec/geojson_2d_urt/glotec_icao_",
+        1700.0,
+        4 << 20,
+    ),
 ];
 const BRIEF: usize = 2;
 
@@ -114,6 +123,7 @@ enum Got {
     Xray(space::Xray),
     Absorption(space::Grid),
     Aurora(space::Grid),
+    Ionosphere(iono::Iono),
 }
 
 fn parse(what: What, b: &[u8]) -> Result<Got, String> {
@@ -126,6 +136,7 @@ fn parse(what: What, b: &[u8]) -> Result<Got, String> {
         What::Xray => Got::Xray(space::parse_xray(b)?),
         What::Absorption => Got::Absorption(space::parse_absorption(b)?),
         What::Aurora => Got::Aurora(space::parse_aurora(b)?),
+        What::Ionosphere => Got::Ionosphere(iono::parse_glotec(b)?),
     })
 }
 
@@ -227,6 +238,12 @@ impl Store {
                 Got::Xray(x) if fresh(&x.time, now) => v["xray"] = json!(x),
                 Got::Absorption(g) if fresh(&g.time, now) => v["absorbed_mhz"] = json!(along(g)),
                 Got::Aurora(g) if fresh(&g.time, now) => v["aurora_pct"] = json!(along(g)),
+                Got::Ionosphere(i) if fresh(&i.time, now) => {
+                    v["muf"] = json!(ends.map(|(rx, from)| {
+                        let paths = from.iter().map(|t| i.path(*t, *rx).map(rounded));
+                        json!({ "time": i.time, "paths": paths.collect::<Vec<_>>() })
+                    }))
+                }
                 _ => {}
             }
         }
@@ -235,6 +252,14 @@ impl Store {
             v["errors"] = json!(errors);
         }
         v
+    }
+}
+
+fn rounded(m: iono::PathMuf) -> iono::PathMuf {
+    iono::PathMuf {
+        mhz: tenth(m.mhz),
+        whole: m.whole,
+        usual_pct: m.usual_pct.round(),
     }
 }
 
@@ -326,11 +351,39 @@ pub async fn run(live: watch::Receiver<Arc<Config>>) {
 }
 
 async fn get(c: &Propagation, f: &'static File) -> Result<Got, String> {
-    let url = format!("{}{}", c.space_url.trim_end_matches('/'), f.path);
-    let b = crate::dxspots::fetch_gzip(&url, &c.ca_file, "*/*", f.max).await?;
+    let base = c.space_url.trim_end_matches('/');
+    let paths = if f.what == What::Ionosphere {
+        glotec(f.path, unix_now())
+    } else {
+        vec![f.path.to_string()]
+    };
+    let mut b = Err(String::new());
+    for p in paths {
+        b = crate::dxspots::fetch_gzip(&format!("{base}{p}"), &c.ca_file, "*/*", f.max).await;
+        // (not there yet, or left out: the one before)
+        if !matches!(&b, Err(e) if e.ends_with("HTTP 404")) {
+            break;
+        }
+    }
+    let b = b?;
     tokio::task::spawn_blocking(move || parse(f.what, &crate::dxspots::gunzip(b, f.max)?))
         .await
         .map_err(|e| e.to_string())?
+}
+
+/// The newest GloTEC files there may be, the newest first: one for every
+/// ten minutes (at 5, 15...), there about 25 minutes later.
+fn glotec(prefix: &str, now: f64) -> Vec<String> {
+    let newest = ((now - 21.0 * 60.0 - 300.0) / 600.0).floor() * 600.0 + 300.0;
+    (0..4)
+        .map(|i| {
+            let t = web888_skim::utc::utc(newest - 600.0 * f64::from(i));
+            format!(
+                "{prefix}{:04}{:02}{:02}T{:02}{:02}00Z.geojson",
+                t.year, t.month, t.day, t.hour, t.min
+            )
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -401,5 +454,18 @@ mod tests {
         assert_eq!(v["absorbed_mhz"]["paths"], json!([7.0, 3.0]));
         // no place, no figures for it
         assert_eq!(s.answer(Some(&None), NOW)["absorbed_mhz"], Value::Null);
+    }
+
+    #[test]
+    fn the_ionospheres_files_by_time() {
+        // 20:05: the one of 19:35 may be the newest
+        let f = glotec("/g_", NOW);
+        assert_eq!(f[0], "/g_20261226T193500Z.geojson");
+        assert_eq!(f[3], "/g_20261226T190500Z.geojson");
+        // over midnight
+        assert_eq!(
+            glotec("", NOW + 4.25 * 3600.0)[0],
+            "20261226T235500Z.geojson"
+        );
     }
 }

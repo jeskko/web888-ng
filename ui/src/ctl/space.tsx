@@ -145,8 +145,8 @@ function Scales({ c }: { c: NonNullable<Space["scales"]> }) {
 }
 
 /** The panel's section. */
-export function SpaceSection({ s, kp }: { s: Space; kp: KpNow | null }) {
-  const notes = spaceNotes(s, kp);
+export function SpaceSection({ s, kp, thin }: { s: Space; kp: KpNow | null; thin: string[] }) {
+  const notes = spaceNotes(s, kp, thin);
   const facts: [string, string, string][] = [];
   if (s.indices) {
     facts.push([t("Solar flux (SFI)"), `${Math.round(s.indices.sfi)}`, t("The Sun's radio noise at 10.7 cm: the higher, the better the high bands. About 70 at the solar cycle's minimum, over 150 near its maximum.")]);

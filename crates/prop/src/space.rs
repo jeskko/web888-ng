@@ -9,7 +9,7 @@ use serde_json::Value;
 
 /// A time as NOAA writes it ("2026-12-26T20:01:00Z", "2026-12-26 20:01",
 /// with or without fractions; always UTC) as "2026-12-26T20:01:00Z".
-fn utc(s: &str) -> Option<String> {
+pub(crate) fn utc(s: &str) -> Option<String> {
     let s = s.trim();
     let (d, t) = (s.get(..10)?, s.get(11..16)?);
     let digits = |s: &str, sep: u8| {
@@ -256,31 +256,59 @@ impl Grid {
     }
 }
 
+/// The great circle between two places (latitude, longitude).
+pub(crate) struct Way {
+    a: (f64, f64),
+    u: [f64; 3],
+    v: [f64; 3],
+    w: f64,
+}
+
+impl Way {
+    pub(crate) fn new(a: (f64, f64), b: (f64, f64)) -> Way {
+        let unit = |(lat, lon): (f64, f64)| {
+            let (p, l) = (lat.to_radians(), lon.to_radians());
+            [p.cos() * l.cos(), p.cos() * l.sin(), p.sin()]
+        };
+        let (u, v) = (unit(a), unit(b));
+        let dot: f64 = (0..3).map(|i| u[i] * v[i]).sum();
+        let w = dot.clamp(-1.0, 1.0).acos();
+        Way { a, u, v, w }
+    }
+
+    /// Its length (radians).
+    pub(crate) fn angle(&self) -> f64 {
+        self.w
+    }
+
+    /// The same place, or its antipode: no one great circle.
+    fn vague(&self) -> bool {
+        self.w.sin() < 1e-6
+    }
+
+    /// The place at the part `t` (0 to 1) of the way.
+    pub(crate) fn at(&self, t: f64) -> (f64, f64) {
+        if self.vague() {
+            return self.a;
+        }
+        let w = self.w;
+        let (p, q) = (((1.0 - t) * w).sin() / w.sin(), (t * w).sin() / w.sin());
+        let x: Vec<f64> = (0..3).map(|i| p * self.u[i] + q * self.v[i]).collect();
+        (
+            x[2].clamp(-1.0, 1.0).asin().to_degrees(),
+            x[1].atan2(x[0]).to_degrees(),
+        )
+    }
+}
+
 /// Places along the great circle, both ends included, at most 100 km apart.
 fn great_circle(a: (f64, f64), b: (f64, f64)) -> Vec<(f64, f64)> {
-    let unit = |(lat, lon): (f64, f64)| {
-        let (p, l) = (lat.to_radians(), lon.to_radians());
-        [p.cos() * l.cos(), p.cos() * l.sin(), p.sin()]
-    };
-    let (u, v) = (unit(a), unit(b));
-    let dot: f64 = (0..3).map(|i| u[i] * v[i]).sum();
-    let w = dot.clamp(-1.0, 1.0).acos();
-    // (the same place, or its antipode: no one great circle)
-    if w.sin() < 1e-6 {
+    let way = Way::new(a, b);
+    if way.vague() {
         return vec![a, b];
     }
-    let n = (w * 6371.0 / 100.0).ceil().max(1.0) as usize;
-    (0..=n)
-        .map(|i| {
-            let t = i as f64 / n as f64;
-            let (p, q) = (((1.0 - t) * w).sin() / w.sin(), (t * w).sin() / w.sin());
-            let x: Vec<f64> = (0..3).map(|i| p * u[i] + q * v[i]).collect();
-            (
-                x[2].clamp(-1.0, 1.0).asin().to_degrees(),
-                x[1].atan2(x[0]).to_degrees(),
-            )
-        })
-        .collect()
+    let n = (way.w * 6371.0 / 100.0).ceil().max(1.0) as usize;
+    (0..=n).map(|i| way.at(i as f64 / n as f64)).collect()
 }
 
 /// `text/drap_global_frequencies.txt` (D-RAP): the highest frequency

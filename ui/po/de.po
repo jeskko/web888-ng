@@ -79,7 +79,7 @@ msgstr "Einfaches HTTP: Das Passwort geht unverschlüsselt über das Netzwerk. N
 msgid "Back to the receiver"
 msgstr "Zurück zum Empfänger"
 
-#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:904 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:171 src/ctl/prop.tsx:269
+#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:904 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:171 src/ctl/prop.tsx:293
 msgid "Loading…"
 msgstr "Wird geladen …"
 
@@ -2274,7 +2274,7 @@ msgstr "Ihre Einstellungen: Sprache, Name, Teilen, Datensparmodus, Wasserfallfar
 msgid "Config"
 msgstr "Einst."
 
-#: src/ctl/config.tsx:183 src/ctl/config.tsx:183 src/ctl/info.tsx:138 src/ctl/info.tsx:138 src/ctl/prop.tsx:265 src/ctl/prop.tsx:265
+#: src/ctl/config.tsx:183 src/ctl/config.tsx:183 src/ctl/info.tsx:138 src/ctl/info.tsx:138 src/ctl/prop.tsx:289 src/ctl/prop.tsx:289
 msgid "Close (Escape)"
 msgstr "Schließen (Escape)"
 
@@ -3480,7 +3480,7 @@ msgstr "Sie sendet {mode}, das hier nicht dekodiert wird."
 msgid "Tune to it"
 msgstr "Darauf abstimmen"
 
-#: src/ctl/freedv.tsx:98 src/ctl/mobile.tsx:293 src/ctl/space.tsx:132
+#: src/ctl/freedv.tsx:98 src/ctl/mobile.tsx:293 src/ctl/prop.tsx:76 src/ctl/space.tsx:132
 msgid "now"
 msgstr "aktuell"
 
@@ -4040,7 +4040,7 @@ msgstr "Bandleiste"
 msgid "IARU region of the band plan and the amateur frequencies"
 msgstr "IARU-Region des Bandplans und der Amateurfunkfrequenzen"
 
-#: src/ctl/labels.tsx:27 src/ctl/prop.tsx:196
+#: src/ctl/labels.tsx:27 src/ctl/prop.tsx:220
 msgid "Region"
 msgstr "Region"
 
@@ -4486,84 +4486,92 @@ msgstr "Hier gibt es keine Beschriftungen und keine anderen Hörer."
 msgid "{band}: tune to {khz} kHz"
 msgstr "{band}: auf {khz} kHz abstimmen"
 
-#. MUF = maximum usable frequency
-#: src/ctl/prop.tsx:56
-msgid "Maximum usable frequency now (MHz)"
-msgstr "Höchste brauchbare Frequenz jetzt (MHz)"
+#: src/ctl/prop.tsx:42
+msgid "The highest frequency the ionosphere carries on this way now (MHz), worked out from NOAA's GloTEC model where it has measurements; with ≤ only part of the way was measured, and it may be lower. It is usually about a fifth below the forecast; orange: the ionosphere is much thinner than usual"
+msgstr "Die höchste Frequenz, die die Ionosphäre auf diesem Weg jetzt trägt (MHz), berechnet aus NOAAs Modell GloTEC, wo es Messungen hat; mit ≤ ist nur ein Teil des Weges gemessen, und die Grenze kann tiefer liegen. Sie liegt meist etwa ein Fünftel unter der Vorhersage; orange: die Ionosphäre ist viel dünner als sonst"
 
-#: src/ctl/prop.tsx:63
+#. MUF = maximum usable frequency
+#: src/ctl/prop.tsx:74
+msgid "Maximum usable frequency at this hour (MHz): the forecast, and under it what the ionosphere carries now where that is known"
+msgstr "Höchste brauchbare Frequenz zu dieser Stunde (MHz): die Vorhersage, und darunter, was die Ionosphäre jetzt trägt, wo es bekannt ist"
+
+#: src/ctl/prop.tsx:84
 msgid "The whole day for this region"
 msgstr "Der ganze Tag für diese Region"
 
-#: src/ctl/prop.tsx:70 src/ctl/prop.tsx:207
+#: src/ctl/prop.tsx:91 src/ctl/prop.tsx:231
 msgid "On the way from this region now (NOAA's models)"
 msgstr "Auf dem Weg aus dieser Region jetzt (Modelle der NOAA)"
 
-#: src/ctl/prop.tsx:89
+#: src/ctl/prop.tsx:110
 msgid "Absorbed on the way now (solar flare or protons)"
 msgstr "Wird jetzt unterwegs gedämpft (Sonneneruption oder Protonen)"
 
-#: src/ctl/prop.tsx:128
+#: src/ctl/prop.tsx:149
 msgid "Maximum usable frequency (MHz)"
 msgstr "Höchste brauchbare Frequenz (MHz)"
 
-#: src/ctl/prop.tsx:130
+#: src/ctl/prop.tsx:151
 msgid "{hour} UTC: MUF {mhz} MHz"
 msgstr "{hour} UTC: MUF {mhz} MHz"
 
-#: src/ctl/prop.tsx:162
+#: src/ctl/prop.tsx:183
 msgid "The owner has turned the forecast off."
 msgstr "Der Betreiber hat die Vorhersage abgeschaltet."
 
-#: src/ctl/prop.tsx:168
+#: src/ctl/prop.tsx:190
 msgid "The forecast is being made…"
 msgstr "Die Vorhersage wird berechnet …"
 
-#: src/ctl/prop.tsx:181
+#: src/ctl/prop.tsx:199
+msgid "MUF {mhz} MHz (electrons: {pct} % of the usual)"
+msgstr "MUF {mhz} MHz (Elektronen: {pct} % des Üblichen)"
+
+#: src/ctl/prop.tsx:205
 msgid "Planetary K index at {time} UTC (NOAA); the highest in 24 hours {max}"
 msgstr "Planetarer K-Index um {time} UTC (NOAA); der höchste in 24 Stunden {max}"
 
-#: src/ctl/prop.tsx:191
+#: src/ctl/prop.tsx:215
 msgid "Signals that need {snr} dB SNR in 1 Hz"
 msgstr "Signale, die {snr} dB SNR in 1 Hz brauchen"
 
-#: src/ctl/prop.tsx:197
+#: src/ctl/prop.tsx:221
 msgid "All regions, now ({hour} UTC)"
 msgstr "Alle Regionen, jetzt ({hour} UTC)"
 
-#: src/ctl/prop.tsx:200
+#: src/ctl/prop.tsx:224
 msgid "{region}, the day"
 msgstr "{region}, der Tag"
 
-#: src/ctl/prop.tsx:208
+#: src/ctl/prop.tsx:232
 msgid "On the way now:"
 msgstr "Unterwegs jetzt:"
 
-#: src/ctl/prop.tsx:212
+#: src/ctl/prop.tsx:236
 msgid "Share of days a signal gets through:"
 msgstr "Anteil der Tage, an denen ein Signal durchkommt:"
 
-#: src/ctl/prop.tsx:216
+#: src/ctl/prop.tsx:240
 msgid "absorbed on the way now"
 msgstr "jetzt unterwegs gedämpft"
 
-#: src/ctl/prop.tsx:221
+#: src/ctl/prop.tsx:245
 msgid "From each region to this receiver ({locator})."
 msgstr "Aus jeder Region zu diesem Empfänger ({locator})."
 
-#: src/ctl/prop.tsx:249
+#: src/ctl/prop.tsx:273
 msgid "The forecast didn't load ({msg})."
 msgstr "Die Vorhersage wurde nicht geladen ({msg})."
 
-#: src/ctl/prop.tsx:263 src/ctl/prop.tsx:268
+#: src/ctl/prop.tsx:287 src/ctl/prop.tsx:292
 msgid "HF propagation"
 msgstr "KW-Ausbreitung"
 
-#: src/ctl/prop.tsx:279
+#: src/ctl/prop.tsx:303
 msgid "HF propagation: which bands are open to where, this hour and through the day"
 msgstr "KW-Ausbreitung: welche Bänder wohin offen sind, in dieser Stunde und über den Tag"
 
-#: src/ctl/prop.tsx:280
+#: src/ctl/prop.tsx:304
 msgid "Prop"
 msgstr "Prognose"
 
@@ -5962,71 +5970,75 @@ msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
 msgstr "3G ALE (MIL-STD-188-141B): 2400-Bd-PSK-Bursts (hier nicht dekodiert)"
 
 #. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
-#: src/space.ts:66
+#: src/space.ts:78
 msgctxt "storm"
 msgid "none"
 msgstr "keiner"
 
 #. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
-#: src/space.ts:66
+#: src/space.ts:78
 msgctxt "storm"
 msgid "minor"
 msgstr "gering"
 
 #. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
-#: src/space.ts:66
+#: src/space.ts:78
 msgctxt "storm"
 msgid "moderate"
 msgstr "mäßig"
 
 #. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
-#: src/space.ts:66
+#: src/space.ts:78
 msgctxt "storm"
 msgid "strong"
 msgstr "stark"
 
 #. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
-#: src/space.ts:66
+#: src/space.ts:78
 msgctxt "storm"
 msgid "severe"
 msgstr "schwer"
 
 #. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
-#: src/space.ts:66
+#: src/space.ts:78
 msgctxt "storm"
 msgid "extreme"
 msgstr "extrem"
 
-#: src/space.ts:92
+#: src/space.ts:104
 msgid "Radio blackout (R{n}): a solar flare is absorbing HF on the sunlit side of the Earth, the lowest bands most. It usually passes in an hour or two."
 msgstr "Funkausfall (R{n}): eine Sonneneruption dämpft HF auf der Tagseite der Erde, die untersten Bänder am meisten. Meist ist es nach ein bis zwei Stunden vorbei."
 
-#: src/space.ts:93
+#: src/space.ts:105
 msgid "Radiation storm (S{n}): protons from the Sun are absorbing HF on paths over the polar regions, for hours or days."
 msgstr "Strahlungssturm (S{n}): Protonen von der Sonne dämpfen HF auf Wegen über die Polargebiete, stunden- oder tagelang."
 
-#: src/space.ts:94
+#: src/space.ts:106
 msgid "Geomagnetic storm (G{n}): the high bands close early, and paths near the auroral zones are weak and fluttery."
 msgstr "Geomagnetischer Sturm (G{n}): die hohen Bänder schließen früh, und Wege nahe den Polarlichtzonen sind schwach und flattern."
 
-#: src/space.ts:96
+#: src/space.ts:108
 msgid "The solar wind's magnetic field points far south (Bz {bz} nT): a geomagnetic storm may start or grow within hours."
 msgstr "Das Magnetfeld des Sonnenwinds zeigt stark nach Süden (Bz {bz} nT): ein geomagnetischer Sturm kann binnen Stunden beginnen oder zunehmen."
 
-#: src/space.ts:98
+#: src/space.ts:110
 msgid "A geomagnetic storm (G{n}) is forecast for {day}."
 msgstr "Ein geomagnetischer Sturm (G{n}) ist vorhergesagt: {day}."
 
-#: src/space.ts:99
-msgid "Quiet: nothing now disturbs HF propagation."
-msgstr "Ruhig: nichts stört jetzt die HF-Ausbreitung."
+#: src/space.ts:111
+msgid "The ionosphere is thinner than usual on the way from {regions}: the higher bands close early there. It can stay so for days after a geomagnetic storm."
+msgstr "Die Ionosphäre ist auf dem Weg von {regions} dünner als sonst: die höheren Bänder schließen dort früh. Das kann nach einem geomagnetischen Sturm tagelang so bleiben."
 
-#: src/space.ts:109
+#: src/space.ts:112
+msgid "Quiet: no solar flare, radiation storm or geomagnetic storm now."
+msgstr "Ruhig: jetzt keine Sonneneruption, kein Strahlungssturm und kein geomagnetischer Sturm."
+
+#: src/space.ts:132
 msgid "aurora {pct} %"
 msgstr "Polarlicht {pct} %"
 
 #. the ionosphere's D layer absorbs frequencies below this one
-#: src/space.ts:111
+#: src/space.ts:134
 msgid "absorbed < {mhz} MHz"
 msgstr "gedämpft < {mhz} MHz"
 
@@ -6857,3 +6869,15 @@ msgstr "Wasserfall: Signalstärke über Frequenz und Zeit"
 
 #~ msgid "Sunspot predictions and the K index from {lib} (when the owner lets the receiver fetch them)."
 #~ msgstr "Sonnenfleckenvorhersagen und der K-Index von {lib} (wenn der Betreiber den Empfänger sie abrufen lässt)."
+
+#~ msgid "Maximum usable frequency now (MHz)"
+#~ msgstr "Höchste brauchbare Frequenz jetzt (MHz)"
+
+#~ msgid "Quiet: nothing now disturbs HF propagation."
+#~ msgstr "Ruhig: nichts stört jetzt die HF-Ausbreitung."
+
+#~ msgid "The highest frequency the ionosphere carries on this way now (MHz), worked out from NOAA's GloTEC model where it has measurements; with ≤ only part of the way was measured, and it may be lower"
+#~ msgstr "Die höchste Frequenz, die die Ionosphäre auf diesem Weg jetzt trägt (MHz), berechnet aus NOAAs Modell GloTEC, wo es Messungen hat; mit ≤ ist nur ein Teil des Weges gemessen, und die Grenze kann tiefer liegen"
+
+#~ msgid "now {mhz}"
+#~ msgstr "jetzt {mhz}"
