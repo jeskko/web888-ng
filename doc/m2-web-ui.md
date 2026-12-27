@@ -558,7 +558,10 @@ layout and several ideas come from the author's `jeskko/wx`.
     frequency was within 0.4 MHz of nearly all of Europe's ionosondes at one
     moment, 1 MHz high in Alaska and New England. Over 15 nights the figure
     for Europe followed the number of FT8 signals on 30 m only loosely
-    (rank correlation 0.45). An estimate, not a promise; the forecast's
+    (rank correlation 0.45). And it is no hard limit: with a sunspot number fitted to GloTEC,
+    26-31 % of the WSPR receptions on 20 m at three receivers in the north
+    were above VOACAP's MUF (7-9 % with the predicted number), and the
+    forecast of receptions didn't get better on 20 m by it. The forecast's
     figures and the traffic lights don't follow it.
 * **Fetched only while somebody looks.** The status bar ("SFI 96 · A 14 ·
   Kp 1.3", with R, S or G when one is up; a click opens the panel) asks
