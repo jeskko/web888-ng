@@ -50,6 +50,8 @@ const MAX_MESSAGE: usize = 4 << 20;
 const MAX_STATIONS: usize = 2000;
 const MAX_HEARD: usize = 2000;
 const MAX_HEARERS: usize = 200;
+/// Of all stations together (some 5 MB at most).
+const MAX_REPORTS: usize = 20_000;
 const MAX_TEXT: usize = 24;
 /// Stations that transmitted within this (s) are listed.
 const LISTED: f64 = 3600.0;
@@ -230,10 +232,14 @@ impl Store {
         if !self.heard.contains_key(&call) && self.heard.len() >= MAX_HEARD {
             return;
         }
-        let of = self.heard.entry(call).or_default();
-        if of.len() >= MAX_HEARERS && !of.contains_key(&by) {
+        let known = self.heard.get(&call);
+        if !known.is_some_and(|of| of.contains_key(&by))
+            && (known.is_some_and(|of| of.len() >= MAX_HEARERS)
+                || self.heard.values().map(HashMap::len).sum::<usize>() >= MAX_REPORTS)
+        {
             return;
         }
+        let of = self.heard.entry(call).or_default();
         let grid = text(d, "receiver_grid_square");
         of.insert(
             by,
@@ -665,6 +671,23 @@ mod tests {
             );
         }
         assert_eq!(s.heard["N0CALL"].len(), MAX_HEARERS);
+        // many stations, each heard by many
+        let all = |s: &Store| s.heard.values().map(HashMap::len).sum::<usize>();
+        for i in 0..MAX_REPORTS + 1000 {
+            let e = heard(
+                &format!("N{}", i / 100),
+                &format!("K{}", i % 100),
+                "FN31",
+                1,
+            );
+            s.event("rx_report", &e, NOW);
+        }
+        assert_eq!(all(&s), MAX_REPORTS);
+        // what is known is still brought up to date, and room is made
+        s.event("rx_report", &heard("N0CALL", "K1", "FN31", 9), NOW + 1.0);
+        assert_eq!(s.heard["N0CALL"]["K1"].snr, 9.0);
+        s.prune(NOW + HEARD);
+        assert_eq!(all(&s), 1);
     }
 
     /// A reporter of our own: the handshake, the pings, an event.

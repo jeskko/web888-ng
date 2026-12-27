@@ -331,7 +331,11 @@ pub fn parse_absorption(body: &[u8]) -> Result<Grid, String> {
             let (Ok(lat), Some(vals)) = (lat.trim().parse::<f64>(), row(vals)) else {
                 return Err("absorption: a bad row".into());
             };
-            if vals.len() != lons.len() || vals.iter().any(|x| !(0.0..=100.0).contains(x)) {
+            // (the longitudes come first)
+            if vals.is_empty()
+                || vals.len() != lons.len()
+                || vals.iter().any(|x| !(0.0..=100.0).contains(x))
+            {
                 return Err("absorption: a bad row".into());
             }
             lats.push(lat);
@@ -521,6 +525,8 @@ mod tests {
             body.replace("5.0 6.0", "5.0"),
             body.replace("Valid", ""),
             body.replace("135\n", "130\n"),
+            // rows without values before the longitudes, and none after
+            "# Valid At : 2026-12-26 20:02 UTC\n45 |\n0 |\n-135 -45 45 135\n".into(),
         ] {
             assert!(parse_absorption(bad.as_bytes()).is_err());
         }

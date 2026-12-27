@@ -740,6 +740,19 @@ mod tests {
     }
 
     #[test]
+    fn cycles_by_the_odds() {
+        let unlikely = |odds| {
+            let c = Config {
+                odds,
+                ..Default::default()
+            };
+            effort(&c, 0.0, 0, 4, 8, 2)
+        };
+        assert_eq!(unlikely(0.0), 0);
+        assert_eq!(unlikely(f32::INFINITY), 10_000);
+    }
+
+    #[test]
     fn decodes_synthetic_signals() {
         let mut x = noise(120 * 12_000, 5);
         add(&mut x, "K1ABC FN42 37", 1480.0, 0.0, -20.0);

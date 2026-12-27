@@ -67,6 +67,8 @@ pub fn deep() -> (ft8::Config, ft4::Config, web888_wspr::Config) {
     };
     let w = web888_wspr::Config {
         maxcycles: 10_000,
+        // for every attempt, however unlikely
+        odds: f32::INFINITY,
         ..Default::default()
     };
     (f8, f4, w)
@@ -244,6 +246,14 @@ pub extern "C" fn digi_reset() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn deep_wspr_gives_every_attempt_wsprds_cycles() {
+        let (deep, skimmer) = (deep().2, web888_wspr::Config::default());
+        assert_eq!(deep.odds, f32::INFINITY);
+        assert_eq!(deep.maxcycles, 10_000);
+        assert!(skimmer.odds.is_finite());
+    }
 
     #[test]
     fn result_as_json() {

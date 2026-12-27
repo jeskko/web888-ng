@@ -118,6 +118,12 @@ struct MarkerQuery {
     t: Option<i64>,
 }
 
+fn unix_now() -> f64 {
+    SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64())
+}
+
 async fn markers(
     State(sh): State<Arc<Shared>>,
     headers: HeaderMap,
@@ -160,16 +166,10 @@ async fn markers(
     let mut pending = 0;
     if src.contains(&"dx") {
         let max_age = sh.live.borrow().dxspots.max_age_minutes.clamp(1, 60) as f64 * 60.0;
-        let now = q.t.map_or_else(
-            || {
-                SystemTime::now()
-                    .duration_since(SystemTime::UNIX_EPOCH)
-                    .map_or(0.0, |d| d.as_secs_f64())
-            },
-            |t| t as f64,
-        );
+        let now = q.t.map_or_else(unix_now, |t| t as f64);
         let dx = crate::dxspots::global();
-        let mut a = crate::chance::Asker::new(&sh, now);
+        // (the forecasts are everyone's: always for the time it is)
+        let mut a = crate::chance::Asker::new(&sh, unix_now());
         let spots = dx.in_range(q.lo, q.hi, now - max_age);
         list.extend(
             dx.with_chance(spots, &mut a, now - max_age, now)
@@ -303,9 +303,7 @@ async fn map_dx(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response {
         return (StatusCode::UNAUTHORIZED, "login required").into_response();
     }
     let max_age = sh.live.borrow().dxspots.max_age_minutes.clamp(1, 60) as f64 * 60.0;
-    let now = SystemTime::now()
-        .duration_since(SystemTime::UNIX_EPOCH)
-        .map_or(0.0, |d| d.as_secs_f64());
+    let now = unix_now();
     let pos = |p: Option<(f64, f64)>| p.map(|(la, lo)| [la, lo]);
     let dx = crate::dxspots::global();
     let mut a = crate::chance::Asker::new(&sh, now);
