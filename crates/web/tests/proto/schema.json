@@ -180,7 +180,7 @@
       "description": "The stations on the FreeDV Reporter, listed in the FreeDV panel\n(apply at once).",
       "$ref": "#/$defs/FreedvReporter",
       "default": {
-        "enabled": false,
+        "enabled": true,
         "server": "https://qso.freedv.org",
         "ca_file": ""
       }
@@ -1106,7 +1106,7 @@
         "enabled": {
           "description": "List the stations (a connection to `server` while the panel is open\nsomewhere).",
           "type": "boolean",
-          "default": false
+          "default": true
         },
         "server": {
           "description": "The FreeDV Reporter's address.",
