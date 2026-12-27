@@ -581,7 +581,8 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
 * **Speed:** 36 times real time in Node on a Xeon E5-1680 v4, 3 % of a
   core; without a signal 470 times. Not measured on a phone yet.
   `rade.wasm` is 2.9 MB.
-* **Stations on the air** (`[freedv]`, off by default): the panel lists the
+* **Stations on the air** (`[freedv]`, on by default; the FreeDV
+  developers agreed, freedv/freedv-gui#1723): the panel lists the
   stations on the [FreeDV Reporter](https://qso.freedv.org) that transmitted
   in the last hour, those on the air now first, then by the chance of hearing
   them here; a press tunes there, in the sideband the station gives (about

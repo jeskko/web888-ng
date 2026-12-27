@@ -239,12 +239,12 @@ names web888d); nothing is sent to Spothole.
 
 ```toml
 [freedv]
-enabled = false                      # list the stations in the FreeDV panel
+enabled = true                       # list the stations in the FreeDV panel
 server = "https://qso.freedv.org"
 ca_file = ""                         # CA bundle (PEM); empty: as for DX spots
 ```
 
-Off by default. When on, the FreeDV panel lists the stations on the
+The FreeDV panel lists the stations on the
 [FreeDV Reporter](https://qso.freedv.org) that transmit or did in the last
 hour, with the chance of hearing each here: the propagation forecast for its
 path (`[propagation]`), and whether a receiver within 1000 km reports it.

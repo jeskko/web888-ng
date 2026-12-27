@@ -1092,7 +1092,7 @@ pub struct FreedvReporter {
 impl Default for FreedvReporter {
     fn default() -> Self {
         FreedvReporter {
-            enabled: false,
+            enabled: true,
             server: "https://qso.freedv.org".into(),
             ca_file: PathBuf::new(),
         }
