@@ -43,8 +43,10 @@ const KEEP: Duration = Duration::from_secs(60);
 const FIRST_RETRY: Duration = Duration::from_secs(10);
 const LAST_RETRY: Duration = Duration::from_secs(600);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
-/// The server pings every 5 s: silent this long, the connection is dead.
+/// Silent this long, the connection is dead (the server pings every 5 s),
+/// or longer when the server says it pings less often ([`idle`]).
 const IDLE: Duration = Duration::from_secs(30);
+const MAX_IDLE: Duration = Duration::from_secs(300);
 /// Limits on what the server can make us hold.
 const MAX_MESSAGE: usize = 4 << 20;
 const MAX_STATIONS: usize = 2000;
@@ -433,6 +435,15 @@ pub async fn run(mut live: watch::Receiver<Arc<Config>>) {
     }
 }
 
+/// How long the server may be silent, from its Engine.IO open packet (the
+/// JSON after the 0): its ping's interval and timeout, in ms.
+fn idle(open: &str) -> Duration {
+    let v: Value = serde_json::from_str(open).unwrap_or_default();
+    let ms = |k: &str| v.get(k).and_then(Value::as_u64).unwrap_or(0);
+    let said = ms("pingInterval").saturating_add(ms("pingTimeout"));
+    Duration::from_millis(said).clamp(IDLE, MAX_IDLE)
+}
+
 /// One connection: until nobody wants it (Ok) or it fails.
 async fn follow(g: &Reporter, c: &FreedvReporter) -> Result<(), String> {
     let base = Base::parse(&c.server)?;
@@ -469,8 +480,9 @@ async fn follow(g: &Reporter, c: &FreedvReporter) -> Result<(), String> {
     .map_err(|_| "no answer".to_string())?
     .map_err(|e| e.to_string())?;
     let mut pruned = Instant::now();
+    let mut silent = IDLE;
     loop {
-        let m = tokio::time::timeout(IDLE, ws.next())
+        let m = tokio::time::timeout(silent, ws.next())
             .await
             .map_err(|_| "went silent".to_string())?
             .ok_or("closed by the server")?
@@ -483,10 +495,13 @@ async fn follow(g: &Reporter, c: &FreedvReporter) -> Result<(), String> {
         // Engine.IO: 0 open, 2 ping, 4 a Socket.IO packet: 0 connected,
         // 1 disconnected, 2 an event, 4 refused
         let reply = match t.as_bytes() {
-            [b'0', ..] => Some(format!(
-                "40{}",
-                json!({ "role": "view", "protocol_version": 2 })
-            )),
+            [b'0', ..] => {
+                silent = idle(&t[1..]);
+                Some(format!(
+                    "40{}",
+                    json!({ "role": "view", "protocol_version": 2 })
+                ))
+            }
             [b'2', ..] => Some("3".to_string()),
             [b'4', b'0', ..] => {
                 g.connected.store(true, Relaxed);
@@ -688,6 +703,18 @@ mod tests {
         assert_eq!(s.heard["N0CALL"]["K1"].snr, 9.0);
         s.prune(NOW + HEARD);
         assert_eq!(all(&s), 1);
+    }
+
+    #[test]
+    fn as_silent_as_the_server_says() {
+        let s = |t| idle(t).as_secs();
+        assert_eq!(s(r#"{"pingInterval":5000,"pingTimeout":5000}"#), 30);
+        assert_eq!(s(r#"{"pingInterval":25000,"pingTimeout":20000}"#), 45);
+        assert_eq!(
+            s(r#"{"pingInterval":18446744073709551615,"pingTimeout":9}"#),
+            300
+        );
+        assert_eq!(s("?"), 30);
     }
 
     /// A reporter of our own: the handshake, the pings, an event.

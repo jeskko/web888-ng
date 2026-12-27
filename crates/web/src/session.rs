@@ -1277,7 +1277,7 @@ pub async fn run(
     let mut last_input = started;
     let mut timeouts = std::mem::take(&mut adm.timeouts);
     let mut limit_tick = tokio::time::interval((sh.limit_unit / 4).min(Duration::from_secs(1)));
-    loop {
+    'session: loop {
         // the request the replies answer (its `id`)
         let mut reply_to = None;
         let replies = tokio::select! {
@@ -1349,12 +1349,7 @@ pub async fn run(
                 }
             }
             _ = kick.notified() => {
-                let _ = send_json(
-                    &mut ws,
-                    &ServerMsg::Error { msg: "disconnected by the admin".into() },
-                )
-                .await;
-                close(&mut ws, 1008, Utf8Bytes::from_static("kicked")).await;
+                kick.notify_one();
                 break;
             }
             // frames: a client that stops reading ends within the send
@@ -1420,9 +1415,19 @@ pub async fn run(
         for r in &replies {
             let text = proto::server_text(r, reply_to.as_ref());
             if !crate::ws_send_or_kick(&mut ws, Message::Text(text.into()), &kick).await {
-                return;
+                break 'session;
             }
         }
+    }
+    // kicked, maybe amid a send: told why, if the client reads at all
+    let kicked = tokio::time::timeout(Duration::ZERO, kick.notified()).await;
+    if kicked.is_ok() {
+        let bye = async {
+            let msg = "disconnected by the admin".into();
+            let _ = send_json(&mut ws, &ServerMsg::Error { msg }).await;
+            close(&mut ws, 1008, Utf8Bytes::from_static("kicked")).await;
+        };
+        let _ = tokio::time::timeout(Duration::from_secs(1), bye).await;
     }
     // dropping the command sender ends the audio job; the admission
     // takes the session off its waterfall view and the users list

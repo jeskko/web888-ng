@@ -370,15 +370,24 @@ pub(crate) async fn ws_send(ws: &mut WebSocket, m: Message) -> bool {
     )
 }
 
-/// [`ws_send`], ended early by a kick (false, the kick taken).
+/// [`ws_send`], ended early by a kick (false; see [`or_kick`]).
 pub(crate) async fn ws_send_or_kick(
     ws: &mut WebSocket,
     m: Message,
     kick: &tokio::sync::Notify,
 ) -> bool {
+    or_kick(ws_send(ws, m), kick).await
+}
+
+/// `send`'s answer, or false at a kick, which stays to be seen: the
+/// session tells its client why before it ends.
+async fn or_kick(send: impl Future<Output = bool>, kick: &tokio::sync::Notify) -> bool {
     tokio::select! {
-        ok = ws_send(ws, m) => ok,
-        _ = kick.notified() => false,
+        ok = send => ok,
+        _ = kick.notified() => {
+            kick.notify_one();
+            false
+        }
     }
 }
 
@@ -400,9 +409,22 @@ pub(crate) async fn ws_send_frames(
         }
         ws.flush().await
     };
-    tokio::select! {
-        r = tokio::time::timeout(SEND_TIMEOUT, all) => matches!(r, Ok(Ok(()))),
-        _ = kick.notified() => false,
+    let sent = async { matches!(tokio::time::timeout(SEND_TIMEOUT, all).await, Ok(Ok(()))) };
+    or_kick(sent, kick).await
+}
+
+#[cfg(test)]
+mod kick_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_kick_amid_a_send_isnt_lost() {
+        let kick = tokio::sync::Notify::new();
+        assert!(or_kick(std::future::ready(true), &kick).await);
+        kick.notify_one();
+        assert!(!or_kick(std::future::pending(), &kick).await);
+        let seen = tokio::time::timeout(Duration::from_secs(1), kick.notified()).await;
+        assert!(seen.is_ok());
     }
 }
 
