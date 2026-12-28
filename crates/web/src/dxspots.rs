@@ -220,6 +220,7 @@ impl DxSpot {
                 secs.rem_euclid(3600) / 60
             ),
             chance: None,
+            site: None,
             src: "dx".into(),
         }
     }

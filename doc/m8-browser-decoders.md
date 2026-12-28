@@ -14,7 +14,7 @@ panel, `crates/fsk/src/dsc.rs`, §2.8; time codes, `crates/timecode`,
 `crates/timecode-wasm`, `ui/src/timecode.ts`, `ui/src/ctl/timecode.tsx`,
 §2.9); items 8 and 15 (the signal identifier and labels, §5.3, §5.5), 11
 and 12 (HFDL, JS8, §2.6-2.7), 14 (neural noise reduction, experimental,
-§5.4), DGPS beacons (§2.10) and FreeDV (RADE V2, §2.11).
+§5.4), DGPS beacons (§2.10), FreeDV (RADE V2, §2.11) and DRM (§2.12).
 
 ## 1. Todo
 
@@ -683,6 +683,25 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   pieces, isn't understood. 7174 kHz USB, 2026-11-15 16:30 UTC: French,
   19 s, transcribed too; the same group had been on RADE V1 in LSB there
   just before.
+
+### 2.12 DRM broadcasts (new): done (2026-12-29)
+
+* **Crate** `crates/drm`, from ETSI ES 201 980 (V4.2.1): robustness modes A
+  to D, up to 10 kHz wide, QAM up to 64 with hierarchical modulation left
+  out; the station's name, texts and clock; the audio's frames for libxaac
+  (xHE-AAC as sent; the older AAC, mono without SBR, rearranged into ER
+  AAC-LC). `crates/drm-wasm` runs it in a worker on I/Q at 24 kS/s, 15 to 27
+  times faster than real time on a desktop.
+* **The sound's decoder is optional**: `xaac.wasm` (libxaac, Apache-2.0) by
+  `scripts/build-xaac.sh`, not built by CI. Without it: name and texts.
+* **The stations' lights** ([`chance.rs`](../crates/web/src/chance.rs)): the
+  forecast from the site in EiBi's list, 100 kW (100 W for the two small
+  ones), 40 dB in 1 Hz: about what the name needs, the sound needs more. Set
+  by one evening's log of two receivers at 65° N (2026-12-28, 145
+  checks of 10 stations): the one received well was good, the weak ones that
+  still gave a name fair, those at 3.2, 13.7 and 13.8 MHz poor and not heard.
+  Two aimed at South America and West Africa were good or fair and not heard:
+  antennas' directions aren't known. To be checked on more days.
 
 ## 3. Shared UI
 

@@ -4,6 +4,8 @@
 // web888-drm crate in WebAssembly), names for its codes, and the queue
 // that evens the sound out: it comes 400 ms at a time.
 
+import type { Chance } from "./chance.ts";
+
 /** What a DRM signal takes: I/Q at 24 kS/s, and the passband. */
 export const DRM_RATE = 24000;
 export const DRM_HALF = 6000;
@@ -209,4 +211,6 @@ export interface DrmStation {
   name: string;
   note?: string;
   schedule?: string;
+  /** The chance of hearing it here now. */
+  chance?: Chance | null;
 }

@@ -17,6 +17,7 @@
 //! With a listener password, the public ones need a login (as `/ws`).
 
 use crate::admin::{self, AdminOnly};
+use crate::chance::{Chance, Kind};
 use crate::session::Shared;
 use axum::Router;
 use axum::body::Bytes;
@@ -174,13 +175,18 @@ async fn markers(
         list.retain(|m| m.emission == *e);
         list.truncate(LIMIT);
     }
-    let mut pending = 0;
+    // (the forecasts are everyone's: always for the time it is)
+    let mut a = crate::chance::Asker::new(&sh, unix_now());
+    for m in list.iter_mut().filter(|m| m.emission == "drm") {
+        if let Some(s) = m.site {
+            let f = a.forecast((s.lat, s.lon), m.hz, Kind::Drm { small: s.small });
+            m.chance = Chance::new(f, None).and_then(|c| serde_json::to_value(c).ok());
+        }
+    }
     if src.contains(&"dx") {
         let max_age = sh.live.borrow().dxspots.max_age_minutes.clamp(1, 60) as f64 * 60.0;
         let now = q.t.map_or_else(unix_now, |t| t as f64);
         let dx = crate::dxspots::global();
-        // (the forecasts are everyone's: always for the time it is)
-        let mut a = crate::chance::Asker::new(&sh, unix_now());
         let spots = dx.in_range(q.lo, q.hi, now - max_age);
         list.extend(
             dx.with_chance(spots, &mut a, now - max_age, now)
@@ -190,10 +196,10 @@ async fn markers(
                     ..s.marker()
                 }),
         );
-        pending = a.finish();
         list.sort_by(|a, b| a.hz.total_cmp(&b.hz));
         list.truncate(LIMIT);
     }
+    let pending = a.finish();
     let mut out = serde_json::json!({ "markers": list });
     if pending > 0 {
         // forecasts being computed: worth asking again soon

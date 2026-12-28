@@ -1320,7 +1320,7 @@ msgid "stratum {n}"
 msgstr "stratum {n}"
 
 #. how far the system clock is from the reference now, and which way
-#: src/admin/clock.tsx:249 src/ctl/drm.tsx:187 src/tdoa/main.tsx:1001
+#: src/admin/clock.tsx:249 src/ctl/drm.tsx:198 src/tdoa/main.tsx:1001
 msgid "Offset"
 msgstr "Avvikelse"
 
@@ -2175,10 +2175,14 @@ msgid "{call}, {km} km from this receiver, hears it"
 msgstr "{call}, {km} km från den här mottagaren, hör den"
 
 #: src/chance.ts:37
+msgid "the propagation forecast from its transmitter at this hour; an antenna aimed elsewhere makes it weaker"
+msgstr "vågutbredningsprognosen från dess sändare vid den här timmen; en antenn riktad åt annat håll gör den svagare"
+
+#: src/chance.ts:38
 msgid "the propagation forecast for an ordinary station there at this hour"
 msgstr "vågutbredningsprognosen för en vanlig station där vid den här timmen"
 
-#: src/chance.ts:42
+#: src/chance.ts:43
 msgid "Chance of reception here: {word} ({why})"
 msgstr "Chans till mottagning här: {word} ({why})"
 
@@ -3133,7 +3137,7 @@ msgstr "Rensa texten"
 msgid "Clear"
 msgstr "Rensa"
 
-#: src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:81 src/ctl/digi.tsx:81 src/ctl/drm.tsx:129 src/ctl/drm.tsx:129 src/ctl/freedv.tsx:142 src/ctl/freedv.tsx:142 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:50 src/ctl/rtty.tsx:50
+#: src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:170 src/ctl/dgps.tsx:170 src/ctl/digi.tsx:81 src/ctl/digi.tsx:81 src/ctl/drm.tsx:140 src/ctl/drm.tsx:140 src/ctl/freedv.tsx:142 src/ctl/freedv.tsx:142 src/ctl/hfdl.tsx:67 src/ctl/hfdl.tsx:67 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/psk.tsx:37 src/ctl/psk.tsx:37 src/ctl/rtty.tsx:50 src/ctl/rtty.tsx:50
 msgid "Stop decoding"
 msgstr "Sluta avkoda"
 
@@ -3493,7 +3497,7 @@ msgstr "Perioder enligt den här datorns klocka (mottagarens är inte känd än)
 msgid "local clock"
 msgstr "lokal klocka"
 
-#: src/ctl/digi.tsx:57 src/ctl/drm.tsx:169 src/ctl/spots.tsx:86
+#: src/ctl/digi.tsx:57 src/ctl/drm.tsx:180 src/ctl/spots.tsx:86
 msgid "Mode"
 msgstr "Mod"
 
@@ -3551,134 +3555,142 @@ msgstr "Drift"
 msgid "Message"
 msgstr "Meddelande"
 
-#: src/ctl/drm.tsx:37 src/ctl/drm.tsx:38
+#: src/ctl/drm.tsx:44 src/ctl/drm.tsx:45
 msgid "On the air now"
 msgstr "Sänder nu"
 
 #. kinds of frequency labels on the spectrum: Broadcast = shortwave broadcasters, Utility = non-broadcast services (time signals, maritime, aero), Amateur = amateur radio, Station = the receiver's own list, DX spots = long-distance amateur contacts reported by the DX cluster
-#: src/ctl/drm.tsx:38 src/markers.ts:65
+#: src/ctl/drm.tsx:45 src/markers.ts:65
 msgid "Shortwave broadcasts on the air now (EiBi schedules)"
 msgstr "Kortvågsrundradio i luften nu (EiBi-scheman)"
 
-#: src/ctl/drm.tsx:40
+#: src/ctl/drm.tsx:47
 msgid "No DRM broadcast, by the schedule."
 msgstr "Ingen DRM-sändning enligt tablån."
 
-#: src/ctl/drm.tsx:46 src/ctl/freedv.tsx:75 src/ctl/freedv.tsx:191 src/ctl/info.tsx:68 src/ctl/spots.tsx:88 src/markers.ts:68
+#: src/ctl/drm.tsx:53 src/ctl/freedv.tsx:75 src/ctl/freedv.tsx:191 src/ctl/info.tsx:68 src/ctl/spots.tsx:88 src/markers.ts:68
 msgid "Station"
 msgstr "Station"
 
-#: src/ctl/drm.tsx:54 src/ctl/freedv.tsx:88 src/ctl/sigid.tsx:41
+#: src/ctl/drm.tsx:54 src/ctl/freedv.tsx:78 src/ctl/spots.tsx:87
+msgid "The chance of hearing it here"
+msgstr "Chansen att höra den här"
+
+#: src/ctl/drm.tsx:54 src/ctl/freedv.tsx:78 src/ctl/spots.tsx:87
+msgid "Chance"
+msgstr "Chans"
+
+#: src/ctl/drm.tsx:62 src/ctl/freedv.tsx:88 src/ctl/sigid.tsx:41
 msgid "Tune to it"
 msgstr "Ställ in den"
 
 #. constellation = plot of a digital signal's received symbols
-#: src/ctl/drm.tsx:98
+#: src/ctl/drm.tsx:109
 msgid "Constellation"
 msgstr "Konstellation"
 
 #. constellation = plot of a digital signal's received symbols
-#: src/ctl/drm.tsx:98
+#: src/ctl/drm.tsx:109
 msgid "Constellation: the clearer the clusters, the cleaner the signal"
 msgstr "Konstellation: ju tydligare punktgrupper, desto renare signal"
 
-#: src/ctl/drm.tsx:104
+#: src/ctl/drm.tsx:115
 msgid "No DRM signal here."
 msgstr "Ingen DRM-signal här."
 
-#: src/ctl/drm.tsx:105
+#: src/ctl/drm.tsx:116
 msgid "A signal is there; waiting for its details…"
 msgstr "En signal finns; väntar på dess uppgifter…"
 
-#: src/ctl/drm.tsx:105
+#: src/ctl/drm.tsx:116
 msgid "A signal is there, but too weak to decode."
 msgstr "En signal finns, men den är för svag för att avkodas."
 
-#: src/ctl/drm.tsx:106
+#: src/ctl/drm.tsx:117
 msgid "The broadcast is encrypted."
 msgstr "Sändningen är krypterad."
 
-#: src/ctl/drm.tsx:107
+#: src/ctl/drm.tsx:118
 msgid "This kind of sound isn't decoded here."
 msgstr "Den här sortens ljud avkodas inte här."
 
-#: src/ctl/drm.tsx:108
+#: src/ctl/drm.tsx:119
 msgid "This receiver has no decoder for DRM's sound."
 msgstr "Den här mottagaren har ingen avkodare för DRM-ljud."
 
-#: src/ctl/drm.tsx:109
+#: src/ctl/drm.tsx:120
 msgid "Waiting for the sound…"
 msgstr "Väntar på ljudet…"
 
-#: src/ctl/drm.tsx:110
+#: src/ctl/drm.tsx:121
 msgid "The sound doesn't come through."
 msgstr "Ljudet går inte fram."
 
-#: src/ctl/drm.tsx:111
+#: src/ctl/drm.tsx:122
 msgid "The sound breaks up."
 msgstr "Ljudet hackar."
 
-#: src/ctl/drm.tsx:112 src/ctl/freedv.tsx:156
+#: src/ctl/drm.tsx:123 src/ctl/freedv.tsx:156
 msgid "Decoding"
 msgstr "Avkodar"
 
-#: src/ctl/drm.tsx:135
+#: src/ctl/drm.tsx:146
 msgid "DRM needs 24 kHz audio, which this receiver doesn't give now."
 msgstr "DRM behöver 24 kHz-ljud, som den här mottagaren inte ger nu."
 
-#: src/ctl/drm.tsx:138
+#: src/ctl/drm.tsx:149
 msgid "DRM is decoded from I/Q."
 msgstr "DRM avkodas ur I/Q."
 
-#: src/ctl/drm.tsx:139
+#: src/ctl/drm.tsx:150
 msgid "Receive I/Q"
 msgstr "Ta emot I/Q"
 
-#: src/ctl/drm.tsx:152
+#: src/ctl/drm.tsx:163
 msgid "Programmes"
 msgstr "Program"
 
-#: src/ctl/drm.tsx:161 src/ctl/freedv.tsx:153
+#: src/ctl/drm.tsx:172 src/ctl/freedv.tsx:153
 msgid "Loading the decoder…"
 msgstr "Läser in avkodaren…"
 
-#: src/ctl/drm.tsx:167
+#: src/ctl/drm.tsx:178
 msgid "Signal to noise in the broadcast's bandwidth"
 msgstr "Signal-brusförhållande i sändningens bandbredd"
 
-#: src/ctl/drm.tsx:169
+#: src/ctl/drm.tsx:180
 msgid "The robustness mode (A to D, D stands the most fading), the bandwidth and the modulation"
 msgstr "Robusthetsläget (A till D, D tål mest fädning), bandbredden och modulationen"
 
-#: src/ctl/drm.tsx:177
+#: src/ctl/drm.tsx:188
 msgid "Sound"
 msgstr "Ljud"
 
-#: src/ctl/drm.tsx:183
+#: src/ctl/drm.tsx:194
 msgid "How far apart the signal's paths arrive"
 msgstr "Hur långt isär i tid signalens vägar kommer fram"
 
-#: src/ctl/drm.tsx:183
+#: src/ctl/drm.tsx:194
 msgid "Echoes"
 msgstr "Ekon"
 
-#: src/ctl/drm.tsx:185
+#: src/ctl/drm.tsx:196
 msgid "How fast the signal fades"
 msgstr "Hur snabbt signalen fädar"
 
-#: src/ctl/drm.tsx:185
+#: src/ctl/drm.tsx:196
 msgid "Fading"
 msgstr "Fädning"
 
-#: src/ctl/drm.tsx:187
+#: src/ctl/drm.tsx:198
 msgid "How far the signal is from its place"
 msgstr "Hur långt signalen ligger från sin frekvens"
 
-#: src/ctl/drm.tsx:192
+#: src/ctl/drm.tsx:203
 msgid "The time the station sends, to the minute"
 msgstr "Tiden som stationen sänder, på minuten"
 
-#: src/ctl/drm.tsx:192
+#: src/ctl/drm.tsx:203
 msgid "Its clock"
 msgstr "Dess klocka"
 
@@ -3697,14 +3709,6 @@ msgstr "FreeDV Reporter svarar inte."
 #: src/ctl/freedv.tsx:70
 msgid "Nobody has transmitted in the last hour."
 msgstr "Ingen har sänt den senaste timmen."
-
-#: src/ctl/freedv.tsx:78 src/ctl/spots.tsx:87
-msgid "The chance of hearing it here"
-msgstr "Chansen att höra den här"
-
-#: src/ctl/freedv.tsx:78 src/ctl/spots.tsx:87
-msgid "Chance"
-msgstr "Chans"
 
 #: src/ctl/freedv.tsx:79
 msgid "When it last transmitted"

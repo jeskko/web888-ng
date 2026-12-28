@@ -4,7 +4,7 @@
 import { chanceTitle, chanceWord, type Chance } from "../chance.ts";
 import { t } from "../i18n.ts";
 
-export function Light({ chance, word }: { chance: Chance | null | undefined; word?: boolean }) {
+export function Light({ chance, word, broadcast }: { chance: Chance | null | undefined; word?: boolean; broadcast?: boolean }) {
   if (!chance)
     return (
       <span class="dim" title={t("Reception here: no forecast")}>
@@ -12,7 +12,7 @@ export function Light({ chance, word }: { chance: Chance | null | undefined; wor
       </span>
     );
   return (
-    <span class="light" title={chanceTitle(chance)}>
+    <span class="light" title={chanceTitle(chance, broadcast)}>
       <span class={`disc ${chance.level}`} role="img" aria-label={chanceWord(chance.level)} />
       {word && (
         <span class="word" aria-hidden="true">

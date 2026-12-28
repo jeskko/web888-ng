@@ -34,6 +34,15 @@ pub enum Tune {
     Nbfm,
 }
 
+/// A transmitter's place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Site {
+    pub lat: f64,
+    pub lon: f64,
+    /// Of some 100 W to 2 kW, not a big broadcaster's.
+    pub small: bool,
+}
+
 /// A label on the spectrum.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Marker {
@@ -62,6 +71,9 @@ pub struct Marker {
     /// own, as `/api/map/dx` has it).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub chance: Option<serde_json::Value>,
+    /// Its transmitter, where the list says so (EiBi's).
+    #[serde(skip)]
+    pub site: Option<Site>,
     /// The source list it comes from (`eibi`, `utility`, `amateur`, `own`).
     #[serde(default)]
     pub src: String,

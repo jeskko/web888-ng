@@ -191,7 +191,7 @@ export function markerTitle(m: FreqMarker): string {
   const parts = [`${khz(m.hz)} kHz ${m.name} (${kind}${m.mode.toUpperCase()})`];
   if (m.schedule) parts.push(t("{schedule} UTC", { schedule: m.schedule }));
   if (m.note) parts.push(m.note);
-  if (m.chance) parts.push(chanceTitle(m.chance));
+  if (m.chance) parts.push(chanceTitle(m.chance, m.emission === "drm"));
   return t("{info}: click to tune", { info: parts.join(" · ") });
 }
 

@@ -25,6 +25,14 @@ A new season: put the new `sked-<season>.csv` here in place of this file
 and update `CSV`, `SEASON` and `WINTER` in `src/eibi.rs` (A seasons start
 at the end of March, B seasons at the end of October).
 
+## eibi-sites.csv: EiBi's transmitter sites
+
+`country;code;latitude;longitude` in degrees (no code: the country's usual
+or only site), from section D IV of EiBi's README.TXT (same terms; fetched
+2026-12-29, SHA-256
+`9cdf1b2f4acd222a799706cec677d3aa845ef2c5f77708f9122166afb836778a`) by
+`scripts/eibi-sites.py`. A new season: run it again.
+
 ## utility.json: utility stations (157 markers)
 
 Time signals, maritime distress and safety (DSC, NAVTEX, NBDP, voice),

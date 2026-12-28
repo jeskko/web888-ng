@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! The chance of hearing a station here, now: for the live DX spots
-//! ([`crate::dxspots`]) and the FreeDV stations ([`crate::freedvrep`]).
+//! ([`crate::dxspots`]), the FreeDV stations ([`crate::freedvrep`]) and
+//! the DRM broadcasts of EiBi's schedule ([`crate::markers`]).
 //!
 //! From two things: VOACAP's reliability for the path at this hour (the
 //! share of the month's days a signal of its kind gets through,
@@ -16,6 +17,10 @@
 //! 1000 km heard, 19 % were heard in the same two minutes, 0.5 % of the
 //! others.
 //!
+//! DRM broadcasts: the forecast alone, for a transmitter of 100 kW at the
+//! schedule's site. Which way its antenna points isn't known: one aimed
+//! elsewhere is weaker than its light.
+//!
 //! A path (from a 2 by 1 degree square) and kind of signal take one engine
 //! run (~0.2 s on the receiver), computed when first asked for, one at a
 //! time, and kept while the inputs stay (the month, the sunspot number,
@@ -30,8 +35,16 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 use web888_prop as prop;
 
-/// The bands forecast, as VOACAP takes them (from 2 MHz).
+/// The amateur bands forecast, as VOACAP takes them (from 2 MHz).
 const BANDS_MHZ: [f64; 9] = [3.65, 5.38, 7.1, 10.13, 14.15, 18.12, 21.2, 24.93, 28.4];
+/// The broadcast bands, for [`Kind::Drm`] (at 26 MHz DRM is local).
+const DRM_MHZ: [f64; 11] = [
+    3.3, 3.95, 4.9, 6.05, 7.3, 9.65, 11.85, 13.7, 15.45, 17.9, 21.65,
+];
+const _: () = assert!(BANDS_MHZ.len() <= prop::MAX_BANDS && DRM_MHZ.len() <= prop::MAX_BANDS);
+/// A big broadcaster's power and a small one's (W).
+const BIG_W: f64 = 100_000.0;
+const SMALL_W: f64 = 100.0;
 /// Paths kept (240 bytes each).
 const MAX_PATHS: usize = 8192;
 /// A pause after each engine run: the skimmers' decoders use the same
@@ -56,6 +69,8 @@ pub enum Kind {
     Cw,
     /// FT8 and its like.
     Weak,
+    /// A DRM broadcast (of a small station): at least its name.
+    Drm { small: bool },
 }
 
 impl Kind {
@@ -65,6 +80,25 @@ impl Kind {
             Kind::Rade => 35.0,
             Kind::Cw => 27.0,
             Kind::Weak => 13.0,
+            // set by what was received (`doc/m8-browser-decoders.md` §2.12)
+            Kind::Drm { .. } => 40.0,
+        }
+    }
+
+    /// The bands its forecasts are made for.
+    fn bands(self) -> &'static [f64] {
+        match self {
+            Kind::Drm { .. } => &DRM_MHZ,
+            _ => &BANDS_MHZ,
+        }
+    }
+
+    /// The transmitter's power where it isn't the settings' (an ordinary
+    /// amateur station's).
+    fn power_w(self) -> Option<f64> {
+        match self {
+            Kind::Drm { small } => Some(if small { SMALL_W } else { BIG_W }),
+            _ => None,
         }
     }
 
@@ -143,27 +177,28 @@ fn centre(s: Square) -> (f64, f64) {
     (s.0 as f64 + 0.5, s.1 as f64 * 2.0 + 1.0)
 }
 
-/// Which of [`BANDS_MHZ`] `hz` is on.
-fn band_of(hz: f64) -> Option<usize> {
-    BANDS_MHZ
+/// Which of the kind's bands `hz` is on.
+fn band_of(hz: f64, kind: Kind) -> Option<usize> {
+    kind.bands()
         .iter()
         .position(|b| (hz / 1e6 / b - 1.0).abs() < 0.06)
 }
 
 /// Per band and hour in per cent; 255: none.
-type Table = [[u8; 24]; BANDS_MHZ.len()];
+type Table = Box<[[u8; 24]]>;
 const NONE: u8 = 255;
 
 fn table(rel: &[Vec<Option<f64>>]) -> Table {
-    let mut t = [[NONE; 24]; BANDS_MHZ.len()];
-    for (t, r) in t.iter_mut().zip(rel) {
+    let band = |r: &Vec<Option<f64>>| {
+        let mut t = [NONE; 24];
         for (t, r) in t.iter_mut().zip(r) {
             if let Some(r) = r {
                 *t = (r.clamp(0.0, 1.0) * 100.0).round() as u8;
             }
         }
-    }
-    t
+        t
+    };
+    rel.iter().map(band).collect()
 }
 
 #[derive(Default)]
@@ -237,14 +272,14 @@ impl Asker {
     /// The reliability for a signal of `kind` from `from` on `hz` at this
     /// hour.
     pub fn forecast(&mut self, from: (f64, f64), hz: f64, kind: Kind) -> Option<f64> {
-        let band = band_of(hz)?;
+        let band = band_of(hz, kind)?;
         let path = (square(from), kind);
         let hour = (self.now.rem_euclid(86_400.0) / 3600.0) as usize % 24;
         let s = lock(&self.f.store);
         s.req.as_ref()?;
         match s.done.get(&path) {
             Some(t) => {
-                let v = t.as_ref()?[band][hour];
+                let v = t.as_ref()?.get(band)?[hour];
                 (v != NONE).then_some(v as f64 / 100.0)
             }
             None => {
@@ -294,7 +329,9 @@ async fn compute(f: &'static Forecasts, paths: Vec<Path>) {
         };
         // in turn with the other forecasts asked for
         let turn = modes_turn().clone().acquire_owned().await;
-        let r = req.clone();
+        let mut r = req.clone();
+        r.bands_mhz = path.1.bands().to_vec();
+        r.power_w = path.1.power_w().unwrap_or(r.power_w);
         let got = tokio::task::spawn_blocking(move || {
             let _turn = turn;
             prop::reliability(&r, &t, path.1.needs_db())
@@ -370,13 +407,33 @@ mod tests {
             let c = centre(square(p));
             assert!((c.0 - p.0).abs() <= 0.5 + 1e-9 && (c.1 - p.1).abs() <= 1.0 + 1e-9);
         }
-        assert_eq!(band_of(14_236_000.0), Some(4));
-        assert_eq!(band_of(3_500_000.0), Some(0));
-        assert_eq!(band_of(7_300_000.0), Some(2));
-        assert_eq!(band_of(21_450_000.0), Some(6));
-        assert_eq!(band_of(29_700_000.0), Some(8));
-        assert_eq!(band_of(1_867_000.0), None);
-        assert_eq!(band_of(50_313_000.0), None);
+        assert_eq!(band_of(14_236_000.0, Kind::Cw), Some(4));
+        assert_eq!(band_of(3_500_000.0, Kind::Cw), Some(0));
+        assert_eq!(band_of(7_300_000.0, Kind::Cw), Some(2));
+        assert_eq!(band_of(21_450_000.0, Kind::Cw), Some(6));
+        assert_eq!(band_of(29_700_000.0, Kind::Cw), Some(8));
+        assert_eq!(band_of(1_867_000.0, Kind::Cw), None);
+        assert_eq!(band_of(50_313_000.0, Kind::Cw), None);
+        // every shortwave broadcast band
+        let drm = Kind::Drm { small: false };
+        for (lo, hi) in [
+            (3200, 3400),
+            (3900, 4000),
+            (4750, 5060),
+            (5800, 6300),
+            (7200, 7600),
+            (9250, 9990),
+            (11_500, 12_160),
+            (13_570, 13_870),
+            (15_030, 15_825),
+            (17_480, 17_900),
+            (18_900, 18_970),
+            (21_450, 21_850),
+        ] {
+            for khz in [lo, hi] {
+                assert!(band_of(khz as f64 * 1e3, drm).is_some(), "{khz}");
+            }
+        }
     }
 
     /// Missing paths are asked for once, computed, and there the next time.
@@ -395,9 +452,11 @@ mod tests {
         assert_eq!(a.forecast(from, 7.1e6, Kind::Cw), None);
         assert_eq!(a.forecast(from, 1.9e6, Kind::Cw), None);
         assert_eq!(a.missing, [((51, -1), Kind::Cw)]);
+        let drm = Kind::Drm { small: false };
+        assert_eq!(a.forecast(from, 15.4e6, drm), None);
         let f = a.f;
-        assert_eq!(a.finish(), 1);
-        for _ in 0..200 {
+        assert_eq!(a.finish(), 2);
+        for _ in 0..500 {
             if !f.computing.load(Relaxed) {
                 break;
             }
@@ -413,6 +472,9 @@ mod tests {
         assert!((0.0..=1.0).contains(&v));
         // across the Atlantic at noon: 20 m, not 80 m
         assert!(v > a.forecast(from, 3.6e6, Kind::Cw).unwrap());
+        // a broadcaster's is on its own bands
+        let v = a.forecast(from, 15.4e6, drm).unwrap();
+        assert!(v > a.forecast(from, 3.3e6, drm).unwrap());
         assert_eq!(a.finish(), 0);
     }
 }

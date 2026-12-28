@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { drmCountry, drmLanguage, drmName, DRM_RATE, type DrmStation, type DrmStatus } from "../drm.ts";
 import { formatKhz } from "../fmt.ts";
 import { lang, t } from "../i18n.ts";
+import { Light } from "./light.tsx";
 import { api, audioRates, drmCells, drmError, drmHeard, drmNow, drmOn, drmSound, drmTune, drmTuned, pickDrm, setDrm, setDrmService, st } from "../state.ts";
 
 /** The schedule's DRM broadcasts, by frequency; a press tunes to one. */
@@ -15,21 +16,27 @@ function Stations() {
   const [list, setList] = useState<DrmStation[] | null>(null);
   useEffect(() => {
     let gone = false;
+    let timer = 0;
+    let soon = 0;
     const load = async () => {
+      let wait = 300_000;
       try {
         const r = await fetch(api("api/markers?lo=0&hi=32000000&src=eibi&emission=drm"));
-        if (!r.ok) return;
-        const d = (await r.json()) as { markers: DrmStation[] };
-        if (!gone) setList(d.markers);
+        if (r.ok) {
+          const d = (await r.json()) as { markers: DrmStation[]; pending?: number };
+          if (!gone) setList(d.markers);
+          // forecasts being worked out
+          if (d.pending && soon++ < 12) wait = 5000;
+        }
       } catch {
         // the receiver is away; the page says so elsewhere
       }
+      if (!gone) timer = window.setTimeout(() => void load(), wait);
     };
     void load();
-    const timer = setInterval(() => void load(), 300_000);
     return () => {
       gone = true;
-      clearInterval(timer);
+      clearTimeout(timer);
     };
   }, []);
   if (!list) return null;
@@ -44,6 +51,7 @@ function Stations() {
             <tr>
               <th>kHz</th>
               <th>{t("Station")}</th>
+              <th title={t("The chance of hearing it here")}>{t("Chance")}</th>
               <th>UTC</th>
             </tr>
           </thead>
@@ -56,6 +64,9 @@ function Stations() {
                   </button>
                 </td>
                 <td title={s.note}>{s.name.replace(/ DRM$/, "")}</td>
+                <td>
+                  <Light chance={s.chance} broadcast word />
+                </td>
                 <td>{s.schedule}</td>
               </tr>
             ))}

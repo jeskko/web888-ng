@@ -9,13 +9,37 @@
 //! other digital, -HF HFDL, -MX music, -EC empty carrier); target area;
 //! remarks (transmitter site); persistence; start; stop.
 
-use crate::{Marker, Tune, Utc};
+use crate::{Marker, Site, Tune, Utc};
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// The bundled season: its CSV, and whether it is a winter (B) season.
 const CSV: &[u8] = include_bytes!("../data/eibi-b26.csv");
 pub const SEASON: &str = "B26";
 const WINTER: bool = true;
+
+/// The transmitter sites of EiBi's README.TXT (`scripts/eibi-sites.py`):
+/// country;code;lat;lon, no code: the country's usual or only one.
+const SITES: &str = include_str!("../data/eibi-sites.csv");
+/// The low-power stations that send DRM, (country, site): Erlangen's
+/// university, Waldheim.
+const SMALL: [(&str, &str); 2] = [("D", "e"), ("D", "wh")];
+
+type Sites = HashMap<(&'static str, &'static str), (f64, f64)>;
+
+fn sites() -> &'static Sites {
+    static S: OnceLock<Sites> = OnceLock::new();
+    S.get_or_init(|| {
+        SITES
+            .lines()
+            .filter_map(|l| {
+                let mut f = l.split(';');
+                let k = (f.next()?, f.next()?);
+                Some((k, (f.next()?.parse().ok()?, f.next()?.parse().ok()?)))
+            })
+            .collect()
+    })
+}
 
 /// Days of operation.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -189,6 +213,21 @@ impl Entry {
         self.days.on(day)
     }
 
+    /// Where it is sent from: the site's code is the station's country's,
+    /// or "/ABC-x", "/ABC" another's.
+    fn place(&self) -> Option<Site> {
+        let k = match self.site.strip_prefix('/') {
+            Some(s) => s.split_once('-').unwrap_or((s, "")),
+            None => (self.country.as_str(), self.site.as_str()),
+        };
+        let &(lat, lon) = sites().get(&k)?;
+        Some(Site {
+            lat,
+            lon,
+            small: SMALL.contains(&k),
+        })
+    }
+
     pub fn marker(&self) -> Marker {
         let (mode, emission, category) = match self.language.as_str() {
             "-CW" => (Tune::Cw, "cw", "utility"),
@@ -239,6 +278,7 @@ impl Entry {
             note,
             schedule,
             chance: None,
+            site: self.place(),
             src: "eibi".into(),
         }
     }
@@ -421,5 +461,32 @@ mod tests {
             (a.name.as_str(), a.emission.as_str()),
             ("China Radio Int.", "am")
         );
+    }
+
+    #[test]
+    fn transmitter_sites() {
+        let at = |l: &str| Entry::parse(l).unwrap().marker().site;
+        let near = |l: &str, lat: f64, lon: f64| {
+            let s = at(l).unwrap();
+            (s.lat - lat).abs() < 0.1 && (s.lon - lon).abs() < 0.1
+        };
+        // the station's country, another's, another's only one
+        assert!(near("9570;1800-1900;;ROU;X;E;WEu;t;0;;", 44.75, 26.08));
+        assert!(near("1386;1430-1500;;USA;X;D;EEu;/ROU-t;1;;", 44.75, 26.08));
+        assert!(near("9975;1500-1505;;USA;X;E;SEA;/UZB;1;;", 41.22, 69.15));
+        // south and west
+        assert!(near("9780;1651-1758;;NZL;X;E;Oc;r;0;;", -38.83, 176.42));
+        assert_eq!(at("5000;0000-2400;;X;Y;E;Eu;a;1;;"), None);
+        assert!(at("15785;0000-2400;;D;X;D;CEu;e;1;;").unwrap().small);
+        // nearly all of the season's DRM has a place
+        let drm: Vec<Marker> = schedule()
+            .entries
+            .iter()
+            .map(Entry::marker)
+            .filter(|m| m.emission == "drm")
+            .collect();
+        assert!(drm.len() > 50);
+        let none: Vec<_> = drm.iter().filter(|m| m.site.is_none()).collect();
+        assert!(none.is_empty(), "{none:?}");
     }
 }

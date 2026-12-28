@@ -873,7 +873,7 @@
           "object",
           "null"
         ],
-        "description": "the chance of hearing it here now; null: not known (yet)",
+        "description": "the chance of hearing it here now (DX spots, FreeDV stations, DRM broadcasts); null: not known (yet)",
         "required": [
           "level",
           "forecast",
