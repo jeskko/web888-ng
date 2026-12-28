@@ -16,6 +16,7 @@ import { CwPanel } from "./cw.tsx";
 import { DECODERS, views, type Decoder } from "./decoders.tsx";
 import { DgpsPanel } from "./dgps.tsx";
 import { DigiPanel } from "./digi.tsx";
+import { DrmPanel } from "./drm.tsx";
 import { FreedvPanel } from "./freedv.tsx";
 import { HfdlPanel } from "./hfdl.tsx";
 import { ImgPanel } from "./img.tsx";
@@ -38,6 +39,7 @@ const PANELS: Record<string, ComponentType> = {
   DGPS: DgpsPanel,
   HFDL: HfdlPanel,
   FreeDV: FreedvPanel,
+  DRM: DrmPanel,
   "FAX/SSTV": ImgPanel,
   Time: TcPanel,
   "Signal ID": SigPanel,

@@ -23,6 +23,7 @@ import { applyRun, audioBand, rfOf, type CwRun, type CwSignal } from "./cw.ts";
 import { applyFsk, RTTY_AUDIO, type FskRun, type FskSignal } from "./rtty.ts";
 import { applyPsk, type PskRun, type PskSignal } from "./psk.ts";
 import { applyDgps, type DgpsBeacon, type DgpsRun } from "./dgps.ts";
+import { DRM_HALF, DRM_RATE, drmPart, type DrmStatus } from "./drm.ts";
 import { applyFreedv, FREEDV_RATE, freedvStatus, type FreedvOver, type FreedvStatus } from "./freedv.ts";
 import { applyHfdl, hfdlCentre, hfdlChannels, type HfdlMsg, type HfdlRun, type HfdlStation } from "./hfdl.ts";
 import { applyJs8, JS8_SUBMODES, type Js8Msg, type Js8Result } from "./js8.ts";
@@ -341,8 +342,8 @@ export function connect(): void {
       recAudio(f);
       for (const t of audioTaps) t(f);
       // the decoders above took the raw audio; the ears may get it cleaned,
-      // or as FreeDV's decoder gives it back
-      if (!freedvAudio(f)) player.push(nnApply(f), f.rate, f.stereo);
+      // or as FreeDV's or DRM's decoder gives it back
+      if (!freedvAudio(f) && !drmAudio(f)) player.push(nnApply(f), f.rate, f.stereo);
     },
     onIq(f: IqFrame) {
       if (wideCentre.value !== f.centre) wideCentre.value = f.centre;
@@ -1559,6 +1560,130 @@ export function pickFreedv(dial: number, sideband?: "usb" | "lsb"): void {
   showAt(c, 2000);
 }
 
+// ---------------------------------------------------------- DRM
+
+/** DRM broadcasts decoded in this browser from the channel's I/Q and
+ * played in place of it (remembered). */
+export const drmOn = signal(load("drm") === "1");
+/** The receiver's state (4 times a second); null until it has loaded. */
+export const drmNow = signal<DrmStatus | null>(null);
+/** The part of the last seconds' audio that came through; null: none. */
+export const drmHeard = signal<number | null>(null);
+/** The last frame's cells (re, im...). */
+export const drmCells = signal<Float32Array | null>(null);
+export const drmError = signal("");
+/** False: this receiver doesn't have the sound's decoder. */
+export const drmSound = signal(true);
+/** The service chosen (short id); null: the first. */
+export const drmService = signal<number | null>(null);
+let drmWorker: Worker | null = null;
+let drmReady = false;
+let drmKey = "";
+let drmGen = 0;
+let drmPast: [number, number][] = [];
+/** The tuning to go back to when DRM is turned off. */
+let drmSaved: { mode: Mode; lo: number; hi: number; rate: number } | null = null;
+
+function drmStart(): Worker {
+  const w = decoder("drm-worker.js", drmError);
+  drmReady = false;
+  w.onmessage = (e: MessageEvent) => {
+    const d = e.data as { ready?: true; sound?: boolean; error?: string; audio?: Float32Array; rate?: number; stereo?: boolean; status?: DrmStatus; cells?: Float32Array; gen?: number };
+    if (d.error) drmError.value = d.error;
+    if (d.ready) {
+      drmReady = true;
+      drmSound.value = d.sound !== false;
+    }
+    if (d.gen !== drmGen) return;
+    if (d.audio?.length && d.rate) player.push(d.audio, d.rate, d.stereo);
+    if (d.cells) drmCells.value = d.cells;
+    if (d.status) {
+      drmNow.value = d.status;
+      // the first frames come before the interleaver is full: not a fault
+      if (d.status.audio[1] === 0) drmPast = [];
+      drmPast.push(d.status.audio);
+      if (drmPast.length > 20) drmPast.shift(); // 5 s
+      drmHeard.value = drmPart(drmPast[0], d.status.audio);
+    }
+  };
+  if (drmService.value !== null) w.postMessage({ service: drmService.value });
+  return w;
+}
+
+/** Whether the receiver is set to give what DRM needs. */
+export function drmTuned(s: { mode: Mode; audio_rate?: number }): boolean {
+  return s.mode === "iq" && (s.audio_rate ?? audioRate) === DRM_RATE;
+}
+
+function drmForget(): void {
+  drmGen++;
+  drmPast = [];
+  drmNow.value = null;
+  drmHeard.value = null;
+  drmCells.value = null;
+}
+
+/** Hands the I/Q to the decoder; true when it gives what is heard (the
+ * I/Q itself is only noise to the ear). */
+function drmAudio(f: AudioFrame): boolean {
+  const s = st.value;
+  if (!drmOn.value || !s) return false;
+  drmWorker ??= drmStart();
+  if (!drmTuned(s) || !f.stereo || f.rate !== DRM_RATE) return false;
+  if (!drmReady) return true;
+  const key = `${s.hz}|${s.listen ?? ""}`;
+  if (key !== drmKey) {
+    drmKey = key;
+    drmForget();
+    drmService.value = null;
+    drmWorker.postMessage({ reset: true, service: null });
+  }
+  const iq = f.pcm.slice();
+  drmWorker.postMessage({ iq, gen: drmGen }, [iq.buffer]);
+  return true;
+}
+
+/** The receiver to I/Q at 24 kS/s, where it can. */
+export function drmTune(): void {
+  const s = st.value;
+  if (!s || !audioRates.value.includes(DRM_RATE)) return;
+  if (s.mode !== "iq") drmSaved = { mode: s.mode, lo: s.lo, hi: s.hi, rate: s.audio_rate ?? audioRate };
+  if ((s.audio_rate ?? audioRate) !== DRM_RATE) setAudio({ audio_rate: DRM_RATE });
+  setModePassband("iq", -DRM_HALF, DRM_HALF);
+}
+
+export function setDrm(on: boolean): void {
+  drmOn.value = on;
+  save("drm", on ? "1" : "0");
+  if (on) {
+    drmTune();
+    return;
+  }
+  drmWorker?.terminate();
+  drmWorker = null;
+  drmReady = false;
+  drmKey = "";
+  drmForget();
+  const was = drmSaved ?? { mode: "am" as Mode, lo: -4500, hi: 4500, rate: 12000 };
+  drmSaved = null;
+  if (st.value?.mode !== "iq") return;
+  if ((st.value.audio_rate ?? audioRate) !== was.rate) setAudio({ audio_rate: was.rate });
+  setModePassband(was.mode, was.lo, was.hi);
+}
+
+export function setDrmService(i: number): void {
+  drmService.value = i;
+  drmPast = [];
+  drmWorker?.postMessage({ service: i });
+}
+
+/** A DRM broadcast was picked (Hz). */
+export function pickDrm(hz: number): void {
+  if (!drmOn.value) setDrm(true);
+  else drmTune();
+  tuneInView(hz);
+}
+
 // ---------------------------------------------------------- JS8
 
 /** JS8 decoding (every submode, the whole passband) in this browser
@@ -2386,6 +2511,7 @@ export function setRegion(r: number): void {
 
 /** A label was picked: its mode, then its dial (brought into view). */
 export function pickMarker(m: FreqMarker): void {
+  if (m.emission === "drm" && audioRates.value.includes(DRM_RATE)) return pickDrm(m.hz);
   const t = tuneTo(m);
   if (st.value?.mode !== t.mode) setMode(t.mode);
   tuneInView(t.hz);

@@ -41,7 +41,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
     a signal identifier that names and labels what is in view.
   * The clock: GPS and time-code stations to chrony, NTP for the LAN.
   * TDoA in the browser from several receivers.
-* **Behind:** DRM, ALE, a public listing, IQ servers for SDR programs
+* **Behind:** ALE, a public listing, IQ servers for SDR programs
   (rtl_tcp, SpyServer), a measured S-meter.
 
 ## 2. Gaps by area
@@ -65,7 +65,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | RF attenuator from the UI | ✓ | ✓ (Kiwi-2) | ✓ admin page (`[radio] atten_db`, live), shown to listeners; HPSDR | – |
 | S-meter calibration, overload mute | ✓ | ✓ | ~ `[kiwi] smeter_offset_db` (0 by default; `level-calibration.md` has the procedure, not run yet); overloads are shown and logged, no mute | **R** (measure; overload flag) |
 | Frequency offset (converters, transverters) | ✓ | ✓ | ✓ `[radio] freq_offset_hz`: the page and the skimmers' spots (uploads) on air; Kiwi/HPSDR clients see the receiver's own | – |
-| DRM (Dream + FDK-AAC) | ✓ | ✓ | ✗ | **D** (out of process; A9 CPU?) |
+| DRM (Dream + FDK-AAC) | ✓ | ✓ | ~ | in the browser: our own receiver (`crates/drm`), the sound by libxaac where `xaac.wasm` is installed; mono AAC and xHE-AAC, up to 10 kHz |
 
 ### 2.2 Waterfall and spectrum
 
@@ -204,8 +204,8 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 2. **M — more map layers**: EiBi transmitters on air, other receivers.
 3. **P — propagation**: the band ribbon shaded by the forecast, a "now"
    view from the skimmers' own spots beside it.
-4. **D — heavy server-side decoders**: DRM (FDK-AAC strictly out of
-   process); measure the A9 first.
+4. **D — heavy server-side decoders**: none left; DRM is decoded in the
+   browser.
 5. **V — the rest**: ACARS on VHF, 110.592 MHz on the channelizer (a
    fractional rate) if marine VHF is wanted.
 6. **Later**: S2 (CW/RTTY skimmers, off the unit), FST4W, rtl_tcp and

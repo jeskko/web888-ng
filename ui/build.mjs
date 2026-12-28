@@ -6,7 +6,8 @@
 // cw-worker.js with cw.wasm (CW), rtty-worker.js with fsk.wasm
 // (FSK/RTTY), psk-worker.js with psk.wasm (PSK31/63/125), dgps-worker.js
 // with dgps.wasm (DGPS beacons), hfdl-worker.js
-// with hfdl.wasm (HFDL), freedv-worker.js with rade.wasm (FreeDV), js8-worker.js with js8.wasm (JS8), img-worker.js with img.wasm (fax, SSTV), sigid-worker.js
+// with hfdl.wasm (HFDL), freedv-worker.js with rade.wasm (FreeDV),
+// drm-worker.js with drm.wasm and xaac.wasm (DRM broadcasts), js8-worker.js with js8.wasm (JS8), img-worker.js with img.wasm (fax, SSTV), sigid-worker.js
 // with sigid.wasm (the signal identifier) and timecode-worker.js with
 // timecode.wasm (time-code stations), the TDoA page (tdoa.html, tdoa.js,
 // tdoa-worker.js with tdoa.wasm); opus.wasm (the audio's Opus
@@ -41,6 +42,8 @@ const copyStatic = {
         ["dgps.wasm", "DGPS decoding"],
         ["hfdl.wasm", "HFDL decoding"],
         ["rade.wasm", "FreeDV decoding"],
+        ["drm.wasm", "DRM decoding"],
+        ["xaac.wasm", "DRM's sound (scripts/build-xaac.sh; the rest of DRM works without)"],
         ["js8.wasm", "JS8 decoding"],
         ["img.wasm", "FAX/SSTV decoding"],
         ["sigid.wasm", "Signal identification"],
@@ -64,7 +67,7 @@ const copyStatic = {
 };
 
 const options = {
-  entryPoints: { app: "src/main.tsx", worklet: "src/audio/worklet.ts", "jtty-worker": "src/jtty/worker.ts", "digi-worker": "src/digi/worker.ts", "cw-worker": "src/cw/worker.ts", "rtty-worker": "src/rtty/worker.ts", "psk-worker": "src/psk/worker.ts", "dgps-worker": "src/dgps/worker.ts", "hfdl-worker": "src/hfdl/worker.ts", "freedv-worker": "src/freedv/worker.ts", "js8-worker": "src/js8/worker.ts", "img-worker": "src/img/worker.ts", "sigid-worker": "src/sigid/worker.ts", "timecode-worker": "src/timecode/worker.ts", tdoa: "src/tdoa/main.tsx", "tdoa-worker": "src/tdoa/worker.ts" },
+  entryPoints: { app: "src/main.tsx", worklet: "src/audio/worklet.ts", "jtty-worker": "src/jtty/worker.ts", "digi-worker": "src/digi/worker.ts", "cw-worker": "src/cw/worker.ts", "rtty-worker": "src/rtty/worker.ts", "psk-worker": "src/psk/worker.ts", "dgps-worker": "src/dgps/worker.ts", "hfdl-worker": "src/hfdl/worker.ts", "freedv-worker": "src/freedv/worker.ts", "drm-worker": "src/drm/worker.ts", "js8-worker": "src/js8/worker.ts", "img-worker": "src/img/worker.ts", "sigid-worker": "src/sigid/worker.ts", "timecode-worker": "src/timecode/worker.ts", tdoa: "src/tdoa/main.tsx", "tdoa-worker": "src/tdoa/worker.ts" },
   outdir: out,
   bundle: true,
   format: "esm",

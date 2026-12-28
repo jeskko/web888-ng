@@ -197,6 +197,11 @@ impl Entry {
             "-HF" => (Tune::Usb, "hfdl", "aero"),
             _ => (Tune::Am, "am", "broadcast"),
         };
+        // DRM, as EiBi writes it
+        let (name, emission) = match self.station.strip_suffix(" DIGITAL") {
+            Some(n) => (format!("{n} DRM"), "drm"),
+            None => (self.station.clone(), emission),
+        };
         let lang = if self.language.starts_with('-') {
             ""
         } else {
@@ -226,7 +231,7 @@ impl Entry {
         Marker {
             hz: self.khz * 1000.0,
             dial: None,
-            name: self.station.clone(),
+            name,
             mode,
             emission: emission.into(),
             category: category.into(),
@@ -404,5 +409,17 @@ mod tests {
                 .all(|x| (5_900_000.0..=6_200_000.0).contains(&x.hz))
         );
         assert!(m.windows(2).all(|w| w[0].hz <= w[1].hz));
+    }
+
+    #[test]
+    fn drm() {
+        let m = |l: &str| Entry::parse(l).unwrap().marker();
+        let a = m("9655;0800-1200;;CHN;CNR1 DIGITAL;M;CHN;u;0;;");
+        assert_eq!((a.name.as_str(), a.emission.as_str()), ("CNR1 DRM", "drm"));
+        let a = m("9655;1200-1300;;CHN;China Radio Int.;M;SAs;ka;0;;");
+        assert_eq!(
+            (a.name.as_str(), a.emission.as_str()),
+            ("China Radio Int.", "am")
+        );
     }
 }

@@ -28,6 +28,7 @@ import { CwPanel } from "./ctl/cw.tsx";
 import { RttyPanel } from "./ctl/rtty.tsx";
 import { PskPanel } from "./ctl/psk.tsx";
 import { DgpsPanel } from "./ctl/dgps.tsx";
+import { DrmPanel } from "./ctl/drm.tsx";
 import { FreedvPanel } from "./ctl/freedv.tsx";
 import { HfdlPanel } from "./ctl/hfdl.tsx";
 import { Js8Panel } from "./ctl/js8.tsx";
@@ -209,6 +210,7 @@ function App() {
         <TcPanel />
         <HfdlPanel />
         <FreedvPanel />
+        <DrmPanel />
         <Js8Panel />
         <ImgPanel />
         <JttyPanel />

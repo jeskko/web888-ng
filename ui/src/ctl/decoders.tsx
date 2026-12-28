@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { usePopFocus } from "../a11y.ts";
 import type { Signal } from "@preact/signals";
 import { N_, t } from "../i18n.ts";
-import { afOn, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, showMap, showSpots, spotsAvail, spotsOpen, cwOn, dgpsOn, digiOn, freedvOn, hfdlOn, imgOn, js8On, jttyOn, pskOn, rttyOn, setCw, setDgps, setDigi, setFreedv, setHfdl, setImg, setJs8, setJtty, setPsk, setRtty, setSig, setTc, sigOn, tcOn } from "../state.ts";
+import { afOn, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, showMap, showSpots, spotsAvail, spotsOpen, cwOn, dgpsOn, digiOn, drmOn, freedvOn, hfdlOn, imgOn, js8On, jttyOn, pskOn, rttyOn, setCw, setDgps, setDigi, setDrm, setFreedv, setHfdl, setImg, setJs8, setJtty, setPsk, setRtty, setSig, setTc, sigOn, tcOn } from "../state.ts";
 
 export interface Decoder {
   label: string;
@@ -19,7 +19,7 @@ export interface Decoder {
   set: (on: boolean) => void;
 }
 
-// i18n: hint = one-line description of each browser decoder; mode names (FT8, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, FreeDV, RADE, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
+// i18n: hint = one-line description of each browser decoder; mode names (FT8, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, FreeDV, RADE, DRM, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
 export const DECODERS: Decoder[] = [
   { label: "FT8/FT4/WSPR", hint: N_("on the frequency you tune"), more: N_("on the frequency you tune; nothing is reported anywhere"), on: digiOn, set: setDigi },
   { label: "CW", hint: N_("Morse"), more: N_("every keyed signal in the passband (Morse)"), on: cwOn, set: setCw },
@@ -29,6 +29,7 @@ export const DECODERS: Decoder[] = [
   { label: "DGPS", hint: N_("maritime beacons, 283.5–325 kHz"), more: N_("maritime DGPS beacons (283.5-325 kHz): station, position, satellites"), on: dgpsOn, set: setDgps },
   { label: "HFDL", hint: N_("aircraft positions and messages"), more: N_("aircraft HF data link: position reports and ACARS (USB)"), on: hfdlOn, set: setHfdl },
   { label: "FreeDV", hint: N_("digital voice"), more: N_("FreeDV digital voice, played in place of the radio's sound (RADE V2, as FreeDV 3 sends; USB)"), on: freedvOn, set: setFreedv },
+  { label: "DRM", hint: N_("digital broadcasts"), more: N_("Digital Radio Mondiale: digital broadcasts on long, medium and short wave, played in place of the radio's sound"), on: drmOn, set: setDrm },
   { label: "FAX/SSTV", hint: N_("weather charts and pictures"), more: N_("HF weather charts and SSTV pictures (USB)"), on: imgOn, set: setImg },
   { label: N_("Time"), hint: "DCF77, MSF, WWVB, JJY, WWV", more: N_("time-code stations: DCF77, MSF, WWVB, JJY, WWV/WWVH"), on: tcOn, set: setTc },
   { label: N_("Signal ID"), hint: N_("identify the signals in the passband"), on: sigOn, set: setSig },

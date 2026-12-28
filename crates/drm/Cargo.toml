@@ -1,0 +1,12 @@
+[package]
+name = "web888-drm"
+description = "Digital Radio Mondiale (DRM30) receiver: OFDM, FAC, SDC, MSC, text and audio frames"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+num-complex.workspace = true
+rustfft.workspace = true
+web888-fft.workspace = true

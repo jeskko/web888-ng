@@ -1768,6 +1768,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "web888-drm"
+version = "0.27.0"
+dependencies = [
+ "num-complex",
+ "rustfft",
+ "web888-fft",
+]
+
+[[package]]
+name = "web888-drm-wasm"
+version = "0.27.0"
+dependencies = [
+ "num-complex",
+ "web888-drm",
+]
+
+[[package]]
 name = "web888-dsp"
 version = "0.27.0"
 dependencies = [

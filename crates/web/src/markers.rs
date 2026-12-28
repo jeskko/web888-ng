@@ -3,7 +3,8 @@
 //!
 //! * `GET /api/markers?lo=&hi=&src=eibi,utility,amateur,own,dx&region=1`:
 //!   the labels in that range (Hz), EiBi's what is on the air now, `dx`
-//!   the live DX spots ([`crate::dxspots`]);
+//!   the live DX spots ([`crate::dxspots`]); `emission=drm`: only those
+//!   signals;
 //! * `GET /api/markers/info`: the sources, the station's region, EiBi's
 //!   season;
 //! * `GET /api/bandplan?region=1`: a region's amateur band plan and the
@@ -114,6 +115,8 @@ struct MarkerQuery {
     /// Comma-separated source ids; default all.
     src: Option<String>,
     region: Option<u8>,
+    /// Only signals of this kind ("drm").
+    emission: Option<String>,
     /// Unix time to filter schedules at (tests); default now.
     t: Option<i64>,
 }
@@ -159,10 +162,18 @@ async fn markers(
             sources: &src,
             region: region(&sh, q.region),
             now: q.t.map(Utc::from_unix).unwrap_or_else(Utc::now),
-            limit: LIMIT,
+            limit: if q.emission.is_some() {
+                usize::MAX
+            } else {
+                LIMIT
+            },
         },
         &own,
     );
+    if let Some(e) = &q.emission {
+        list.retain(|m| m.emission == *e);
+        list.truncate(LIMIT);
+    }
     let mut pending = 0;
     if src.contains(&"dx") {
         let max_age = sh.live.borrow().dxspots.max_age_minutes.clamp(1, 60) as f64 * 60.0;

@@ -1375,6 +1375,15 @@
             "description": "comma-separated: eibi, utility, amateur, own, dx (default all)"
           },
           {
+            "name": "emission",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only signals of this kind, e.g. `drm`"
+          },
+          {
             "name": "region",
             "in": "query",
             "required": false,

@@ -11,6 +11,7 @@ pnpm:
 
 ```sh
 scripts/build-wasm.sh                    # the browser decoders (Rust's wasm32 target, or podman)
+scripts/build-xaac.sh                    # optional: DRM's sound (libxaac, in podman or docker)
 cd ui && pnpm install && pnpm build      # -> ui/dist (pnpm dev: rebuild on change)
 ```
 

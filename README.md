@@ -22,8 +22,9 @@ pre-release. What each one brought: [Releases](https://github.com/jeskko/web888-
   phones, for up to 32 or 64 receivers (depending on the bitstream).
   Audio and IQ recording. English, Finnish, Swedish and German.
 * **Decoders in the browser:** FT8, FT4, WSPR, JS8, JTTY, CW, RTTY,
-  NAVTEX, DSC, PSK, HF fax, SSTV, HFDL, FreeDV digital voice (RADE V2), DGPS
-  beacons and time stations, and a signal identifier.
+  NAVTEX, DSC, PSK, HF fax, SSTV, HFDL, FreeDV digital voice (RADE V2), DRM
+  broadcasts (in development), DGPS beacons and time stations, and a signal
+  identifier.
 * **Skimmers on the receiver:** FT8, FT4 and WSPR around the clock, with
   reports to PSKReporter, WSPRnet, syslog and MQTT.
 * **On the waterfall and the map:** broadcast schedules, utility and

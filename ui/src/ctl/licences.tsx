@@ -62,6 +62,12 @@ const ported = (): [string, preact.ComponentChildren][] => [
     }),
   ],
   [
+    "DRM",
+    tx("Written from the standard (ETSI ES 201 980); the sound's decoder is {lib} (Apache-2.0, Ittiam Systems and The Android Open Source Project), where the receiver has it.", {
+      lib: <A href="https://github.com/ittiam-systems/libxaac">libxaac</A>,
+    }),
+  ],
+  [
     t("Propagation"),
     tx(
       "{lib} (Apache-2.0, © 2026 Jonathan McSweet), a translation of VOACAP (Voice of America; NTIA/ITS, a US Government work; maintained by Greg Hand; voacapl by J.A. Watson, CC0). NTIA/ITS makes no warranty as to its accuracy and does not endorse its use.",
