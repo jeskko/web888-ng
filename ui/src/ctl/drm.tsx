@@ -187,9 +187,10 @@ export function DrmPanel() {
                   <dt title={t("How far the signal is from its place")}>{t("Offset")}</dt>
                   <dd>{d.offset.toFixed(1)} Hz</dd>
                   {d.time !== undefined && (
+                    // as sent: UTC by the standard, local time from some
                     <>
                       <dt title={t("The time the station sends, to the minute")}>{t("Its clock")}</dt>
-                      <dd>{new Date(d.time * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC</dd>
+                      <dd>{new Date(d.time * 1000).toISOString().slice(0, 16).replace("T", " ")}</dd>
                     </>
                   )}
                 </dl>

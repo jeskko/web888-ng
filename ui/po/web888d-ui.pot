@@ -3839,11 +3839,11 @@ msgstr ""
 msgid "How far the signal is from its place"
 msgstr ""
 
-#: src/ctl/drm.tsx:191
+#: src/ctl/drm.tsx:192
 msgid "The time the station sends, to the minute"
 msgstr ""
 
-#: src/ctl/drm.tsx:191
+#: src/ctl/drm.tsx:192
 msgid "Its clock"
 msgstr ""
 
