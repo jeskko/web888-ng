@@ -23,6 +23,7 @@ pub struct Rational {
     /// first: `h[p][j]` weighs the j-th of the history window.
     h: Vec<Vec<f32>>,
     acc: usize,
+    delay: f64,
 }
 
 impl Rational {
@@ -44,11 +45,23 @@ impl Rational {
                     .collect()
             })
             .collect();
-        Rational { l, m, h, acc: 0 }
+        Rational {
+            l,
+            m,
+            h,
+            acc: 0,
+            delay: 0.5 * (n - 1) as f64 / l as f64,
+        }
     }
 
     pub fn taps(&self) -> usize {
         self.h[0].len()
+    }
+
+    /// The filter's delay, in input samples: output `j` (from 0) shows the
+    /// input at `j * m / l - delay`.
+    pub fn delay(&self) -> f64 {
+        self.delay
     }
 
     /// After one more input sample: `f` with the taps of each output due,
@@ -137,6 +150,11 @@ impl Resampler {
         self.ch.len()
     }
 
+    /// The filter's delay, in input frames ([`Rational::delay`]).
+    pub fn delay(&self) -> f64 {
+        self.rs.delay()
+    }
+
     /// One input frame (a sample per channel); the output frames it
     /// completes are appended to `out`.
     pub fn push(&mut self, x: &[C32], out: &mut Vec<C32>) {
@@ -178,5 +196,9 @@ mod tests {
         // the tone's phase advances 2π·1000/48000 an output sample
         let d = (tail[2] * tail[0].conj()).arg();
         assert!((d - 2.0 * std::f32::consts::PI / 48.0).abs() < 1e-3, "{d}");
+        // output j shows the input at j * 5 / 4 - delay
+        let at = 1000.0 * 5.0 / 4.0 - r.delay();
+        let off = (tail[0] * C32::from_polar(1.0, -(w as f64 * at) as f32)).arg();
+        assert!(off.abs() < 2e-3, "{off}");
     }
 }

@@ -34,7 +34,21 @@ pub struct BinSource {
     rot: C32,
     step: C32,
     rs: Resampler,
+    /// Input samples to the resampler per output sample (M/L).
+    ratio: f64,
+    /// Samples through the resampler since it was made: in, out.
+    ins: u64,
+    outs: u64,
     next: Option<u64>,
+}
+
+/// Where a run of [`BinSource::read`]'s samples came from.
+#[derive(Clone, Copy, Debug)]
+pub struct Run {
+    /// Its first sample's index in what the read appended.
+    pub at: usize,
+    /// That sample's bin frame (the resampler's delay taken off).
+    pub frame: f64,
 }
 
 impl Drop for BinSource {
@@ -79,6 +93,9 @@ impl BinSource {
             rot: C32::new(1.0, 0.0),
             step: C32::new(1.0, 0.0),
             rs: Resampler::new(l, m, 1),
+            ratio: m as f64 / l as f64,
+            ins: 0,
+            outs: 0,
             next: None,
         };
         s.retune(dial_hz);
@@ -99,8 +116,10 @@ impl BinSource {
     }
 
     /// The samples read since the last call, at `RATE`, appended to
-    /// `out`; true if some were lost before them.
-    pub fn read(&mut self, out: &mut Vec<C32>) -> bool {
+    /// `out`, and where they came from to `from`; true if some were lost
+    /// before them.
+    pub fn read(&mut self, out: &mut Vec<C32>, from: &mut Vec<Run>) -> bool {
+        let had = out.len();
         let mut gap = false;
         loop {
             let m = match self.rx.try_recv() {
@@ -121,11 +140,21 @@ impl BinSource {
                 if self.next.is_some_and(|n| n != f.first) {
                     gap = true;
                 }
+                // output `outs` shows the resampler's input `x`, and input
+                // `ins` is frame `f.first`
+                let x = self.outs as f64 * self.ratio - self.rs.delay();
+                let at = out.len();
+                from.push(Run {
+                    at: at - had,
+                    frame: f.first as f64 + (x - self.ins as f64),
+                });
                 for k in 0..f.count {
                     let x = web888_dsp::rx_to_c32(f.frame(k)[i]) * self.rot;
                     self.rot *= self.step;
                     self.rs.push(&[x], out);
                 }
+                self.ins += f.count as u64;
+                self.outs += (out.len() - at) as u64;
                 self.next = Some(f.end());
             }
         }
@@ -147,6 +176,9 @@ mod tests {
     use web888_dsp::chan::Droop;
     use web888_radio::bins::{BinCaps, BinFrames};
     use web888_radio::{Iq32, RX_SINE_FULL_SCALE, RxBlock};
+
+    /// The sources are counted for the whole process: one test at a time.
+    static ONE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
     const CAPS: BinCaps = BinCaps {
         bin_hz: 30e3,
@@ -191,6 +223,7 @@ mod tests {
 
     #[test]
     fn a_12k_channel_gives_24k_audio_from_its_bin() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
         let tap = BinTap::new(CAPS);
         let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded();
         let (tx, mut rx) = tokio::sync::mpsc::channel(10_000);
@@ -250,6 +283,114 @@ mod tests {
             .unwrap();
         assert!(job.rx(&block(1200)));
         assert_eq!(ACTIVE.load(Ordering::SeqCst), 0);
+    }
+
+    /// The frames' times come from the bins' frame numbers: right to
+    /// microseconds however unevenly the bins are read, and after a gap.
+    #[test]
+    fn wide_audio_frames_carry_the_bins_times() {
+        let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
+        const UTC0: f64 = 1.7e9;
+        let tap = BinTap::new(CAPS);
+        for s in 1..=10u64 {
+            let (frame, now) = (s * 60_000, UTC0 + s as f64);
+            let mut tb = tap.timebase();
+            tb.observe(frame, now, CAPS.frame_rate);
+            assert!(tb.anchor(frame as f64, now, now, 1e-6));
+        }
+        let (cmd_tx, cmd_rx) = crossbeam_channel::unbounded();
+        let (tx, mut rx) = tokio::sync::mpsc::channel(10_000);
+        let out = |tx| Out {
+            tx,
+            drops: Arc::new(AtomicU64::new(0)),
+            total: None,
+        };
+        let (wtx, _wrx) = tokio::sync::mpsc::channel(10);
+        let spec = AudioSpec {
+            rate: 24_000.0,
+            lo_hz: -6_000.0,
+            hi_hz: 6_000.0,
+            ..AudioSpec::new(Mode::Iq)
+        };
+        let mut job = AudioJob::new(
+            Some(0),
+            12_000.0,
+            Droop::None,
+            spec,
+            cmd_rx,
+            out(tx),
+            WfSink::new(out(wtx)),
+        )
+        .with_tap(Some(tap.clone()))
+        .with_timestamps();
+        let dial = 7.207e6;
+        cmd_tx.send(AudioCmd::Dial(dial)).unwrap();
+        let mut first_frame = 0;
+        let mut block = || {
+            first_frame += 600;
+            RxBlock {
+                first_frame,
+                nch: 1,
+                iq: vec![Iq32::default(); 600],
+                overload: false,
+                arrived: 0.0,
+            }
+        };
+        assert!(job.rx(&block())); // subscribes
+        // a 150 Hz envelope: three periods in a frame of 20 ms
+        let (mut f, mut gap_at) = (300_000, 0.0);
+        for (k, n) in [3000, 137, 8000, 1, 4999, 700, 12_000]
+            .iter()
+            .cycle()
+            .take(42)
+            .enumerate()
+        {
+            if k == 20 {
+                gap_at = f as f64 / 60e3;
+                f += 12_345; // lost
+            }
+            tap.send_frames(am(240, f, *n, dial, 150.0));
+            f += *n as u64;
+            if k % 3 != 1 {
+                assert!(job.rx(&block()));
+            }
+        }
+        let (mut n, mut gaps, mut last) = (0, 0, None);
+        while let Ok(b) = rx.try_recv() {
+            assert!(b[1] & crate::proto::FLAG_TIME != 0);
+            let t = f64::from_le_bytes(b[AUDIO_HEADER..AUDIO_HEADER + 8].try_into().unwrap());
+            let i: Vec<f64> = b[AUDIO_HEADER + 8..]
+                .chunks(4)
+                .map(|b| i16::from_le_bytes([b[0], b[1]]) as f64)
+                .collect();
+            assert_eq!(i.len(), 480);
+            let step = last.map(|l| t - l);
+            last = Some(t);
+            n += 1;
+            if step.is_some_and(|d| (d - 0.02).abs() > 2e-6) {
+                gaps += 1;
+                assert!(
+                    (step.unwrap() - 0.02 - 12_345.0 / 60e3).abs() < 2e-6,
+                    "{step:?}"
+                );
+                continue;
+            }
+            // the start and the gap: the filters' and the AGC's transients
+            let near = |x: f64| (t - UTC0 - x).abs() < 0.2;
+            if near(5.0) || near(gap_at) {
+                continue;
+            }
+            let (mut re, mut im) = (0.0, 0.0);
+            for (k, v) in i.iter().enumerate() {
+                let p = std::f64::consts::TAU * 150.0 * (t - UTC0 + k as f64 / 24e3);
+                re += v * p.cos();
+                im += v * p.sin();
+            }
+            let late = im.atan2(re) / (std::f64::consts::TAU * 150.0);
+            assert!(late.abs() < 20e-6, "{t}: {late}");
+        }
+        assert!(n > 140, "{n}");
+        assert_eq!(gaps, 1);
     }
 
     #[test]

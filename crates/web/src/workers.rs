@@ -237,6 +237,7 @@ pub struct AudioJob {
     asked: AudioSpec,
     src: Option<BinSource>,
     wide: Vec<C32>,
+    wide_from: Vec<wideaudio::Run>,
     /// The frames' times: the RX stream's timebase, and where the chain's
     /// samples came from.
     clock: Option<Arc<web888_hw::HwStatus>>,
@@ -317,6 +318,7 @@ impl AudioJob {
             asked: spec,
             src: None,
             wide: Vec::new(),
+            wide_from: Vec::new(),
             clock: None,
             times: None,
         }
@@ -513,39 +515,36 @@ impl Job for AudioJob {
             w.contiguous = true;
         }
         let had = self.pcm.len();
-        let tb = match (&self.times, &self.clock) {
-            (Some(_), Some(c)) => {
-                let tb = c.timebase.lock().unwrap();
-                Some((
-                    tb.utc(b.first_frame as f64),
-                    tb.utc(b.end_frame() as f64),
-                    tb.rate(),
-                    tb.gps_age(),
-                ))
-            }
-            _ => None,
-        };
         match &mut self.src {
             Some(s) => {
                 self.wide.clear();
-                if s.read(&mut self.wide) {
+                self.wide_from.clear();
+                if s.read(&mut self.wide, &mut self.wide_from) {
                     self.flags |= FLAG_GAP;
                 }
-                if let (Some(t), Some((_, end, _, age))) = (&mut self.times, tb) {
-                    // the bins' newest samples: about when the block came
-                    let n = self.wide.len();
-                    t.add(
-                        n,
-                        end.map(|e| e - n as f64 / wideaudio::RATE),
-                        wideaudio::RATE,
-                        age,
-                    );
+                if let (Some(t), Some(tap)) = (&mut self.times, &self.tap) {
+                    // the bins have frame numbers and a timebase of their own
+                    let tb = tap.timebase();
+                    let caps = tap.caps().frame_rate;
+                    let rate = tb.rate().unwrap_or(caps) * wideaudio::RATE / caps;
+                    let age = tb.gps_age();
+                    let runs = &self.wide_from;
+                    for (k, r) in runs.iter().enumerate() {
+                        let end = runs.get(k + 1).map_or(self.wide.len(), |n| n.at);
+                        t.add(end - r.at, tb.utc(r.frame), rate, age);
+                    }
                 }
                 self.chain.process_c32(self.wide.drain(..), &mut self.pcm);
             }
             None => {
-                if let (Some(t), Some((first, _, rate, age))) = (&mut self.times, tb) {
-                    t.add(b.frames(), first, rate.unwrap_or(self.rx_rate), age);
+                if let (Some(t), Some(c)) = (&mut self.times, &self.clock) {
+                    let tb = c.timebase.lock().unwrap();
+                    t.add(
+                        b.frames(),
+                        tb.utc(b.first_frame as f64),
+                        tb.rate().unwrap_or(self.rx_rate),
+                        tb.gps_age(),
+                    );
                 }
                 self.chain.process_frames(&b.iq, b.nch, ch, &mut self.pcm)
             }
