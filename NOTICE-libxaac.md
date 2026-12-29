@@ -23,5 +23,5 @@ station and its texts, and is silent):
 
 * on a receiver: delete `xaac.wasm` from the UI's directory;
 * in a build of the UI: don't run `scripts/build-xaac.sh`; in CI: set the
-  repository's Actions variable `DRM_SOUND` to `0`;
+  repository's Actions variable `DRM_SOUND` to `off`;
 * in the OS image: `PACKAGECONFIG:remove:pn-web888d-ui = "drm-sound"`.

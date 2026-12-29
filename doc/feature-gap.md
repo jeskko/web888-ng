@@ -1,7 +1,7 @@
 # Feature gap: web888-ng vs the stock Web-888 server and KiwiSDR
 
 Status: a survey of 2026-10-22 and the order proposed from it. The **ng
-column was brought up to server v0.27.0 on 2026-12-27**; the stock, Kiwi
+column was brought up to server v0.28.0 on 2026-12-29**; the stock, Kiwi
 and OWRX+ columns are still the survey's (not re-checked). Most of the
 proposal is done: §3.1 says what and when, §3.2 what is left, §5 the
 questions still open. The letters (S, K, R, O, B, M, V, D, P) are this
@@ -15,8 +15,8 @@ Compared:
 * **OWRX+**: OpenWebRX+ 1.2.127 (2026-10), the active fork of OpenWebRX.
   Upstream OpenWebRX is dormant: its last release is 1.2.2 (2023), and
   develop was last touched in 2024. §4 covers both.
-* **ng**: web888-ng v0.27.0 with web888-ng-hw v0.7.0 and web888-ng-os
-  v0.25.0 (2026-12-27; the 2026-10-22 survey had v0.2.0).
+* **ng**: web888-ng v0.28.0 with web888-ng-hw v0.7.0 and web888-ng-os
+  v0.26.0 (2026-12-29; the 2026-10-22 survey had v0.2.0).
 
 Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 
@@ -117,7 +117,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | ALE 2G | ✓ | ✓ | ✗ | ✗ | later |
 | AIS, ACARS (VHF airband mode) | ✓ | ✗ | ✓ | ✗ (ACARS 131.5 MHz is in the VHF range; AIS 162 MHz is not, at 98.304 MHz) | with **V** |
 | MFSK (digi_modes), STANAG-4285, Loran-C, IBP scan | ✓ | ✓ | ~ | ✗ | omit (IBP: maybe as a UI tool) |
-| S-meter graph, IQ display, space weather | ✓ | ✓ | ✗ | ~ space weather (NOAA's scales, Kp, the highest usable frequency now; v0.27.0) | later (small, client side) |
+| S-meter graph, IQ display, space weather | ✓ | ✓ | ✗ | ~ constellations and eye diagrams of decoded signals (v0.28.0), space weather (NOAA's scales, Kp, the highest usable frequency now; v0.27.0) | later (small, client side) |
 
 ### 2.5 Clients, APIs and network
 
