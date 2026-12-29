@@ -281,7 +281,7 @@ PCM16) negotiated per client. The UI is a new design, not a reskin of an existin
 | CW, RTTY, NAVTEX, DSC, PSK, JS8, HFDL, fax, SSTV, DGPS, JTTY | own Rust crates | in the listener's browser (WASM; `doc/m8-browser-decoders.md`) | dumphfdl (GPL-3) was HFDL's reference |
 | time codes | own Rust (`crates/timecode`) | on the unit (`[timecode]`) and in the browser | — |
 | ACARS / AIS | — | not built | check per project |
-| DRM's AAC | libxaac (Apache-2.0), in the browser | optional file `xaac.wasm` | FDK-AAC's licence isn't GPL-compatible: never linked |
+| DRM's AAC | libxaac (Apache-2.0), in the browser | a file of its own, `xaac.wasm`, that can be left out (NOTICE-libxaac.md) | FDK-AAC's licence isn't GPL-compatible: never linked |
 
 Since web888d is GPL-3.0+, GPL decoders could be linked in. For C decoders,
 separate programs over pipes or sockets are still the default, because a

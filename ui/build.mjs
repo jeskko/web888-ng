@@ -43,7 +43,7 @@ const copyStatic = {
         ["hfdl.wasm", "HFDL decoding"],
         ["rade.wasm", "FreeDV decoding"],
         ["drm.wasm", "DRM decoding"],
-        ["xaac.wasm", "DRM's sound (scripts/build-xaac.sh; the rest of DRM works without)"],
+        ["xaac.wasm", "DRM's sound (scripts/build-xaac.sh; NOTICE-libxaac.md; the rest of DRM works without)"],
         ["js8.wasm", "JS8 decoding"],
         ["img.wasm", "FAX/SSTV decoding"],
         ["sigid.wasm", "Signal identification"],

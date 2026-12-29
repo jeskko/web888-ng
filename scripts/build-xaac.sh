@@ -4,8 +4,7 @@
 # ui/wasm/xaac.wasm: Ittiam's libxaac (Apache-2.0) with a small face
 # (crates/drm-wasm/xaac/xaac.c). Apart from build-wasm.sh and optional:
 # without it DRM shows the station and its texts, but is silent. AAC and
-# xHE-AAC are covered by patents in some countries; libxaac's licence says
-# what it grants.
+# xHE-AAC are covered by patents in some countries: NOTICE-libxaac.md.
 #
 #   scripts/build-xaac.sh [LIBXAAC]    (a checkout; default: fetched)
 #
@@ -13,7 +12,7 @@
 # this machine if NATIVE=1.
 set -eu
 repo=https://github.com/ittiam-systems/libxaac.git
-commit=2fbadd5
+commit=2fbadd57bca46693b7a077bcf1513131106d960c
 src=$(cd "$(dirname "$0")/.." && pwd)
 work=$src/target/xaac
 mkdir -p "$work/o" "$src/ui/wasm"

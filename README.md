@@ -23,7 +23,7 @@ pre-release. What each one brought: [Releases](https://github.com/jeskko/web888-
   Audio and IQ recording. English, Finnish, Swedish and German.
 * **Decoders in the browser:** FT8, FT4, WSPR, JS8, JTTY, CW, RTTY,
   NAVTEX, DSC, PSK, HF fax, SSTV, HFDL, FreeDV digital voice (RADE V2), DRM
-  broadcasts (in development), DGPS beacons and time stations, and a signal
+  broadcasts, DGPS beacons and time stations, and a signal
   identifier.
 * **Skimmers on the receiver:** FT8, FT4 and WSPR around the clock, with
   reports to PSKReporter, WSPRnet, syslog and MQTT.
@@ -94,6 +94,8 @@ GPL-3.0-or-later ([COPYING](COPYING)). Code ported from RaspSDR/server
 (Apache-2.0) and VOACAP's coefficient data, which keep their own status:
 [NOTICE-hfcast.md](NOTICE-hfcast.md). The FreeDV decoder contains RADE
 (BSD 2-Clause) and libopus's FARGAN (BSD 3-Clause):
-[NOTICE-rade.md](NOTICE-rade.md).
+[NOTICE-rade.md](NOTICE-rade.md). DRM's sound is decoded by libxaac
+(Apache-2.0), in a file of its own that can be left out; AAC is patented in
+some countries: [NOTICE-libxaac.md](NOTICE-libxaac.md).
 
 Not affiliated with the Web-888 / RX-888 vendor.

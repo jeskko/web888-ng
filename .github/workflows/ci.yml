@@ -48,6 +48,10 @@ jobs:
         with:
           targets: wasm32-unknown-unknown
       - run: ../scripts/build-wasm.sh
+      # DRM's sound (NOTICE-libxaac.md: patents); the repository's variable
+      # DRM_SOUND=0 leaves it out
+      - if: vars.DRM_SOUND != '0'
+        run: ../scripts/build-xaac.sh
       - run: pnpm install --frozen-lockfile
       # the info page's library list (crates/web/src/third-party.json) is current
       - run: python3 ../scripts/third-party.py --check
@@ -57,6 +61,8 @@ jobs:
       - run: pnpm build
       - run: test -s dist/i18n/index.json
       - run: test -s dist/jtty.wasm && test -s dist/digi.wasm && test -s dist/cw.wasm && test -s dist/fsk.wasm && test -s dist/psk.wasm && test -s dist/hfdl.wasm && test -s dist/js8.wasm && test -s dist/img.wasm && test -s dist/sigid.wasm && test -s dist/timecode.wasm && test -s dist/opus.wasm && test -s dist/nr.wasm && test -s dist/rade.wasm && test -s dist/drm.wasm
+      - if: vars.DRM_SOUND != '0'
+        run: test -s dist/xaac.wasm
       - uses: actions/upload-artifact@v4
         with:
           name: web888d-ui
