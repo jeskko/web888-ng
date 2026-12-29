@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! USB audio at 12 kS/s from a 48 kS/s channel tuned 3 kHz above the dial:
-//! decimate by 4 keeping ±2.9 kHz, then shift up by 3 kHz (a quarter of
-//! the output rate: multiplying by j^n) and take the real part. The audio
-//! covers 0.1..5.9 kHz above the dial.
+//! USB audio at 12 kS/s from a channel tuned 3 kHz above the dial: keep
+//! ±2.9 kHz, shift up by 3 kHz (a quarter of the output rate: multiplying
+//! by j^n) and take the real part. The audio covers 0.3..5.7 kHz above the
+//! dial (and less cleanly 0.1..5.9).
+//!
+//! The filter matters: a channel is wider than the ±3 kHz that a real
+//! 12 kS/s signal holds (the units' 12 kS/s channels are flat to ±4.8 kHz,
+//! and a decimation filter from 48 kS/s ends well outside), and what is
+//! left of the part below the dial would fold over: dial - f onto dial + f.
 
 use web888_dsp::decim::Decimator;
+use web888_dsp::fir::{dot_real, lowpass};
 use web888_dsp::{C32, rx_to_c32};
-use web888_radio::{Iq32, RxBlock};
+use web888_radio::RxBlock;
 
 pub const AUDIO_RATE: f64 = 12_000.0;
 /// The channel is tuned this far above the dial.
@@ -14,15 +20,10 @@ pub const OFFSET_HZ: f64 = 3_000.0;
 
 pub struct UsbAudio {
     dec: Decimator,
-    n: usize,
+    half: HalfBand,
     buf: Vec<C32>,
     out: Vec<C32>,
 }
-
-/// Re(z e^(j pi n / 2)) as z.re * c + z.im * s for n mod 4: products, not a
-/// branch (a jump table that changes target every sample mispredicts on
-/// the A9 every time).
-const MIX: [(f32, f32); 4] = [(1.0, 0.0), (0.0, -1.0), (-1.0, 0.0), (0.0, 1.0)];
 
 impl UsbAudio {
     pub fn new(rx_rate: f64) -> Self {
@@ -33,7 +34,7 @@ impl UsbAudio {
         );
         UsbAudio {
             dec: Decimator::new(rx_rate, r, 2_900.0, 80.0),
-            n: 0,
+            half: HalfBand::new(),
             buf: vec![],
             out: vec![],
         }
@@ -41,103 +42,147 @@ impl UsbAudio {
 
     /// Append the audio of channel `ch` of a block to `audio`.
     pub fn block(&mut self, b: &RxBlock, ch: usize, audio: &mut Vec<f32>) {
-        if !self.dec.passes_through() {
-            return self.process(b.channel(ch).map(rx_to_c32), audio);
-        }
-        // The channel is at the audio rate already: straight to the mix,
-        // which takes one part of each sample, so only that is read (on
-        // the A9 all bands together took 2.3 % of both cores with both).
-        let nch = b.nch.max(1);
-        if ch >= nch {
+        if ch >= b.nch.max(1) {
             return; // a block from before a change of the channels
         }
-        let n0 = self.n & 3;
-        let one = |k: usize, s: &Iq32| match k & 3 {
-            0 => rx_to_c32(*s).re,
-            1 => -rx_to_c32(*s).im,
-            2 => -rx_to_c32(*s).re,
-            _ => rx_to_c32(*s).im,
-        };
-        let frames = b.iq.len() / nch;
-        self.n = self.n.wrapping_add(frames);
-        audio.reserve(frames);
-        // up to a multiple of four samples, fours, the rest
-        let head = ((4 - n0) & 3).min(frames);
-        let (first, rest) = b.iq[..frames * nch].split_at(head * nch);
-        let single = |k0: usize, f: &[Iq32], audio: &mut Vec<f32>| {
-            let s = f.chunks_exact(nch).enumerate();
-            audio.extend(s.map(|(k, f)| one(k0 + k, &f[ch])));
-        };
-        single(n0, first, audio);
-        let fours = rest.chunks_exact(4 * nch);
-        let last = fours.remainder();
-        for f in fours {
-            audio.extend_from_slice(&[
-                one(0, &f[ch]),
-                one(1, &f[nch + ch]),
-                one(2, &f[2 * nch + ch]),
-                one(3, &f[3 * nch + ch]),
-            ]);
-        }
-        single(0, last, audio);
+        self.process(b.channel(ch).map(rx_to_c32), audio);
     }
 
     /// Append the audio of `iq` (channel samples) to `audio`.
     pub fn process(&mut self, iq: impl IntoIterator<Item = C32>, audio: &mut Vec<f32>) {
+        if self.dec.passes_through() {
+            // the channel is at the audio rate already
+            return self.half.process(iq, audio);
+        }
         self.buf.clear();
         self.buf.extend(iq);
         self.out.clear();
         self.dec.process(&self.buf, &mut self.out);
-        for i in 0..self.out.len() {
-            let z = self.out[i];
-            audio.push(self.mix(z));
+        self.half.process(self.out.iter().copied(), audio);
+    }
+}
+
+/// The ±3 kHz lowpass, the shift and the real part in one, without a
+/// change of rate. At a quarter of the rate every other tap of the lowpass
+/// is zero but the centre one (1/2), so with m(n) = z(n) j^n an output is
+///
+///   y(n) = Re m(n) / 2 - sum over odd d of h(d) s(d) Im m(n - d)
+///
+/// (j^d = j s(d)): an odd one takes Im m of even samples, an even one of
+/// odd samples. With the samples in pairs, one sum over pairs gives two
+/// outputs.
+struct HalfBand {
+    taps: [f32; TAPS],
+    /// Im m and Re m of the samples in pairs, the last TAPS - 1 kept.
+    im: Vec<C32>,
+    re: Vec<C32>,
+    /// The first sample of a pair, waiting for the other.
+    first: Option<C32>,
+    /// Whether the next pair's shift is by j^2 more.
+    minus: bool,
+}
+
+/// Taps that aren't zero, the centre one aside: 70 dB from 276 Hz beyond
+/// the edge on. (A multiple of 8: what `dot_real` does fast on the A9.)
+const TAPS: usize = 48;
+
+impl HalfBand {
+    fn new() -> Self {
+        let h = lowpass(2 * TAPS - 1, 0.25, 70.0);
+        let taps = std::array::from_fn(|t| {
+            // d = TAPS - 1 - 2 t, and j^d = -j where d mod 4 is 3
+            let s = if (5 * TAPS - 1 - 2 * t) % 4 == 1 {
+                -1.0
+            } else {
+                1.0
+            };
+            h[2 * t] as f32 * s
+        });
+        HalfBand {
+            taps,
+            im: vec![C32::default(); TAPS - 1],
+            re: vec![C32::default(); TAPS - 1],
+            first: None,
+            minus: false,
         }
     }
 
-    /// One sample shifted up a quarter of the rate, its real part.
-    #[inline]
-    fn mix(&mut self, z: C32) -> f32 {
-        let (c, s) = MIX[self.n & 3];
-        self.n = self.n.wrapping_add(1);
-        z.re * c + z.im * s
+    fn process(&mut self, iq: impl IntoIterator<Item = C32>, audio: &mut Vec<f32>) {
+        for z in iq {
+            let Some(a) = self.first.take() else {
+                self.first = Some(z);
+                continue;
+            };
+            let s = if self.minus { -1.0 } else { 1.0 };
+            self.minus = !self.minus;
+            self.im.push(C32::new(a.im * s, z.re * s));
+            self.re.push(C32::new(a.re * s, -z.im * s));
+        }
+        let pairs = self.im.len() - (TAPS - 1);
+        audio.reserve(2 * pairs);
+        for k in 0..pairs {
+            let y = dot_real(&self.im[k..k + TAPS], &self.taps);
+            audio.push(0.5 * self.re[k + TAPS / 2 - 1].im + y.re);
+            audio.push(0.5 * self.re[k + TAPS / 2].re + y.im);
+        }
+        self.im.drain(..pairs);
+        self.re.drain(..pairs);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use web888_radio::Iq32;
 
-    /// A carrier 1 kHz above the dial comes out as a 1 kHz tone.
-    #[test]
-    fn carrier_becomes_audio_tone() {
-        let fs = 48_000.0;
-        let f = 1_000.0 - OFFSET_HZ; // relative to the channel centre
-        let x: Vec<C32> = (0..48_000)
+    /// Audio of a carrier `f` Hz from the dial, blocks of odd lengths.
+    fn carrier(fs: f64, f: f64) -> Vec<f32> {
+        let x: Vec<C32> = (0..(4.0 * fs) as usize)
             .map(|n| {
-                let p = 2.0 * std::f64::consts::PI * f * n as f64 / fs;
+                let p = 2.0 * std::f64::consts::PI * (f - OFFSET_HZ) * n as f64 / fs;
                 C32::new(p.cos() as f32, p.sin() as f32)
             })
             .collect();
         let mut u = UsbAudio::new(fs);
         let mut a = vec![];
-        u.process(x, &mut a);
-        assert_eq!(a.len(), 12_000);
-        // Correlate with 1 kHz: power there, little at 5 kHz (the mirror).
-        let p = |hz: f64| {
-            let (mut re, mut im) = (0.0, 0.0);
-            for (n, &v) in a[2000..].iter().enumerate() {
-                let ph = 2.0 * std::f64::consts::PI * hz * n as f64 / AUDIO_RATE;
-                re += v as f64 * ph.cos();
-                im += v as f64 * ph.sin();
-            }
-            (re * re + im * im).sqrt() / (a.len() - 2000) as f64
-        };
-        assert!((p(1000.0) - 0.5).abs() < 0.05, "{}", p(1000.0));
-        assert!(p(5000.0) < 1e-3);
+        for b in x.chunks(37) {
+            u.process(b.iter().copied(), &mut a);
+        }
+        assert!(a.len().abs_diff(48_000) <= 1);
+        a
     }
 
-    /// A block at the audio rate gives the same audio as its samples one
-    /// by one, whatever the block lengths.
+    /// Amplitude at `hz`.
+    fn level(a: &[f32], hz: f64) -> f64 {
+        let a = &a[12_000..36_000];
+        let (mut re, mut im) = (0.0, 0.0);
+        for (n, &v) in a.iter().enumerate() {
+            let ph = 2.0 * std::f64::consts::PI * hz * n as f64 / AUDIO_RATE;
+            re += v as f64 * ph.cos();
+            im += v as f64 * ph.sin();
+        }
+        2.0 * (re * re + im * im).sqrt() / a.len() as f64
+    }
+
+    /// What is above the dial comes out at its frequency and nowhere else;
+    /// what is as far below it doesn't come out, at either channel rate.
+    #[test]
+    fn above_the_dial_only() {
+        for fs in [12_000.0, 48_000.0] {
+            for f in [300.0, 1_000.0, 1_500.0, 2_700.0, 4_000.0, 5_500.0] {
+                let a = carrier(fs, f);
+                assert!((level(&a, f) - 1.0).abs() < 0.01, "{fs} {f}");
+                assert!(level(&a, 6_000.0 - f) < 1e-3, "{fs} {f}");
+            }
+            for f in [300.0, 1_000.0, 1_500.0, 1_800.0, 2_700.0] {
+                let v = level(&carrier(fs, -f), f);
+                assert!(v < 1e-3, "{fs} -{f}: {v}");
+            }
+        }
+    }
+
+    /// A block's channel gives the same audio as its samples one by one,
+    /// whatever the block lengths.
     #[test]
     fn blocks_are_the_samples() {
         let (mut a, mut b) = (UsbAudio::new(AUDIO_RATE), UsbAudio::new(AUDIO_RATE));
@@ -159,9 +204,11 @@ mod tests {
                 ..Default::default()
             };
             a.block(&block, 1, &mut x);
-            b.process(block.channel(1).map(rx_to_c32), &mut y);
+            for s in block.channel(1).map(rx_to_c32) {
+                b.process([s], &mut y);
+            }
         }
-        assert_eq!(x.len(), 211);
+        assert_eq!(x.len(), 210); // (the last one waits for its pair)
         assert_eq!(x, y);
     }
 }
