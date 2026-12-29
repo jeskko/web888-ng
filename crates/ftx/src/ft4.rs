@@ -67,18 +67,42 @@ static TAPER: std::sync::LazyLock<[f32; 101]> = std::sync::LazyLock::new(|| {
 const SUB_BELOW: f32 = 60.0;
 const SUB_ABOVE: f32 = 125.0;
 
-/// The spectrogram works on the band 0..5333 Hz at 5333 S/s: 256
-/// samples per symbol, 1/4-symbol steps, 1/2-tone bins.
-const SPEC_NSPS: usize = 256;
-const SPEC_N: usize = NFFT1 * SPEC_NSPS / NSPS;
-const SPEC_STEP: usize = SPEC_NSPS / 4;
-const SPEC_NFFT: usize = 2 * SPEC_NSPS;
+/// The spectrogram has 1/4-symbol steps and 1/2-tone bins.
 const SPEC_DF: f32 = BAUD / 2.0;
 const SPEC_EDGE: f32 = 100.0;
 /// Seconds per spectrogram step.
 const SPEC_DT: f32 = NSPS as f32 / 4.0 / RATE;
-/// Coarse start times searched: this far either side of the nominal.
-const MAX_LAG_S: f32 = 1.0;
+
+/// The audio a slot is and where its signals start: FT4's, or FT2's
+/// (`ft2.rs`), whose slot has half the samples and is taken for an FT4 slot
+/// played at half the speed.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Frame {
+    /// Samples of audio in it.
+    pub samples: usize,
+    /// The start times searched, and which `dt` counts from: s of FT4's
+    /// clock, either side of `start`.
+    pub start: f32,
+    pub max_lag: f32,
+    /// The spectrogram's samples per symbol, a power of two: its band ends
+    /// at this many times `BAUD`.
+    pub spec_nsps: usize,
+}
+
+impl Frame {
+    /// Bins of the spectrogram's band: the ones kept of a slot's spectrum.
+    fn spec_n(&self) -> usize {
+        NFFT1 * self.spec_nsps / NSPS
+    }
+}
+
+const FT4_FRAME: Frame = Frame {
+    samples: SLOT,
+    start: T0,
+    max_lag: 1.0,
+    // 0..5333 Hz
+    spec_nsps: 256,
+};
 
 #[derive(Clone, Debug)]
 pub struct Config {
@@ -155,6 +179,7 @@ struct Demod {
 
 pub struct Decoder {
     cfg: Config,
+    frame: Frame,
     fft1: RealFft,
     fft2: Arc<dyn Fft<f32>>,
     ifft2: Arc<dyn Fft<f32>>,
@@ -182,6 +207,10 @@ struct SearchBufs {
 
 impl Decoder {
     pub fn new(cfg: Config) -> Self {
+        Self::framed(cfg, FT4_FRAME)
+    }
+
+    pub(crate) fn framed(cfg: Config, frame: Frame) -> Self {
         let tone_ref = std::array::from_fn(|t| {
             std::array::from_fn(|n| {
                 let ph = 2.0 * std::f32::consts::PI * t as f32 * n as f32 / DS_NSPS as f32;
@@ -190,11 +219,12 @@ impl Decoder {
         });
         Decoder {
             cfg,
-            fft1: RealFft::new(NFFT1),
+            frame,
+            fft1: RealFft::new(frame.samples),
             fft2: web888_fft::plan(NFFT2, false),
             ifft2: web888_fft::plan(NFFT2, true),
-            spec_fft: Padded::new(SPEC_NFFT),
-            spec_ifft: web888_fft::plan(SPEC_N, true),
+            spec_fft: Padded::new(2 * frame.spec_nsps),
+            spec_ifft: web888_fft::plan(frame.spec_n(), true),
             symbol_fft: web888_fft::plan(DS_NSPS, false),
             bp: RefCell::new(Lanes::new(&Bp::default())),
             tone_ref,
@@ -225,14 +255,16 @@ impl Decoder {
         deadline: Option<Instant>,
     ) -> Vec<Decode> {
         let mut x = std::mem::take(&mut self.slot);
-        let n = audio.len().min(SLOT);
+        let n = audio.len().min(self.frame.samples);
         x.clear();
         x.extend_from_slice(&audio[..n]);
-        x.resize(SLOT, 0.0);
+        x.resize(self.frame.samples, 0.0);
         let mut found: Vec<Decode> = vec![];
         self.stats.slots += 1;
         let mut spectrum = std::mem::take(&mut self.spectrum);
-        self.fft1.forward_into(&x, SPEC_N, &mut spectrum);
+        // (FT2's half as many samples have as many bins a tone)
+        self.fft1
+            .forward_into(&x, self.frame.spec_n(), &mut spectrum);
         self.slot = x;
         let mut tried: Vec<(f32, f32)> = vec![];
         'passes: for pass in 1..=self.cfg.passes {
@@ -296,7 +328,7 @@ impl Decoder {
 
     /// Remove a decoded signal from the slot spectrum (as FT8's).
     fn subtract(&self, spectrum: &mut [C32], d: &Decode) {
-        let t = (d.dt + T0) * DS_RATE;
+        let t = (d.dt + self.frame.start) * DS_RATE;
         let i0 = t.floor();
         let frac = (t - i0) / DS_RATE;
         let i0 = i0 as i64;
@@ -349,13 +381,14 @@ impl Decoder {
     /// FT8's).
     fn baseband(&self, spectrum: &[C32], c: &mut Vec<C32>) {
         c.clear();
-        c.extend_from_slice(&spectrum[..SPEC_N]);
+        let n = self.frame.spec_n();
+        c.extend_from_slice(&spectrum[..n]);
         // Raised-cosine edges, SPEC_EDGE Hz wide.
         let ne = (SPEC_EDGE / DF1) as usize;
         for k in 0..ne {
             let w = 0.5 * (1.0 - (std::f32::consts::PI * k as f32 / ne as f32).cos());
             c[k] *= w;
-            c[SPEC_N - 1 - k] *= w;
+            c[n - 1 - k] *= w;
         }
         self.scratch.run(&*self.spec_ifft, c);
     }
@@ -364,21 +397,22 @@ impl Decoder {
     fn candidates(&self, spectrum: &[C32]) -> Vec<Candidate> {
         let nsteps = SLOT / (NSPS / 4) - 3;
         let i_min = (self.cfg.f_min / SPEC_DF) as usize;
-        let top = ((RATE * SPEC_NSPS as f32 / NSPS as f32 - SPEC_EDGE) / SPEC_DF) as usize;
+        let nsps = self.frame.spec_nsps;
+        let top = ((BAUD * nsps as f32 - SPEC_EDGE) / SPEC_DF) as usize;
         let i_max = ((self.cfg.f_max / SPEC_DF) as usize).min(top - 8);
         let mut bufs = self.search.borrow_mut();
         let SearchBufs { z, g, search } = &mut *bufs;
         self.baseband(spectrum, z);
         let nbins = (i_max + 8 + 7).next_multiple_of(8);
-        g.take(z, &self.spec_fft, SPEC_NSPS, SPEC_STEP, nsteps, nbins);
+        g.take(z, &self.spec_fft, nsps, nsps / 4, nsteps, nbins);
         let step_s = SPEC_DT;
-        let j0 = (T0 / step_s).round() as i32;
+        let j0 = (self.frame.start / step_s).round() as i32;
         let sync = Sync {
             at: SYNC_AT.map(|at| 1 + at), // the ramp symbol
             tones: FT4_COSTAS,
             runs: &[(0, 4), (0, 3), (1, 4)],
             start: j0,
-            max_lag: (MAX_LAG_S / step_s).round() as i32,
+            max_lag: (self.frame.max_lag / step_s).round() as i32,
         };
         let best = search.peaks::<4, 4, 4>(g, &sync, i_min, i_max);
         let mut sorted: Vec<f32> = best.iter().map(|b| b.sync).collect();
@@ -613,7 +647,7 @@ impl Decoder {
         let t = Instant::now();
         let mut f0 = c.freq;
         let mut cd = self.downsample(spectrum, f0);
-        let nominal = ((c.dt + T0) * DS_RATE).round() as i64;
+        let nominal = ((c.dt + self.frame.start) * DS_RATE).round() as i64;
         // The peak of sync over start samples first..first + len (the
         // first of equal ones).
         let peak = |v: &[f32], first: i64| {
@@ -807,7 +841,7 @@ impl Decoder {
             message,
             bits,
             freq: f0,
-            dt: t_start - T0,
+            dt: t_start - self.frame.start,
             snr,
             sync,
             how,

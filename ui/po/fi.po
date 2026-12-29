@@ -3483,12 +3483,12 @@ msgstr "seuraava jakso {time}"
 msgid "waiting for audio"
 msgstr "odotetaan ääntä"
 
-#. slot = the fixed 15 s (FT8), 7.5 s (FT4) or 2 min (WSPR) time period in which one transmission is sent and decoded
+#. slot = the fixed 15 s (FT8), 7.5 s (FT4, FT2) or 2 min (WSPR) time period in which one transmission is sent and decoded
 #: src/ctl/digi.tsx:37
 msgid "Slots on the receiver's clock"
 msgstr "Jaksot vastaanottimen kellon mukaan"
 
-#. slot = the fixed 15 s (FT8), 7.5 s (FT4) or 2 min (WSPR) time period in which one transmission is sent and decoded
+#. slot = the fixed 15 s (FT8), 7.5 s (FT4, FT2) or 2 min (WSPR) time period in which one transmission is sent and decoded
 #: src/ctl/digi.tsx:37
 msgid "Slots on this computer's clock (the receiver's isn't known yet)"
 msgstr "Jaksot tämän tietokoneen kellon mukaan (vastaanottimen kelloa ei vielä tiedetä)"
@@ -5362,16 +5362,16 @@ msgid "Web-888 receiver"
 msgstr "Web-888-vastaanotin"
 
 #: src/map.ts:20
-msgid "This receiver's FT8/FT4/WSPR skimmers: senders with a known locator"
-msgstr "Tämän vastaanottimen FT8/FT4/WSPR-taustadekooderit: lähettäjät, joiden lokaattori tunnetaan"
+msgid "This receiver's FT8/FT4/FT2/WSPR skimmers: senders with a known locator"
+msgstr "Tämän vastaanottimen FT8/FT4/FT2/WSPR-taustadekooderit: lähettäjät, joiden lokaattori tunnetaan"
 
 #: src/map.ts:21
 msgid "Browser"
 msgstr "Selain"
 
 #: src/map.ts:21
-msgid "What this browser decoded: FT8/FT4/WSPR and JS8 senders with a known locator, HFDL aircraft positions and ground stations"
-msgstr "Mitä tämä selain dekoodasi: FT8/FT4/WSPR- ja JS8-lähettäjät, joiden lokaattori tunnetaan, HFDL-lentokoneiden sijainnit ja maa-asemat"
+msgid "What this browser decoded: FT8/FT4/FT2/WSPR and JS8 senders with a known locator, HFDL aircraft positions and ground stations"
+msgstr "Mitä tämä selain dekoodasi: FT8/FT4/FT2/WSPR- ja JS8-lähettäjät, joiden lokaattori tunnetaan, HFDL-lentokoneiden sijainnit ja maa-asemat"
 
 #: src/map.ts:22
 msgid "Live DX cluster spots (Spothole), from the spotter to the station"
@@ -7154,3 +7154,4 @@ msgstr "Vesiputous: signaalin voimakkuus taajuuden ja ajan mukaan"
 
 #~ msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours."
 #~ msgstr "Todelliset signaalit ovat tällaisen aseman signaalia heikompia: siksi luvuista on vähennetty {db} dB kahdella pohjoisella vastaanottimella tehdyn mittauksen mukaan. Asemia kuuluu silti vähemmän kuin luvut lupaavat, joten vertaa niillä kaistoja ja tunteja."
+

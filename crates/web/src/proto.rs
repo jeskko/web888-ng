@@ -359,7 +359,7 @@ fn yes() -> bool {
 /// decodes, absolute Hz.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SkimMark {
-    /// "FT8", "FT4", "WSPR".
+    /// "FT8", "FT4", "FT2", "WSPR".
     pub mode: String,
     pub dial: f64,
     pub lo: f64,
@@ -375,6 +375,7 @@ impl From<&web888_skim::Band> for SkimMark {
         let (mode, lo, hi) = match b.cfg.mode {
             SkimMode::Ft8 => ("FT8", 200.0, 3000.0),
             SkimMode::Ft4 => ("FT4", 200.0, 3000.0),
+            SkimMode::Ft2 => ("FT2", 200.0, 3000.0),
             SkimMode::Wspr => ("WSPR", 1390.0, 1610.0),
         };
         SkimMark {

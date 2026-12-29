@@ -121,7 +121,7 @@ each band and mode:
 
 ```toml
 [[skimmer]]
-mode = "ft8"            # ft8 | ft4 | wspr
+mode = "ft8"            # ft8 | ft4 | ft2 | wspr
 dial = 7074000.0        # USB dial, Hz
 hours = "18-06"         # UTC; empty: always
 metric = 10             # optional: shed sooner than the default 0 when the
@@ -158,6 +158,9 @@ after it). They can also be entered on the admin page's **Configuration**.
   logs on the unit.
 * **More FT4** (10140, 18104, 21140, 24919, 28180, 50318) costs 0.8 % of the
   CPU a band and gave almost nothing that December. Add them for a contest.
+* **FT2** (new in 2026; dials 1843, 3578, 5360, 7052, 10144, 14084, 18108,
+  21144, 24923, 28184) isn't in the set: few stations use it so far, most of
+  them on 14084, and a band costs 5-6 % of a core, quiet or busy.
 * **Receivers:** one each, 18 of the channelizer's 64. With a bitstream of
   fewer, keep the bands you care about, or share receivers by the hour:
 
@@ -178,14 +181,14 @@ close earlier. The receiver's own numbers are better than any table: the
 spots and CPU time of each band are in `/metrics` ([metrics.md](metrics.md)).
 
 The dials are the usual ones; the 60 m band differs between countries.
-Uploading is set apart, below: FT8 and FT4 go to PSK Reporter, WSPR to
+Uploading is set apart, below: FT8, FT4 and FT2 go to PSK Reporter, WSPR to
 WSPRnet.
 
 ## Reports, syslog, MQTT
 
 ```toml
 [report]
-pskreporter = true      # FT8/FT4, 5-minute batches
+pskreporter = true      # FT8/FT4/FT2, 5-minute batches
 wsprnet = true          # WSPR
 
 [syslog]

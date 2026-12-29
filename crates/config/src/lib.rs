@@ -1184,6 +1184,7 @@ pub enum SkimMode {
     #[default]
     Ft8,
     Ft4,
+    Ft2,
     Wspr,
 }
 
@@ -1622,6 +1623,7 @@ mod tests {
         let count = |m| c.skimmer.iter().filter(|s| s.mode == m).count();
         assert_eq!(count(SkimMode::Ft8), 11);
         assert_eq!(count(SkimMode::Ft4), 3);
+        assert_eq!(count(SkimMode::Ft2), 0);
         assert_eq!(count(SkimMode::Wspr), 4);
         for s in &c.skimmer {
             assert!(s.enabled && s.hours.is_empty());

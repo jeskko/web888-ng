@@ -25,7 +25,7 @@ Concretely, done when:
 ```mermaid
 flowchart TD
   hw["hw thread"] -- "RX blocks" --> job["DSP pool: a BandJob per band (Skimmer lease)<br/>channel IQ 48 kS/s → USB audio 12 kS/s<br/>slot buffer aligned to UTC (frame clock)"]
-  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4 · wspr: WSPR-2 (FST4W not done)"]
+  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2 · wspr: WSPR-2 (FST4W not done)"]
   dec -- "Spot" --> bus["spot bus (tokio broadcast)"]
   bus --> up["uploads: PSKReporter (IPFIX over UDP),<br/>WSPRnet (HTTP); live signals only"]
   bus --> sinks["log sinks: syslog, MQTT"]
@@ -39,7 +39,7 @@ own threads, so a slow decode can't stall the DSP pool, and Rust safety
 covers what the child-process design (`design.md` §9) was for. Child
 processes stay the plan for HFDL and DRM (milestone D).
 
-### 2.1 `crates/ftx`: FT8, FT4 (FST4W planned)
+### 2.1 `crates/ftx`: FT8, FT4, FT2 (FST4W planned)
 
 * Base: a Rust port of ft8_lib (MIT, Kārlis Goba; RaspSDR's fork with OSD,
   subtraction and FST4/FST4W, `upstream/server/extensions/FT8/ft8_lib`).
@@ -57,6 +57,38 @@ processes stay the plan for HFDL and DRM (milestone D).
   this project is GPL-3.0-or-later. So the FT8/FT4 code is written from
   ft8_lib and the paper; WSJT-X is only used to compare behaviour, not
   translated. wsprd's C is GPL-3.0-or-later and is ported directly (§2.2).
+
+#### FT2 (2026-12-29)
+
+FT2 is what Decodium (February 2026) and WSJT-X Improved (March 2026)
+send under that name: FT4 at twice the speed. Symbols of 24 ms, tones
+41.7 Hz apart, 2.52 s of signal in periods of 3.75 s; symbols, Costas
+arrays, code, scrambling and messages are FT4's. (Descriptions with 8 or 2
+tones, or an LDPC(128,90), are of designs neither program sends.) Its
+threshold is therefore 3 dB above FT4's.
+
+`ft2.rs` is the FT4 decoder over half as many samples: 3.75 s of FT2 has,
+bin for bin, the spectrum of a 7.5 s FT4 slot at half the frequencies.
+FT4's own output didn't change (332 corpus slots, line for line).
+
+* **Where it starts.** Stations heard started 0.05 to 0.65 s into the
+  period, each program at a place of its own, and Decodium can also send
+  without regard to periods. So a slot is two periods (7.5 s), decoded in
+  six windows of 3.75 s that start 1.25 s apart, 10 s of audio in all: any
+  transmission falls whole into a window. A spot has its own period's time,
+  and `dt` counts from the period's start (not from 0.5 s in, as FT8's and
+  FT4's).
+* **OSD** only for messages with a call heard before on the band. With
+  FT4's rule three hours of a noisy 160 m gave 14 false decodes, all of
+  calls never heard; every real OSD decode seen had a known call.
+* **The time.** On the A9 0.40 s of CPU per 7.5 s of a quiet band, 0.44 of a
+  busy 20 m (5-6 % of a core; FT4 on the same day 0.25 s a busy slot): six
+  windows instead of one, over a spectrogram half as wide.
+* **Report + TU**, Decodium's own addition, decodes as an ordinary report,
+  as in WSJT-X.
+* **Recordings:** `/data/iq/ft2`: FT2 cut from older recordings (whole
+  contacts on 20 m, 2026-12-09) and from the units, live, 2026-12-29.
+  There is no reference decoder to score against.
 
 ### 2.2 `crates/wspr`: WSPR-2
 
@@ -226,7 +258,7 @@ The rest stays in /data.
 
 ## 4. Skimmer runtime (`crates/skim`)
 
-* Config `[[skimmer]]` entries: `mode` (ft8, ft4, wspr, fst4w), `dial`
+* Config `[[skimmer]]` entries: `mode` (ft8, ft4, ft2, wspr; fst4w planned), `dial`
   (Hz), optional `hours` (UTC ranges, e.g. `"18-06"`), `enabled`,
   optional `metric` (the shedding order, below). Band
   presets name the usual dials (`ft8 = ["40m", "30m", "20m"]`).
@@ -757,7 +789,7 @@ that can't go are dropped. It applies live.
 ## 10. In the browser
 
 The same decoders on the frequency the user tunes, in their browser: the
-**FT8/FT4/WSPR** button opens a list beside the waterfall with the mode,
+**FT8/FT4/FT2/WSPR** button opens a list beside the waterfall with the mode,
 the common dial frequencies (picking one tunes there in USB with the
 mode's passband) and **Deep**. The decodes stay in the page: nothing goes
 to PSKReporter or WSPRnet, and the unit spends nothing on them.

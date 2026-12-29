@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Web Worker: the skimmers' FT8, FT4 and WSPR decoders (crates/digi-wasm,
+// Web Worker: the skimmers' FT8, FT4, FT2 and WSPR decoders (crates/digi-wasm,
 // digi.wasm) off the page's thread. In: {slot: Float32Array, mode, deep,
 // budget, start, gen} (12 kHz mono from the slot's start) or {reset: true}
 // (another band: forget the callsigns heard). Out: {result: DigiResult,

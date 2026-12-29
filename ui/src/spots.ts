@@ -96,7 +96,7 @@ export function utcTime(t: number): string {
 
 /** How long a spot stays on the scale: about two slots of its mode. */
 export function shownFor(mode: string): number {
-  return mode === "WSPR" ? 250 : mode === "FT4" ? 20 : 40;
+  return mode === "WSPR" ? 250 : mode === "FT4" || mode === "FT2" ? 20 : 40;
 }
 
 /** The latest spot of each sender (or message, without one) still shown

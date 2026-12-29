@@ -39,6 +39,7 @@ pub fn mode_name(m: SkimMode) -> &'static str {
     match m {
         SkimMode::Ft8 => "FT8",
         SkimMode::Ft4 => "FT4",
+        SkimMode::Ft2 => "FT2",
         SkimMode::Wspr => "WSPR",
     }
 }

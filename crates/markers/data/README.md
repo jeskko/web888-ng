@@ -63,9 +63,9 @@ Sources:
   * AirNav Ireland: North Atlantic Communications frequencies: <https://airnav.ie/what-we-do/north-atlantic-communications/frequencies>
   * AIP Thailand GEN 3.5, Table GEN 3.5.7 VOLMET service (CAAT, AIRAC 2024-02-22): <https://aip.caat.or.th/2024-02-22-AIRAC/pdf/VT-GEN-3.5-en-GB.pdf>
 
-## amateur.json: amateur activity frequencies (125 markers)
+## amateur.json: amateur activity frequencies (135 markers)
 
-Digital-mode dials (FT8, FT4, WSPR, JT65, JT9, FST4, FST4W, JS8), calling,
+Digital-mode dials (FT8, FT4, FT2, WSPR, JT65, JT9, FST4, FST4W, JS8), calling,
 QRP, SSTV, AM and emergency centres of activity, and the NCDXF beacons,
 2200 m to 6 m, each with the IARU regions it applies to.
 
@@ -77,6 +77,7 @@ QRP, SSTV, AM and emergency centres of activity, and the NCDXF beacons,
 Sources:
   * WSJT-X models/FrequencyList.cpp (default frequency list), wsjtx-2.7.0 (d2d9c46a; identical at master b4f9a431): <https://sourceforge.net/p/wsjt/wsjtx/ci/wsjtx-2.7.0/tree/models/FrequencyList.cpp>
   * JS8Call FrequencyList.cpp (default frequency list), v2.3.1 (fd721e8b; identical at HEAD a7ff1be0): <https://github.com/js8call/js8call/blob/v2.3.1/FrequencyList.cpp>
+  * The DXZone: FT2, New Ultra-Fast Digital Mode Tested on HF (the frequencies in use), 2026: <https://www.dxzone.com/ft2-new-ultra-fast-digital-mode-tested-on-hf/>
   * IARU Region 1 HF Band Plan, effective 16 Oct 2020 (PDF of June 2021): <https://www.iaru-r1.org/wp-content/uploads/2021/06/hf_r1_bandplan.pdf>
   * IARU Region 1 VHF Handbook, 50-54 MHz band plan, 10.03, February 2026: <https://www.iaru-r1.org/wp-content/uploads/2026/02/VHF_Handbook_V10_03_final.pdf>
   * IARU Region 2 Band Plan, September 2020: <https://www.iaru-r2.org/wp-content/uploads/2020/02/IARU-Region-2-Band-plan.pdf>

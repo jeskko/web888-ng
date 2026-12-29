@@ -3483,12 +3483,12 @@ msgstr "nästa period {time}"
 msgid "waiting for audio"
 msgstr "väntar på ljud"
 
-#. slot = the fixed 15 s (FT8), 7.5 s (FT4) or 2 min (WSPR) time period in which one transmission is sent and decoded
+#. slot = the fixed 15 s (FT8), 7.5 s (FT4, FT2) or 2 min (WSPR) time period in which one transmission is sent and decoded
 #: src/ctl/digi.tsx:37
 msgid "Slots on the receiver's clock"
 msgstr "Perioder enligt mottagarens klocka"
 
-#. slot = the fixed 15 s (FT8), 7.5 s (FT4) or 2 min (WSPR) time period in which one transmission is sent and decoded
+#. slot = the fixed 15 s (FT8), 7.5 s (FT4, FT2) or 2 min (WSPR) time period in which one transmission is sent and decoded
 #: src/ctl/digi.tsx:37
 msgid "Slots on this computer's clock (the receiver's isn't known yet)"
 msgstr "Perioder enligt den här datorns klocka (mottagarens är inte känd än)"
@@ -5362,16 +5362,16 @@ msgid "Web-888 receiver"
 msgstr "Web-888-mottagare"
 
 #: src/map.ts:20
-msgid "This receiver's FT8/FT4/WSPR skimmers: senders with a known locator"
-msgstr "Mottagarens FT8/FT4/WSPR-bakgrundsavkodare: sändare med känd lokator"
+msgid "This receiver's FT8/FT4/FT2/WSPR skimmers: senders with a known locator"
+msgstr "Mottagarens FT8/FT4/FT2/WSPR-bakgrundsavkodare: sändare med känd lokator"
 
 #: src/map.ts:21
 msgid "Browser"
 msgstr "Webbläsare"
 
 #: src/map.ts:21
-msgid "What this browser decoded: FT8/FT4/WSPR and JS8 senders with a known locator, HFDL aircraft positions and ground stations"
-msgstr "Det den här webbläsaren avkodat: FT8/FT4/WSPR- och JS8-sändare med känd lokator, HFDL-flygplanspositioner och markstationer"
+msgid "What this browser decoded: FT8/FT4/FT2/WSPR and JS8 senders with a known locator, HFDL aircraft positions and ground stations"
+msgstr "Det den här webbläsaren avkodat: FT8/FT4/FT2/WSPR- och JS8-sändare med känd lokator, HFDL-flygplanspositioner och markstationer"
 
 #: src/map.ts:22
 msgid "Live DX cluster spots (Spothole), from the spotter to the station"
@@ -7154,3 +7154,4 @@ msgstr "Vattenfall: signalstyrka över frekvens och tid"
 
 #~ msgid "Real signals are weaker than such a station's: {db} dB are taken off for that, as measured on two receivers in the north. Still fewer stations are heard than the figures say, so use them to compare bands and hours."
 #~ msgstr "Verkliga signaler är svagare än en sådan stations: därför har {db} dB dragits av, enligt mätningar med två mottagare i norr. Ändå hörs färre stationer än siffrorna säger, så använd dem för att jämföra band och timmar."
+

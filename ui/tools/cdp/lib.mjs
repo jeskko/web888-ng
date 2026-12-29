@@ -101,7 +101,7 @@ export const lit = (s) => `decodeURIComponent("${encodeURIComponent(String(s))}"
 export const q = (sel) => `document.querySelector(${lit(sel)})`;
 
 /** Turns a panel beside the waterfall on (or off) from the header's
- * Panels list, by its label there ("Spots", "Map", "AF", "FT8/FT4/WSPR",
+ * Panels list, by its label there ("Spots", "Map", "AF", "FT8/FT4/FT2/WSPR",
  * "CW", "RTTY", "PSK", "JS8", "HFDL", "FAX/SSTV", "Signal ID", "JTTY"). */
 export async function decoder(p, label, on = true) {
   await p.ev(`document.querySelector(".decoders-pop") || document.querySelector("header button.decoders").click()`);

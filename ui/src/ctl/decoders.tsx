@@ -21,7 +21,7 @@ export interface Decoder {
 
 // i18n: hint = one-line description of each browser decoder; mode names (FT8, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, FreeDV, RADE, DRM, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
 export const DECODERS: Decoder[] = [
-  { label: "FT8/FT4/WSPR", hint: N_("on the frequency you tune"), more: N_("on the frequency you tune; nothing is reported anywhere"), on: digiOn, set: setDigi },
+  { label: "FT8/FT4/FT2/WSPR", hint: N_("on the frequency you tune"), more: N_("on the frequency you tune; nothing is reported anywhere"), on: digiOn, set: setDigi },
   { label: "CW", hint: N_("Morse"), more: N_("every keyed signal in the passband (Morse)"), on: cwOn, set: setCw },
   { label: "RTTY", hint: N_("also NAVTEX and DSC"), more: N_("FSK/RTTY, NAVTEX and DSC, every parameter found from the signal"), on: rttyOn, set: setRtty },
   { label: "PSK", hint: "PSK31, PSK63, PSK125", more: N_("PSK31, PSK63 and PSK125: every BPSK signal in the passband"), on: pskOn, set: setPsk },

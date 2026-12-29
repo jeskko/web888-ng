@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Places for the map (pure, unit-tested): Maidenhead locators, great
 // circle distance and bearing, the subsolar point (for the greyline), and
-// the sender and locator of FT8/FT4 and WSPR messages.
+// the sender and locator of FT8/FT4/FT2 and WSPR messages.
 
 /** Latitude, longitude in degrees. */
 export type LatLon = [number, number];
@@ -110,7 +110,7 @@ export function isCall(s: string): boolean {
   return s.split("/").some((p) => /[0-9]/.test(p) && /[A-Z]/.test(p) && p.length >= 3);
 }
 
-/** The sending station of an FT8/FT4 message and its locator when it
+/** The sending station of an FT8/FT4/FT2 message and its locator when it
  * says: "CQ [DX|POTA|..] CALL [GRID]", "TO CALL [GRID|report|RR73]".
  * Hashed calls (`<...>`) are unknown. */
 export function ftxSender(text: string): { call?: string; grid?: string } {

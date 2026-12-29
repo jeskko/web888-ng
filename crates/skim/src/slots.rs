@@ -124,8 +124,8 @@ impl Slotter {
                 }
             }
         }
-        // Keep a little more than a slot.
-        let keep = ((self.period + 1.0) * self.rate) as usize;
+        // Keep a little more than a slot (which may reach into the next).
+        let keep = ((self.period.max(self.collect) + 1.0) * self.rate) as usize;
         if self.buf.len() > keep {
             let n = self.buf.len() - keep;
             self.buf.drain(..n);
@@ -173,6 +173,26 @@ mod tests {
         // Slot audio starts with the sample at its UTC start.
         assert_eq!(slots[1].audio[0], ((1020.0 - 1003.0) * rate) as f32);
         assert_eq!(slots[1].audio.len(), 1400);
+    }
+
+    /// FT2's slots reach into the next one.
+    #[test]
+    fn slots_may_overlap() {
+        let rate = 100.0;
+        let to_utc = |i: f64| Some(1003.0 + i / rate);
+        let to_index = |t: f64| Some((t - 1003.0) * rate);
+        let mut s = Slotter::new(7.5, 10.0, rate);
+        let mut slots = vec![];
+        for i in (0..40 * 100).step_by(50) {
+            let block: Vec<f32> = (i..i + 50).map(|k| k as f32).collect();
+            slots.extend(s.push(i, &block, to_utc, to_index));
+        }
+        let starts: Vec<f64> = slots.iter().map(|s| s.start).collect();
+        assert_eq!(starts, [1005.0, 1012.5, 1020.0, 1027.5]);
+        for s in slots {
+            assert_eq!(s.audio.len(), 1000);
+            assert_eq!(s.audio[0], ((s.start - 1003.0) * rate) as f32);
+        }
     }
 
     #[test]

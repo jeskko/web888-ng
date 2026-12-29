@@ -14,6 +14,12 @@
    "url": "https://github.com/js8call/js8call/blob/v2.3.1/FrequencyList.cpp"
   },
   {
+   "id": "ft2",
+   "title": "FT2, New Ultra-Fast Digital Mode Tested on HF (the frequencies in use), The DXZone",
+   "version": "2026; retrieved 2026-12-29",
+   "url": "https://www.dxzone.com/ft2-new-ultra-fast-digital-mode-tested-on-hf/"
+  },
+  {
    "id": "iaru-r1",
    "title": "IARU Region 1 HF Band Plan",
    "version": "effective 16 Oct 2020 (PDF of June 2021)",
@@ -280,6 +286,19 @@
    "source": "js8call"
   },
   {
+   "hz": 1843000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
+  },
+  {
    "hz": 1910000,
    "name": "QRP SSB",
    "mode": "lsb",
@@ -399,6 +418,19 @@
     3
    ],
    "source": "js8call"
+  },
+  {
+   "hz": 3578000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
   },
   {
    "hz": 3590000,
@@ -522,6 +554,19 @@
    "source": "iaru-r2"
   },
   {
+   "hz": 5360000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
+  },
+  {
    "hz": 7030000,
    "name": "QRP CW",
    "mode": "cw",
@@ -580,6 +625,19 @@
     3
    ],
    "source": "wsjtx"
+  },
+  {
+   "hz": 7052000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
   },
   {
    "hz": 7060000,
@@ -848,6 +906,19 @@
    "source": "wsjtx"
   },
   {
+   "hz": 10144000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
+  },
+  {
    "hz": 14060000,
    "name": "QRP CW",
    "mode": "cw",
@@ -928,6 +999,19 @@
     3
    ],
    "source": "wsjtx"
+  },
+  {
+   "hz": 14084000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
   },
   {
    "hz": 14095600,
@@ -1120,6 +1204,19 @@
    "source": "wsjtx"
   },
   {
+   "hz": 18108000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
+  },
+  {
    "hz": 18110000,
    "name": "NCDXF/IARU beacons",
    "mode": "cw",
@@ -1265,6 +1362,19 @@
     3
    ],
    "source": "wsjtx"
+  },
+  {
+   "hz": 21144000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
   },
   {
    "hz": 21150000,
@@ -1417,6 +1527,19 @@
    "source": "js8call"
   },
   {
+   "hz": 24923000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
+  },
+  {
    "hz": 24924600,
    "name": "WSPR",
    "mode": "usb",
@@ -1555,6 +1678,19 @@
     3
    ],
    "source": "wsjtx"
+  },
+  {
+   "hz": 28184000,
+   "name": "FT2",
+   "mode": "usb",
+   "category": "digital",
+   "emission": "ft2",
+   "regions": [
+    1,
+    2,
+    3
+   ],
+   "source": "ft2"
   },
   {
    "hz": 28200000,

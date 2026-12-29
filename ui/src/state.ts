@@ -1908,13 +1908,13 @@ export function pickImg(dial: number, fax: boolean): void {
   showAt(usb + 1800, 2000);
 }
 
-// ------------------------------------------------- FT8, FT4, WSPR (browser)
+// ------------------------------------------------- FT8, FT4, FT2, WSPR (browser)
 
 /** The server's UTC, from the waterfall lines' times (the slots follow
  * it, not this computer's clock). */
 const serverClock = new ServerClock();
 
-/** FT8/FT4/WSPR decoding of this receiver's audio in this browser
+/** FT8/FT4/FT2/WSPR decoding of this receiver's audio in this browser
  * (remembered); nothing decoded here is reported anywhere. */
 export const digiOn = signal(load("digi") === "1");
 export const digiMode = signal<DigiMode>(((m) => (m && m in DIGI_MODES ? (m as DigiMode) : "ft8"))(load("digiMode")));
@@ -2807,7 +2807,7 @@ export const serverFeatures = signal<string[]>([]);
 export const timebase = signal<{ source: string; uncertainty?: number; adc_ppm?: number } | null>(null);
 
 /** Audio frames with their times: for the decoders that care when a
- * signal came (the time codes, FT8/FT4/WSPR, JS8). */
+ * signal came (the time codes, FT8/FT4/FT2/WSPR, JS8). */
 export const timedAudio = computed(
   // an IQ recording: for the timebase messages (its frames carry their own times)
   () => serverFeatures.value.includes("timestamps") && (tcOn.value || digiOn.value || js8On.value || iqRec.value !== null),

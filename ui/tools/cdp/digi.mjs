@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// FT8/FT4/WSPR decoding in the page: start audio, open the panel, pick the
+// FT8/FT4/FT2/WSPR decoding in the page: start audio, open the panel, pick the
 // mode and a dial from its list, wait, print the status line and the
 // decoded rows; saves digi.png in OUT.
 //   CHROME=... node digi.mjs URL [MODE] [DIAL_HZ] [SECONDS] [DEEP]
@@ -11,7 +11,7 @@ await p.goto(url);
 await sleep(3000);
 await p.ev(`${q(".start")}?.click()`);
 await sleep(2000);
-await decoder(p, "FT8/FT4/WSPR");
+await decoder(p, "FT8/FT4/FT2/WSPR");
 await sleep(500);
 const pick = (sel, v) => p.ev(`(() => { const s = document.querySelectorAll('.digi .spots-bar select')[${sel}]; s.value = ${lit(v)}; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 await pick(0, mode);

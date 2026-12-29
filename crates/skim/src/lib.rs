@@ -70,6 +70,12 @@ fn timing(mode: SkimMode) -> Timing {
             collect: 6.6,
             done_by: 7.5 + 6.3,
         },
+        // two of its 3.75 s periods, and what starts in them to its end
+        SkimMode::Ft2 => Timing {
+            period: web888_ftx::ft2::SLOT as f64,
+            collect: web888_ftx::ft2::SLOT_AUDIO as f64 / AUDIO_RATE,
+            done_by: 7.5 + 9.7,
+        },
         // WSPR starts 1 s after the even minute and lasts 110.6 s; wsprd
         // reads 114 s.
         SkimMode::Wspr => Timing {
@@ -466,6 +472,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
     idle_priority();
     let mut ft8 = web888_ftx::ft8::Decoder::new(Default::default());
     let mut ft4 = web888_ftx::ft4::Decoder::new(Default::default());
+    let mut ft2 = web888_ftx::ft2::Decoder::new(Default::default());
     let mut wspr = web888_wspr::Decoder::new(Default::default());
     loop {
         let (w, waiting, others, decoders, turn) = {
@@ -508,7 +515,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
         let share = share(w.left(now).max(0.0), decoders, expected(st), others);
         let deadline = now + Duration::from_secs_f64(share);
         let cpu0 = thread_cpu();
-        let cut0 = ft8.stats.cut_short + ft4.stats.cut_short + wspr.cut_short;
+        let cut0 = ft8.stats.cut_short + ft4.stats.cut_short + ft2.cut_short + wspr.cut_short;
         // on air: the converter's offset added
         let dial = w.band.cfg.dial + w.band.offset_hz;
         let spot = |mode, freq: f64, snr, dt, message: String, sender, grid, uncertain| Spot {
@@ -553,6 +560,19 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                 "FT4",
                 ft4.decode_until(&w.audio, &mut held(&w.band.calls.ftx), Some(deadline)),
             ),
+            SkimMode::Ft2 => {
+                let calls = &mut held(&w.band.calls.ftx);
+                let (at, ds): (Vec<f32>, Vec<_>) = ft2
+                    .decode_slot(&w.audio, calls, Some(deadline))
+                    .into_iter()
+                    .unzip();
+                // (each in its own period)
+                let mut spots = ftx("FT2", ds);
+                for (s, at) in spots.iter_mut().zip(at) {
+                    s.time += at as f64;
+                }
+                spots
+            }
             SkimMode::Wspr => decode_wspr(&mut wspr, &w.band.calls, &w.audio, deadline)
                 .into_iter()
                 .map(|d| {
@@ -577,6 +597,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
             // what they were left holding isn't to be trusted
             ft8 = web888_ftx::ft8::Decoder::new(Default::default());
             ft4 = web888_ftx::ft4::Decoder::new(Default::default());
+            ft2 = web888_ftx::ft2::Decoder::new(Default::default());
             wspr = web888_wspr::Decoder::new(Default::default());
             continue;
         };
@@ -584,7 +605,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
         st.cpu_us.fetch_add(cpu, Ordering::Relaxed);
         st.last_cpu_us.store(cpu, Ordering::Relaxed);
         st.slots.fetch_add(1, Ordering::Relaxed);
-        let cut = ft8.stats.cut_short + ft4.stats.cut_short + wspr.cut_short - cut0;
+        let cut = ft8.stats.cut_short + ft4.stats.cut_short + ft2.cut_short + wspr.cut_short - cut0;
         st.cut_short.fetch_add(cut, Ordering::Relaxed);
         st.last_cut.store(cut > 0, Ordering::Relaxed);
         st.last_slot.store(w.start as u64, Ordering::Relaxed);

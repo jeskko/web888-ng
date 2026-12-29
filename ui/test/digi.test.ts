@@ -93,11 +93,36 @@ test("rows carry the slot time and the RF frequency", () => {
   assert.deepEqual(rows, [{ t: 1_700_000_015, mode: "ft8", rf: 14_075_234.5, snr: -10, dt: 0.2, text: "CQ N0CALL FN42" }]);
 });
 
+test("FT2's slots reach into the next, and its rows have their period's time", () => {
+  const m = MODES.ft2;
+  const t0 = 1_700_000_003;
+  const slots = run(new Slotter(m.period, m.collect), t0, (30 * 12_000) / 600);
+  assert.deepEqual(
+    slots.map((s) => s.start),
+    [1_700_000_010, 1_700_000_017.5],
+  );
+  for (const s of slots) {
+    assert.equal(s.audio.length, 10 * 12_000);
+    assert.equal(s.audio[0], (s.start - t0) * 12_000);
+  }
+  const decodes = [
+    { snr: -5, dt: 0.1, hz: 1000, text: "CQ K1ABC FN42" },
+    { snr: -5, dt: 0.4, hz: 1500, text: "K1ABC W9XYZ EN37", at: 3.75 },
+  ];
+  const rows = toRows({ ms: 1, cut: false, decodes }, "ft2", 14_084_000, 1_700_000_010);
+  assert.deepEqual(
+    rows.map((r) => r.t),
+    [1_700_000_010, 1_700_000_013.75],
+  );
+});
+
 test("modes, dials and budgets", () => {
   assert.equal(MODES.ft8.dials.find((d) => d.band === "20m")!.hz, 14_074_000);
   assert.equal(MODES.ft4.dials.find((d) => d.band === "40m")!.hz, 7_047_500);
   assert.equal(MODES.wspr.dials.find((d) => d.band === "30m")!.hz, 10_138_700);
+  assert.equal(MODES.ft2.dials.find((d) => d.band === "20m")!.hz, 14_084_000);
   assert.equal(budgetMs("ft4"), 6500);
+  assert.equal(new Set(Object.values(MODES).map((m) => m.id)).size, 4);
 });
 
 test("a timed frame sets the sample clock exactly", () => {

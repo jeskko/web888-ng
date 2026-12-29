@@ -102,11 +102,11 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 
 | decoder | stock | Kiwi | OWRX+ | ng | plan |
 |---|---|---|---|---|---|
-| FT8/FT4/FST4W autorun → PSKReporter, MQTT | ✓ | ✓ | ✓ | ✓ FT8/FT4 (M4; on a unit: FT8 on ten bands, ~800 spots/min), FST4W not done | FST4W if asked |
+| FT8/FT4/FST4W autorun → PSKReporter, MQTT | ✓ | ✓ | ✓ | ✓ FT8/FT4 (M4) and FT2 (on a unit: FT8 on ten bands, ~800 spots/min), FST4W not done | FST4W if asked |
 | WSPR autorun → WSPRnet, MQTT | ✓ | ✓ | ✓ | ✓ (M4) | – |
 | Autorun pre-empted by users, resumes after | ~ (stock #55: doesn't resume) | ✓ | – | ✓ skimmers yield and resume (`skimmers_yield`); with the channelizer's 64 receivers they rarely have to; short of CPU, the ones with the least to lose go first | – |
 | JTTY (Finnish teletype) | ✗ | ✗ | ✗ | ✓ in the browser (v0.6.0, WASM); not as a skimmer (the A9 is 4x too slow) | – |
-| FT8/FT4/WSPR on the user's frequency, in the browser | ✗ | ✗ | ✓ (server-side) | ✓ (WASM, the skimmers' decoders; not reported; `m4-skimmers.md` §10) | – |
+| FT8/FT4/FT2/WSPR on the user's frequency, in the browser | ✗ | ✗ | ✓ (server-side) | ✓ (WASM, the skimmers' decoders; not reported; `m4-skimmers.md` §10) | – |
 | CW decoder (single) | ✓ | ✓ | ✓ | ✓ every signal in the passband, classical or neural (browser) | – |
 | CW skimmer (multi-signal; RBN?) | ✓ | ✓ exp. | ✗ | ~ in the browser over a 40 kHz bin (wide skimming); not on the unit (A9: 5.7x real time a busy bin) | later (off the unit) |
 | FSK/RTTY, NAVTEX, DSC, SITOR | ✓ | ✓ | ✓ | ✓ RTTY/FSK (parameters detected), NAVTEX, DSC; no SITOR-A | – |

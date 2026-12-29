@@ -76,7 +76,7 @@ pick a dial from the list of common frequencies; messages come with their UTC
 time and RF frequency.
 
 How they work: [m8-browser-decoders.md](m8-browser-decoders.md), and for
-FT8, FT4 and WSPR [m4-skimmers.md](m4-skimmers.md) §10.
+FT8, FT4, FT2 and WSPR [m4-skimmers.md](m4-skimmers.md) §10.
 
 ## Frequency labels and the band ribbon
 
@@ -88,7 +88,7 @@ tune there, in its mode.
 |---|---|
 | **Broadcast** | EiBi's shortwave schedule, only what is on the air now |
 | **Utility** | time signals, maritime safety (DSC, NAVTEX, distress voice), aeronautical (VOLMET, North Atlantic, SAR), weather fax, DWD RTTY, the NCDXF beacons |
-| **Amateur** | digital-mode dials (FT8, FT4, WSPR, JS8...), calling, QRP, SSTV and emergency frequencies of the IARU region |
+| **Amateur** | digital-mode dials (FT8, FT4, FT2, WSPR, JS8...), calling, QRP, SSTV and emergency frequencies of the IARU region |
 | **Station** | the receiver's own list (yellow) |
 | **DX spots** | live DX cluster spots in the receiver's range, the latest of each station on each band (orange; the spotter, comment and time on hover), from [Spothole](https://spothole.app) |
 
@@ -134,9 +134,9 @@ Where the data comes from, and its terms:
 The **Map** button (on the phone under **More**) shows the stations heard on a
 world map beside the waterfall:
 
-* **Skimmers:** senders of the skimmers' FT8, FT4 and WSPR spots, placed by
+* **Skimmers:** senders of the skimmers' FT8, FT4, FT2 and WSPR spots, placed by
   the locator in the message or one the same call sent earlier;
-* **Browser:** what this browser decoded itself (the FT8/FT4/WSPR button);
+* **Browser:** what this browser decoded itself (the FT8/FT4/FT2/WSPR button);
 * **DX spots:** the live DX spots whose station has a known place, with the
   line from the spotter.
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// FT8, FT4 and WSPR decoded in this browser from this receiver's audio, on
+// FT8, FT4, FT2 and WSPR decoded in this browser from this receiver's audio, on
 // the frequency the user tunes (the skimmers' decoders, run here):
 // its list beside the waterfall with the
 // mode, the common dial frequencies and the deeper search. Nothing
@@ -33,7 +33,7 @@ function StatusLine() {
   else if (d.next !== null) parts.push(t("next slot {time}", { time: utcTime(d.next) }));
   else parts.push(t("waiting for audio"));
   return (
-    <p class="dim digi-status" // i18n: slot = the fixed 15 s (FT8), 7.5 s (FT4) or 2 min (WSPR) time period in which one transmission is sent and decoded
+    <p class="dim digi-status" // i18n: slot = the fixed 15 s (FT8), 7.5 s (FT4, FT2) or 2 min (WSPR) time period in which one transmission is sent and decoded
       title={d.clock ? t("Slots on the receiver's clock") : t("Slots on this computer's clock (the receiver's isn't known yet)")}>
       {parts.join(" · ")}
       {!d.clock && ` · ${t("local clock")}`}

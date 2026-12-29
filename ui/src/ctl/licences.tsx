@@ -36,7 +36,7 @@ const ported = (): [string, preact.ComponentChildren][] => [
     ),
   ],
   [
-    "FT8 / FT4",
+    "FT8 / FT4 / FT2",
     tx("Code tables and the decoder's first structure from {lib} (MIT, © 2018 Kārlis Goba); the protocol by Franke, Somerville and Taylor (QEX 2020).", {
       lib: <A href="https://github.com/kgoba/ft8_lib">ft8_lib</A>,
     }),

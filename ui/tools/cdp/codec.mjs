@@ -38,9 +38,9 @@ const choose = async (label) => {
 };
 await status("start");
 await p.shot(`${out}/codec.png`);
-await decoder(p, "FT8/FT4/WSPR");
+await decoder(p, "FT8/FT4/FT2/WSPR");
 await status("FT8 decoder open");
-await decoder(p, "FT8/FT4/WSPR", false);
+await decoder(p, "FT8/FT4/FT2/WSPR", false);
 await status("FT8 decoder closed");
 await choose("μ-law");
 await status("μ-law chosen");

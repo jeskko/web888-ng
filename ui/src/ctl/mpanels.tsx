@@ -31,7 +31,7 @@ import { TcPanel } from "./timecode.tsx";
 
 /** By the label in the panels' list. */
 const PANELS: Record<string, ComponentType> = {
-  "FT8/FT4/WSPR": DigiPanel,
+  "FT8/FT4/FT2/WSPR": DigiPanel,
   CW: CwPanel,
   RTTY: RttyPanel,
   PSK: PskPanel,

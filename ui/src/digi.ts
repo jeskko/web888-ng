@@ -1,18 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// FT8, FT4 and WSPR decoded in the browser from this receiver's audio
+// FT8, FT4, FT2 and WSPR decoded in the browser from this receiver's audio
 // (pure parts, unit-tested): the modes and their dial frequencies, the
 // clocks that put the audio on UTC, the slots cut from it for the decoder
 // (digi/worker.ts: the skimmers' decoders in WebAssembly), and the rows
 // listed. Nothing decoded here leaves the browser (no PSKReporter, no
 // WSPRnet).
 
-export type DigiMode = "ft8" | "ft4" | "wspr";
+export type DigiMode = "ft8" | "ft4" | "ft2" | "wspr";
 
 export interface ModeInfo {
   label: string;
   /** The decoder's number (crates/digi-wasm). */
   id: number;
-  /** Slot length and how much of it is decoded, seconds (the skimmers'). */
+  /** Slot length and how much is decoded from its start, seconds (the
+   * skimmers'). FT2's slots are two of its 3.75 s periods each, and what
+   * starts in them may end in the next. */
   period: number;
   collect: number;
   /** USB passband for it (Hz above the dial). */
@@ -60,6 +62,25 @@ export const MODES: Record<DigiMode, ModeInfo> = {
       ["12m", 24919],
       ["10m", 28180],
       ["6m", 50318],
+    ]),
+  },
+  ft2: {
+    label: "FT2",
+    id: 3,
+    period: 7.5,
+    collect: 10,
+    passband: { lo: 100, hi: 3200 },
+    dials: dials([
+      ["160m", 1843],
+      ["80m", 3578],
+      ["60m", 5360],
+      ["40m", 7052],
+      ["30m", 10144],
+      ["20m", 14084],
+      ["17m", 18108],
+      ["15m", 21144],
+      ["12m", 24923],
+      ["10m", 28184],
     ]),
   },
   wspr: {
@@ -239,7 +260,7 @@ export class Slotter {
         if (i0 >= 0) out.push({ start, audio: this.slice(i0, Math.floor(this.collect * this.rate)) });
       }
     }
-    this.trim(Math.floor((this.period + 1) * this.rate));
+    this.trim(Math.floor((Math.max(this.period, this.collect) + 1) * this.rate));
     return out;
   }
 
@@ -283,6 +304,8 @@ export interface DigiDecode {
   /** Possibly a false decode (OSD, an unknown hashed call, -20 dB or
    * weaker). */
   uncertain?: boolean;
+  /** The start of its period, seconds from the slot's (FT2). */
+  at?: number;
 }
 
 /** A slot's result. */
@@ -294,7 +317,7 @@ export interface DigiResult {
 
 /** A decode as listed. */
 export interface DigiRow {
-  /** UTC of its slot. */
+  /** UTC of its slot (FT2: of its period). */
   t: number;
   mode: DigiMode;
   /** RF frequency (USB: dial + audio). */
@@ -311,7 +334,7 @@ export const DIGI_KEEP = 1000;
 
 export function toRows(r: DigiResult, mode: DigiMode, dial: number, start: number): DigiRow[] {
   return r.decodes.map((d) => ({
-    t: start,
+    t: start + (d.at ?? 0),
     mode,
     rf: dial + d.hz,
     snr: d.snr,

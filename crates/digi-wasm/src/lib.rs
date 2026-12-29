@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The skimmers' decoders (FT8, FT4: web888-ftx; WSPR: web888-wspr) for
+//! The skimmers' decoders (FT8, FT4, FT2: web888-ftx; WSPR: web888-wspr) for
 //! the web UI: built for wasm32-unknown-unknown (`scripts/build-wasm.sh`)
 //! and run in a Web Worker (`ui/src/digi/worker.ts`) on the audio of the
 //! user's own receiver. A plain C ABI, one set of decoders per instance;
@@ -8,12 +8,13 @@
 //! * `digi_buffer(n)`: room for n samples (12 kHz mono f32, from the slot
 //!   boundary); returns where the caller writes them
 //! * `digi_decode(mode, deep, n, budget_ms)`: decodes them as one slot
-//!   of `mode` (0 FT8, 1 FT4, 2 WSPR) with the skimmers' settings, or
+//!   of `mode` (0 FT8, 1 FT4, 2 WSPR, 3 FT2) with the skimmers' settings, or
 //!   (`deep` 1) a deeper search ([`deep`]), stopping after `budget_ms`
 //!   (0: no limit); returns the length of the JSON at `digi_output()`:
-//!   `{"ms":..,"cut":..,"decodes":[{"snr":..,"dt":..,"hz":..,"text":..,"drift":..,"uncertain":true}]}`
+//!   `{"ms":..,"cut":..,"decodes":[{"snr":..,"dt":..,"hz":..,"text":..,"drift":..,"uncertain":true,"at":3.75}]}`
 //!   (`hz` above the dial; `dt` from the mode's nominal start; `drift`
-//!   for WSPR only, Hz)
+//!   for WSPR only, Hz; `at` when it isn't 0: FT2's slots are two of its
+//!   periods, and this is the start of the decode's, s from the slot's)
 //! * `digi_reset()`: forget the callsigns heard (another band)
 //!
 //! The host provides `env.web888_now_ms()` (`performance.now()`) for the
@@ -23,11 +24,12 @@ use std::cell::RefCell;
 use std::fmt::Write;
 use std::time::Duration;
 use web888_clock::Instant;
-use web888_ftx::{ft4, ft8, msg::CallHashes};
+use web888_ftx::{ft2, ft4, ft8, msg::CallHashes};
 
 pub const FT8: u32 = 0;
 pub const FT4: u32 = 1;
 pub const WSPR: u32 = 2;
+pub const FT2: u32 = 3;
 
 /// A decode as reported.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,13 +41,16 @@ pub struct Row {
     pub drift: Option<f32>,
     /// Possibly a false decode (`web888_ftx::ft8::uncertain`).
     pub uncertain: bool,
+    /// The start of its period, s from the slot's (FT2: two to a slot).
+    pub at: f32,
 }
 
 /// The deeper search a browser can afford (doc/m4-skimmers.md §3.3,
 /// 2026-11-12): more passes, weaker candidates and more of them, no sync
 /// symbol gates; WSPR with wsprd's own Fano limit. On the corpora FT8
 /// finds 1.2-1.3 % more of jt9's decodes for 2.3 times the time, FT4 a
-/// little more for 4.5 times (a few % of a core for one band).
+/// little more for 4.5 times (a few % of a core for one band). FT2 as
+/// FT4.
 pub fn deep() -> (ft8::Config, ft4::Config, web888_wspr::Config) {
     let f8 = ft8::Config {
         passes: 4,
@@ -80,6 +85,7 @@ pub fn deep() -> (ft8::Config, ft4::Config, web888_wspr::Config) {
 pub struct Decoders {
     ft8: [Option<ft8::Decoder>; 2],
     ft4: [Option<ft4::Decoder>; 2],
+    ft2: [Option<ft2::Decoder>; 2],
     wspr: [Option<web888_wspr::Decoder>; 2],
     hashes: CallHashes,
 }
@@ -104,6 +110,7 @@ impl Decoders {
                     hz: d.freq as f64,
                     text: d.message.text,
                     drift: None,
+                    at: 0.0,
                 })
                 .collect()
         };
@@ -126,6 +133,18 @@ impl Decoders {
                 let rows = ftx(d.decode_until(audio, &mut self.hashes, deadline));
                 (rows, d.stats.cut_short != cut)
             }
+            FT2 => {
+                let d = self.ft2[k].get_or_insert_with(|| ft2::Decoder::new(c4));
+                let cut = d.cut_short;
+                let found = d.decode_slot(audio, &mut self.hashes, deadline);
+                let (at, ds): (Vec<f32>, Vec<_>) = found.into_iter().unzip();
+                let rows = ftx(ds)
+                    .into_iter()
+                    .zip(at)
+                    .map(|(r, at)| Row { at, ..r })
+                    .collect();
+                (rows, d.cut_short != cut)
+            }
             WSPR => {
                 let d = self.wspr[k].get_or_insert_with(|| web888_wspr::Decoder::new(cw));
                 let cut = d.cut_short;
@@ -139,6 +158,7 @@ impl Decoders {
                         text: d.message.text,
                         drift: Some(d.drift),
                         uncertain: false,
+                        at: 0.0,
                     })
                     .collect();
                 (rows, d.cut_short != cut)
@@ -189,6 +209,9 @@ pub fn to_json(ms: f64, cut: bool, rows: &[Row]) -> String {
         }
         if r.uncertain {
             s.push_str(",\"uncertain\":true");
+        }
+        if r.at != 0.0 {
+            let _ = write!(s, ",\"at\":{}", r.at);
         }
         s.push('}');
     }
@@ -265,6 +288,7 @@ mod tests {
                 text: "CQ \"N0CALL\" FN42".into(),
                 drift: None,
                 uncertain: true,
+                at: 0.0,
             },
             Row {
                 snr: -20.0,
@@ -273,11 +297,12 @@ mod tests {
                 text: "N0CALL FN42 37".into(),
                 drift: Some(-1.0),
                 uncertain: false,
+                at: 3.75,
             },
         ];
         assert_eq!(
             to_json(12.34, false, &rows),
-            r#"{"ms":12.3,"cut":false,"decodes":[{"snr":-12,"dt":0.21,"hz":1234.6,"text":"CQ \"N0CALL\" FN42","uncertain":true},{"snr":-20,"dt":1.00,"hz":1500.2,"text":"N0CALL FN42 37","drift":-1}]}"#
+            r#"{"ms":12.3,"cut":false,"decodes":[{"snr":-12,"dt":0.21,"hz":1234.6,"text":"CQ \"N0CALL\" FN42","uncertain":true},{"snr":-20,"dt":1.00,"hz":1500.2,"text":"N0CALL FN42 37","drift":-1,"at":3.75}]}"#
         );
         assert_eq!(
             to_json(0.0, true, &[]),

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! FT8 and FT4 for the web888d skimmers (`doc/m4-skimmers.md` §2.1).
+//! FT8, FT4 and FT2 for the web888d skimmers (`doc/m4-skimmers.md` §2.1).
 //!
 //! The code tables, and the first version of the decoder's structure,
 //! come from ft8_lib (MIT, Copyright (c) 2018 Kārlis Goba; RaspSDR's fork
@@ -10,6 +10,7 @@
 mod coarse;
 pub mod crc;
 mod delay;
+pub mod ft2;
 pub mod ft4;
 pub mod ft8;
 pub mod js8;
