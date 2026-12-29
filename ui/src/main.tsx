@@ -30,6 +30,7 @@ import { PskPanel } from "./ctl/psk.tsx";
 import { DgpsPanel } from "./ctl/dgps.tsx";
 import { DrmPanel } from "./ctl/drm.tsx";
 import { FreedvPanel } from "./ctl/freedv.tsx";
+import { AlePanel } from "./ctl/ale.tsx";
 import { HfdlPanel } from "./ctl/hfdl.tsx";
 import { Js8Panel } from "./ctl/js8.tsx";
 import { ImgPanel } from "./ctl/img.tsx";
@@ -209,6 +210,7 @@ function App() {
         <DgpsPanel />
         <TcPanel />
         <HfdlPanel />
+        <AlePanel />
         <FreedvPanel />
         <DrmPanel />
         <Js8Panel />

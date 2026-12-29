@@ -24,6 +24,10 @@ test("frames join into messages per frequency", () => {
   m = applyJs8(m, "normal", [fr(1000, 2, "TNX 73")], 130, rf);
   const a = m.find((x) => x.from === "N0ABC")!;
   assert.deepEqual([a.text, a.done, a.partial, a.utc, a.last], ["N0ABC: K1ABC GM TNX 73", true, false, 100, 130]);
+  // a period without its frame: the gap shows
+  let g = applyJs8([], "normal", [fr(1000, 1, "N0ABC: K1ABC ", "N0ABC", "directed")], 100, rf);
+  g = applyJs8(applyJs8(g, "normal", [], 115, rf), "normal", [fr(1000, 2, "73")], 130, rf);
+  assert.equal(g[0].text, "N0ABC: K1ABC …73");
   // a frame with no message open: partial
   m = applyJs8(m, "normal", [fr(2000, 0, "LO ")], 145, rf);
   assert.equal(m[0].partial, true);

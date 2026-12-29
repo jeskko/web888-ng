@@ -134,7 +134,7 @@ Where the data comes from, and its terms:
 The **Map** button (on the phone under **More**) shows the stations heard on a
 world map beside the waterfall:
 
-* **Skimmers:** senders of the skimmers' FT8, FT4, FT2 and WSPR spots, placed by
+* **Skimmers:** senders of the skimmers' FT8, FT4, FT2, WSPR and JS8 spots, placed by
   the locator in the message or one the same call sent earlier;
 * **Browser:** what this browser decoded itself (the FT8/FT4/FT2/WSPR button);
 * **DX spots:** the live DX spots whose station has a known place, with the

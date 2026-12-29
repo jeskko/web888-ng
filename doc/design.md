@@ -319,7 +319,7 @@ to a common spot bus: the UI, PSKReporter, WSPRnet, syslog and MQTT
 | M5 ✅ | Kiwi protocol (feature `kiwi`) ported from upstream (`doc/m5-kiwi.md`): SND (PCM, ADPCM, IQ) on web-class leases, W/F on the shared views, `/status`, `/VER` ✅; kiwirecorder ✅ (sim, and the unit with real signals: FT8 decodes as the skimmer's), SuperSDR ✅ (2026-11-11); open: a measured dBm calibration (-12 dB provisional) | kiwirecorder/SuperSDR work |
 | M6 ✅ | open-FPGA extras: timestamps, overflow/peak status, IRQ-driven I/O (open driver ✅, IRQ-driven); core: the channelizer bitstream (web888-ng-hw `docs/channelizer.md`, released in hw v0.3.0) ✅ and web888d's bins mode (`doc/m6-channelizer.md`, v0.4.0/v0.5.0): 32 tuner receivers (64 since v0.25.0), full-band waterfall and zooms from the bins, on a Web-888 since 2026-10-29; the zoom engine (v0.9.0); VHF on the VHF channelizer (v0.10.0, experimental); the os default since os v0.7.0; GPS timestamps (v0.20.0) | GPS-timestamped IQ |
 | M7 ✅ | the phone's own layout (`doc/m7-mobile-ui.md`, v0.7.0) | usable with a thumb |
-| M8 ✅ | decoders, a signal identifier and noise reduction in the browser (`doc/m8-browser-decoders.md`, from v0.14.0) | its todo list; ALE and Olivia left |
+| M8 ✅ | decoders, a signal identifier and noise reduction in the browser (`doc/m8-browser-decoders.md`, from v0.14.0) | its todo list; Olivia left |
 | M9 ✅ | TDoA in the browser: locating a transmitter from several receivers (`doc/m9-tdoa.md`, v0.24.0) | a map from three receivers |
 
 What is left is in `doc/feature-gap.md` §3.2.

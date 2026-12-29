@@ -87,7 +87,8 @@ export function applyJs8(prev: Js8Msg[], sub: Js8Submode, frames: Js8Frame[], st
     const open = f.flags & 1 ? undefined : msgs.find((x) => !x.done && x.sub === sub && Math.abs(x.rf - at) <= NEAR_TONES * m.baud && x.last < start);
     if (open) {
       Object.assign(open, {
-        text: open.text + f.text,
+        // the frames come in consecutive periods: "…" for those not heard
+        text: open.text + (start - open.last > 1.5 * m.period ? "…" : "") + f.text,
         last: start,
         snr: f.snr,
         rf: at,

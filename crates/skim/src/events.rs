@@ -41,6 +41,7 @@ pub fn mode_name(m: SkimMode) -> &'static str {
         SkimMode::Ft4 => "FT4",
         SkimMode::Ft2 => "FT2",
         SkimMode::Wspr => "WSPR",
+        SkimMode::Js8 => "JS8",
     }
 }
 

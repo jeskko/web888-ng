@@ -9,4 +9,5 @@ repository.workspace = true
 [dependencies]
 num-complex.workspace = true
 rustfft.workspace = true
+web888-clock.workspace = true
 web888-ftx.workspace = true

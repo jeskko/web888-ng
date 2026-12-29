@@ -60,7 +60,8 @@ struct Timing {
 /// Both are searched up to about a second late.
 fn timing(mode: SkimMode) -> Timing {
     match mode {
-        SkimMode::Ft8 => Timing {
+        // (JS8's Normal speed is FT8's waveform)
+        SkimMode::Ft8 | SkimMode::Js8 => Timing {
             period: 15.0,
             collect: 14.0,
             done_by: 15.0 + 13.5,
@@ -144,6 +145,8 @@ const RECENT_ALPHA: f64 = 0.25;
 pub struct Calls {
     ftx: Mutex<web888_ftx::msg::CallHashes>,
     wspr: Mutex<web888_wspr::msg::HashTable>,
+    /// JS8's messages going on.
+    js8: Mutex<web888_js8::Joiner>,
 }
 
 /// The lock, whatever a decoder that panicked with it left behind.
@@ -371,8 +374,8 @@ impl Job for BandJob {
         self.audio.clear();
         self.usb.block(b, ch, &mut self.audio);
         // Audio sample i (counted since the audio restarted) is frame
-        // base + i * decimation; the filter's delay is a millisecond, well
-        // inside FT8's timing tolerance.
+        // base + i * decimation; the filter's delay is 1-4 ms, well inside
+        // FT8's timing tolerance.
         let r = self.rx_rate / AUDIO_RATE;
         let base = *self.audio_base.get_or_insert(b.first_frame as f64);
         let first = self.audio_count;
@@ -461,6 +464,22 @@ fn decode_wspr(
     out
 }
 
+/// A JS8 message in one line; "…" where its beginning or end is missing.
+fn js8_text(m: &web888_js8::Message) -> String {
+    let text = m.text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let (a, b) = (
+        if m.begun { "" } else { "… " },
+        if m.ended { "" } else { " …" },
+    );
+    format!("{a}{text}{b}")
+}
+
+/// Whether a JS8 sender is a station's callsign: a part of it is one
+/// (`DL/N0ABC`), and it isn't a group.
+fn js8_station(call: &str) -> bool {
+    !call.starts_with(['@', '<']) && call.split('/').any(web888_ftx::msg::plausible_call)
+}
+
 /// `f`'s result, or none when it panicked: one bad slot mustn't end the
 /// decoder thread (with it all spots, on a board with one, while the
 /// receiver seems well).
@@ -474,6 +493,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
     let mut ft4 = web888_ftx::ft4::Decoder::new(Default::default());
     let mut ft2 = web888_ftx::ft2::Decoder::new(Default::default());
     let mut wspr = web888_wspr::Decoder::new(Default::default());
+    let mut js8 = web888_js8::Frames::new();
     loop {
         let (w, waiting, others, decoders, turn) = {
             let mut q = queue.work.lock().unwrap();
@@ -515,7 +535,11 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
         let share = share(w.left(now).max(0.0), decoders, expected(st), others);
         let deadline = now + Duration::from_secs_f64(share);
         let cpu0 = thread_cpu();
-        let cut0 = ft8.stats.cut_short + ft4.stats.cut_short + ft2.cut_short + wspr.cut_short;
+        let cut0 = ft8.stats.cut_short
+            + ft4.stats.cut_short
+            + ft2.cut_short
+            + wspr.cut_short
+            + js8.cut_short;
         // on air: the converter's offset added
         let dial = w.band.cfg.dial + w.band.offset_hz;
         let spot = |mode, freq: f64, snr, dt, message: String, sender, grid, uncertain| Spot {
@@ -573,6 +597,24 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                 }
                 spots
             }
+            SkimMode::Js8 => {
+                let sm = web888_js8::Submode::Normal;
+                let frames = js8.decode_until(sm, &w.audio, Some(deadline));
+                held(&w.band.calls.js8)
+                    .push(sm, w.start, &frames)
+                    .into_iter()
+                    .map(|m| {
+                        let text = js8_text(&m);
+                        let grid = m.locator();
+                        let sender = m.from.filter(|c| js8_station(c));
+                        Spot {
+                            // (the last frame's: a message takes minutes)
+                            time: m.last,
+                            ..spot("JS8", m.freq as f64, m.snr, m.dt, text, sender, grid, false)
+                        }
+                    })
+                    .collect()
+            }
             SkimMode::Wspr => decode_wspr(&mut wspr, &w.band.calls, &w.audio, deadline)
                 .into_iter()
                 .map(|d| {
@@ -599,13 +641,19 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
             ft4 = web888_ftx::ft4::Decoder::new(Default::default());
             ft2 = web888_ftx::ft2::Decoder::new(Default::default());
             wspr = web888_wspr::Decoder::new(Default::default());
+            js8 = web888_js8::Frames::new();
             continue;
         };
         let cpu = (thread_cpu() - cpu0).as_micros() as u64;
         st.cpu_us.fetch_add(cpu, Ordering::Relaxed);
         st.last_cpu_us.store(cpu, Ordering::Relaxed);
         st.slots.fetch_add(1, Ordering::Relaxed);
-        let cut = ft8.stats.cut_short + ft4.stats.cut_short + ft2.cut_short + wspr.cut_short - cut0;
+        let cut = ft8.stats.cut_short
+            + ft4.stats.cut_short
+            + ft2.cut_short
+            + wspr.cut_short
+            + js8.cut_short
+            - cut0;
         st.cut_short.fetch_add(cut, Ordering::Relaxed);
         st.last_cut.store(cut > 0, Ordering::Relaxed);
         st.last_slot.store(w.start as u64, Ordering::Relaxed);
@@ -808,6 +856,33 @@ impl Drop for Skimmers {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn js8_messages_as_spots() {
+        for c in ["N0ABC", "K1ABC/P", "DL/K1ABC", "K1ABC/QRP"] {
+            assert!(js8_station(c), "{c}");
+        }
+        for c in ["@ALLCALL", "@DX/NA", "<....>", "HELLO", ""] {
+            assert!(!js8_station(c), "{c}");
+        }
+        let mut m = web888_js8::Message {
+            submode: web888_js8::Submode::Normal,
+            first: 0.0,
+            last: 15.0,
+            freq: 1000.0,
+            dt: 0.0,
+            snr: -10.0,
+            text: "N0ABC: @ALLCALL  HI\nALL ".into(),
+            begun: true,
+            ended: true,
+            from: None,
+            to: None,
+            grid: None,
+        };
+        assert_eq!(js8_text(&m), "N0ABC: @ALLCALL HI ALL");
+        (m.begun, m.ended) = (false, false);
+        assert_eq!(js8_text(&m), "… N0ABC: @ALLCALL HI ALL …");
+    }
 
     #[test]
     fn a_panicking_slot_is_survived() {

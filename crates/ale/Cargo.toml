@@ -1,0 +1,11 @@
+[package]
+name = "web888-ale"
+description = "2G ALE (MIL-STD-188-141 appendix A) decoder: calls, soundings and messages"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+num-complex.workspace = true
+rustfft.workspace = true

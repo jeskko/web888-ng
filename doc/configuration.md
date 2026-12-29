@@ -121,7 +121,7 @@ each band and mode:
 
 ```toml
 [[skimmer]]
-mode = "ft8"            # ft8 | ft4 | ft2 | wspr
+mode = "ft8"            # ft8 | ft4 | ft2 | wspr | js8
 dial = 7074000.0        # USB dial, Hz
 hours = "18-06"         # UTC; empty: always
 metric = 10             # optional: shed sooner than the default 0 when the
@@ -161,6 +161,10 @@ after it). They can also be entered on the admin page's **Configuration**.
 * **FT2** (new in 2026; dials 1843, 3578, 5360, 7052, 10144, 14084, 18108,
   21144, 24923, 28184) isn't in the set: few stations use it so far, most of
   them on 14084, and a band costs 5-6 % of a core, quiet or busy.
+* **JS8** (JS8Call at its Normal speed; dials 1842, 3578, 7078, 10130, 14078,
+  18104, 21078, 24922, 28078) isn't in the set either: a band is cheap
+  (0.2 s of the A9 per 15 s period, 0.4 s on a busy 40 m), but few stations use it. A spot is a whole message, so it comes
+  when the message ends. The other speeds are decoded in the browser only.
 * **Receivers:** one each, 18 of the channelizer's 64. With a bitstream of
   fewer, keep the bands you care about, or share receivers by the hour:
 
@@ -181,14 +185,14 @@ close earlier. The receiver's own numbers are better than any table: the
 spots and CPU time of each band are in `/metrics` ([metrics.md](metrics.md)).
 
 The dials are the usual ones; the 60 m band differs between countries.
-Uploading is set apart, below: FT8, FT4 and FT2 go to PSK Reporter, WSPR to
+Uploading is set apart, below: FT8, FT4, FT2 and JS8 go to PSK Reporter, WSPR to
 WSPRnet.
 
 ## Reports, syslog, MQTT
 
 ```toml
 [report]
-pskreporter = true      # FT8/FT4/FT2, 5-minute batches
+pskreporter = true      # FT8/FT4/FT2/JS8, 5-minute batches
 wsprnet = true          # WSPR
 
 [syslog]

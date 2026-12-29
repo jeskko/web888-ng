@@ -41,7 +41,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
     a signal identifier that names and labels what is in view.
   * The clock: GPS and time-code stations to chrony, NTP for the LAN.
   * TDoA in the browser from several receivers.
-* **Behind:** ALE, a public listing, IQ servers for SDR programs
+* **Behind:** a public listing, IQ servers for SDR programs
   (rtl_tcp, SpyServer), a measured S-meter.
 
 ## 2. Gaps by area
@@ -102,7 +102,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 
 | decoder | stock | Kiwi | OWRX+ | ng | plan |
 |---|---|---|---|---|---|
-| FT8/FT4/FST4W autorun → PSKReporter, MQTT | ✓ | ✓ | ✓ | ✓ FT8/FT4 (M4) and FT2 (on a unit: FT8 on ten bands, ~800 spots/min), FST4W not done | FST4W if asked |
+| FT8/FT4/FST4W autorun → PSKReporter, MQTT | ✓ | ✓ | ✓ | ✓ FT8/FT4 (M4), FT2 and JS8 (on a unit: FT8 on ten bands, ~800 spots/min), FST4W not done | FST4W if asked |
 | WSPR autorun → WSPRnet, MQTT | ✓ | ✓ | ✓ | ✓ (M4) | – |
 | Autorun pre-empted by users, resumes after | ~ (stock #55: doesn't resume) | ✓ | – | ✓ skimmers yield and resume (`skimmers_yield`); with the channelizer's 64 receivers they rarely have to; short of CPU, the ones with the least to lose go first | – |
 | JTTY (Finnish teletype) | ✗ | ✗ | ✗ | ✓ in the browser (v0.6.0, WASM); not as a skimmer (the A9 is 4x too slow) | – |
@@ -114,7 +114,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | Time codes (DCF77, MSF, WWVB, …) | ✓ | ✓ | ✗ | ✓ DCF77, MSF, TDF, RBU, DCF39, WWVB, JJY, BPC, WWV/WWVH, in the browser and on the unit (they set its clock) | – |
 | DGPS beacons (RTCM SC-104) | ✗ | ✗ | ✗ | ✓ in the browser (v0.18.0) | – |
 | HFDL | ✓ (opt.) | ✓ | ✓ | ✓ in the browser (own decoder), aircraft on the map | – |
-| ALE 2G | ✓ | ✓ | ✗ | ✗ | later |
+| ALE 2G | ✓ | ✓ | ✗ | ✓ in the browser: calls, soundings, AMD and DTM messages (2026-12-29) | – |
 | AIS, ACARS (VHF airband mode) | ✓ | ✗ | ✓ | ✗ (ACARS 131.5 MHz is in the VHF range; AIS 162 MHz is not, at 98.304 MHz) | with **V** |
 | MFSK (digi_modes), STANAG-4285, Loran-C, IBP scan | ✓ | ✓ | ~ | ✗ | omit (IBP: maybe as a UI tool) |
 | S-meter graph, IQ display, space weather | ✓ | ✓ | ✗ | ~ constellations and eye diagrams of decoded signals (v0.28.0), space weather (NOAA's scales, Kp, the highest usable frequency now; v0.27.0) | later (small, client side) |
@@ -209,7 +209,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 5. **V — the rest**: ACARS on VHF, 110.592 MHz on the channelizer (a
    fractional rate) if marine VHF is wanted.
 6. **Later**: S2 (CW/RTTY skimmers, off the unit), FST4W, rtl_tcp and
-   SpyServer, ACME, themes, ALE, a public listing (§5).
+   SpyServer, ACME, themes, a public listing (§5).
 
 **Omissions** (unchanged unless §5 says otherwise):
 * C-QUAM, MFSK/STANAG-4285/Loran-C

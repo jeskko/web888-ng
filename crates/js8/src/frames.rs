@@ -8,6 +8,7 @@
 use crate::submode::Submode;
 use num_complex::Complex32;
 use rustfft::FftPlanner;
+use web888_clock::Instant;
 use web888_ftx::ft8::{self, Config};
 use web888_ftx::msg::CallHashes;
 
@@ -51,6 +52,8 @@ pub struct Frame {
 pub struct Frames {
     dec: Vec<(Submode, ft8::Decoder)>,
     planner: FftPlanner<f32>,
+    /// Periods the deadline stopped.
+    pub cut_short: u64,
 }
 
 impl Default for Frames {
@@ -64,6 +67,7 @@ impl Frames {
         Frames {
             dec: Vec::new(),
             planner: FftPlanner::new(),
+            cut_short: 0,
         }
     }
 
@@ -89,6 +93,17 @@ impl Frames {
 
     /// Decodes a period of `sm` (its audio from the period's start).
     pub fn decode(&mut self, sm: Submode, audio: &[f32]) -> Vec<Frame> {
+        self.decode_until(sm, audio, None)
+    }
+
+    /// The same, stopping at `deadline` with what was found by then.
+    pub fn decode_until(
+        &mut self,
+        sm: Submode,
+        audio: &[f32],
+        deadline: Option<Instant>,
+    ) -> Vec<Frame> {
+        let mut cut = false;
         let factor = sm.stretch();
         let mut out: Vec<Frame> = Vec::new();
         for &lo in band(sm).0 {
@@ -99,7 +114,10 @@ impl Frames {
             };
             let mut hashes = CallHashes::default();
             let dec = self.decoder(sm);
-            for d in dec.decode(&x, &mut hashes) {
+            let before = dec.stats.cut_short;
+            let found = dec.decode_until(&x, &mut hashes, deadline);
+            cut |= dec.stats.cut_short != before;
+            for d in found {
                 let freq = lo + d.freq * factor as f32;
                 if !(F_MIN..=F_MAX).contains(&freq) || out.iter().any(|f| f.bits == d.bits) {
                     continue;
@@ -115,6 +133,7 @@ impl Frames {
                 });
             }
         }
+        self.cut_short += cut as u64;
         out.sort_by(|a, b| a.freq.total_cmp(&b.freq));
         out
     }

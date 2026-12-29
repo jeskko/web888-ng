@@ -1186,6 +1186,8 @@ pub enum SkimMode {
     Ft4,
     Ft2,
     Wspr,
+    // (JS8Call's Normal speed)
+    Js8,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]

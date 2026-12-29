@@ -21,12 +21,12 @@ pre-release. What each one brought: [Releases](https://github.com/jeskko/web888-
 * **Listening:** waterfall and audio in the browser, on computers and
   phones, for up to 32 or 64 receivers (depending on the bitstream).
   Audio and IQ recording. English, Finnish, Swedish and German.
-* **Decoders in the browser:** FT8, FT4, WSPR, JS8, JTTY, CW, RTTY,
+* **Decoders in the browser:** FT8, FT4, FT2, WSPR, JS8, JTTY, CW, RTTY,
   NAVTEX, DSC, PSK, HF fax, SSTV, HFDL, FreeDV digital voice (RADE V2), DRM
-  broadcasts, DGPS beacons and time stations, and a signal
+  broadcasts, ALE calls, DGPS beacons and time stations, and a signal
   identifier.
-* **Skimmers on the receiver:** FT8, FT4 and WSPR around the clock, with
-  reports to PSKReporter, WSPRnet, syslog and MQTT.
+* **Skimmers on the receiver:** FT8, FT4, FT2, WSPR and JS8 around the
+  clock, with reports to PSKReporter, WSPRnet, syslog and MQTT.
 * **On the waterfall and the map:** broadcast schedules, utility and
   amateur frequencies, band plans, live DX spots, the stations heard,
   propagation forecasts and space weather.

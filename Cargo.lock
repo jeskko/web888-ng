@@ -1699,6 +1699,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "web888-ale"
+version = "0.28.0"
+dependencies = [
+ "num-complex",
+ "rustfft",
+]
+
+[[package]]
+name = "web888-ale-wasm"
+version = "0.28.0"
+dependencies = [
+ "web888-ale",
+]
+
+[[package]]
 name = "web888-clock"
 version = "0.28.0"
 
@@ -1910,6 +1925,7 @@ version = "0.28.0"
 dependencies = [
  "num-complex",
  "rustfft",
+ "web888-clock",
  "web888-ftx",
 ]
 
@@ -2045,6 +2061,7 @@ dependencies = [
  "web888-core",
  "web888-dsp",
  "web888-ftx",
+ "web888-js8",
  "web888-radio",
  "web888-wspr",
 ]

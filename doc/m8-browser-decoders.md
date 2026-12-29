@@ -1,7 +1,7 @@
 # M8: more decoders in the browser (plan B)
 
 Status: the plan of 2026-11-15, **done** but for the items marked later or
-planned in §1 (ALE 2G, Olivia). Done: item 1 (CW; `crates/cw`,
+planned in §1 (Olivia). Done: item 1 (CW; `crates/cw`,
 `crates/cw-wasm`, `ui/src/cw.ts`, `ui/src/ctl/cw.tsx`, §2.1), item 2
 (FSK/RTTY; `crates/fsk`, `crates/fsk-wasm`, `ui/src/rtty.ts`,
 `ui/src/ctl/rtty.tsx`, §2.2), items 3 and 4 (SSTV and HF fax;
@@ -14,7 +14,8 @@ panel, `crates/fsk/src/dsc.rs`, §2.8; time codes, `crates/timecode`,
 `crates/timecode-wasm`, `ui/src/timecode.ts`, `ui/src/ctl/timecode.tsx`,
 §2.9); items 8 and 15 (the signal identifier and labels, §5.3, §5.5), 11
 and 12 (HFDL, JS8, §2.6-2.7), 14 (neural noise reduction, experimental,
-§5.4), DGPS beacons (§2.10), FreeDV (RADE V2, §2.11) and DRM (§2.12).
+§5.4), DGPS beacons (§2.10), FreeDV (RADE V2, §2.11), DRM (§2.12) and
+ALE (§2.13).
 
 ## 1. Todo
 
@@ -33,7 +34,8 @@ and 12 (HFDL, JS8, §2.6-2.7), 14 (neural noise reduction, experimental,
 | 11 | **HFDL** (aircraft data link, 1800 Bd PSK; ARINC 635, dumphfdl GPL-3 as the reference) | new | squitters, logons, position reports and ACARS decoded, checked by their CRCs; aircraft positions and ground stations on the map (§2.6) |
 | 12 | **JS8** (JS8Call: FT8's waveform, its own code and frames; Normal, Fast, Turbo, Slow) | the FT8 decoder, generalised | heartbeats, directed messages and free text, frames joined per frequency; senders with a grid on the map (§2.7) |
 | 16 | **FreeDV** (RADE V2 digital voice) (done, §2.11) | freedv/rade_c (BSD), libopus's FARGAN | the receiver's steps as rade_c's on the same signals; the speech played in the page, faster than real time |
-| 13 | later: ALE 2G, Olivia | new | — |
+| 17 | **ALE** (2G, MIL-STD-188-141) (done, §2.13) | the standard | who calls whom, soundings and their messages, wherever in the passband |
+| 13 | later: Olivia | new | — |
 | 14 | **neural noise reduction** (done, experimental), one model each for SSB voice, CW and AM broadcast (§5.4) | the papers in §5.4; trained like the neural CW | SSB voice and AM speech clearer than the spectral subtraction (`crates/dsp/src/nr.rs`) by Whisper's word errors on real HF recordings, CW elements easier to copy by ear, AM music not damaged, nothing invented at low SNR |
 | 15 | **label every signal** (done, first version, §5.5) | the identifier and `measure.rs` | every signal in the waterfall's view marked with its class, kept up to date as the view moves |
 
@@ -427,6 +429,10 @@ run.
   of the 40 m recording (resampled to 1.92 MS/s for `--backend iq`):
   the three stations that sent grids. Not yet: the wide IQ path.
 
+* **As spots on the unit** (2026-12-29): the Normal speed as a skimmer, m4
+  §2.1. The joining moved to the crate (`join.rs`) for it, and the page
+  now marks a frame it missed with "…" as well.
+
 ### 2.8 DSC (new): done (2026-11-16)
 
 Digital selective calling (ITU-R M.493, written from the Recommendation)
@@ -703,6 +709,49 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   still gave a name fair, those at 3.2, 13.7 and 13.8 MHz poor and not heard.
   Two aimed at South America and West Africa were good or fair and not heard:
   antennas' directions aren't known. To be checked on more days.
+
+### 2.13 ALE, second generation (new): done (2026-12-29)
+
+Automatic link establishment (MIL-STD-188-141, appendix A; FED-STD-1045):
+stations call each other and "sound" on the channels of a net, so that
+radios find a frequency that works. Armed forces, coast guards, embassies and
+aid organisations use it, and amateurs (HFLINK). Written from the
+standard (`crates/ale`, `crates/ale-wasm`).
+
+* **The signal**: 8-FSK, 750 to 2500 Hz in steps of 250, 125 Bd, three bits
+  a tone. A word is 24 bits (a 3-bit preamble and three characters):
+  two Golay (24,12) words, interleaved and sent three times with one bit
+  between, so 49 tones, 392 ms.
+* **Finding it** (`demod.rs`): a spectrum every 16 samples, the eight tones
+  wherever the lowest is between 312 and 1250 Hz (so a dial off by a few
+  hundred Hz doesn't matter), soft bits. A place and time is looked at when
+  at least 20 of the 49 bits of the three copies agree; then both Golay
+  words are decoded softly over all 4096 words. The *fit* of a word (0.5 is
+  noise, 1 perfect) decides: 0.78 starts a transmission with an address word, 0.84
+  with another. From there the words are followed at their 392 ms, forward
+  and back, with a lower limit (0.68).
+* **What is shown** (`frame.rs`): at least two words with a good fit, at least half
+  of them readable. From them: the kind (call, response,
+  acknowledgement, sounding, all-call, any-call, group and net calls), to and from,
+  the commands with an orderwire text (AMD) and data text messages
+  (DTM, with their CRC). A word that wasn't read is shown as such.
+* **The standard's Golay example** has a misprint in its sum
+  (010101100110 is right, as its generator polynomial gives).
+* **Noise and other signals**: none in 126 channel hours of 5.2-12 MHz (every
+  900 Hz of a wide recording). In five minutes of noise the best fit was
+  0.73.
+* **Sensitivity** (synthetic, noise in 2500 Hz): every word right from
+  −6 dB up.
+* **Real signals**: a recorded call with a data text message, whole and its CRC right;
+  a ground station's sounding on 11226 kHz, −1 dB, on the second unit
+  (2026-12-29).
+* **Page**: ALE in the Decoders list: transmissions newest first, with the
+  tuning to put them in the usual place, repeated soundings on one line, the
+  amateur channels. 30 s of audio cost 0.9 s natively.
+  `ui/tools/cdp/ale.mjs` is its page test. The signal identifier's ALE
+  label opens it.
+* **Not done**: LQA and scheduling fields spelled out, linking protection
+  (encrypted words), 3G and 4G ALE.
 
 ## 3. Shared UI
 

@@ -243,7 +243,8 @@ export function Pane() {
       const marks = users.value.filter(followable).map((u) => ({ hz: u.hz, on: u.id === s.listen, name: u.name }));
       const shown = latest(spots.value, Date.now() / 1000).map((p) => ({
         hz: p.hz,
-        text: p.call ?? p.msg,
+        // (JS8 without its sender: free text of any length)
+        text: p.call ?? (p.msg.length > 30 ? `${p.msg.slice(0, 29)}…` : p.msg),
         other: p.mode !== "FT8",
         wspr: p.mode === "WSPR",
         item: p,

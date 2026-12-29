@@ -25,6 +25,7 @@ import { applyPsk, type PskRun, type PskSignal } from "./psk.ts";
 import { applyDgps, type DgpsBeacon, type DgpsRun } from "./dgps.ts";
 import { DRM_HALF, DRM_RATE, drmPart, type DrmStatus } from "./drm.ts";
 import { applyFreedv, FREEDV_RATE, freedvStatus, type FreedvOver, type FreedvStatus } from "./freedv.ts";
+import { applyAle, type AleMsg, type AleRun } from "./ale.ts";
 import { applyHfdl, hfdlCentre, hfdlChannels, hfdlSymbols, type HfdlMsg, type HfdlRun, type HfdlStation, type HfdlSymbols } from "./hfdl.ts";
 import type { SymDecoder } from "./symbols.ts";
 import { applyJs8, JS8_SUBMODES, type Js8Msg, type Js8Result } from "./js8.ts";
@@ -336,6 +337,7 @@ export function connect(): void {
       if (!dgpsWideNow()) dgpsAudio(f);
       tcAudio(f);
       hfdlAudio(f);
+      aleAudio(f);
       js8Audio(f);
       imgAudio(f);
       digiAudio(f);
@@ -1505,6 +1507,69 @@ export function pickHfdl(dial: number): void {
   showAt(c, 2000);
 }
 
+// ---------------------------------------------------------- 2G ALE
+
+/** 2G ALE decoding of the channel this receiver is tuned to (USB), in
+ * this browser (remembered). */
+export const aleOn = signal(load("ale") === "1");
+export const aleMsgs = signal<AleMsg[]>([]);
+export const aleError = signal("");
+let aleWorker: Worker | null = null;
+const aleFeed = new JttyFeed();
+let aleKey = "";
+let aleGen = 0;
+let aleDial = 0;
+
+function aleStart(): Worker {
+  const w = decoder("ale-worker.js", aleError);
+  w.onmessage = (e: MessageEvent) => {
+    const d = e.data as { run?: AleRun; gen?: number; error?: string };
+    if (d.error) aleError.value = d.error;
+    if (!d.run || d.gen !== aleGen) return;
+    aleMsgs.value = applyAle(aleMsgs.value, d.run, Date.now() / 1000, aleDial, aleGen);
+  };
+  return w;
+}
+
+function aleAudio(f: AudioFrame): void {
+  const s = st.value;
+  if (!aleOn.value || !s) return;
+  aleWorker ??= aleStart();
+  if (s.mode !== "usb") return;
+  const key = `${s.hz}|${s.listen ?? ""}`;
+  if (key !== aleKey) {
+    // retuned: a new stream
+    aleKey = key;
+    aleGen++;
+    aleDial = s.hz;
+    aleWorker.postMessage({ reset: true });
+  }
+  const pcm = aleFeed.push(f.pcm, f.rate, f.stereo);
+  aleWorker.postMessage({ pcm, gen: aleGen }, [pcm.buffer]);
+}
+
+export function setAle(on: boolean): void {
+  aleOn.value = on;
+  save("ale", on ? "1" : "0");
+  if (!on && aleWorker) {
+    aleWorker.terminate();
+    aleWorker = null;
+    aleKey = "";
+  }
+}
+
+export function clearAle(): void {
+  aleMsgs.value = [];
+}
+
+/** An ALE channel was picked: USB with the dial there, a passband over
+ * the tones (750-2500 Hz) and some mistuning, in view. */
+export function pickAle(dial: number): void {
+  tune(dial);
+  setModePassband("usb", 300, 2900);
+  showAt(dial + 1625, 2000);
+}
+
 // ---------------------------------------------------------- FreeDV
 
 /** FreeDV digital voice (RADE V2) decoded in this browser and played
@@ -2315,6 +2380,11 @@ export function openSig(row: SigRow, cls: SigClass): void {
       pickHfdl(Math.abs(near - want) <= 1000 ? near : Math.round(want / 1000) * 1000);
       break;
     }
+    case "ale":
+      // the tones' middle is 1625 Hz above the dial, on a round 100 Hz
+      setAle(true);
+      pickAle(Math.round((row.rf - 1625) / 100) * 100);
+      break;
     case "ssb": {
       const lsb = row.rf < 10e6;
       tune(lsb ? row.rf + 1500 : row.rf - 1500);
@@ -2938,6 +3008,7 @@ export const decodersOnAudio = computed(
     (dgpsOn.value && !dgpsWideNow()) ||
     tcOn.value ||
     hfdlOn.value ||
+    aleOn.value ||
     freedvOn.value ||
     js8On.value ||
     imgOn.value ||

@@ -25,7 +25,7 @@ Concretely, done when:
 ```mermaid
 flowchart TD
   hw["hw thread"] -- "RX blocks" --> job["DSP pool: a BandJob per band (Skimmer lease)<br/>channel IQ 48 kS/s → USB audio 12 kS/s<br/>slot buffer aligned to UTC (frame clock)"]
-  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2 · wspr: WSPR-2 (FST4W not done)"]
+  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2 · wspr: WSPR-2 (FST4W not done) · js8: JS8 Normal"]
   dec -- "Spot" --> bus["spot bus (tokio broadcast)"]
   bus --> up["uploads: PSKReporter (IPFIX over UDP),<br/>WSPRnet (HTTP); live signals only"]
   bus --> sinks["log sinks: syslog, MQTT"]
@@ -89,6 +89,51 @@ FT4's own output didn't change (332 corpus slots, line for line).
 * **Recordings:** `/data/iq/ft2`: FT2 cut from older recordings (whole
   contacts on 20 m, 2026-12-09) and from the units, live, 2026-12-29.
   There is no reference decoder to score against.
+
+#### JS8 (2026-12-29)
+
+`mode = "js8"` runs the browser's JS8 decoder (`crates/js8`, m8 §2.7) at the
+Normal speed only: FT8's waveform and periods, so FT8's decoder does the
+work, without OSD (the CRC has 12 bits).
+
+* **A spot is a message, not a frame.** JS8Call sends a message as frames in
+  consecutive periods, and only some say who sends. `js8::Joiner` puts them
+  together per band as the page does (within 4 tone spacings, over after 3
+  periods without a frame); the spot goes out when the message ends, with
+  the last frame's time, frequency and SNR. "…" marks a frame that
+  wasn't heard: the beginning, the end or one between.
+* **The sender** is a frame's, and only if it looks like a callsign: no
+  groups. A compound callsign (`DL/N0ABC`) is sent in a frame of its own,
+  before one with the station it calls. (Until this version the page took
+  that second call for the sender's when the first frame was missed.)
+* **The locator** is a heartbeat's, a compound frame's, or one sent as text
+  after the GRID command.
+* **PSK Reporter** gets the messages with a sender, as mode JS8.
+* **False decodes:** none in nine hours of audio from dials without JS8
+  (2026-12-29, both units, eight bands).
+* **Recording:** the 40 m one of m8 §2.7, replayed through web888d: heartbeats,
+  replies and a contact's messages come out as whole spots with senders and
+  locators.
+* **The time.** On the unit (2026-12-29, four bands for 70 minutes, next to 11 FT8, 9 FT4,
+  4 FT2 and 4 WSPR ones): 0.20-0.28 s of CPU per period on quiet bands, 0.41 s on
+  40 m (FT8 there: 0.83 s); no period cut or dropped.
+
+#### Only what is above the dial (2026-12-29)
+
+Until this day the skimmers heard both sides of the dial. Their channel is
+tuned 3 kHz above it, shifted up by 3 kHz and made real, which needs a
+filter that ends 3 kHz from the channel's centre: what is further down folds
+over, dial − f onto dial + f. The units' 12 kS/s channels are flat to
+±4.8 kHz and had no such filter, and the one for 48 kS/s channels ended at
+9 kHz. Up to 1.8 kHz of audio (WSPR's 1500 Hz too) that is 3 dB of noise
+more, and whatever is sent below the dial: for JS8 on 7078 kHz that is 40 m's
+FT8. The decoders' scores (§2.1) didn't show it: their sets are audio.
+
+`usb::HalfBand` filters now, 95 taps at a quarter of the rate (half of them
+zero, and only a real part is wanted: one sum of 48 per two samples; 70 dB from
+276 Hz beyond the dial). On ten minutes of 40 m (2026-11-15, the unit's
+channel cut from a wide recording): FT8 decodes 1619 → 1839 (+14 %), SNR
+0.9 dB (below 1 kHz) to 1.8 dB higher, and two false decodes fewer on 7078.
 
 ### 2.2 `crates/wspr`: WSPR-2
 
@@ -258,7 +303,7 @@ The rest stays in /data.
 
 ## 4. Skimmer runtime (`crates/skim`)
 
-* Config `[[skimmer]]` entries: `mode` (ft8, ft4, ft2, wspr; fst4w planned), `dial`
+* Config `[[skimmer]]` entries: `mode` (ft8, ft4, ft2, wspr, js8; fst4w planned), `dial`
   (Hz), optional `hours` (UTC ranges, e.g. `"18-06"`), `enabled`,
   optional `metric` (the shedding order, below). Band
   presets name the usual dials (`ft8 = ["40m", "30m", "20m"]`).

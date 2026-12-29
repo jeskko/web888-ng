@@ -3,8 +3,9 @@
 //! `decodedtext.cpp`). The 3 flag bits sent beside them say first frame
 //! of a message (1), last (2), and fast data (4). The 72 bits start with
 //! the frame type: 000 heartbeat (callsign, grid, CQ or HB), 001 compound
-//! callsign, 010 compound callsign with a grid or command, 011 directed
-//! (from, to, command, number), 1xx data (dictionary-compressed text, or
+//! callsign (the sender's, with its grid), 010 compound callsign with a
+//! command (the addressee's: the sender's frame goes before it), 011
+//! directed (from, to, command, number; `<....>` for a compound sender), 1xx data (dictionary-compressed text, or
 //! Huffman in old versions). Fast data frames (flag 4) are all text.
 
 use crate::jsc;
@@ -50,9 +51,12 @@ const NBASEGRID: u16 = 180 * 180;
 const NUSERGRID: u16 = NBASEGRID + 10;
 const NMAXGRID: u16 = (1 << 15) - 1;
 
+/// In place of a callsign that doesn't fit: a frame before says it.
+const UNKNOWN: &str = "<....>";
+
 /// Callsigns past `NBASECALL`: groups and the incomplete call.
 const GROUPS: [&str; 54] = [
-    "<....>",
+    UNKNOWN,
     "@ALLCALL",
     "@JS8NET",
     "@DX/NA",
@@ -303,15 +307,16 @@ pub fn unpack(payload: u128, flags: u8) -> Option<Unpacked> {
                     text: format!("{call}: "),
                     from: Some(call),
                     to: None,
-                    grid: None,
+                    // (JS8Call doesn't show it)
+                    grid: Some(num)
+                        .filter(|&n| n < NBASEGRID)
+                        .map(grid)
+                        .filter(|g| !g.is_empty()),
                 }),
                 _ => {
                     let mut extra = String::new();
-                    let mut g = None;
                     if num <= NBASEGRID {
-                        let s = grid(num);
-                        extra = format!(" {s}");
-                        g = Some(s);
+                        extra = format!(" {}", grid(num));
                     } else if (NUSERGRID..NMAXGRID).contains(&num) {
                         let (cmd, n) = unpack_cmd(num - NUSERGRID);
                         let cmd = cmd.unwrap_or("");
@@ -324,9 +329,9 @@ pub fn unpack(payload: u128, flags: u8) -> Option<Unpacked> {
                     Some(Unpacked {
                         kind: Kind::CompoundDirected,
                         text: format!("{call}{extra} "),
-                        from: Some(call),
-                        to: None,
-                        grid: g,
+                        from: None,
+                        to: Some(call),
+                        grid: None,
                     })
                 }
             }
@@ -350,8 +355,8 @@ pub fn unpack(payload: u128, flags: u8) -> Option<Unpacked> {
             Some(Unpacked {
                 kind: Kind::Directed,
                 text,
-                from: Some(from),
-                to: Some(to),
+                from: Some(from).filter(|c| c != UNKNOWN),
+                to: Some(to).filter(|c| c != UNKNOWN),
                 grid: None,
             })
         }
@@ -495,6 +500,30 @@ mod tests {
         assert_eq!(callsign(v, true), "N0ABC/P");
         assert_eq!(callsign(NBASECALL + 2, false), "@ALLCALL");
         assert_eq!(callsign(NBASECALL + 45, false), "@HB");
+    }
+
+    /// A compound sender's two frames: its call and grid, then whom it
+    /// calls.
+    #[test]
+    fn compound_frames() {
+        let frame = |kind: u128, call: u128, num: u16| {
+            let num = num as u128;
+            kind << 69 | call << 19 | (num >> 5) << 8 | (num & 31) << 3
+        };
+        // any 50-bit call will do
+        let call = alnum50(1 << 40);
+        let grid42 = ((70 + 180) / 2) * 180 + (42 + 90);
+        let u = unpack(frame(1, 1 << 40, grid42), FIRST).unwrap();
+        assert_eq!((u.from.as_ref(), u.to), (Some(&call), None));
+        assert_eq!(u.grid.as_deref(), Some("FN42"));
+        assert_eq!(
+            unpack(frame(1, 1 << 40, NMAXGRID), FIRST).unwrap().grid,
+            None
+        );
+        // command 0
+        let u = unpack(frame(2, 1 << 40, NUSERGRID), LAST).unwrap();
+        assert_eq!((u.from, u.to.as_ref()), (None, Some(&call)));
+        assert_eq!(u.text, format!("{call} SNR? "));
     }
 
     #[test]

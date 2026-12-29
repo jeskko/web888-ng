@@ -35,7 +35,7 @@ export type SigClass =
   | "ale3g";
 
 /** The decoder in this page a class opens (none: listed only). */
-export type Opens = "cw" | "rtty" | "psk" | "img" | "ft8" | "ft4" | "wspr" | "hfdl" | "ssb" | "am" | null;
+export type Opens = "cw" | "rtty" | "psk" | "img" | "ft8" | "ft4" | "wspr" | "hfdl" | "ale" | "ssb" | "am" | null;
 
 // i18n: signal classes the identifier names (label) and what each is (hint); mode names stay English, bd/Bd = baud (symbol rate)
 export const CLASS_INFO: Record<SigClass, { label: string; opens: Opens; hint: string }> = {
@@ -47,7 +47,7 @@ export const CLASS_INFO: Record<SigClass, { label: string; opens: Opens; hint: s
   ft8: { label: "FT8", opens: "ft8", hint: N_("FT8") },
   ft4: { label: "FT4", opens: "ft4", hint: N_("FT4") },
   wspr: { label: "WSPR", opens: "wspr", hint: N_("WSPR beacons") },
-  ale: { label: "ALE", opens: null, hint: N_("2G ALE (MIL-STD-188-141), 8-FSK 125 Bd (not decoded here)") },
+  ale: { label: "ALE", opens: "ale", hint: N_("2G ALE (MIL-STD-188-141), 8-FSK 125 Bd") },
   stanag4285: { label: "STANAG 4285", opens: null, hint: N_("2400 Bd PSK modem, 106.7 ms frames (not decoded here)") },
   mil110a: { label: "MIL-110A", opens: null, hint: N_("MIL-STD-188-110A serial-tone modem, 2400 Bd PSK (not decoded here)") },
   sstv: { label: "SSTV", opens: "img", hint: N_("slow-scan television") },
