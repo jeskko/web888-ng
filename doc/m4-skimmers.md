@@ -130,7 +130,7 @@ relatives (LQ2, LQ4, LQ16) aren't decoded: their format was still changing in
 November.
 
 * **Experimental:** no real LQ8 signal has been decoded yet. None was found in
-  the recordings of these units, and the author publishes no audio. All 49 LQ8
+  the recordings of these units, and online there are only synthetic clips. All 49 LQ8
   test vectors of lq_lib give their texts and tones, and slots made from them
   decode at −12 dB.
 * **Not taken for FT8, nor FT8 for it,** however strong: tested both ways, and
@@ -139,6 +139,8 @@ November.
   FT8's); others stay as numbers, `<01a4f2>`, as the author's library shows them.
 * **No OSD:** its checks of a doubtful decode are for FT8's messages.
 * **PSK Reporter** gets no LQ8 until real ones have been seen here.
+* **The time** on the units (2026-12-29): 0.25-0.28 s of CPU per period on a
+  quiet 7084 or 14084 kHz.
 
 #### Only what is above the dial (2026-12-29)
 
