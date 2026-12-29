@@ -405,7 +405,7 @@ cookie jar, 12 h expiry), so:
 
 Built: the timebase with the host clock as its reference (`ntp`,
 `holdover`, `none`), timestamps on audio frames and the `timebase`
-message; the page's time-code, FT8/FT4/FT2/WSPR and JS8 decoders use them
+message; the page's time-code, FT8/FT4/FT2/WSPR/LQ8 and JS8 decoders use them
 (and RBU decodes); wide IQ frames' times; the time-code monitor on the
 unit (`[timecode]`), whose stations feed the system clock through
 chrony (`[timesync]`); the board's GPS through the FPGA's PPS stamp
@@ -958,7 +958,7 @@ locked, the PPS loop's `adc_ppm` reads the ADC clock as trimmed (near
   them on the unit for every client would cost the A9 more than it has
   (the skimmers already use about a core). The decoder crates are
   plain Rust and could be published as a library for clients.
-* **Server-side skimmers** (FT8, FT4, FT2, WSPR, JS8) *are* available:
+* **Server-side skimmers** (FT8, FT4, FT2, WSPR, JS8, LQ8) *are* available:
   `/api/spots` and `spots` over `/ws`.
 * **Receiver settings** that affect every listener (attenuator, ADC,
   skimmer bands) stay admin-only.

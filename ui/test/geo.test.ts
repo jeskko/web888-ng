@@ -53,6 +53,13 @@ test("senders of FT8/FT4 messages", () => {
   assert.deepEqual(ftxSender("OH2XYZ <K1ABC/P> R-05"), { call: "K1ABC/P", grid: undefined });
   assert.deepEqual(ftxSender("OH2XYZ <...> 73"), {});
   assert.deepEqual(ftxSender("TNX 73 GL"), {});
+  assert.deepEqual(ftxSender("<PA3XYZ> K1ABC -05"), { call: "K1ABC", grid: undefined });
+  assert.deepEqual(ftxSender("K1ABC RR73; W9XYZ <KH1/KH7Z> -12"), { call: "KH1/KH7Z", grid: undefined });
+  // LQ8's
+  assert.deepEqual(ftxSender("<01a4f2> K1ABC/P FN42 -03"), { call: "K1ABC/P", grid: "FN42" });
+  assert.deepEqual(ftxSender("<W9XYZ> R+05 <OH2XYZ> R-03 <K1ABC>"), { call: "K1ABC", grid: undefined });
+  assert.deepEqual(ftxSender("<W9XYZ> <OH2XYZ> <K1ABC> 73"), { call: "K1ABC", grid: undefined });
+  assert.deepEqual(ftxSender("<W9XYZ> <OH2XYZ> <1ea2> 73"), {});
   assert.ok(isCall("3DA0XYZ") && isCall("VP2MAA") && isCall("OH8X/P"));
   assert.ok(!isCall("CQ") && !isCall("DX") && !isCall("123"));
 });

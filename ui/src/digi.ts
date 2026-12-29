@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// FT8, FT4, FT2 and WSPR decoded in the browser from this receiver's audio
+// FT8, FT4, FT2, WSPR and LQ8 decoded in the browser from this receiver's audio
 // (pure parts, unit-tested): the modes and their dial frequencies, the
 // clocks that put the audio on UTC, the slots cut from it for the decoder
 // (digi/worker.ts: the skimmers' decoders in WebAssembly), and the rows
 // listed. Nothing decoded here leaves the browser (no PSKReporter, no
 // WSPRnet).
 
-export type DigiMode = "ft8" | "ft4" | "ft2" | "wspr";
+export type DigiMode = "ft8" | "ft4" | "ft2" | "wspr" | "lq8";
 
 export interface ModeInfo {
   label: string;
@@ -21,6 +21,8 @@ export interface ModeInfo {
   passband: { lo: number; hi: number };
   /** Common dial frequencies (USB, Hz). */
   dials: { band: string; hz: number }[];
+  /** Not yet tried on enough real signals. */
+  experimental?: boolean;
 }
 
 const dials = (list: [string, number][]) => list.map(([band, khz]) => ({ band, hz: Math.round(khz * 1000) }));
@@ -103,6 +105,23 @@ export const MODES: Record<DigiMode, ModeInfo> = {
       ["10m", 28124.6],
       ["6m", 50293],
     ]),
+  },
+  lq8: {
+    label: "LQ8",
+    id: 4,
+    period: 15,
+    collect: 14,
+    passband: { lo: 100, hi: 3200 },
+    dials: dials([
+      ["40m", 7084],
+      ["30m", 10146],
+      ["20m", 14084],
+      ["17m", 18106],
+      ["15m", 21084],
+      ["12m", 24925],
+      ["10m", 28084],
+    ]),
+    experimental: true,
   },
 };
 

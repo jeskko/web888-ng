@@ -122,7 +122,7 @@ test("modes, dials and budgets", () => {
   assert.equal(MODES.wspr.dials.find((d) => d.band === "30m")!.hz, 10_138_700);
   assert.equal(MODES.ft2.dials.find((d) => d.band === "20m")!.hz, 14_084_000);
   assert.equal(budgetMs("ft4"), 6500);
-  assert.equal(new Set(Object.values(MODES).map((m) => m.id)).size, 4);
+  assert.equal(new Set(Object.values(MODES).map((m) => m.id)).size, 5);
 });
 
 test("a timed frame sets the sample clock exactly", () => {

@@ -23,6 +23,7 @@ use crate::coarse::{Search, Spectrogram, Sync};
 use crate::delay::delay;
 use crate::js8;
 use crate::ldpc::{self, Bp, Lanes, N};
+use crate::lq8;
 use crate::msg::{self, CallHashes, Message};
 use crate::osd;
 use crate::realfft::RealFft;
@@ -126,6 +127,8 @@ pub struct Config {
     /// ([`crate::js8`]). Decodes carry the 75 bits; `message.text` is the
     /// 12 characters, `message.i3` the frame type.
     pub js8: Option<[[u8; 7]; 3]>,
+    /// LQ8: its Costas array and messages ([`crate::lq8`]).
+    pub lq8: bool,
     /// Nominal start of a transmission in the slot, s.
     pub t0: f32,
 }
@@ -155,7 +158,19 @@ impl Default for Config {
             trace: None,
             keep_residual: false,
             js8: None,
+            lq8: false,
             t0: T0,
+        }
+    }
+}
+
+impl Config {
+    /// For LQ8. No OSD: its checks are for FT8's messages.
+    pub fn lq8() -> Self {
+        Config {
+            lq8: true,
+            osd: None,
+            ..Default::default()
         }
     }
 }
@@ -270,7 +285,11 @@ impl Decoder {
             })
         });
         let js8 = cfg.js8.is_some();
-        let costas = cfg.js8.unwrap_or([FT8_COSTAS; 3]);
+        let costas = match cfg.js8 {
+            Some(c) => c,
+            None if cfg.lq8 => [lq8::COSTAS; 3],
+            None => [FT8_COSTAS; 3],
+        };
         Decoder {
             cfg,
             fft1: RealFft::new(NFFT1),
@@ -996,7 +1015,7 @@ impl Decoder {
     fn tones(&self, bits: u128) -> [u8; 79] {
         match self.cfg.js8 {
             Some(c) => js8::tones(js8::with_crc(bits), &c),
-            None => tones::ft8(bits),
+            None => tones::ft8_with(bits, &self.costas[0]),
         }
     }
 
@@ -1037,7 +1056,12 @@ impl Decoder {
         } else {
             let a91 = ldpc::message(cw);
             let bits = crate::crc::check(a91)?;
-            (bits, msg::peek(bits, hashes)?)
+            let message = if self.cfg.lq8 {
+                lq8::message(bits, &hashes.lq8)
+            } else {
+                msg::peek(bits, hashes)
+            };
+            (bits, message?)
         };
         if bits == 0 {
             return None;
@@ -1048,7 +1072,11 @@ impl Decoder {
             return None;
         }
         for c in &message.calls {
-            hashes.save(c);
+            if self.cfg.lq8 {
+                hashes.lq8.save(c);
+            } else {
+                hashes.save(c);
+            }
         }
         let tones = self.tones(bits);
         let mut xsig = 0.0;

@@ -121,7 +121,7 @@ each band and mode:
 
 ```toml
 [[skimmer]]
-mode = "ft8"            # ft8 | ft4 | ft2 | wspr | js8
+mode = "ft8"            # ft8 | ft4 | ft2 | wspr | js8 | lq8
 dial = 7074000.0        # USB dial, Hz
 hours = "18-06"         # UTC; empty: always
 metric = 10             # optional: shed sooner than the default 0 when the
@@ -165,6 +165,9 @@ after it). They can also be entered on the admin page's **Configuration**.
   18104, 21078, 24922, 28078) isn't in the set either: a band is cheap
   (0.2 s of the A9 per 15 s period, 0.4 s on a busy 40 m), but few stations use it. A spot is a whole message, so it comes
   when the message ends. The other speeds are decoded in the browser only.
+* **LQ8** (experimental; dials 7084, 10146, 14084, 18106, 21084, 24925, 28084):
+  a new mode with FT8's waveform and its own messages. Very few use it so
+  far. Its spots aren't sent to PSK Reporter yet.
 * **Receivers:** one each, 18 of the channelizer's 64. With a bitstream of
   fewer, keep the bands you care about, or share receivers by the hour:
 

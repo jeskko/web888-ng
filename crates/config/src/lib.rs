@@ -1188,6 +1188,8 @@ pub enum SkimMode {
     Wspr,
     // (JS8Call's Normal speed)
     Js8,
+    // (experimental)
+    Lq8,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]

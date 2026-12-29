@@ -60,8 +60,8 @@ struct Timing {
 /// Both are searched up to about a second late.
 fn timing(mode: SkimMode) -> Timing {
     match mode {
-        // (JS8's Normal speed is FT8's waveform)
-        SkimMode::Ft8 | SkimMode::Js8 => Timing {
+        // (JS8's Normal speed and LQ8 are FT8's waveform)
+        SkimMode::Ft8 | SkimMode::Js8 | SkimMode::Lq8 => Timing {
             period: 15.0,
             collect: 14.0,
             done_by: 15.0 + 13.5,
@@ -494,6 +494,8 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
     let mut ft2 = web888_ftx::ft2::Decoder::new(Default::default());
     let mut wspr = web888_wspr::Decoder::new(Default::default());
     let mut js8 = web888_js8::Frames::new();
+    // (made when a band wants it)
+    let mut lq8: Option<web888_ftx::ft8::Decoder> = None;
     loop {
         let (w, waiting, others, decoders, turn) = {
             let mut q = queue.work.lock().unwrap();
@@ -539,7 +541,8 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
             + ft4.stats.cut_short
             + ft2.cut_short
             + wspr.cut_short
-            + js8.cut_short;
+            + js8.cut_short
+            + lq8.as_ref().map_or(0, |d| d.stats.cut_short);
         // on air: the converter's offset added
         let dial = w.band.cfg.dial + w.band.offset_hz;
         let spot = |mode, freq: f64, snr, dt, message: String, sender, grid, uncertain| Spot {
@@ -597,6 +600,13 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                 }
                 spots
             }
+            SkimMode::Lq8 => {
+                let d = lq8.get_or_insert_with(|| {
+                    web888_ftx::ft8::Decoder::new(web888_ftx::ft8::Config::lq8())
+                });
+                let calls = &mut held(&w.band.calls.ftx);
+                ftx("LQ8", d.decode_until(&w.audio, calls, Some(deadline)))
+            }
             SkimMode::Js8 => {
                 let sm = web888_js8::Submode::Normal;
                 let frames = js8.decode_until(sm, &w.audio, Some(deadline));
@@ -642,6 +652,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
             ft2 = web888_ftx::ft2::Decoder::new(Default::default());
             wspr = web888_wspr::Decoder::new(Default::default());
             js8 = web888_js8::Frames::new();
+            lq8 = None;
             continue;
         };
         let cpu = (thread_cpu() - cpu0).as_micros() as u64;
@@ -653,6 +664,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
             + ft2.cut_short
             + wspr.cut_short
             + js8.cut_short
+            + lq8.as_ref().map_or(0, |d| d.stats.cut_short)
             - cut0;
         st.cut_short.fetch_add(cut, Ordering::Relaxed);
         st.last_cut.store(cut > 0, Ordering::Relaxed);

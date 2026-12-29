@@ -105,7 +105,7 @@ impl Kind {
     /// From a DX spot's mode and its family ("CW", "PHONE", "DATA").
     pub fn of_spot(mode: &str, mode_type: &str) -> Kind {
         match mode.to_ascii_uppercase().as_str() {
-            "FT8" | "FT4" | "FT2" | "JS8" | "JT65" | "JT9" | "FST4" | "Q65" | "MSK144" => {
+            "FT8" | "FT4" | "FT2" | "JS8" | "LQ8" | "JT65" | "JT9" | "FST4" | "Q65" | "MSK144" => {
                 Kind::Weak
             }
             "CW" | "RTTY" | "PSK" | "HELL" | "OLIVIA" | "JTTY" | "FSK" | "DATA" => Kind::Cw,

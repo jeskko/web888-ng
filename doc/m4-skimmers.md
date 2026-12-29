@@ -25,7 +25,7 @@ Concretely, done when:
 ```mermaid
 flowchart TD
   hw["hw thread"] -- "RX blocks" --> job["DSP pool: a BandJob per band (Skimmer lease)<br/>channel IQ 48 kS/s → USB audio 12 kS/s<br/>slot buffer aligned to UTC (frame clock)"]
-  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2 · wspr: WSPR-2 (FST4W not done) · js8: JS8 Normal"]
+  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2, LQ8 · wspr: WSPR-2 (FST4W not done) · js8: JS8 Normal"]
   dec -- "Spot" --> bus["spot bus (tokio broadcast)"]
   bus --> up["uploads: PSKReporter (IPFIX over UDP),<br/>WSPRnet (HTTP); live signals only"]
   bus --> sinks["log sinks: syslog, MQTT"]
@@ -117,6 +117,28 @@ work, without OSD (the CRC has 12 bits).
 * **The time.** On the unit (2026-12-29, four bands for 70 minutes, next to 11 FT8, 9 FT4,
   4 FT2 and 4 WSPR ones): 0.20-0.28 s of CPU per period on quiet bands, 0.41 s on
   40 m (FT8 there: 0.83 s); no period cut or dropped.
+
+#### LQ8 (experimental, 2026-12-29)
+
+LQ8 (Luis Quesada HB9IPH, 2026) is FT8's waveform, timing, CRC and code with
+other Costas arrays (2 5 6 1 3 0 4) and its own 77-bit messages: 13 types behind
+a prefix code, with calls of up to 13 characters, a report beside the locator,
+and a free text of variable-length letters. `mode = "lq8"` is FT8's decoder with
+that array and `lq8.rs` for the messages, written after the author's
+[lq_lib](https://github.com/lquesada/lq_lib) (MIT). Its faster and slower
+relatives (LQ2, LQ4, LQ16) aren't decoded: their format was still changing in
+November.
+
+* **Experimental:** no real LQ8 signal has been decoded yet. None was found in
+  the recordings of these units, and the author publishes no audio. All 49 LQ8
+  test vectors of lq_lib give their texts and tones, and slots made from them
+  decode at −12 dB.
+* **Not taken for FT8, nor FT8 for it,** however strong: tested both ways, and
+  94 slots of FT8's corpus (2759 decodes) give no LQ8.
+* **Hashed calls** are filled in from those heard in LQ8 (its hashes aren't
+  FT8's); others stay as numbers, `<01a4f2>`, as the author's library shows them.
+* **No OSD:** its checks of a doubtful decode are for FT8's messages.
+* **PSK Reporter** gets no LQ8 until real ones have been seen here.
 
 #### Only what is above the dial (2026-12-29)
 
@@ -311,7 +333,7 @@ The rest stays in /data.
 
 ## 4. Skimmer runtime (`crates/skim`)
 
-* Config `[[skimmer]]` entries: `mode` (ft8, ft4, ft2, wspr, js8; fst4w planned), `dial`
+* Config `[[skimmer]]` entries: `mode` (ft8, ft4, ft2, wspr, js8, lq8; fst4w planned), `dial`
   (Hz), optional `hours` (UTC ranges, e.g. `"18-06"`), `enabled`,
   optional `metric` (the shedding order, below). Band
   presets name the usual dials (`ft8 = ["40m", "30m", "20m"]`).

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Decode FT8 WAV files (12 kHz, one slot each) and print jt9-style lines:
 //! `HHMMSS snr dt freq ~ message`, then `how pass sync` for scoring.
+//! With FTX_LQ8 set, LQ8 instead.
 //!
 //!   cargo run --release -p web888-ftx --example ft8wav -- FILES...
 
@@ -17,7 +18,11 @@ fn main() {
     let mut cfg = ft8::Config {
         trace,
         keep_residual: residual.is_some(),
-        ..Default::default()
+        ..if std::env::var_os("FTX_LQ8").is_some() {
+            ft8::Config::lq8()
+        } else {
+            ft8::Config::default()
+        }
     };
     // Tuning knobs: FTX_SET="llr_scale=4,sync_min=1.3,..."
     for kv in std::env::var("FTX_SET")

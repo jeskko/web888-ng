@@ -16,6 +16,7 @@ pub mod ft8;
 pub mod js8;
 pub mod js8code;
 pub mod ldpc;
+pub mod lq8;
 pub mod msg;
 pub mod osd;
 mod realfft;

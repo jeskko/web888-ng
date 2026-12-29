@@ -110,11 +110,12 @@ export function isCall(s: string): boolean {
   return s.split("/").some((p) => /[0-9]/.test(p) && /[A-Z]/.test(p) && p.length >= 3);
 }
 
-/** The sending station of an FT8/FT4/FT2 message and its locator when it
- * says: "CQ [DX|POTA|..] CALL [GRID]", "TO CALL [GRID|report|RR73]".
- * Hashed calls (`<...>`) are unknown. */
+/** The sending station of an FT8/FT4/FT2/LQ8 message and its locator when it
+ * says: "CQ [DX|POTA|..] CALL [GRID]", "TO CALL [GRID|report|RR73]",
+ * LQ8's "<TO> R+05 <TO> R-03 <CALL>". Hashed calls (`<...>`, LQ8's `<01a4f2>`)
+ * are unknown. */
 export function ftxSender(text: string): { call?: string; grid?: string } {
-  const t = text.trim().toUpperCase().split(/\s+/);
+  const t = text.trim().replace(/<[0-9a-f]+>/g, "<...>").toUpperCase().split(/\s+/);
   const clean = (c: string | undefined) => {
     const s = (c ?? "").replace(/^<|>$/g, "");
     return isCall(s) ? s : undefined;
@@ -125,8 +126,10 @@ export function ftxSender(text: string): { call?: string; grid?: string } {
     const call = clean(t[k]);
     return call ? { call, grid: gridAt(k + 1) } : {};
   }
-  const call = clean(t[1]);
-  return call ? { call, grid: gridAt(2) } : {};
+  // (hashed ones after the first word: the last)
+  const k = Math.max(1, t.findLastIndex((w) => w.startsWith("<")));
+  const call = clean(t[k]);
+  return call ? { call, grid: gridAt(k + 1) } : {};
 }
 
 /** A WSPR message's sender and locator: "CALL GRID DBM". */

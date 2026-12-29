@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! The skimmers' decoders (FT8, FT4, FT2: web888-ftx; WSPR: web888-wspr) for
+//! The skimmers' decoders (FT8, FT4, FT2, LQ8: web888-ftx; WSPR: web888-wspr) for
 //! the web UI: built for wasm32-unknown-unknown (`scripts/build-wasm.sh`)
 //! and run in a Web Worker (`ui/src/digi/worker.ts`) on the audio of the
 //! user's own receiver. A plain C ABI, one set of decoders per instance;
@@ -8,7 +8,7 @@
 //! * `digi_buffer(n)`: room for n samples (12 kHz mono f32, from the slot
 //!   boundary); returns where the caller writes them
 //! * `digi_decode(mode, deep, n, budget_ms)`: decodes them as one slot
-//!   of `mode` (0 FT8, 1 FT4, 2 WSPR, 3 FT2) with the skimmers' settings, or
+//!   of `mode` (0 FT8, 1 FT4, 2 WSPR, 3 FT2, 4 LQ8) with the skimmers' settings, or
 //!   (`deep` 1) a deeper search ([`deep`]), stopping after `budget_ms`
 //!   (0: no limit); returns the length of the JSON at `digi_output()`:
 //!   `{"ms":..,"cut":..,"decodes":[{"snr":..,"dt":..,"hz":..,"text":..,"drift":..,"uncertain":true,"at":3.75}]}`
@@ -30,6 +30,7 @@ pub const FT8: u32 = 0;
 pub const FT4: u32 = 1;
 pub const WSPR: u32 = 2;
 pub const FT2: u32 = 3;
+pub const LQ8: u32 = 4;
 
 /// A decode as reported.
 #[derive(Clone, Debug, PartialEq)]
@@ -86,6 +87,7 @@ pub struct Decoders {
     ft8: [Option<ft8::Decoder>; 2],
     ft4: [Option<ft4::Decoder>; 2],
     ft2: [Option<ft2::Decoder>; 2],
+    lq8: [Option<ft8::Decoder>; 2],
     wspr: [Option<web888_wspr::Decoder>; 2],
     hashes: CallHashes,
 }
@@ -123,6 +125,18 @@ impl Decoders {
         Some(match mode {
             FT8 => {
                 let d = self.ft8[k].get_or_insert_with(|| ft8::Decoder::new(c8));
+                let cut = d.stats.cut_short;
+                let rows = ftx(d.decode_until(audio, &mut self.hashes, deadline));
+                (rows, d.stats.cut_short != cut)
+            }
+            LQ8 => {
+                let d = self.lq8[k].get_or_insert_with(|| {
+                    ft8::Decoder::new(ft8::Config {
+                        lq8: true,
+                        osd: None,
+                        ..c8
+                    })
+                });
                 let cut = d.stats.cut_short;
                 let rows = ftx(d.decode_until(audio, &mut self.hashes, deadline));
                 (rows, d.stats.cut_short != cut)
@@ -325,6 +339,32 @@ mod tests {
         assert!(known(&ds));
         ds.reset();
         assert!(!known(&ds));
+    }
+
+    /// LQ8 has FT8's code: only its Costas arrays tell them apart.
+    #[test]
+    fn lq8_and_not_ft8() {
+        use web888_ftx::{lq8, tones};
+        // CQ HB9IPH JN47, from lq_lib's test vectors
+        let t = tones::ft8_with(0x3df05670000022458, &lq8::COSTAS);
+        let start = 6000 - 1920 * tones::Shape::Ft8.guard();
+        let x = tones::synth(
+            &t,
+            6.25,
+            tones::Shape::Ft8,
+            900.0,
+            12e3,
+            start,
+            168_000,
+            0.1,
+        );
+        let mut ds = Decoders::default();
+        for deep in [false, true] {
+            let (rows, _) = ds.decode(LQ8, deep, &x, None).unwrap();
+            assert_eq!(rows.len(), 1);
+            assert_eq!(rows[0].text, "CQ HB9IPH JN47");
+            assert!(ds.decode(FT8, deep, &x, None).unwrap().0.is_empty());
+        }
     }
 
     #[test]

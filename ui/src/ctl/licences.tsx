@@ -46,6 +46,10 @@ const ported = (): [string, preact.ComponentChildren][] => [
     "JTTY",
     tx("Ported from {lib} (MIT, © 2026 Jouni OH3CUF); the mode is the WSJT-X developers' work.", { lib: <A href="https://github.com/j0uni/jtty-cuf">jtty-cuf</A> }),
   ],
+  [
+    "LQ8",
+    tx("The message format after {lib} (MIT, © 2026 Luis Quesada HB9IPH).", { lib: <A href="https://github.com/lquesada/lq_lib">lq_lib</A> }),
+  ],
   ["JS8", t("Written with JS8Call (GPL-3.0) as the reference.")],
   ["HFDL", t("Ground stations as dumphfdl's system table lists them.")],
   [

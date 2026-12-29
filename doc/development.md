@@ -125,11 +125,11 @@ Clients and services:
 | `tdoa` | TDoA engine: GPS-timed IQ of several receivers onto one grid, pair correlations, peaks, a map and fixes with their extents |
 
 Decoders. Those the browser runs have a `-wasm` crate beside them
-(`digi-wasm`: FT8, FT4, FT2 and WSPR):
+(`digi-wasm`: FT8, FT4, FT2, LQ8 and WSPR):
 
 | crate | content |
 |---|---|
-| `ftx` | FT8, FT4 and FT2 |
+| `ftx` | FT8, FT4, FT2 and LQ8 |
 | `wspr` | WSPR-2 (a port of wsprd) |
 | `jtty` | JTTY, a 4-GFSK keyboard mode (a port of jtty-cuf, MIT) |
 | `js8`, `cw`, `psk`, `fsk`, `hfdl`, `ale`, `dgps`, `timecode`, `rade` | JS8, CW, PSK, RTTY/NAVTEX/DSC, HFDL, ALE, DGPS beacons, time stations, FreeDV (RADE V2) |

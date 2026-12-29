@@ -27,10 +27,15 @@ pub fn ft4_scramble(m: u128) -> u128 {
 
 /// The 79 FT8 tones (0..8) of a 77-bit message.
 pub fn ft8(m: u128) -> [u8; FT8_SYMBOLS] {
+    ft8_with(m, &FT8_COSTAS)
+}
+
+/// The same with another Costas array (LQ8).
+pub fn ft8_with(m: u128, costas: &[u8; 7]) -> [u8; FT8_SYMBOLS] {
     let c = ldpc::encode(crc::with_crc(m));
     let mut t = [0u8; FT8_SYMBOLS];
     for start in [0, 36, 72] {
-        t[start..start + 7].copy_from_slice(&FT8_COSTAS);
+        t[start..start + 7].copy_from_slice(costas);
     }
     for d in 0..58 {
         let v = (0..3).fold(0, |v, k| v << 1 | ldpc::get(&c, 3 * d + k) as usize);

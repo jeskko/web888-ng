@@ -86,6 +86,8 @@ pub struct CallHashes {
     /// The 22-bit hash of the last call heard with each 12- and 10-bit one.
     by12: HashMap<u32, u32>,
     by10: HashMap<u32, u32>,
+    /// LQ8 has its own hashes.
+    pub(crate) lq8: crate::lq8::Heard,
 }
 
 /// CQ, plain or directed (`CQ DX`), and not a call that begins with it:

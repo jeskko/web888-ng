@@ -76,7 +76,7 @@ pick a dial from the list of common frequencies; messages come with their UTC
 time and RF frequency.
 
 How they work: [m8-browser-decoders.md](m8-browser-decoders.md), and for
-FT8, FT4, FT2 and WSPR [m4-skimmers.md](m4-skimmers.md) §10.
+FT8, FT4, FT2, WSPR and LQ8 (experimental) [m4-skimmers.md](m4-skimmers.md) §10.
 
 ## Frequency labels and the band ribbon
 
