@@ -737,14 +737,19 @@ standard (`crates/ale`, `crates/ale-wasm`).
   (DTM, with their CRC). A word that wasn't read is shown as such.
 * **The standard's Golay example** has a misprint in its sum
   (010101100110 is right, as its generator polynomial gives).
-* **Noise and other signals**: none in 126 channel hours of 5.2-12 MHz (every
-  900 Hz of a wide recording). In five minutes of noise the best fit was
-  0.73.
+* **Noise and other signals**: in five minutes of noise the best fit was
+  0.73. Other signals fit now and then: a sweep of ten minutes of 12.2-16.2
+  MHz in an RTTY contest (every 900 Hz, 680 channel hours) gave 170 false
+  transmissions. So a transmission's tones must also be the strongest of
+  the eight in 55 % of its symbols, and steady in level: the real ones there had
+  60-98 % (−8 to +6 dB), the false ones less, or a level that jumped. Then none
+  of the false ones is left and all the real ones are.
 * **Sensitivity** (synthetic, noise in 2500 Hz): every word right from
   −6 dB up.
 * **Real signals**: a recorded call with a data text message, whole and its CRC right;
-  a ground station's sounding on 11226 kHz, −1 dB, on the second unit
-  (2026-12-29).
+  soundings on 11 channels in the sweep above, an amateur's call to all
+  among them; a ground station's sounding on 11226 kHz, −1 dB, on the second
+  unit (2026-12-29).
 * **Page**: ALE in the Decoders list: transmissions newest first, with the
   tuning to put them in the usual place, repeated soundings on one line, the
   amateur channels. 30 s of audio cost 0.9 s natively.

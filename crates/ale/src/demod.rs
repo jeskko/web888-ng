@@ -68,6 +68,13 @@ const MISSING: usize = 3;
 const WORDS: usize = 2;
 const GOOD: f32 = 0.78;
 const SNR: f32 = -9.0;
+/// What tells it from other signals, which fit words now and then (RTTY
+/// and CW in a contest: one in four channel hours): the tones sent are the
+/// strongest of the eight in this share of the symbols, and steady. In
+/// ten minutes of 20 m real ones had 0.60 (at -8 dB) to 0.98 and 0.75 to
+/// 0.93, the 170 others less than 0.5 or less than 0.6.
+const CLEAR: f32 = 0.55;
+const STEADY: f32 = 0.65;
 
 /// A word as heard.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -92,15 +99,23 @@ pub struct Transmission {
     pub words: Vec<Option<Heard>>,
     /// Over: no more words will come.
     pub done: bool,
+    /// Share of the symbols whose tone was the strongest.
+    pub clear: f32,
+    /// How steady the tones were (1: all of one level; noise 0.8).
+    pub steady: f32,
+    /// Has been one (it stays reported to its end).
+    real: bool,
 }
 
 impl Transmission {
     /// No chance fit of something else.
-    fn real(&self) -> bool {
+    fn is_real(&self) -> bool {
         let good = |h: &&Heard| h.fit >= GOOD;
         self.words.iter().flatten().filter(good).count() >= WORDS
             && 2 * self.words.iter().flatten().count() >= self.words.len()
             && self.snr >= SNR
+            && self.clear >= CLEAR
+            && self.steady >= STEADY
     }
 }
 
@@ -113,6 +128,10 @@ struct Open {
     /// Sums over the words' symbols: the tone sent, the others, and the
     /// tone a bin below and above.
     level: [f64; 4],
+    /// Over the words' symbols, each tone against its own usual level (a
+    /// carrier may stand on one): how many there were, how often the tone sent
+    /// was the strongest, the sum of its amplitudes and of their squares.
+    shape: [f64; 4],
 }
 
 #[derive(Clone, Copy)]
@@ -192,7 +211,7 @@ impl Decoder {
         self.audio.drain(..p);
         // the latest state of each
         let mut out: Vec<Transmission> = vec![];
-        for t in changed.into_iter().filter(Transmission::real) {
+        for t in changed.into_iter().filter(|t| t.real) {
             match out.iter_mut().find(|o| o.id == t.id) {
                 Some(o) => *o = t,
                 None => out.push(t),
@@ -205,7 +224,7 @@ impl Decoder {
     pub fn finish(&mut self) -> Vec<Transmission> {
         let mut out = vec![];
         for o in std::mem::take(&mut self.open) {
-            out.extend(self.close(o).filter(Transmission::real));
+            out.extend(self.close(o).filter(|t| t.real));
         }
         out
     }
@@ -387,6 +406,7 @@ impl Decoder {
                     o.missing = 0;
                     o.tx.words.push(Some(h));
                     self.measure(&mut o, at, h.word);
+                    o.tx.real |= o.tx.is_real();
                     changed.push(o.tx.clone());
                 }
                 None => {
@@ -442,11 +462,15 @@ impl Decoder {
                 snr: 0.0,
                 words: vec![],
                 done: false,
+                real: false,
+                clear: 0.0,
+                steady: 0.0,
             },
             place: c.place,
             at: c.at,
             missing: 0,
             level: [0.0; 4],
+            shape: [0.0; 4],
         };
         // the words before it, the latest first
         let mut back = vec![Some(c.heard)];
@@ -474,6 +498,7 @@ impl Decoder {
         let n = back.len() as u64;
         o.tx.start = self.time(c.at) - (n * WORD) as f64 * STEP as f64 / RATE;
         o.tx.words = back;
+        o.tx.real |= o.tx.is_real();
         changed.push(o.tx.clone());
         self.open.push(o);
     }
@@ -524,6 +549,7 @@ impl Decoder {
             }
         }
         o.tx.done = true;
+        o.tx.real |= o.tx.is_real();
         Some(o.tx)
     }
 
@@ -536,11 +562,23 @@ impl Decoder {
             let p = |b: usize| (a[b] as f64).powi(2);
             let b = b0 + *t as usize * TONE_BINS;
             let all: f64 = (0..8).map(|t| p(b0 + t * TONE_BINS)).sum();
+            let white: [f64; 8] = std::array::from_fn(|t| {
+                let b = b0 + t * TONE_BINS;
+                (a[b] / self.usual[b].max(1e-20)) as f64
+            });
+            let v = white[*t as usize];
+            o.shape[0] += 1.0;
+            o.shape[1] += white.iter().all(|w| *w <= v) as u8 as f64;
+            o.shape[2] += v;
+            o.shape[3] += v * v;
             o.level[0] += p(b);
             o.level[1] += (all - p(b)) / 7.0;
             o.level[2] += p(b - 1);
             o.level[3] += if b + 1 < BINS { p(b + 1) } else { p(b - 1) };
         }
+        let [n, first, sum, squares] = o.shape;
+        o.tx.clear = (first / n) as f32;
+        o.tx.steady = (sum * sum / (n * squares.max(1e-30))) as f32;
         let [s, n, lo, hi] = o.level;
         // (the bins' noise is 125 Hz of it)
         o.tx.snr = (10.0 * ((s / n.max(1e-30) - 1.0).max(1e-3) * 125.0 / 2500.0).log10()) as f32;
