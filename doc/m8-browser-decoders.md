@@ -748,8 +748,9 @@ standard (`crates/ale`, `crates/ale-wasm`).
   −6 dB up.
 * **Real signals**: a recorded call with a data text message, whole and its CRC right;
   soundings on 11 channels in the sweep above, an amateur's call to all
-  among them; a ground station's sounding on 11226 kHz, −1 dB, on the second
-  unit (2026-12-29).
+  among them; live on the second unit (2026-12-29, 12
+  channels for 90 minutes) six soundings of ground stations on 4.7-13.2 MHz, −7
+  to +5 dB, and nothing false.
 * **Page**: ALE in the Decoders list: transmissions newest first, with the
   tuning to put them in the usual place, repeated soundings on one line, the
   amateur channels. 30 s of audio cost 0.9 s natively.
