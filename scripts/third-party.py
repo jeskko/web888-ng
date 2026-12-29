@@ -13,11 +13,13 @@ the info page's Licences view lists (`/api/info/licences`).
   scripts/third-party.py          # write the file
   scripts/third-party.py --check  # fail if it is out of date (CI)
   scripts/third-party.py --sbom OUT VERSION
-      # a CycloneDX 1.5 SBOM of a release from the file (no cargo needed)
+      # a CycloneDX 1.5 SBOM of a release from the file (no cargo needed);
+      # --no-xaac: a build without DRM's sound
 """
 
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -105,6 +107,21 @@ def npm():
     return sorted(out, key=lambda p: (p["name"], p["version"]))
 
 
+def xaac():
+    """libxaac in the SBOM: the C library in the web UI's xaac.wasm, at
+    build-xaac.sh's commit."""
+    text = open(os.path.join(ROOT, "scripts/build-xaac.sh")).read()
+    commit = re.search(r"^commit=([0-9a-f]{40})$", text, re.M).group(1)
+    return {
+        "type": "library",
+        "name": "libxaac",
+        "version": commit,
+        "purl": f"pkg:github/ittiam-systems/libxaac@{commit}",
+        "externalReferences": [{"type": "vcs", "url": "https://github.com/ittiam-systems/libxaac"}],
+        "licenses": [{"expression": "Apache-2.0"}],
+    }
+
+
 def sbom(out, version):
     """CycloneDX 1.5 JSON: web888d `version` and the libraries in it."""
     libs = json.load(open(OUT))
@@ -137,6 +154,8 @@ def sbom(out, version):
         },
         "components": [comp(p, "cargo") for p in libs["rust"]] + [comp(p, "npm") for p in libs["npm"]],
     }
+    if "--no-xaac" not in sys.argv:
+        doc["components"].append(xaac())
     with open(out, "w") as f:
         json.dump(doc, f, indent=1, ensure_ascii=False)
         f.write("\n")
