@@ -19,6 +19,9 @@
 //!   signals between `lo` and `hi` Hz from its centre; `rate` 0: back to
 //!   audio. `fsk_buffer_iq(n)` / `fsk_push_iq(n)` take n complex samples
 //!   (I, Q interleaved f32) as `fsk_buffer` / `fsk_push` take audio
+//! * `fsk_view(id)`: a locked signal's eye diagram: how many f32 at
+//!   `fsk_view_ptr()`, 25 a bit (a bit before to a bit after it was decided;
+//!   +1 mark, −1 space)
 //! * `fsk_reset()`: a new stream (after retuning)
 
 use std::cell::RefCell;
@@ -35,6 +38,7 @@ struct State {
     runs: u64,
     input: Vec<f32>,
     output: String,
+    view: Vec<f32>,
 }
 
 thread_local! {
@@ -46,6 +50,7 @@ thread_local! {
         runs: 0,
         input: Vec::new(),
         output: String::new(),
+        view: Vec::new(),
     });
 }
 
@@ -238,6 +243,19 @@ pub extern "C" fn fsk_push_iq(n: usize) -> usize {
         s.skimmer.push_iq(&iq);
         output(s)
     })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn fsk_view(id: u32) -> usize {
+    STATE.with_borrow_mut(|s| {
+        s.view = s.skimmer.eye(id);
+        s.view.len()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn fsk_view_ptr() -> *const f32 {
+    STATE.with_borrow(|s| s.view.as_ptr())
 }
 
 #[cfg(test)]

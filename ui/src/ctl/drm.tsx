@@ -4,11 +4,12 @@
 // reception is, the constellation, and the DRM broadcasts on the air now
 // (`/api/markers?emission=drm`: EiBi's schedule).
 
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { drmCountry, drmLanguage, drmName, DRM_RATE, type DrmStation, type DrmStatus } from "../drm.ts";
 import { formatKhz } from "../fmt.ts";
 import { lang, t } from "../i18n.ts";
 import { Light } from "./light.tsx";
+import { Constellation } from "./symbols.tsx";
 import { api, audioRates, drmCells, drmError, drmHeard, drmNow, drmOn, drmSound, drmTune, drmTuned, pickDrm, setDrm, setDrmService, st } from "../state.ts";
 
 /** The schedule's DRM broadcasts, by frequency; a press tunes to one. */
@@ -77,38 +78,6 @@ function Stations() {
   );
 }
 
-/** The audio's cells where they fell: tight clusters, a clean signal. */
-function Constellation() {
-  const box = useRef<HTMLCanvasElement>(null);
-  const cells = drmCells.value;
-  useEffect(() => {
-    const c = box.current;
-    const g = c?.getContext("2d");
-    if (!c || !g) return;
-    const n = c.width;
-    g.clearRect(0, 0, n, n);
-    const style = getComputedStyle(c);
-    g.strokeStyle = style.borderColor;
-    g.beginPath();
-    g.moveTo(n / 2, 0);
-    g.lineTo(n / 2, n);
-    g.moveTo(0, n / 2);
-    g.lineTo(n, n / 2);
-    g.stroke();
-    if (!cells) return;
-    g.fillStyle = style.color;
-    g.globalAlpha = 0.6;
-    for (let i = 0; i + 1 < cells.length; i += 2) {
-      const x = n / 2 + (cells[i] / 1.6) * (n / 2);
-      const y = n / 2 - (cells[i + 1] / 1.6) * (n / 2);
-      g.fillRect(x - 1, y - 1, 2, 2);
-    }
-    g.globalAlpha = 1;
-  }, [cells]);
-  // i18n: constellation = plot of a digital signal's received symbols
-  return <canvas ref={box} class="drm-cells" width={220} height={220} role="img" aria-label={t("Constellation")} title={t("Constellation: the clearer the clusters, the cleaner the signal")} />;
-}
-
 function state(d: DrmStatus): { text: string; good: boolean } {
   const heard = d.services.find((s) => s.short === d.heard);
   const part = drmHeard.value;
@@ -173,7 +142,7 @@ export function DrmPanel() {
             </p>
             {d?.mode && (
               <div class="drm-signal">
-                <Constellation />
+                <Constellation points={drmCells.value} />
                 <dl class="num">
                   <dt title={t("Signal to noise in the broadcast's bandwidth")}>SNR</dt>
                   <dd>{d.snr.toFixed(0)} dB</dd>

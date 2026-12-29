@@ -564,6 +564,14 @@ impl Skimmer {
         }
     }
 
+    /// A locked signal's eye diagram: its last bits' traces, one after the
+    /// other ([`FskDecoder::eye`], [`analyze::EYE`] points each).
+    pub fn eye(&self, id: u32) -> Vec<f32> {
+        let s = self.sigs.iter().find(|s| s.id == id);
+        s.and_then(|s| s.dec.as_ref())
+            .map_or(Vec::new(), |d| d.eye.iter().flatten().copied().collect())
+    }
+
     pub fn poll(&mut self) -> Vec<Event> {
         std::mem::take(&mut self.events)
     }

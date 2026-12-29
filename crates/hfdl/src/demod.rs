@@ -483,6 +483,19 @@ fn gain_at(gains: &[Complex32], n: usize) -> Complex32 {
     a * (1.0 - w) + b * w
 }
 
+/// About `n` of the burst's data symbols, evenly taken, turned upright by
+/// the channel's phase and scaled by its average gain: the constellation's
+/// points, about 1 from the centre, faded ones nearer. (Still scrambled:
+/// half of them turned by 180°, which leaves the pattern.)
+pub fn points(b: &Burst, n: usize) -> Vec<Complex32> {
+    let g: Vec<Complex32> = (0..b.symbols.len()).map(|i| gain_at(&b.gains, i)).collect();
+    let level = (g.iter().map(|g| g.norm_sqr()).sum::<f32>() / g.len().max(1) as f32).sqrt();
+    (0..g.len())
+        .step_by(g.len().div_ceil(n.max(1)).max(1))
+        .map(|i| b.symbols[i] * g[i].conj() / (g[i].norm() * level).max(1e-6))
+        .collect()
+}
+
 /// Soft bits (positive for 0) in the received order, descrambled; the
 /// constellation scaled by the gain between the probes (`gains`, none: 1).
 pub fn soft_bits(soft: &[Complex32], gains: &[Complex32], m: Mode, sigma2: f32) -> Vec<f32> {

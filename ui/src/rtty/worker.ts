@@ -4,9 +4,12 @@
 // (audio Hz), {wide: {rate, lo, hi} | null} (IQ from a
 // channelizer bin, or audio), {iq: Float32Array (I, Q interleaved), gen}
 // or {reset: true}. Out: {run: FskRun, gen} on new text and every 2 s,
-// {error} if it can't load.
+// {sym: Float32Array, id, gen}
+// a few times a second for the signal asked for with {sym: id | null}
+// (symbols.ts), {error} if it can't load.
 
 import type { FskRun } from "../rtty.ts";
+import { SymWanted, symCopy } from "../symbols.ts";
 
 interface Fsk {
   memory: WebAssembly.Memory;
@@ -15,6 +18,8 @@ interface Fsk {
   fsk_output(): number;
   fsk_band(lo: number, hi: number): void;
   fsk_reset(): void;
+  fsk_view(id: number): number;
+  fsk_view_ptr(): number;
   fsk_wide(rate: number, lo: number, hi: number): void;
   fsk_buffer_iq(n: number): number;
   fsk_push_iq(n: number): number;
@@ -24,10 +29,23 @@ const post = (m: unknown) => (self as unknown as Worker).postMessage(m);
 const queue: MessageEvent[] = [];
 let fsk: Fsk | null = null;
 let failed = false;
+const wanted = new SymWanted();
+
+/** The symbols of the signal whose diagram is open. */
+function symbols(gen: number): void {
+  const id = wanted.due(performance.now());
+  if (id === null) return;
+  const n = fsk!.fsk_view(id);
+  post({ sym: symCopy(fsk!.memory, fsk!.fsk_view_ptr(), n), id, gen });
+}
 
 function handle(e: MessageEvent): void {
   const x = fsk!;
   const d = e.data;
+  if (d && "sym" in d) {
+    wanted.want(d.sym);
+    return;
+  }
   if (d?.reset) {
     x.fsk_reset();
     return;
@@ -48,6 +66,7 @@ function handle(e: MessageEvent): void {
       const json = new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.fsk_output(), m));
       post({ run: JSON.parse(json), gen: d.gen });
     }
+    symbols(d.gen);
     return;
   }
   if (d?.band) {
@@ -63,6 +82,7 @@ function handle(e: MessageEvent): void {
     const json = new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.fsk_output(), n));
     post({ run: JSON.parse(json) as FskRun, gen: d.gen });
   }
+  symbols(d.gen);
 }
 
 self.onmessage = (e: MessageEvent) => {

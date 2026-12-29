@@ -780,3 +780,49 @@ fn skimmer_reads_dsc_calls() {
             .any(|e| matches!(e, Event::Lock { params, .. } if params.mode == Mode::Dsc))
     );
 }
+
+/// The eye: open where the bits are decided, on both sides, and crossing
+/// zero half a bit from there.
+#[test]
+fn eye_diagram() {
+    use web888_fsk::analyze::{EYE, EYES};
+    let rtty = synth::async_simple(&ita2_encode(&text(), true), 5, Parity::None, 1.5);
+    let sitor = synth::sitor_bits(&text(), 8);
+    for (seg, baud, mode) in [(rtty, 45.45, Mode::Async), (sitor, 100.0, Mode::Sitor)] {
+        let x = run(
+            &seg,
+            baud,
+            170.0,
+            &Cond {
+                snr_db: Some(20.0),
+                ..Cond::new(0.0)
+            },
+            3,
+        );
+        let mut p = FskParams::new(-85.0, 85.0, baud);
+        p.mode = mode;
+        let mut dec = FskDecoder::new(FS, p, 0.0);
+        for b in x[..(20.0 * FS) as usize].chunks(130) {
+            dec.feed(b);
+        }
+        assert_eq!(dec.eye.len(), EYES, "{mode:?}");
+        let mid: Vec<f32> = dec.eye.iter().map(|e| e[EYE / 2]).collect();
+        for side in [1.0, -1.0] {
+            assert!(
+                mid.iter().filter(|v| **v * side > 0.6).count() > 10,
+                "{mode:?} {mid:?}"
+            );
+        }
+        assert!(mid.iter().all(|v| v.abs() > 0.5), "{mode:?} {mid:?}");
+        // a change to the next bit passes through the middle
+        let turns: Vec<f32> = dec
+            .eye
+            .iter()
+            .filter(|e| e[EYE / 2] * e[EYE - 1] < 0.0)
+            .map(|e| e[EYE * 3 / 4].abs())
+            .collect();
+        assert!(turns.len() > 8);
+        let m = turns.iter().sum::<f32>() / turns.len() as f32;
+        assert!(m < 0.35, "{mode:?} {m}");
+    }
+}

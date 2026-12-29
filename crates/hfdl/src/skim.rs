@@ -4,7 +4,7 @@
 //! what it has learnt of each aircraft (its ICAO address from a logon,
 //! flight and registration from its messages) filled in.
 
-use crate::demod::Demod;
+use crate::demod::{self, Demod};
 use crate::front::Front;
 use crate::pdu::{self, Body, Hfnpdu, Pdu};
 use crate::stations;
@@ -41,7 +41,12 @@ pub struct Message {
     pub dir: &'static str,
     pub gs: Option<u8>,
     pub items: Vec<Item>,
+    /// Points of its constellation ([`demod::points`]).
+    pub points: Vec<Complex32>,
 }
+
+/// Points kept of each burst.
+const POINTS: usize = 240;
 
 #[derive(Clone, Default)]
 struct Aircraft {
@@ -121,6 +126,7 @@ impl Decoder {
                     dir: "",
                     gs: None,
                     items: Vec::new(),
+                    points: demod::points(&b, POINTS),
                 };
                 if let Some(p) = pdu::parse(&b.octets) {
                     self.decoded += 1;
@@ -381,6 +387,7 @@ mod tests {
             dir: "",
             gs: None,
             items: Vec::new(),
+            points: Vec::new(),
         }
     }
 

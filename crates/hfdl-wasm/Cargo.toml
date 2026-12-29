@@ -11,3 +11,6 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 web888-hfdl.workspace = true
+
+[dev-dependencies]
+num-complex.workspace = true

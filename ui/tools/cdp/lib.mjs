@@ -126,3 +126,11 @@ export async function mapShot(p, file) {
   console.log("map: stations shown", await p.ev(`${q(".map .spots-bar .num")}?.textContent`));
   await p.shot(file);
 }
+
+/** Opens the first signal's constellation or eye diagram, if none is
+ * open, and prints how many of its pixels are drawn on. */
+export async function openSym(p, button) {
+  await p.ev(`document.querySelector('.sym-cells, .sym-eye') || document.querySelector(${lit(button)})?.click()`);
+  await sleep(1500);
+  console.log("diagram:", await p.ev(`(() => { const c = document.querySelector('.sym-cells, .sym-eye'); if (!c) return "none"; const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return c.className + " " + n + " px"; })()`));
+}

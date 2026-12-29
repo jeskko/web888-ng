@@ -8,11 +8,11 @@
 //! * `hfdl_push(n)`: runs them through; returns the length of the JSON at
 //!   `hfdl_output()` when there is something new (a burst, or every 2 s),
 //!   else 0: `{"ev":[...],"bursts","decoded","now"}`, each event a burst
-//!   `{"t","bps","slot":"S"|"D","f","snr","dir","gs","items":[...]}`
+//!   `{"t","bps","slot":"S"|"D","f","snr","dir","gs","items":[...],"pts":[...]}`
 //!   (`dir` "up", "down", "squitter", or "" when no CRC passed; `gs` the
 //!   ground station's ID or null), each item `{"ac","k","text","flight",
 //!   "reg","icao","lat","lon"}` (`ac`, `icao`, `lat`/`lon` when known;
-//!   `icao` hex). Times in s since the reset.
+//!   `icao` hex); `pts` the constellation, I and Q ×100. Times in s since the reset.
 //! * `hfdl_centre(hz)`: the bursts' centre in the audio (the listed
 //!   frequency + 1440 Hz, less the dial); a new stream
 //! * `hfdl_reset()`: a new stream (after retuning)
@@ -106,6 +106,11 @@ pub fn to_json(ev: &[Message], bursts: u64, decoded: u64, now: f64) -> String {
                 None => s.push_str(",\"lat\":null,\"lon\":null"),
             }
             s.push('}');
+        }
+        s.push_str("],\"pts\":[");
+        for (j, p) in m.points.iter().enumerate() {
+            let c = if j > 0 { "," } else { "" };
+            let _ = write!(s, "{c}{:.0},{:.0}", 100.0 * p.re, 100.0 * p.im);
         }
         s.push_str("]}");
     }
@@ -216,11 +221,12 @@ mod tests {
                 icao: Some(0xABCDEF),
                 pos: Some((51.25, -6.5)),
             }],
+            points: vec![num_complex::Complex32::new(1.0, -0.02)],
         };
         let j = to_json(&[m], 3, 1, 9.0);
         assert_eq!(
             j,
-            r#"{"ev":[{"t":1.50,"bps":300,"slot":"S","f":5.2,"snr":4.6,"dir":"down","gs":7,"items":[{"ac":140,"k":"acars","text":"label SA: \"hi\"\nthere","flight":"XX0001","reg":"N0CALL","icao":"ABCDEF","lat":51.2500,"lon":-6.5000}]}],"bursts":3,"decoded":1,"now":9.00}"#
+            r#"{"ev":[{"t":1.50,"bps":300,"slot":"S","f":5.2,"snr":4.6,"dir":"down","gs":7,"items":[{"ac":140,"k":"acars","text":"label SA: \"hi\"\nthere","flight":"XX0001","reg":"N0CALL","icao":"ABCDEF","lat":51.2500,"lon":-6.5000}],"pts":[100,-2]}],"bursts":3,"decoded":1,"now":9.00}"#
         );
         assert!(stations_json().starts_with(r#"[{"id":1,"name":"San Francisco, California","#));
     }

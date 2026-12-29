@@ -17,11 +17,14 @@
 
 use crate::rtcm::{Framer, Msg};
 use num_complex::{Complex32, Complex64};
+use std::collections::VecDeque;
 use std::f64::consts::PI;
 
 /// Samples a bit (12: the channel's rate divides 12 kS/s for 50, 100
 /// and 200 Bd).
 pub const SPS: usize = 12;
+/// Phase turns kept for the constellation.
+pub const POINTS: usize = 128;
 
 pub struct Demod {
     pub baud: f64,
@@ -38,6 +41,10 @@ pub struct Demod {
     /// Average |turn| over 90°.
     pub quality: f32,
     pub framer: Framer,
+    /// The last bits' turns, about 1 long: +j a 1, −j a 0.
+    pub points: VecDeque<Complex32>,
+    /// Average |p|.
+    level: f32,
 }
 
 impl Demod {
@@ -56,6 +63,8 @@ impl Demod {
             turn2: Complex64::new(0.0, 0.0),
             quality: 0.5,
             framer: Framer::new(1.0 / baud),
+            points: VecDeque::with_capacity(POINTS),
+            level: 0.0,
         }
     }
 
@@ -81,6 +90,13 @@ impl Demod {
                 let t = self.t0 + self.n as f64 / self.fs;
                 self.quality += (a.abs() / (PI as f32 / 2.0) - self.quality) / 64.0;
                 if p.norm_sqr() > 0.0 {
+                    let mag = p.norm();
+                    self.level += (mag - self.level) / (self.points.len() + 1).min(32) as f32;
+                    if self.points.len() == POINTS {
+                        self.points.pop_front();
+                    }
+                    self.points
+                        .push_back(p / (mag * self.level.max(1e-30)).sqrt());
                     // the doubled turn, less the modulation: -p²
                     let q = Complex64::from_polar(1.0, 2.0 * f64::from(a));
                     self.turn2 = self.turn2 * 0.97 - q * 0.03;

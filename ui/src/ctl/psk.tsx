@@ -8,6 +8,7 @@ import { t } from "../i18n.ts";
 import { audioBand } from "../cw.ts";
 import { PSK_STATIONS, pskName } from "../psk.ts";
 import { textRuns } from "../rtty.ts";
+import { SymButton, SymPlot } from "./symbols.tsx";
 import { clearPsk, pickPsk, pskError, pskOn, pskSignals, setPsk, st } from "../state.ts";
 
 /** Characters shown per signal (the newest). */
@@ -53,7 +54,9 @@ export function PskPanel() {
                   {" "}
                   · {Math.round(100 * x.q)} %{x.open ? "" : ` · ${t("quiet")}`}
                 </span>
+                {x.active && <SymButton dec="psk" id={x.id} />}
               </div>
+              {x.active && <SymPlot dec="psk" id={x.id} />}
               {x.text && (
                 <pre class="rtty-text">
                   {textRuns(x.text, x.weak, SHOWN).map((r) =>

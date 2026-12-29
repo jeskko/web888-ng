@@ -7,7 +7,9 @@
 
 import { N_, t } from "../i18n.ts";
 import { gsName, hfdlChannels, who, type HfdlItem, type HfdlMsg } from "../hfdl.ts";
-import { clearHfdl, hfdlCount, hfdlError, hfdlMsgs, hfdlOn, hfdlStations, pickHfdl, setHfdl, st } from "../state.ts";
+import { hfdlPhases, ideal } from "../symbols.ts";
+import { Constellation } from "./symbols.tsx";
+import { clearHfdl, hfdlCount, hfdlError, hfdlMsgs, hfdlOn, hfdlStations, hfdlSym, hfdlSymOn, pickHfdl, setHfdl, setHfdlSym, st } from "../state.ts";
 
 // i18n: kinds of HFDL message parts (the worker names them; ACARS stays as is): squitter = ground station announcement burst; logon/logoff = aircraft registering with / leaving a ground station; frequencies = list of channels the aircraft is told to use; system table = the ground stations' broadcast list of stations and channels; bad = part whose checksum failed
 const KINDS: Record<string, string> = {
@@ -44,6 +46,7 @@ export function HfdlPanel() {
   const stations = hfdlStations.value;
   const c = hfdlCount.value;
   const s = st.value;
+  const sym = hfdlSym.value;
   return (
     <aside class="spots hfdl">
       <div class="spots-bar">
@@ -71,6 +74,27 @@ export function HfdlPanel() {
       <div class="spots-list">
         {hfdlError.value && <p class="warn" role="alert">{hfdlError.value}</p>}
         {s && s.mode !== "usb" && <p class="dim">{t("HFDL is decoded in USB.")}</p>}
+        <button class="link sym-open" aria-expanded={hfdlSymOn.value} onClick={() => setHfdlSym(!hfdlSymOn.value)}>
+          {t("Constellation")}
+        </button>
+        {hfdlSymOn.value && (
+          <div class="sym-row">
+            <Constellation points={sym?.points ?? null} phases={sym ? ideal(hfdlPhases(sym.bps)) : []} title={t("The latest burst's symbols, 2, 4 or 8 phases by its rate: the tighter the clusters, the cleaner the signal")} />
+            <span class="dim num">
+              {sym ? (
+                <>
+                  {t("Latest burst")}
+                  <br />
+                  {sym.bps} bps · {Math.round(sym.snr)} dB
+                  <br />
+                  {sym.decoded ? t("decoded") : t("not decoded")}
+                </>
+              ) : (
+                t("No burst yet")
+              )}
+            </span>
+          </div>
+        )}
         {msgs.length === 0 ? (
           <p class="dim">
             {/* i18n: squitter = periodic announcement burst of a ground station; logon = an aircraft registering with a ground station; ACARS = aircraft messaging protocol (name kept) */}

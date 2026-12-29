@@ -760,7 +760,17 @@ pub struct FskDecoder {
     /// or not).
     words: (usize, usize),
     dsc: crate::dsc::Scanner,
+    /// Bits decided (samples), not yet in `eye`.
+    decided: Vec<f64>,
+    /// The soft decision around each of the last [`EYES`] bits: from a bit
+    /// before to a bit after where it was decided, in [`EYE`] steps; +1
+    /// mark, −1 space.
+    pub eye: std::collections::VecDeque<[f32; EYE]>,
 }
+
+/// Bits kept for the eye diagram, and the points of each.
+pub const EYES: usize = 48;
+pub const EYE: usize = 25;
 
 impl FskDecoder {
     // squelch on keyed-tone over noise amplitude per character: noise alone
@@ -852,6 +862,8 @@ impl FskDecoder {
             faded: vec![f64::NAN; Self::FADE + 1],
             words: (0, 0),
             dsc: crate::dsc::Scanner::default(),
+            decided: Vec::new(),
+            eye: Default::default(),
         }
     }
 
@@ -928,6 +940,7 @@ impl FskDecoder {
             Mode::Async => self.async_(),
             Mode::Sync => Vec::new(),
         };
+        self.look();
         let keep_a = self.pos - self.base as f64 - 4.0 * self.t;
         let keep_b = self.d.len() as f64 - 2.0 * (self.nbits as f64 + 3.0) * self.t;
         let keep = keep_a.min(keep_b).max(0.0) as usize;
@@ -938,6 +951,29 @@ impl FskDecoder {
             self.base += keep;
         }
         out
+    }
+
+    /// The decided bits whose surroundings are there go to the eye.
+    fn look(&mut self) {
+        let (d, t, base) = (&self.d, self.t, self.base as f64);
+        let eye = &mut self.eye;
+        self.decided.retain(|&at| {
+            let from = at - base - t;
+            if from + 2.0 * t + 1.0 >= d.len() as f64 {
+                return true;
+            }
+            if from >= 0.0 {
+                if eye.len() == EYES {
+                    eye.pop_front();
+                }
+                eye.push_back(std::array::from_fn(|k| {
+                    let x = from + 2.0 * t * k as f64 / (EYE - 1) as f64;
+                    let (i, w) = (x as usize, x.fract() as f32);
+                    d[i] * (1.0 - w) + d[i + 1] * w
+                }));
+            }
+            false
+        });
     }
 
     fn async_(&mut self) -> Vec<Item> {
@@ -966,6 +1002,10 @@ impl FskDecoder {
             if !self.squelch(ch.on, ch.off) {
                 continue;
             }
+            // the start, data and stop bits' centres
+            let c = (ch.t - t0) * fs + self.lag;
+            self.decided
+                .extend((0..self.nbits + 2).map(|k| c + (k as f64 + 0.5) * self.t));
             self.recent.push(ch.fe);
             self.n_chars += 1;
             self.last_good = ch.t;
@@ -1012,6 +1052,7 @@ impl FskDecoder {
             self.levels
                 .push((self.a[i].max(self.b[i]), self.a[i].min(self.b[i])));
             self.bit_t.push(self.time(q + base - self.lag));
+            self.decided.push(q + base);
         }
         self.bits.extend(vals.iter().map(|&v| u8::from(v > 0.0)));
         let mut out = Vec::new();
@@ -1084,6 +1125,7 @@ impl FskDecoder {
             let i = (e.round().max(0.0) as usize).min(n - 1);
             let (lo, hi) = (self.a[i], self.b[i]);
             let v = self.llr.bit(lo, hi) * sgn;
+            self.decided.push(e + base);
             self.reader.push(Bit {
                 v,
                 on: lo.max(hi),

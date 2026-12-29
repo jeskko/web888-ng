@@ -19,9 +19,13 @@
 
 use crate::varicode::Decoder;
 use num_complex::Complex32;
+use std::collections::VecDeque;
 
 /// Samples a symbol.
 pub const SPS: usize = 16;
+
+/// Phase changes kept for the constellation.
+pub const POINTS: usize = 128;
 
 /// A decoded character: (stream time s, character, margin).
 pub type Item = (f64, char, f32);
@@ -50,6 +54,11 @@ pub struct Demod {
     symbols: u64,
     blk: Block,
     good: u32,
+    /// The last phase changes: each symbol against the one before, about
+    /// 1 long: +1 no change, −1 a reversal.
+    pub points: VecDeque<Complex32>,
+    /// Average |p|.
+    level: f32,
 }
 
 /// One block's sums: p²/|p| and |p| (p the phase change), |c|, clean
@@ -120,6 +129,8 @@ impl Demod {
             symbols: 0,
             blk: Block::default(),
             good: 0,
+            points: VecDeque::with_capacity(POINTS),
+            level: 0.0,
         }
     }
 
@@ -178,6 +189,12 @@ impl Demod {
                 continue;
             }
             let c = p.re / mag;
+            self.level += (mag - self.level) / self.symbols.min(32) as f32;
+            if self.points.len() == POINTS {
+                self.points.pop_front();
+            }
+            self.points
+                .push_back(p / (mag * self.level.max(1e-30)).sqrt());
             // the residual offset: half the angle of p² (rad a symbol)
             let e = (p * p).arg() as f64 / 2.0;
             let gain = if self.symbols < 64 { 0.05 } else { 0.01 };

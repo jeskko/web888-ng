@@ -10,6 +10,7 @@ import { formatKhz } from "../fmt.ts";
 import { t } from "../i18n.ts";
 import { audioBand } from "../cw.ts";
 import { describe, navtex, NAVTEX_SUBJECTS, RTTY_STATIONS, textRuns } from "../rtty.ts";
+import { SymButton, SymPlot } from "./symbols.tsx";
 import { clearRtty, pickRtty, rttyError, rttyOn, rttySignals, rttyWide, setRtty, setRttyWide, st, WIDE_HALF, wideAvail, wideCentre } from "../state.ts";
 
 /** Characters shown per signal (the newest). */
@@ -76,7 +77,9 @@ export function RttyPanel() {
                 ) : (
                   <span class="dim"> · {t("identified, not decoded")}</span>
                 )}
+                {x.active && x.locked && <SymButton dec="rtty" id={x.id} />}
               </div>
+              {x.active && x.locked && <SymPlot dec="rtty" id={x.id} />}
               {x.p.mode === "sitor" &&
                 navtex(x.text, x.weak).map((m) => (
                   <details class="navtex">

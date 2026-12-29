@@ -204,3 +204,28 @@ fn corrections_decode() {
     assert!((sats[1].prc.unwrap() - 32.0).abs() < 1e-9 && (sats[1].rrc + 0.096).abs() < 1e-9);
     assert_eq!(sats[2].prc, None);
 }
+
+/// Two clusters, up (a 1) and down (a 0).
+#[test]
+fn constellation() {
+    let mut words = Vec::new();
+    for k in 0..30 {
+        words.extend(message(16, 100, k, k, 0, &text_words("HELLO")));
+    }
+    let mut r = Rng::new(4);
+    let x: Vec<f32> = audio(&bits(&words), 100.0, 1000.0, 12_000.0, 0.1, 0.3)
+        .iter()
+        .map(|v| v + 0.01 * r.normal() as f32)
+        .collect();
+    let mut sk = Skimmer::new(300.0, 2800.0);
+    for c in x.chunks(1200) {
+        sk.push(c);
+    }
+    let p = sk.points(sk.active()[0].id);
+    assert_eq!(p.len(), web888_dgps::demod::POINTS);
+    for side in [1.0, -1.0] {
+        assert!(p.iter().filter(|p| p.im * side > 0.0).count() > 20);
+    }
+    let off = p.iter().map(|p| p.re.hypot(p.im.abs() - 1.0)).sum::<f32>() / p.len() as f32;
+    assert!(off < 0.35, "{off}");
+}

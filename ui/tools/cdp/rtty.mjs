@@ -4,7 +4,7 @@
 // tuning), print the signals
 // (parameters and text) every 15 s; saves rtty.png in OUT.
 //   CHROME=... [WIDE=0|1] node rtty.mjs URL [STATION_HZ] [SECONDS]
-import { launch, q, sleep, decoder, lit } from "./lib.mjs";
+import { launch, q, sleep, decoder, lit, openSym } from "./lib.mjs";
 const [url, station = "10100800", secs = "60"] = process.argv.slice(2);
 const out = process.env.OUT ?? ".";
 const p = await launch({ width: Number(process.env.W ?? 1400), height: Number(process.env.H ?? 900), autoplay: true });
@@ -25,6 +25,7 @@ if (process.env.WIDE !== undefined) {
 const t0 = Date.now();
 while (Date.now() - t0 < Number(secs) * 1000) {
   await sleep(15000);
+  await openSym(p, ".rtty .sym-open");
   console.log(`--- ${Math.round((Date.now() - t0) / 1000)} s`);
   console.log(await p.ev(`[...document.querySelectorAll('.rtty-sig')].map((d) => d.querySelector('.rtty-head').textContent + '\\n  ' + (d.querySelector('.rtty-text')?.textContent ?? '').slice(-300).replace(/\\n/g, '\\n  ')).join('\\n')`));
 }

@@ -10,6 +10,7 @@ import { audioBand } from "../cw.ts";
 import { DGPS_HISTORY, DGPS_TYPES, dgpsDials, dgpsHealth, dgpsSats, latLonText, sparkPoints, UDRE, type DgpsBeacon } from "../dgps.ts";
 import { formatKhz } from "../fmt.ts";
 import { bearing, distanceKm, gridToLatLon, type LatLon } from "../geo.ts";
+import { SymButton, SymPlot } from "./symbols.tsx";
 import { clearDgps, dgpsBeacons, dgpsError, dgpsOn, dgpsWide, mapInfo, pickDgps, setDgps, setDgpsWide, st, WIDE_HALF, wideAvail, wideCentre } from "../state.ts";
 
 /** The plot per satellite (px). */
@@ -93,7 +94,9 @@ function Beacon({ b, rx }: { b: DgpsBeacon; rx: LatLon | null }) {
           {" "}
           · {Math.round(100 * b.w)} %{b.sync ? "" : ` · ${t("quiet")}`}
         </span>
+        {b.active && <SymButton dec="dgps" id={b.id} />}
       </div>
+      {b.active && <SymPlot dec="dgps" id={b.id} />}
       {b.pos && (
         <div class="num" title={t("The reference station's position (RTCM type 3)")}>
           {latLonText(b.pos)}

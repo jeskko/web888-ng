@@ -254,6 +254,13 @@ impl Skimmer {
         std::mem::take(&mut self.events)
     }
 
+    /// A signal's last phase changes, for its constellation (see
+    /// [`Demod::points`]).
+    pub fn points(&self, id: u32) -> Vec<Complex32> {
+        let s = self.sigs.iter().find(|s| s.id == id);
+        s.map_or(Vec::new(), |s| s.dem.points.iter().copied().collect())
+    }
+
     /// The signals being decoded, by frequency.
     pub fn active(&self) -> Vec<Active> {
         let mut v: Vec<Active> = self

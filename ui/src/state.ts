@@ -25,7 +25,8 @@ import { applyPsk, type PskRun, type PskSignal } from "./psk.ts";
 import { applyDgps, type DgpsBeacon, type DgpsRun } from "./dgps.ts";
 import { DRM_HALF, DRM_RATE, drmPart, type DrmStatus } from "./drm.ts";
 import { applyFreedv, FREEDV_RATE, freedvStatus, type FreedvOver, type FreedvStatus } from "./freedv.ts";
-import { applyHfdl, hfdlCentre, hfdlChannels, type HfdlMsg, type HfdlRun, type HfdlStation } from "./hfdl.ts";
+import { applyHfdl, hfdlCentre, hfdlChannels, hfdlSymbols, type HfdlMsg, type HfdlRun, type HfdlStation, type HfdlSymbols } from "./hfdl.ts";
+import type { SymDecoder } from "./symbols.ts";
 import { applyJs8, JS8_SUBMODES, type Js8Msg, type Js8Result } from "./js8.ts";
 import { applyImg, FAX_OFFSET, type ImgRun, type ImgState } from "./img.ts";
 import { DIGI_KEEP, DIGI_RATE, MODES as DIGI_MODES, SampleClock, ServerClock, Slotter, budgetMs, toRows as digiRowsOf } from "./digi.ts";
@@ -861,6 +862,7 @@ function rttyIq(f: IqFrame, iq: Float32Array): void {
     rttyKey = key;
     rttyBand = "";
     rttyGen++;
+    closeSym("rtty");
     const c = f.centre;
     rttyRf = (a) => c + a;
     rttySignals.value = retire(rttySignals.value.filter((x) => !x.active));
@@ -886,8 +888,9 @@ let rttyRf: (hz: number) => number = (hz) => hz;
 function rttyStart(): Worker {
   const w = decoder("rtty-worker.js", rttyError);
   w.onmessage = (e: MessageEvent) => {
-    const d = e.data as { run?: FskRun; gen?: number; error?: string };
+    const d = e.data as { run?: FskRun; gen?: number; error?: string; sym?: Float32Array; id?: number };
     if (d.error) rttyError.value = d.error;
+    if (d.gen === rttyGen) gotSym("rtty", d);
     if (!d.run || d.gen !== rttyGen) return;
     rttySignals.value = applyFsk(rttySignals.value, d.run, Date.now() / 1000, rttyRf);
   };
@@ -904,6 +907,7 @@ function rttyAudio(f: AudioFrame): void {
   if (key !== rttyKey) {
     rttyKey = key;
     rttyGen++;
+    closeSym("rtty");
     const { mode, hz, pitch } = s;
     rttyRf = (a) => rfOf(mode, hz, pitch, a);
     rttySignals.value = retire(rttySignals.value.filter((x) => !x.active));
@@ -923,6 +927,7 @@ export function setRtty(on: boolean): void {
   rttyOn.value = on;
   save("rtty", on ? "1" : "0");
   if (!on && rttyWorker) {
+    closeSym("rtty");
     rttyWorker.terminate();
     rttyWorker = null;
     rttyKey = "";
@@ -1088,6 +1093,29 @@ effect(() => {
 
 // ------------------------------------------------------------ PSK31/63/125
 
+/** The signal whose constellation or eye diagram is open (one at a time),
+ * and its symbols as they come (symbols.ts). */
+export const symOpen = signal<{ dec: SymDecoder; id: number } | null>(null);
+export const symData = signal<Float32Array | null>(null);
+
+export function openSym(o: { dec: SymDecoder; id: number } | null): void {
+  const w = { psk: pskWorker, dgps: dgpsWorker, rtty: rttyWorker };
+  const was = symOpen.value;
+  if (was) w[was.dec]?.postMessage({ sym: null });
+  symOpen.value = o;
+  symData.value = null;
+  if (o) w[o.dec]?.postMessage({ sym: o.id });
+}
+
+/** A decoder stopped, or its signals are others now: its diagram closes. */
+function closeSym(dec: SymDecoder): void {
+  if (symOpen.value?.dec === dec) openSym(null);
+}
+
+function gotSym(dec: SymDecoder, d: { sym?: Float32Array; id?: number }): void {
+  if (d.sym && symOpen.value?.dec === dec && symOpen.value.id === d.id) symData.value = d.sym;
+}
+
 /** PSK31/63/125 decoding of every BPSK signal in this receiver's
  * passband, in this browser (remembered). */
 export const pskOn = signal(load("psk") === "1");
@@ -1103,8 +1131,9 @@ let pskRf: (hz: number) => number = (hz) => hz;
 function pskStart(): Worker {
   const w = decoder("psk-worker.js", pskError);
   w.onmessage = (e: MessageEvent) => {
-    const d = e.data as { run?: PskRun; gen?: number; error?: string };
+    const d = e.data as { run?: PskRun; gen?: number; error?: string; sym?: Float32Array; id?: number };
     if (d.error) pskError.value = d.error;
+    if (d.gen === pskGen) gotSym("psk", d);
     if (!d.run || d.gen !== pskGen) return;
     pskSignals.value = applyPsk(pskSignals.value, d.run, Date.now() / 1000, pskRf);
   };
@@ -1122,6 +1151,7 @@ function pskAudio(f: AudioFrame): void {
     // retuned: a new stream
     pskKey = key;
     pskGen++;
+    closeSym("psk");
     const { mode, hz, pitch } = s;
     pskRf = (a) => rfOf(mode, hz, pitch, a);
     pskSignals.value = retire(pskSignals.value.filter((x) => !x.active));
@@ -1141,6 +1171,7 @@ export function setPsk(on: boolean): void {
   pskOn.value = on;
   save("psk", on ? "1" : "0");
   if (!on && pskWorker) {
+    closeSym("psk");
     pskWorker.terminate();
     pskWorker = null;
     pskKey = "";
@@ -1178,8 +1209,9 @@ let dgpsRf: (hz: number) => number = (hz) => hz;
 function dgpsStart(): Worker {
   const w = decoder("dgps-worker.js", dgpsError);
   w.onmessage = (e: MessageEvent) => {
-    const d = e.data as { run?: DgpsRun; gen?: number; error?: string };
+    const d = e.data as { run?: DgpsRun; gen?: number; error?: string; sym?: Float32Array; id?: number };
     if (d.error) dgpsError.value = d.error;
+    if (d.gen === dgpsGen) gotSym("dgps", d);
     if (!d.run || d.gen !== dgpsGen) return;
     dgpsBeacons.value = applyDgps(dgpsBeacons.value, d.run, Date.now() / 1000, dgpsRf);
   };
@@ -1197,6 +1229,7 @@ function dgpsAudio(f: AudioFrame): void {
     // retuned: a new stream
     dgpsKey = key;
     dgpsGen++;
+    closeSym("dgps");
     const { mode, hz, pitch } = s;
     dgpsRf = (a) => rfOf(mode, hz, pitch, a);
     dgpsBeacons.value = retire(dgpsBeacons.value).map((x) => ({ ...x, active: false }));
@@ -1218,6 +1251,7 @@ export function setDgps(on: boolean): void {
   // the receiver's locator, for each beacon's distance
   if (on && !mapInfo.value) void loadMapInfo();
   if (!on && dgpsWorker) {
+    closeSym("dgps");
     dgpsWorker.terminate();
     dgpsWorker = null;
     dgpsKey = "";
@@ -1239,6 +1273,7 @@ function dgpsIq(f: IqFrame, iq: Float32Array): void {
     dgpsKey = key;
     dgpsBand = "";
     dgpsGen++;
+    closeSym("dgps");
     const c = f.centre;
     dgpsRf = (a) => c + a;
     dgpsBeacons.value = retire(dgpsBeacons.value).map((x) => ({ ...x, active: false }));
@@ -1395,6 +1430,9 @@ export const hfdlMsgs = signal<HfdlMsg[]>([]);
 export const hfdlStations = signal<HfdlStation[]>([]);
 /** Bursts heard and decoded since the last retune. */
 export const hfdlCount = signal({ bursts: 0, decoded: 0 });
+/** The latest burst's constellation, and whether it is shown. */
+export const hfdlSym = signal<HfdlSymbols | null>(null);
+export const hfdlSymOn = signal(load("hfdlSym") === "1");
 export const hfdlError = signal("");
 let hfdlWorker: Worker | null = null;
 const hfdlFeed = new JttyFeed();
@@ -1413,6 +1451,7 @@ function hfdlStart(): Worker {
     }
     if (!d.run || d.gen !== hfdlGen) return;
     hfdlCount.value = { bursts: d.run.bursts, decoded: d.run.decoded };
+    hfdlSym.value = hfdlSymbols(d.run) ?? hfdlSym.value;
     hfdlMsgs.value = applyHfdl(hfdlMsgs.value, d.run, Date.now() / 1000, hfdlRf);
   };
   return w;
@@ -1431,6 +1470,7 @@ function hfdlAudio(f: AudioFrame): void {
     const [centre, rf] = hfdlCentre(hfdlStations.value, s.hz, s.lo, s.hi);
     hfdlRf = rf;
     hfdlCount.value = { bursts: 0, decoded: 0 };
+    hfdlSym.value = null;
     hfdlWorker.postMessage({ centre });
   }
   const pcm = hfdlFeed.push(f.pcm, f.rate, f.stereo);
@@ -1445,6 +1485,11 @@ export function setHfdl(on: boolean): void {
     hfdlWorker = null;
     hfdlKey = "";
   }
+}
+
+export function setHfdlSym(on: boolean): void {
+  hfdlSymOn.value = on;
+  save("hfdlSym", on ? "1" : "0");
 }
 
 export function clearHfdl(): void {

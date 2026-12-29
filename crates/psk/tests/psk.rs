@@ -108,3 +108,42 @@ fn noise_alone_gives_no_text() {
     let n: usize = text.values().map(|t| t.len()).sum();
     assert!(n < 5, "{text:?}");
 }
+
+/// Two clusters, at +1 (no change) and −1 (a reversal); tighter the
+/// stronger the signal. (−9 dB in 2500 Hz: 10 dB in the signal's 31 Hz.)
+#[test]
+fn constellation() {
+    let spread = |snr: f64| {
+        let mut rng = Rng::new(5);
+        let a = synth::audio(
+            &TEXT.repeat(8),
+            31.25,
+            1000.0,
+            12_000.0,
+            amp_for(snr, 0.01),
+            0.0,
+        );
+        let mut x = noise(a.len(), 0.01, &mut rng);
+        for (x, a) in x.iter_mut().zip(&a) {
+            *x += a;
+        }
+        let mut sk = Skimmer::new(300.0, 2800.0);
+        for c in x.chunks(1000) {
+            sk.push(c);
+        }
+        let act = sk.active();
+        assert_eq!(act.len(), 1, "{act:?}");
+        assert!(sk.points(99).is_empty());
+        let p = sk.points(act[0].id);
+        assert_eq!(p.len(), web888_psk::demod::POINTS);
+        for side in [1.0, -1.0] {
+            assert!(p.iter().filter(|p| p.re * side > 0.0).count() > 20);
+        }
+        p.iter()
+            .map(|p| (p.re.abs() - 1.0).hypot(p.im))
+            .sum::<f32>()
+            / p.len() as f32
+    };
+    let (clean, weak) = (spread(20.0), spread(-9.0));
+    assert!(clean < 0.2 && weak > 1.3 * clean, "{clean} {weak}");
+}

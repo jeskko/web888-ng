@@ -31,6 +31,16 @@ export interface HfdlEv {
   dir: "up" | "down" | "squitter" | "";
   gs: number | null;
   items: HfdlItem[];
+  /** The burst's constellation: I and Q in turn, ×100. */
+  pts?: number[];
+}
+
+/** The latest burst's constellation, decoded or not. */
+export interface HfdlSymbols {
+  points: Float32Array;
+  bps: number;
+  snr: number;
+  decoded: boolean;
 }
 
 export interface HfdlRun {
@@ -62,10 +72,17 @@ export const HFDL_CENTRE = 1440;
 /** Messages kept. */
 export const HFDL_KEEP = 500;
 
+/** The constellation of a run's last burst. */
+export function hfdlSymbols(run: HfdlRun): HfdlSymbols | null {
+  const e = run.ev[run.ev.length - 1];
+  if (!e?.pts) return null;
+  return { points: Float32Array.from(e.pts, (v) => v / 100), bps: e.bps, snr: e.snr, decoded: e.dir !== "" };
+}
+
 /** Messages after a run, newest first: decoded bursts only (the rest are
  * counted). `now` is UTC seconds, `rf` the channel's listed frequency. */
 export function applyHfdl(prev: HfdlMsg[], run: HfdlRun, now: number, rf: number): HfdlMsg[] {
-  const add = run.ev.filter((e) => e.dir !== "").map((e) => ({ ...e, utc: now - (run.now - e.t), rf }));
+  const add = run.ev.filter((e) => e.dir !== "").map(({ pts: _, ...e }) => ({ ...e, utc: now - (run.now - e.t), rf }));
   if (add.length === 0) return prev;
   return [...add.reverse(), ...prev].slice(0, HFDL_KEEP);
 }

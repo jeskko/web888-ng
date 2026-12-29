@@ -5,7 +5,7 @@
 // dgps.png in OUT.
 //   CHROME=... node dgps.mjs URL [DIAL_HZ] [SECONDS]
 // WIDE=1: the Wide button (the bin around the dial) as well.
-import { launch, q, sleep, decoder, lit } from "./lib.mjs";
+import { launch, q, sleep, decoder, lit, openSym } from "./lib.mjs";
 const [url, dial = "286500", secs = "60"] = process.argv.slice(2);
 const out = process.env.OUT ?? ".";
 const p = await launch({ width: Number(process.env.W ?? 1400), height: Number(process.env.H ?? 900), autoplay: true });
@@ -20,6 +20,7 @@ if (process.env.WIDE === "1") await p.ev(`[...document.querySelectorAll('.dgps b
 const t0 = Date.now();
 while (Date.now() - t0 < Number(secs) * 1000) {
   await sleep(15000);
+  await openSym(p, ".dgps .sym-open");
   console.log(`--- ${Math.round((Date.now() - t0) / 1000)} s`);
   console.log(await p.ev(`[...document.querySelectorAll('.dgps .rtty-sig')].map((d) => [...d.children].map((c) => c.textContent).join('\\n  ')).join('\\n') || document.querySelector('.dgps .spots-list')?.textContent`));
 }

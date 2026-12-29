@@ -13,6 +13,8 @@
 //!   otherwise, when any is), and signals `{"id","hz","baud","q","open"}`
 //!   (audio Hz; times in s since the reset)
 //! * `psk_band(lo, hi)`: the audio band searched (Hz)
+//! * `psk_view(id)`: a signal's constellation: how many f32 at
+//!   `psk_view_ptr()`, I and Q of its last phase changes, about 1 long
 //! * `psk_reset()`: a new stream (after retuning)
 
 use std::cell::RefCell;
@@ -25,6 +27,7 @@ struct State {
     runs: u64,
     input: Vec<f32>,
     output: String,
+    view: Vec<f32>,
 }
 
 thread_local! {
@@ -34,6 +37,7 @@ thread_local! {
         runs: 0,
         input: Vec::new(),
         output: String::new(),
+        view: Vec::new(),
     });
 }
 
@@ -148,6 +152,24 @@ pub extern "C" fn psk_reset() {
         s.skimmer = Skimmer::new(s.band.0, s.band.1);
         s.runs = 0;
     });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn psk_view(id: u32) -> usize {
+    STATE.with_borrow_mut(|s| {
+        s.view = s
+            .skimmer
+            .points(id)
+            .iter()
+            .flat_map(|p| [p.re, p.im])
+            .collect();
+        s.view.len()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn psk_view_ptr() -> *const f32 {
+    STATE.with_borrow(|s| s.view.as_ptr())
 }
 
 #[cfg(test)]

@@ -1854,6 +1854,7 @@ dependencies = [
 name = "web888-hfdl-wasm"
 version = "0.27.0"
 dependencies = [
+ "num-complex",
  "web888-hfdl",
 ]
 

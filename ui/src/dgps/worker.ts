@@ -4,9 +4,12 @@
 // hi]} (audio Hz), {wide: {rate, lo, hi} | null} (IQ from a channelizer
 // bin, or back to audio), {iq: Float32Array (I, Q interleaved), gen} or
 // {reset: true}. Out: {run: DgpsRun, gen} on new messages
-// and every 2 s, {error} if it can't load.
+// and every 2 s, {sym: Float32Array, id, gen}
+// a few times a second for the signal asked for with {sym: id | null}
+// (symbols.ts), {error} if it can't load.
 
 import type { DgpsRun } from "../dgps.ts";
+import { SymWanted, symCopy } from "../symbols.ts";
 
 interface Dgps {
   memory: WebAssembly.Memory;
@@ -15,6 +18,8 @@ interface Dgps {
   dgps_output(): number;
   dgps_band(lo: number, hi: number): void;
   dgps_reset(): void;
+  dgps_view(id: number): number;
+  dgps_view_ptr(): number;
   dgps_wide(rate: number, lo: number, hi: number): void;
   dgps_buffer_iq(n: number): number;
   dgps_push_iq(n: number): number;
@@ -24,10 +29,23 @@ const post = (m: unknown) => (self as unknown as Worker).postMessage(m);
 const queue: MessageEvent[] = [];
 let dgps: Dgps | null = null;
 let failed = false;
+const wanted = new SymWanted();
+
+/** The symbols of the signal whose diagram is open. */
+function symbols(gen: number): void {
+  const id = wanted.due(performance.now());
+  if (id === null) return;
+  const n = dgps!.dgps_view(id);
+  post({ sym: symCopy(dgps!.memory, dgps!.dgps_view_ptr(), n), id, gen });
+}
 
 function handle(e: MessageEvent): void {
   const x = dgps!;
   const d = e.data;
+  if (d && "sym" in d) {
+    wanted.want(d.sym);
+    return;
+  }
   if (d?.reset) {
     x.dgps_reset();
     return;
@@ -47,6 +65,7 @@ function handle(e: MessageEvent): void {
       const json = new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.dgps_output(), m));
       post({ run: JSON.parse(json) as DgpsRun, gen: d.gen });
     }
+    symbols(d.gen);
     return;
   }
   if (d?.band) {
@@ -63,6 +82,7 @@ function handle(e: MessageEvent): void {
     const json = new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.dgps_output(), n));
     post({ run: JSON.parse(json) as DgpsRun, gen: d.gen });
   }
+  symbols(d.gen);
 }
 
 self.onmessage = (e: MessageEvent) => {

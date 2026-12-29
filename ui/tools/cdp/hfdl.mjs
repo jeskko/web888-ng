@@ -3,7 +3,7 @@
 // from its list (the listed frequency, Hz), print the decoded bursts every
 // 15 s; saves hfdl.png in OUT (with MAP=1, the map too: hfdl-map.png).
 //   CHROME=... node hfdl.mjs URL [DIAL_HZ] [SECONDS]
-import { launch, q, sleep, decoder, mapShot, lit } from "./lib.mjs";
+import { launch, q, sleep, decoder, mapShot, lit, openSym } from "./lib.mjs";
 const [url, dial = "8942000", secs = "60"] = process.argv.slice(2);
 const out = process.env.OUT ?? ".";
 const p = await launch({ width: Number(process.env.W ?? 1400), height: Number(process.env.H ?? 900), autoplay: true });
@@ -18,6 +18,7 @@ await p.ev(`(() => { const s = ${q(".hfdl select")}; s.value = ${lit(dial)}; s.d
 const t0 = Date.now();
 while (Date.now() - t0 < Number(secs) * 1000) {
   await sleep(15000);
+  await openSym(p, ".hfdl .sym-open");
   console.log(`--- ${Math.round((Date.now() - t0) / 1000)} s, decoded/heard ${await p.ev(`${q(".hfdl .spots-bar .num")}?.textContent`)}`);
   console.log(await p.ev(`[...document.querySelectorAll('.hfdl .hfdl-msg')].slice(0, 8).map((d) => d.innerText.replace(/\\n/g, '\\n  ')).join('\\n')`));
 }

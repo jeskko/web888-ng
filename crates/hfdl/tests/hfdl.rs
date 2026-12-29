@@ -59,3 +59,38 @@ fn offset_multipath_noise() {
         assert_eq!(n, 1, "mode {mode}: {f:?}");
     }
 }
+
+/// Each mode's constellation: 2, 4 or 8 clusters on the unit circle.
+#[test]
+fn constellation() {
+    for mode in 0..8 {
+        let mut rng = Rng(9 + mode as u64);
+        let m = Mode::new(mode);
+        // random octets, so that every phase is used
+        let oct: Vec<u8> = (0..m.user_bits() / 8 - 1)
+            .map(|_| rng.bits() as u8)
+            .collect();
+        let sym = synth::symbols(m, &oct, &mut rng);
+        let mut x = synth::iq(&sym, 12000.0, 1440.0, Channel::default(), 0.5);
+        synth::noise(&mut x, 12000.0, 25.0, sym.len() * 12000 / 1800, &mut rng);
+        let audio: Vec<f32> = x.iter().map(|v| v.re).collect();
+        let mut dec = web888_hfdl::skim::Decoder::new(12000.0, 1440.0);
+        let mut got = Vec::new();
+        for c in audio.chunks(1000) {
+            got.extend(dec.push_audio(c));
+        }
+        let p = &got[0].points;
+        assert!((100..=240).contains(&p.len()), "{}", p.len());
+        let n = (1 << m.bits) as f32;
+        let mut seen = vec![0; 1 << m.bits];
+        let mut off = 0.0;
+        for p in p {
+            let k = (p.arg() / std::f32::consts::TAU * n).round();
+            off += (p - Complex32::from_polar(1.0, k * std::f32::consts::TAU / n)).norm();
+            seen[k.rem_euclid(n) as usize] += 1;
+        }
+        off /= p.len() as f32;
+        assert!(off < 0.2, "mode {mode}: {off}");
+        assert!(seen.iter().all(|&n| n > 3), "mode {mode}: {seen:?}");
+    }
+}

@@ -21,6 +21,8 @@
 //!   back to audio. `dgps_buffer_iq(n)` / `dgps_push_iq(n)` take n
 //!   complex samples (I, Q interleaved f32) as `dgps_buffer` /
 //!   `dgps_push` take audio
+//! * `dgps_view(id)`: a signal's constellation: how many f32 at
+//!   `dgps_view_ptr()`, I and Q of its last phase changes, about 1 long
 //! * `dgps_reset()`: a new stream (after retuning)
 
 use std::cell::RefCell;
@@ -36,6 +38,7 @@ struct State {
     runs: u64,
     input: Vec<f32>,
     output: String,
+    view: Vec<f32>,
 }
 
 thread_local! {
@@ -47,6 +50,7 @@ thread_local! {
         runs: 0,
         input: Vec::new(),
         output: String::new(),
+        view: Vec::new(),
     });
 }
 
@@ -236,6 +240,24 @@ pub extern "C" fn dgps_band(lo: f64, hi: f64) {
 #[unsafe(no_mangle)]
 pub extern "C" fn dgps_reset() {
     STATE.with_borrow_mut(fresh);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dgps_view(id: u32) -> usize {
+    STATE.with_borrow_mut(|s| {
+        s.view = s
+            .skimmer
+            .points(id)
+            .iter()
+            .flat_map(|p| [p.re, p.im])
+            .collect();
+        s.view.len()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dgps_view_ptr() -> *const f32 {
+    STATE.with_borrow(|s| s.view.as_ptr())
 }
 
 #[cfg(test)]

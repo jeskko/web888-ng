@@ -693,7 +693,8 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   AAC-LC). `crates/drm-wasm` runs it in a worker on I/Q at 24 kS/s, 15 to 27
   times faster than real time on a desktop.
 * **The sound's decoder is optional**: `xaac.wasm` (libxaac, Apache-2.0) by
-  `scripts/build-xaac.sh`, not built by CI. Without it: name and texts.
+  `scripts/build-xaac.sh`, in the releases unless switched off
+  ([NOTICE-libxaac.md](../NOTICE-libxaac.md)). Without it: name and texts.
 * **The stations' lights** ([`chance.rs`](../crates/web/src/chance.rs)): the
   forecast from the site in EiBi's list, 100 kW (100 W for the two small
   ones), 40 dB in 1 Hz: about what the name needs, the sound needs more. Set
@@ -712,6 +713,24 @@ and weights stable. The older modes (RADE V1, 700D/E) are not decoded.
   frequency; useful for all of the above.
 * Images and logs stay in the browser (download); the server-side files
   gallery is a separate item.
+
+* **What the decoder sees** (`ui/src/symbols.ts`, `ctl/symbols.tsx`,
+  2026-12-29): a button on a signal's row opens its constellation or eye
+  diagram, one at a time.
+
+  | decoder | plot | from |
+  |---|---|---|
+  | PSK | constellation, 2 clusters (right: no change, left: a reversal) | the last 128 symbols, each against the one before |
+  | DGPS | the same, up a 1 and down a 0 | the MSK phase's turn over each of the last 128 bits |
+  | RTTY, NAVTEX, DSC | eye diagram, a bit either side of the decision | the soft decision around the last 48 bits, on the decoder's own bit clock |
+  | HFDL | constellation of the latest burst, 2, 4 or 8 clusters | 240 of its data symbols after the equaliser, phase from the probes |
+  | DRM | constellation of the audio's cells | §2.12 |
+
+  The skimmers keep the last symbols always (cheap); the worker copies them
+  out four times a second only while the plot is open (`{sym: id}` to it,
+  `psk_view`, `fsk_view`, `dgps_view`). HFDL's come with each burst's event.
+  Not for FT8, FT4, JS8, WSPR and JTTY (many tones, below the noise: nothing
+  to see), CW, fax, SSTV or FreeDV (its symbols are analogue: a cloud).
 
 ## 4. Test material
 
