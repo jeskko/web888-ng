@@ -2364,6 +2364,7 @@ export function openSig(row: SigRow, cls: SigClass): void {
       break;
     case "ft8":
     case "ft4":
+    case "ft2":
     case "wspr":
       if (digiMode.value !== cls) {
         digiMode.value = cls;

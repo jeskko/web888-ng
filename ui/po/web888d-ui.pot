@@ -1572,7 +1572,7 @@ msgid "station"
 msgstr ""
 
 #. SNR = signal-to-noise ratio of the carrier in 1 Hz
-#: src/admin/clock.tsx:430 src/sigdesc.ts:664
+#: src/admin/clock.tsx:430 src/sigdesc.ts:665
 msgid "SNR"
 msgstr ""
 
@@ -2682,7 +2682,7 @@ msgstr ""
 msgid "I/Q: the channel itself, I left and Q right, around the dial (±5 kHz, ±10 kHz at 24 kS/s): for Rec (an I/Q WAV for SDR programs) or the audio spectrum. Sent as PCM. Key i"
 msgstr ""
 
-#: src/ctl/controls.tsx:272 src/sigdesc.ts:663
+#: src/ctl/controls.tsx:272 src/sigdesc.ts:664
 msgid "Width"
 msgstr ""
 
@@ -3397,7 +3397,7 @@ msgstr ""
 msgid "on the frequency you tune; nothing is reported anywhere"
 msgstr ""
 
-#: src/ctl/decoders.tsx:25 src/sigid.ts:44
+#: src/ctl/decoders.tsx:25 src/sigid.ts:45
 msgid "Morse"
 msgstr ""
 
@@ -4965,7 +4965,7 @@ msgid "Audio"
 msgstr ""
 
 #. signal classes the identifier names (label) and what each is (hint); mode names stay English, bd/Bd = baud (symbol rate)
-#: src/ctl/mobile.tsx:348 src/sigid.ts:42
+#: src/ctl/mobile.tsx:348 src/sigid.ts:43
 msgid "Noise"
 msgstr ""
 
@@ -6283,353 +6283,357 @@ msgstr ""
 msgid "Pulses, {rate} a second"
 msgstr ""
 
-#: src/sigdesc.ts:554
+#: src/sigdesc.ts:555
 #, placeholders
 msgid "The identifier guessed {mode} ({p} %), but the figures fit this better."
 msgstr ""
 
-#: src/sigdesc.ts:564 src/sigdesc.ts:573
+#: src/sigdesc.ts:565 src/sigdesc.ts:574
 #, placeholders
 msgid "The identifier guessed {mode}, which the figures don't bear out."
 msgstr ""
 
-#: src/sigdesc.ts:566 src/view/pane.tsx:44
+#: src/sigdesc.ts:567 src/view/pane.tsx:44
 #, placeholders
 msgid "{a} or {b}?"
 msgstr ""
 
-#: src/sigdesc.ts:566 src/sigdesc.ts:576
+#: src/sigdesc.ts:567 src/sigdesc.ts:577
 #, placeholders
 msgid "{mode}?"
 msgstr ""
 
-#: src/sigdesc.ts:579
+#: src/sigdesc.ts:580
 msgid "A carrier with little modulation"
 msgstr ""
 
-#: src/sigdesc.ts:582 src/sigdesc.ts:586
+#: src/sigdesc.ts:583 src/sigdesc.ts:587
 msgid "Something unknown"
 msgstr ""
 
-#: src/sigdesc.ts:598
+#: src/sigdesc.ts:599
 #, placeholders
 msgid "{n} kHz"
 msgstr ""
 
-#: src/sigdesc.ts:598
+#: src/sigdesc.ts:599
 #, placeholders
 msgid "{n} Hz"
 msgstr ""
 
-#: src/sigdesc.ts:601
-msgid "It fills the passband: widen the passband to see its edges (its width and SNR here are only a lower bound)."
-msgstr ""
-
 #: src/sigdesc.ts:602
-#, placeholders
-msgid "A narrow signal at {khz} kHz, {snr} dB over the noise."
+msgid "It fills the passband: widen the passband to see its edges (its width and SNR here are only a lower bound)."
 msgstr ""
 
 #: src/sigdesc.ts:603
 #, placeholders
-msgid "About {width} wide around {khz} kHz, {snr} dB over the noise."
+msgid "A narrow signal at {khz} kHz, {snr} dB over the noise."
 msgstr ""
 
 #: src/sigdesc.ts:604
-msgid "It is weak: the figures below are rough."
+#, placeholders
+msgid "About {width} wide around {khz} kHz, {snr} dB over the noise."
 msgstr ""
 
-#: src/sigdesc.ts:606
-#, placeholders
-msgid "Keyed on and off: on {duty} % of the time, the shortest elements about {ms} ms."
+#: src/sigdesc.ts:605
+msgid "It is weak: the figures below are rough."
 msgstr ""
 
 #: src/sigdesc.ts:607
 #, placeholders
-msgid "In bursts: on {duty} % of the time."
+msgid "Keyed on and off: on {duty} % of the time, the shortest elements about {ms} ms."
 msgstr ""
 
 #: src/sigdesc.ts:608
 #, placeholders
-msgid "On {duty} % of the time."
+msgid "In bursts: on {duty} % of the time."
 msgstr ""
 
 #: src/sigdesc.ts:609
-msgid "Its level rises and falls at syllable rates, as speech does."
+#, placeholders
+msgid "On {duty} % of the time."
 msgstr ""
 
 #: src/sigdesc.ts:610
+msgid "Its level rises and falls at syllable rates, as speech does."
+msgstr ""
+
+#: src/sigdesc.ts:611
 msgid "Its level stays constant, as FM, FSK or a carrier."
 msgstr ""
 
-#: src/sigdesc.ts:614
+#: src/sigdesc.ts:615
 #, placeholders
 msgid "Carriers at {list} kHz, their sidebands overlapping: stations side by side."
 msgstr ""
 
-#: src/sigdesc.ts:618
+#: src/sigdesc.ts:619
 msgid "A carrier with sidebands on both sides: AM."
 msgstr ""
 
-#: src/sigdesc.ts:620
+#: src/sigdesc.ts:621
 msgid "A carrier with sidebands on one side only: AM heard through an SSB filter (tune in AM to hear it), or a carrier beside SSB."
-msgstr ""
-
-#: src/sigdesc.ts:623
-#, placeholders
-msgid "It shifts between two tones {shift} Hz apart."
 msgstr ""
 
 #: src/sigdesc.ts:624
 #, placeholders
-msgid "{n} tones on a {spacing} Hz grid."
+msgid "It shifts between two tones {shift} Hz apart."
 msgstr ""
 
-#: src/sigdesc.ts:629
+#: src/sigdesc.ts:625
 #, placeholders
-msgid "Symbols at {baud} Bd."
+msgid "{n} tones on a {spacing} Hz grid."
 msgstr ""
 
 #: src/sigdesc.ts:630
 #, placeholders
-msgid "Phase modulation with {k} phases ({psk})."
+msgid "Symbols at {baud} Bd."
 msgstr ""
 
-#: src/sigdesc.ts:632
+#: src/sigdesc.ts:631
 #, placeholders
-msgid "Its amplitude is noise-like, as many carriers at once make it (OFDM), and a pattern repeats every {ms} ms: its symbols."
+msgid "Phase modulation with {k} phases ({psk})."
 msgstr ""
 
 #: src/sigdesc.ts:633
 #, placeholders
+msgid "Its amplitude is noise-like, as many carriers at once make it (OFDM), and a pattern repeats every {ms} ms: its symbols."
+msgstr ""
+
+#: src/sigdesc.ts:634
+#, placeholders
 msgid "{n} carriers on a {spacing} Hz grid at once."
 msgstr ""
 
-#: src/sigdesc.ts:636
+#: src/sigdesc.ts:637
 msgid "upward"
 msgstr ""
 
-#: src/sigdesc.ts:636
+#: src/sigdesc.ts:637
 msgid "downward"
 msgstr ""
 
-#: src/sigdesc.ts:638
+#: src/sigdesc.ts:639
 #, placeholders
 msgid "One sweep {dir} at {rate} kHz/s through the window."
 msgstr ""
 
-#: src/sigdesc.ts:641
+#: src/sigdesc.ts:642
 #, placeholders
 msgid "Pulses of {ms} ms, {n} a second, each sweeping {dir} at {rate} kHz/s: about {w} kHz wide."
 msgstr ""
 
-#: src/sigdesc.ts:650
+#: src/sigdesc.ts:651
 #, placeholders
 msgid "Sweeps {dir} at {rate} kHz/s, {n} a second: about {w} kHz wide."
 msgstr ""
 
-#: src/sigdesc.ts:652
+#: src/sigdesc.ts:653
 #, placeholders
 msgid "A pattern repeats every {ms} ms (frames or probe sequences)."
 msgstr ""
 
-#: src/sigdesc.ts:653
+#: src/sigdesc.ts:654
 #, placeholders
 msgid "Pulses every {ms} ms ({rate} a second)."
 msgstr ""
 
-#: src/sigdesc.ts:656
+#: src/sigdesc.ts:657
 #, placeholders
 msgid "Drifting {rate} Hz a second."
 msgstr ""
 
-#: src/sigdesc.ts:662
+#: src/sigdesc.ts:663
 msgid "Centre"
 msgstr ""
 
-#: src/sigdesc.ts:663
+#: src/sigdesc.ts:664
 #, placeholders
 msgid "{width} ({w90} holds 90 % of the power)"
 msgstr ""
 
-#: src/sigdesc.ts:665
+#: src/sigdesc.ts:666
 msgid "Time on"
 msgstr ""
 
-#: src/sigdesc.ts:667
+#: src/sigdesc.ts:668
 msgid "Tones"
 msgstr ""
 
-#: src/sigdesc.ts:668
+#: src/sigdesc.ts:669
 msgid "Envelope line"
 msgstr ""
 
-#: src/sigdesc.ts:669
+#: src/sigdesc.ts:670
 msgid "Frequency-change line"
 msgstr ""
 
-#: src/sigdesc.ts:670
+#: src/sigdesc.ts:671
 msgid "Repeats"
 msgstr ""
 
-#: src/sigdesc.ts:671
+#: src/sigdesc.ts:672
 msgid "Envelope repeats"
 msgstr ""
 
-#: src/sigdesc.ts:672
+#: src/sigdesc.ts:673
 msgid "Shift"
 msgstr ""
 
-#: src/sigdesc.ts:673
+#: src/sigdesc.ts:674
 msgid "Carrier share"
 msgstr ""
 
 #. peak to average power ratio of the signal
-#: src/sigdesc.ts:675
+#: src/sigdesc.ts:676
 msgid "Peak to average"
 msgstr ""
 
-#: src/sigdesc.ts:676
+#: src/sigdesc.ts:677
 msgid "Identifier"
-msgstr ""
-
-#: src/sigdesc.ts:688
-#, placeholders
-msgid "In the {band} amateur band, its {use} segment."
 msgstr ""
 
 #: src/sigdesc.ts:689
 #, placeholders
-msgid "In the {band} amateur band."
+msgid "In the {band} amateur band, its {use} segment."
 msgstr ""
 
 #: src/sigdesc.ts:690
 #, placeholders
+msgid "In the {band} amateur band."
+msgstr ""
+
+#: src/sigdesc.ts:691
+#, placeholders
 msgid "In the {name} band ({service})."
 msgstr ""
 
-#: src/sigdesc.ts:699
+#: src/sigdesc.ts:700
 #, placeholders
 msgid "Listed near it: {list}."
 msgstr ""
 
 #. signal classes the identifier names (label) and what each is (hint); mode names stay English, bd/Bd = baud (symbol rate)
-#: src/sigid.ts:42
+#: src/sigid.ts:43
 msgid "nothing recognisable at this frequency"
 msgstr ""
 
-#: src/sigid.ts:43
+#: src/sigid.ts:44
 msgid "an unmodulated carrier"
 msgstr ""
 
-#: src/sigid.ts:45
+#: src/sigid.ts:46
 msgid "two-tone FSK: RTTY, SITOR-B/NAVTEX, ASCII (the RTTY panel works out baud rate, shift and code)"
 msgstr ""
 
-#: src/sigid.ts:46
+#: src/sigid.ts:47
 msgid "BPSK 31-125 Bd: PSK31, PSK63, PSK125"
 msgstr ""
 
-#: src/sigid.ts:47
+#: src/sigid.ts:48
 msgid "FT8"
 msgstr ""
 
-#: src/sigid.ts:48
+#: src/sigid.ts:49
 msgid "FT4"
 msgstr ""
 
-#: src/sigid.ts:49
+#: src/sigid.ts:50
 msgid "WSPR beacons"
 msgstr ""
 
-#: src/sigid.ts:50
+#: src/sigid.ts:51
 msgid "2G ALE (MIL-STD-188-141), 8-FSK 125 Bd"
 msgstr ""
 
-#: src/sigid.ts:51
+#: src/sigid.ts:52
 msgid "2400 Bd PSK modem, 106.7 ms frames (not decoded here)"
 msgstr ""
 
-#: src/sigid.ts:52
+#: src/sigid.ts:53
 msgid "MIL-STD-188-110A serial-tone modem, 2400 Bd PSK (not decoded here)"
 msgstr ""
 
-#: src/sigid.ts:53
+#: src/sigid.ts:54
 msgid "slow-scan television"
 msgstr ""
 
-#: src/sigid.ts:54
+#: src/sigid.ts:55
 msgid "HF fax"
 msgstr ""
 
-#: src/sigid.ts:54
+#: src/sigid.ts:55
 msgid "weather fax (radiofax)"
 msgstr ""
 
-#: src/sigid.ts:55
+#: src/sigid.ts:56
 msgid "SSB voice"
 msgstr ""
 
-#: src/sigid.ts:55
+#: src/sigid.ts:56
 msgid "single-sideband speech"
 msgstr ""
 
-#: src/sigid.ts:56
+#: src/sigid.ts:57
 msgid "AM broadcast or voice"
 msgstr ""
 
-#: src/sigid.ts:57
+#: src/sigid.ts:58
 msgid "Interference"
 msgstr ""
 
-#: src/sigid.ts:57
+#: src/sigid.ts:58
 msgid "local noise: carriers with noisy skirts, carrier pairs and combs, wandering noise bands"
 msgstr ""
 
-#: src/sigid.ts:58
+#: src/sigid.ts:59
 msgid "Radar"
 msgstr ""
 
-#: src/sigid.ts:58
+#: src/sigid.ts:59
 msgid "over-the-horizon radar or a sounder: sweeps or pulses repeating 5-60 times a second"
 msgstr ""
 
-#: src/sigid.ts:59
+#: src/sigid.ts:60
 msgid "aircraft data link, 1800 Bd PSK bursts"
 msgstr ""
 
-#: src/sigid.ts:60
+#: src/sigid.ts:61
 msgid "Olivia or Contestia: 4-64 tones over 125-2000 Hz (not decoded here)"
 msgstr ""
 
-#: src/sigid.ts:61
+#: src/sigid.ts:62
 msgid "MFSK8/16/32/64: 16 or 32 tones, the spacing the symbol rate (not decoded here)"
 msgstr ""
 
-#: src/sigid.ts:62
+#: src/sigid.ts:63
 msgid "DominoEX or THOR: 18 tones, incremental frequency keying (not decoded here)"
 msgstr ""
 
-#: src/sigid.ts:63
+#: src/sigid.ts:64
 msgid "Feld Hell: letters drawn by on-off keying, read by eye (not decoded here)"
 msgstr ""
 
-#: src/sigid.ts:64
+#: src/sigid.ts:65
 msgid "PACTOR I-III: data in ARQ bursts on a 1.25 s cycle (not decoded here)"
 msgstr ""
 
 #. parallel-tone: many carriers at once
-#: src/sigid.ts:66
+#: src/sigid.ts:67
 msgid "Multi-tone modem"
 msgstr ""
 
 #. parallel-tone: many carriers at once
-#: src/sigid.ts:66
+#: src/sigid.ts:67
 msgid "many carriers at once: MT63, the 39-tone modem, OFDM data such as VARA (not decoded here)"
 msgstr ""
 
-#: src/sigid.ts:67
+#: src/sigid.ts:68
 msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
+msgstr ""
+
+#: src/sigid.ts:69
+msgid "FT2: FT4 at double speed"
 msgstr ""
 
 #. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
@@ -6727,7 +6731,7 @@ msgstr ""
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr ""
 
-#: src/state.ts:807 src/state.ts:3227
+#: src/state.ts:807 src/state.ts:3228
 msgid "nothing was received"
 msgstr ""
 
@@ -6750,20 +6754,20 @@ msgstr ""
 msgid "named by the clock"
 msgstr ""
 
-#: src/state.ts:3227
+#: src/state.ts:3228
 msgid "only silence was heard"
 msgstr ""
 
-#: src/state.ts:3237
+#: src/state.ts:3238
 #, placeholders
 msgid ", {s} s of silence left out"
 msgstr ""
 
-#: src/state.ts:3238
+#: src/state.ts:3239
 msgid "; ended when the audio format changed"
 msgstr ""
 
-#: src/state.ts:3239
+#: src/state.ts:3240
 #, placeholders
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr ""

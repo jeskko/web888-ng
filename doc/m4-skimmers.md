@@ -134,6 +134,14 @@ zero, and only a real part is wanted: one sum of 48 per two samples; 70 dB from
 276 Hz beyond the dial). On ten minutes of 40 m (2026-11-15, the unit's
 channel cut from a wide recording): FT8 decodes 1619 → 1839 (+14 %), SNR
 0.9 dB (below 1 kHz) to 1.8 dB higher, and two false decodes fewer on 7078.
+On the unit, against a decode of a listener's audio of the same five minutes:
+
+| FT8 | 40 m before | after | 80 m before | after |
+|---|---|---|---|---|
+| spots, of the listener's decodes | 82 % | 97 % | 101 % | 107 % |
+| SNR against the listener's | −1.5 dB | +0.1 dB | −0.8 dB | +0.2 dB |
+
+It takes about 6 % of one A9 core for 32 bands.
 
 ### 2.2 `crates/wspr`: WSPR-2
 

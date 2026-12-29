@@ -1494,7 +1494,7 @@ msgid "station"
 msgstr "asema"
 
 #. SNR = signal-to-noise ratio of the carrier in 1 Hz
-#: src/admin/clock.tsx:430 src/sigdesc.ts:664
+#: src/admin/clock.tsx:430 src/sigdesc.ts:665
 msgid "SNR"
 msgstr "SNR"
 
@@ -2555,7 +2555,7 @@ msgstr "Kapeakaistainen FM (VHF-puhe; näppäin f)"
 msgid "I/Q: the channel itself, I left and Q right, around the dial (±5 kHz, ±10 kHz at 24 kS/s): for Rec (an I/Q WAV for SDR programs) or the audio spectrum. Sent as PCM. Key i"
 msgstr "I/Q: itse kanava, I vasemmalla ja Q oikealla, viritystaajuuden ympäriltä (±5 kHz, ±10 kHz näytetaajuudella 24 kS/s): Äänitä-painikkeelle (I/Q-WAV SDR-ohjelmille) tai äänispektrille. Lähetetään PCM-muodossa. Näppäin i"
 
-#: src/ctl/controls.tsx:272 src/sigdesc.ts:663
+#: src/ctl/controls.tsx:272 src/sigdesc.ts:664
 msgid "Width"
 msgstr "Leveys"
 
@@ -3243,7 +3243,7 @@ msgstr "virittämälläsi taajuudella"
 msgid "on the frequency you tune; nothing is reported anywhere"
 msgstr "virittämälläsi taajuudella; mitään ei raportoida minnekään"
 
-#: src/ctl/decoders.tsx:25 src/sigid.ts:44
+#: src/ctl/decoders.tsx:25 src/sigid.ts:45
 msgid "Morse"
 msgstr "Sähkötys"
 
@@ -4747,7 +4747,7 @@ msgid "Audio"
 msgstr "Ääni"
 
 #. signal classes the identifier names (label) and what each is (hint); mode names stay English, bd/Bd = baud (symbol rate)
-#: src/ctl/mobile.tsx:348 src/sigid.ts:42
+#: src/ctl/mobile.tsx:348 src/sigid.ts:43
 msgid "Noise"
 msgstr "Kohina"
 
@@ -5983,325 +5983,329 @@ msgstr "{psk}-vaihemodulaatio"
 msgid "Pulses, {rate} a second"
 msgstr "Pulsseja, {rate} sekunnissa"
 
-#: src/sigdesc.ts:554
+#: src/sigdesc.ts:555
 msgid "The identifier guessed {mode} ({p} %), but the figures fit this better."
 msgstr "Tunnistimen arvaus oli {mode} ({p} %), mutta mittaukset sopivat paremmin tähän."
 
-#: src/sigdesc.ts:564 src/sigdesc.ts:573
+#: src/sigdesc.ts:565 src/sigdesc.ts:574
 msgid "The identifier guessed {mode}, which the figures don't bear out."
 msgstr "Tunnistimen arvaus oli {mode}, mutta mittaukset eivät tue sitä."
 
-#: src/sigdesc.ts:566 src/view/pane.tsx:44
+#: src/sigdesc.ts:567 src/view/pane.tsx:44
 msgid "{a} or {b}?"
 msgstr "{a} vai {b}?"
 
-#: src/sigdesc.ts:566 src/sigdesc.ts:576
+#: src/sigdesc.ts:567 src/sigdesc.ts:577
 msgid "{mode}?"
 msgstr "{mode}?"
 
-#: src/sigdesc.ts:579
+#: src/sigdesc.ts:580
 msgid "A carrier with little modulation"
 msgstr "Kantoaalto, vähän modulaatiota"
 
-#: src/sigdesc.ts:582 src/sigdesc.ts:586
+#: src/sigdesc.ts:583 src/sigdesc.ts:587
 msgid "Something unknown"
 msgstr "Jotain tuntematonta"
 
-#: src/sigdesc.ts:598
+#: src/sigdesc.ts:599
 msgid "{n} kHz"
 msgstr "{n} kHz"
 
-#: src/sigdesc.ts:598
+#: src/sigdesc.ts:599
 msgid "{n} Hz"
 msgstr "{n} Hz"
 
-#: src/sigdesc.ts:601
+#: src/sigdesc.ts:602
 msgid "It fills the passband: widen the passband to see its edges (its width and SNR here are only a lower bound)."
 msgstr "Se täyttää päästökaistan: levennä päästökaistaa nähdäksesi sen reunat (leveys ja SNR ovat tässä vain alarajoja)."
 
-#: src/sigdesc.ts:602
+#: src/sigdesc.ts:603
 msgid "A narrow signal at {khz} kHz, {snr} dB over the noise."
 msgstr "Kapea signaali taajuudella {khz} kHz, {snr} dB kohinan yläpuolella."
 
-#: src/sigdesc.ts:603
+#: src/sigdesc.ts:604
 msgid "About {width} wide around {khz} kHz, {snr} dB over the noise."
 msgstr "Noin {width} leveä, keskellä {khz} kHz, {snr} dB kohinan yläpuolella."
 
-#: src/sigdesc.ts:604
+#: src/sigdesc.ts:605
 msgid "It is weak: the figures below are rough."
 msgstr "Se on heikko: alla olevat luvut ovat karkeita."
 
-#: src/sigdesc.ts:606
+#: src/sigdesc.ts:607
 msgid "Keyed on and off: on {duty} % of the time, the shortest elements about {ms} ms."
 msgstr "Avainnettu päälle ja pois: päällä {duty} % ajasta, lyhimmät merkit noin {ms} ms."
 
-#: src/sigdesc.ts:607
+#: src/sigdesc.ts:608
 msgid "In bursts: on {duty} % of the time."
 msgstr "Purskeina: päällä {duty} % ajasta."
 
-#: src/sigdesc.ts:608
+#: src/sigdesc.ts:609
 msgid "On {duty} % of the time."
 msgstr "Päällä {duty} % ajasta."
 
-#: src/sigdesc.ts:609
+#: src/sigdesc.ts:610
 msgid "Its level rises and falls at syllable rates, as speech does."
 msgstr "Sen taso nousee ja laskee tavujen tahdissa, kuten puheessa."
 
-#: src/sigdesc.ts:610
+#: src/sigdesc.ts:611
 msgid "Its level stays constant, as FM, FSK or a carrier."
 msgstr "Sen taso pysyy vakiona, kuten FM:ssä, FSK:ssa tai kantoaallossa."
 
-#: src/sigdesc.ts:614
+#: src/sigdesc.ts:615
 msgid "Carriers at {list} kHz, their sidebands overlapping: stations side by side."
 msgstr "Kantoaallot taajuuksilla {list} kHz, sivunauhat päällekkäin: asemia vierekkäin."
 
-#: src/sigdesc.ts:618
+#: src/sigdesc.ts:619
 msgid "A carrier with sidebands on both sides: AM."
 msgstr "Kantoaalto ja sivunauhat molemmin puolin: AM."
 
-#: src/sigdesc.ts:620
+#: src/sigdesc.ts:621
 msgid "A carrier with sidebands on one side only: AM heard through an SSB filter (tune in AM to hear it), or a carrier beside SSB."
 msgstr "Kantoaalto, sivunauha vain toisella puolella: SSB-suodattimen läpi kuultu AM (kuuntele AM:llä), tai kantoaalto SSB:n vieressä."
 
-#: src/sigdesc.ts:623
+#: src/sigdesc.ts:624
 msgid "It shifts between two tones {shift} Hz apart."
 msgstr "Se vaihtelee kahden taajuuden välillä, {shift} Hz:n päässä toisistaan."
 
-#: src/sigdesc.ts:624
+#: src/sigdesc.ts:625
 msgid "{n} tones on a {spacing} Hz grid."
 msgstr "{n} ääntä {spacing} Hz:n välein."
 
-#: src/sigdesc.ts:629
+#: src/sigdesc.ts:630
 msgid "Symbols at {baud} Bd."
 msgstr "Symbolinopeus {baud} Bd."
 
-#: src/sigdesc.ts:630
+#: src/sigdesc.ts:631
 msgid "Phase modulation with {k} phases ({psk})."
 msgstr "Vaihemodulaatio, {k} vaihetta ({psk})."
 
-#: src/sigdesc.ts:632
+#: src/sigdesc.ts:633
 msgid "Its amplitude is noise-like, as many carriers at once make it (OFDM), and a pattern repeats every {ms} ms: its symbols."
 msgstr "Sen amplitudi on kohinan kaltainen, kuten monta kantoaaltoa yhtä aikaa tekee (OFDM), ja kuvio toistuu {ms} ms:n välein: sen symbolit."
 
-#: src/sigdesc.ts:633
+#: src/sigdesc.ts:634
 msgid "{n} carriers on a {spacing} Hz grid at once."
 msgstr "{n} kantoaaltoa yhtä aikaa {spacing} Hz:n välein."
 
-#: src/sigdesc.ts:636
+#: src/sigdesc.ts:637
 msgid "upward"
 msgstr "ylöspäin"
 
-#: src/sigdesc.ts:636
+#: src/sigdesc.ts:637
 msgid "downward"
 msgstr "alaspäin"
 
-#: src/sigdesc.ts:638
+#: src/sigdesc.ts:639
 msgid "One sweep {dir} at {rate} kHz/s through the window."
 msgstr "Yksi pyyhkäisy {dir} {rate} kHz/s ikkunan läpi."
 
-#: src/sigdesc.ts:641
+#: src/sigdesc.ts:642
 msgid "Pulses of {ms} ms, {n} a second, each sweeping {dir} at {rate} kHz/s: about {w} kHz wide."
 msgstr "{ms} ms:n pulsseja, {n} sekunnissa, kukin pyyhkäisee {dir} {rate} kHz/s: noin {w} kHz leveä."
 
-#: src/sigdesc.ts:650
+#: src/sigdesc.ts:651
 msgid "Sweeps {dir} at {rate} kHz/s, {n} a second: about {w} kHz wide."
 msgstr "Pyyhkäisee {dir} {rate} kHz/s, {n} kertaa sekunnissa: noin {w} kHz leveä."
 
-#: src/sigdesc.ts:652
+#: src/sigdesc.ts:653
 msgid "A pattern repeats every {ms} ms (frames or probe sequences)."
 msgstr "Kuvio toistuu {ms} ms:n välein (kehykset tai opetusjaksot)."
 
-#: src/sigdesc.ts:653
+#: src/sigdesc.ts:654
 msgid "Pulses every {ms} ms ({rate} a second)."
 msgstr "Pulsseja {ms} ms:n välein ({rate} sekunnissa)."
 
-#: src/sigdesc.ts:656
+#: src/sigdesc.ts:657
 msgid "Drifting {rate} Hz a second."
 msgstr "Ryömii {rate} Hz sekunnissa."
 
-#: src/sigdesc.ts:662
+#: src/sigdesc.ts:663
 msgid "Centre"
 msgstr "Keskitaajuus"
 
-#: src/sigdesc.ts:663
+#: src/sigdesc.ts:664
 msgid "{width} ({w90} holds 90 % of the power)"
 msgstr "{width} (90 % tehosta {w90}:n sisällä)"
 
-#: src/sigdesc.ts:665
+#: src/sigdesc.ts:666
 msgid "Time on"
 msgstr "Päällä"
 
-#: src/sigdesc.ts:667
+#: src/sigdesc.ts:668
 msgid "Tones"
 msgstr "Äänet"
 
-#: src/sigdesc.ts:668
+#: src/sigdesc.ts:669
 msgid "Envelope line"
 msgstr "Verhokäyrän viiva"
 
-#: src/sigdesc.ts:669
+#: src/sigdesc.ts:670
 msgid "Frequency-change line"
 msgstr "Taajuusmuutosten viiva"
 
-#: src/sigdesc.ts:670
+#: src/sigdesc.ts:671
 msgid "Repeats"
 msgstr "Toistuu"
 
-#: src/sigdesc.ts:671
+#: src/sigdesc.ts:672
 msgid "Envelope repeats"
 msgstr "Verhokäyrä toistuu"
 
-#: src/sigdesc.ts:672
+#: src/sigdesc.ts:673
 msgid "Shift"
 msgstr "Siirto"
 
-#: src/sigdesc.ts:673
+#: src/sigdesc.ts:674
 msgid "Carrier share"
 msgstr "Kantoaallon osuus"
 
 #. peak to average power ratio of the signal
-#: src/sigdesc.ts:675
+#: src/sigdesc.ts:676
 msgid "Peak to average"
 msgstr "Huippu/keskiarvo"
 
-#: src/sigdesc.ts:676
+#: src/sigdesc.ts:677
 msgid "Identifier"
 msgstr "Tunnistin"
 
-#: src/sigdesc.ts:688
+#: src/sigdesc.ts:689
 msgid "In the {band} amateur band, its {use} segment."
 msgstr "Radioamatöörialueella {band}, osa: {use}."
 
-#: src/sigdesc.ts:689
+#: src/sigdesc.ts:690
 msgid "In the {band} amateur band."
 msgstr "Radioamatöörialueella {band}."
 
-#: src/sigdesc.ts:690
+#: src/sigdesc.ts:691
 msgid "In the {name} band ({service})."
 msgstr "Alueella {name} ({service})."
 
-#: src/sigdesc.ts:699
+#: src/sigdesc.ts:700
 msgid "Listed near it: {list}."
 msgstr "Lähellä listattuja: {list}."
 
 #. signal classes the identifier names (label) and what each is (hint); mode names stay English, bd/Bd = baud (symbol rate)
-#: src/sigid.ts:42
+#: src/sigid.ts:43
 msgid "nothing recognisable at this frequency"
 msgstr "ei mitään tunnistettavaa tällä taajuudella"
 
-#: src/sigid.ts:43
+#: src/sigid.ts:44
 msgid "an unmodulated carrier"
 msgstr "moduloimaton kantoaalto"
 
-#: src/sigid.ts:45
+#: src/sigid.ts:46
 msgid "two-tone FSK: RTTY, SITOR-B/NAVTEX, ASCII (the RTTY panel works out baud rate, shift and code)"
 msgstr "kaksitaajuuksinen FSK: RTTY, SITOR-B/NAVTEX, ASCII (RTTY-paneeli selvittää baudinopeuden, siirron ja koodin)"
 
-#: src/sigid.ts:46
+#: src/sigid.ts:47
 msgid "BPSK 31-125 Bd: PSK31, PSK63, PSK125"
 msgstr "BPSK 31–125 Bd: PSK31, PSK63, PSK125"
 
-#: src/sigid.ts:47
+#: src/sigid.ts:48
 msgid "FT8"
 msgstr "FT8"
 
-#: src/sigid.ts:48
+#: src/sigid.ts:49
 msgid "FT4"
 msgstr "FT4"
 
-#: src/sigid.ts:49
+#: src/sigid.ts:50
 msgid "WSPR beacons"
 msgstr "WSPR-majakat"
 
-#: src/sigid.ts:50
+#: src/sigid.ts:51
 msgid "2G ALE (MIL-STD-188-141), 8-FSK 125 Bd"
 msgstr "2G ALE (MIL-STD-188-141), 8-FSK 125 Bd"
 
-#: src/sigid.ts:51
+#: src/sigid.ts:52
 msgid "2400 Bd PSK modem, 106.7 ms frames (not decoded here)"
 msgstr "2400 Bd PSK-modeemi, 106,7 ms:n kehykset (ei dekoodata täällä)"
 
-#: src/sigid.ts:52
+#: src/sigid.ts:53
 msgid "MIL-STD-188-110A serial-tone modem, 2400 Bd PSK (not decoded here)"
 msgstr "MIL-STD-188-110A serial tone -modeemi, 2400 Bd PSK (ei dekoodata täällä)"
 
-#: src/sigid.ts:53
+#: src/sigid.ts:54
 msgid "slow-scan television"
 msgstr "hidaspyyhkäisytelevisio"
 
-#: src/sigid.ts:54
+#: src/sigid.ts:55
 msgid "HF fax"
 msgstr "HF-faksi"
 
-#: src/sigid.ts:54
+#: src/sigid.ts:55
 msgid "weather fax (radiofax)"
 msgstr "sääfaksi (radiofaksi)"
 
-#: src/sigid.ts:55
+#: src/sigid.ts:56
 msgid "SSB voice"
 msgstr "SSB-puhe"
 
-#: src/sigid.ts:55
+#: src/sigid.ts:56
 msgid "single-sideband speech"
 msgstr "yksisivunauhapuhe"
 
-#: src/sigid.ts:56
+#: src/sigid.ts:57
 msgid "AM broadcast or voice"
 msgstr "AM-yleisradioasema tai puhe"
 
-#: src/sigid.ts:57
+#: src/sigid.ts:58
 msgid "Interference"
 msgstr "Häiriö"
 
-#: src/sigid.ts:57
+#: src/sigid.ts:58
 msgid "local noise: carriers with noisy skirts, carrier pairs and combs, wandering noise bands"
 msgstr "paikallinen häiriö: kantoaallot kohinaisine helmoineen, kantoaaltoparit ja -kammat, vaeltavat kohinakaistat"
 
-#: src/sigid.ts:58
+#: src/sigid.ts:59
 msgid "Radar"
 msgstr "Tutka"
 
-#: src/sigid.ts:58
+#: src/sigid.ts:59
 msgid "over-the-horizon radar or a sounder: sweeps or pulses repeating 5-60 times a second"
 msgstr "horisontin taakse näkevä tutka tai ionosondi: pyyhkäisyjä tai pulsseja, jotka toistuvat 5–60 kertaa sekunnissa"
 
-#: src/sigid.ts:59
+#: src/sigid.ts:60
 msgid "aircraft data link, 1800 Bd PSK bursts"
 msgstr "lentokoneiden datalinkki, 1800 Bd PSK-purskeet"
 
-#: src/sigid.ts:60
+#: src/sigid.ts:61
 msgid "Olivia or Contestia: 4-64 tones over 125-2000 Hz (not decoded here)"
 msgstr "Olivia tai Contestia: 4-64 ääntä 125-2000 Hz:n alueella (ei dekoodata täällä)"
 
-#: src/sigid.ts:61
+#: src/sigid.ts:62
 msgid "MFSK8/16/32/64: 16 or 32 tones, the spacing the symbol rate (not decoded here)"
 msgstr "MFSK8/16/32/64: 16 tai 32 ääntä, väli sama kuin symbolinopeus (ei dekoodata täällä)"
 
-#: src/sigid.ts:62
+#: src/sigid.ts:63
 msgid "DominoEX or THOR: 18 tones, incremental frequency keying (not decoded here)"
 msgstr "DominoEX tai THOR: 18 ääntä, inkrementaalinen taajuusavainnus (ei dekoodata täällä)"
 
-#: src/sigid.ts:63
+#: src/sigid.ts:64
 msgid "Feld Hell: letters drawn by on-off keying, read by eye (not decoded here)"
 msgstr "Feld Hell: avainnuksella piirretyt kirjaimet, luetaan silmällä (ei dekoodata täällä)"
 
-#: src/sigid.ts:64
+#: src/sigid.ts:65
 msgid "PACTOR I-III: data in ARQ bursts on a 1.25 s cycle (not decoded here)"
 msgstr "PACTOR I-III: dataa ARQ-purskeina 1,25 s:n jaksossa (ei dekoodata täällä)"
 
 #. parallel-tone: many carriers at once
-#: src/sigid.ts:66
+#: src/sigid.ts:67
 msgid "Multi-tone modem"
 msgstr "Monikantoaaltomodeemi"
 
 #. parallel-tone: many carriers at once
-#: src/sigid.ts:66
+#: src/sigid.ts:67
 msgid "many carriers at once: MT63, the 39-tone modem, OFDM data such as VARA (not decoded here)"
 msgstr "monta kantoaaltoa yhtä aikaa: MT63, 39-kantoaaltoinen modeemi, OFDM-data kuten VARA (ei dekoodata täällä)"
 
-#: src/sigid.ts:67
+#: src/sigid.ts:68
 msgid "3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)"
 msgstr "3G ALE (MIL-STD-188-141B): 2400 Bd:n PSK-purskeet (ei dekoodata täällä)"
+
+#: src/sigid.ts:69
+msgid "FT2: FT4 at double speed"
+msgstr "FT2: FT4 kaksinkertaisella nopeudella"
 
 #. the strength of a radio blackout or a solar or geomagnetic storm, NOAA's scale 0 to 5
 #: src/space.ts:78
@@ -6388,7 +6392,7 @@ msgstr "kirjautuminen epäonnistui ({status})"
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Dekooderi pysähtyi ({why}). Sammuta se ja käynnistä uudelleen."
 
-#: src/state.ts:807 src/state.ts:3227
+#: src/state.ts:807 src/state.ts:3228
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
@@ -6408,19 +6412,19 @@ msgstr "{name} ({s} s{lost}{when})"
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:3227
+#: src/state.ts:3228
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:3237
+#: src/state.ts:3238
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:3238
+#: src/state.ts:3239
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:3239
+#: src/state.ts:3240
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

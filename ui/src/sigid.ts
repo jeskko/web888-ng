@@ -32,10 +32,11 @@ export type SigClass =
   | "hell"
   | "pactor"
   | "multitone"
-  | "ale3g";
+  | "ale3g"
+  | "ft2";
 
 /** The decoder in this page a class opens (none: listed only). */
-export type Opens = "cw" | "rtty" | "psk" | "img" | "ft8" | "ft4" | "wspr" | "hfdl" | "ale" | "ssb" | "am" | null;
+export type Opens = "cw" | "rtty" | "psk" | "img" | "ft8" | "ft4" | "ft2" | "wspr" | "hfdl" | "ale" | "ssb" | "am" | null;
 
 // i18n: signal classes the identifier names (label) and what each is (hint); mode names stay English, bd/Bd = baud (symbol rate)
 export const CLASS_INFO: Record<SigClass, { label: string; opens: Opens; hint: string }> = {
@@ -65,6 +66,7 @@ export const CLASS_INFO: Record<SigClass, { label: string; opens: Opens; hint: s
   // i18n: parallel-tone: many carriers at once
   multitone: { label: N_("Multi-tone modem"), opens: null, hint: N_("many carriers at once: MT63, the 39-tone modem, OFDM data such as VARA (not decoded here)") },
   ale3g: { label: "3G ALE", opens: null, hint: N_("3G ALE (MIL-STD-188-141B): 2400 Bd PSK bursts (not decoded here)") },
+  ft2: { label: "FT2", opens: "ft2", hint: N_("FT2: FT4 at double speed") },
 };
 
 /** One identification run (crates/sigid-wasm's JSON). */

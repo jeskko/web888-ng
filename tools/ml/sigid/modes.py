@@ -201,10 +201,10 @@ def ft8_one(rng):
     return fm(f, rng)
 
 
-def ft4_one(rng):
+def ft4_one(rng, baud=20.833):
     d = [rng.integers(0, 4, 29) for _ in range(3)]
     t = np.concatenate([COSTAS4[0], d[0], COSTAS4[1], d[1], COSTAS4[2], d[2], COSTAS4[3]])
-    f = gauss_track(t, 20.833, 20.833, 1.0, 0) - 1.5 * 20.833
+    f = gauss_track(t, baud, baud, 1.0, 0) - 1.5 * baud
     return fm(f, rng)
 
 
@@ -227,6 +227,11 @@ def ft8(n, rng):
 
 def ft4(n, rng):
     return _crowd(ft4_one, n, rng, 7.5, 83, 5)
+
+
+def ft2(n, rng):
+    """FT4's symbols at twice the speed, in 3.75 s periods."""
+    return _crowd(lambda rng: ft4_one(rng, 41.667), n, rng, 3.75, 167, 4)
 
 
 def wspr(n, rng):
@@ -836,9 +841,9 @@ def ale3g(n, rng):
 
 CLASSES = ["noise", "carrier", "cw", "fsk", "psk31", "ft8", "ft4", "wspr", "ale", "stanag4285",
            "mil110a", "sstv", "fax", "ssb", "am", "interference", "radar", "hfdl",
-           "olivia", "mfsk", "dominoex", "hell", "pactor", "multitone", "ale3g"]
+           "olivia", "mfsk", "dominoex", "hell", "pactor", "multitone", "ale3g", "ft2"]
 GEN = [noise, carrier, cw, fsk, psk31, ft8, ft4, wspr, ale, stanag4285, mil110a, sstv, fax, ssb_voice, am,
-       interference, radar, hfdl, olivia, mfsk16, dominoex, hell, pactor, multitone, ale3g]
+       interference, radar, hfdl, olivia, mfsk16, dominoex, hell, pactor, multitone, ale3g, ft2]
 # half the occupied width of each (Hz): how far a neighbour must stay
 HALF = [0, 5, 20, 450, 60, 300, 300, 100, 950, 1600, 1600, 650, 450, 1300, 2950, 1250, 2950, 1200,
-        1050, 280, 200, 150, 1150, 1200, 1600]
+        1050, 280, 200, 150, 1150, 1200, 1600, 300]

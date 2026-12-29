@@ -495,12 +495,13 @@ function pskName(k: number): string {
   return k === 2 ? "BPSK" : k === 4 ? "QPSK" : k === 8 ? "8-PSK" : `${k}-PSK`;
 }
 
-/** What a class expects of the figures (and of where it is: FT8, FT4
- * and WSPR live just above their dials): false when they contradict it. */
+/** What a class expects of the figures (and of where it is: FT8, FT4,
+ * FT2 and WSPR live just above their dials): false when they contradict it. */
 function fits(c: SigClass, f: Features, a: SigAn, rf: number): boolean {
   switch (c) {
     case "ft8":
     case "ft4":
+    case "ft2":
     case "wspr":
       return DIGI[c].dials.some((d) => rf >= d.hz - 200 && rf <= d.hz + 3200);
     case "am":

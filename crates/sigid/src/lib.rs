@@ -71,6 +71,7 @@ pub const CLASSES: &[&str] = &[
     "pactor",
     "multitone",
     "ale3g",
+    "ft2",
 ];
 
 static WEIGHTS: &[u8] = include_bytes!("../model/sigid.bin");

@@ -1152,6 +1152,12 @@ examples print the figures and the page's JSON for a WAV.
     every radar here has 41+ at 0.996+.
   * Also fixed: a sweep can't be wider than the signal it was measured
     in (a 206 Hz AM carrier's "4 kHz" glide in the page).
+  * **26 classes: FT2 (2026-12-29)**, a 10k fine-tune with FT2's generator:
+    96.9 % on synthetic signals (FT2 98 %), temperature 0.68, calibration
+    error 0.5 %. Of 305 real FT2 transmissions on 14084 kHz (−12 to +8 dB)
+    it names 264 (87 %); the model before called most of them Olivia. In 1404
+    windows of four wide recordings one answer changed of those the old
+    one was sure of (> 0.7).
   * Open: the DWD RTTY reads 100 Bd in 1 of 12 windows of the recording
     (t = 0, in a fade; 50 Bd in the other 11).
 
