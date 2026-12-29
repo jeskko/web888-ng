@@ -511,6 +511,10 @@ def cmd_audio(a):
         f = parse_audio(m)
         if f["pcm"] is None:
             continue
+        # frames on their way from before the mode change: the file takes
+        # its format from the first one
+        if not frames and (bool(f["stereo"]) != (channels == 2) or f["rate"] != st["audio_rate"]):
+            continue
         if f["flags"] & F_GAP and frames:
             gaps += 1
         if t0 is None:
