@@ -5481,8 +5481,8 @@ msgid "Web-888 receiver"
 msgstr "Web-888-mottagare"
 
 #: src/map.ts:21
-msgid "This receiver's FT8/FT4/FT2/WSPR/JS8 skimmers: senders with a known locator"
-msgstr "Mottagarens FT8/FT4/FT2/WSPR/JS8-bakgrundsavkodare: sändare med känd lokator"
+msgid "This receiver's FT8/FT4/FT2/WSPR/JS8/VARA skimmers: senders with a known locator"
+msgstr "Mottagarens FT8/FT4/FT2/WSPR/JS8/VARA-bakgrundsavkodare: sändare med känd lokator"
 
 #: src/map.ts:22
 msgid "Browser"
@@ -7286,3 +7286,6 @@ msgstr "Vattenfall: signalstyrka över frekvens och tid"
 
 #~ msgid "What this browser decoded: FT8/FT4/FT2/WSPR and JS8 senders with a known locator, HFDL aircraft positions and ground stations"
 #~ msgstr "Det den här webbläsaren avkodat: FT8/FT4/FT2/WSPR- och JS8-sändare med känd lokator, HFDL-flygplanspositioner och markstationer"
+
+#~ msgid "This receiver's FT8/FT4/FT2/WSPR/JS8 skimmers: senders with a known locator"
+#~ msgstr "Mottagarens FT8/FT4/FT2/WSPR/JS8-bakgrundsavkodare: sändare med känd lokator"

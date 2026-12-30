@@ -25,7 +25,7 @@ Concretely, done when:
 ```mermaid
 flowchart TD
   hw["hw thread"] -- "RX blocks" --> job["DSP pool: a BandJob per band (Skimmer lease)<br/>channel IQ 48 kS/s → USB audio 12 kS/s<br/>slot buffer aligned to UTC (frame clock)"]
-  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2, LQ8 · wspr: WSPR-2 (FST4W not done) · js8: JS8 Normal"]
+  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2, LQ8 · wspr: WSPR-2 (FST4W not done) · js8: JS8 Normal · vara: VARA stations"]
   dec -- "Spot" --> bus["spot bus (tokio broadcast)"]
   bus --> up["uploads: PSKReporter (IPFIX over UDP),<br/>WSPRnet (HTTP); live signals only"]
   bus --> sinks["log sinks: syslog, MQTT"]
@@ -141,6 +141,25 @@ November.
 * **PSK Reporter** gets no LQ8 until real ones have been seen here.
 * **The time** on the units (2026-12-29): 0.25-0.28 s of CPU per period on a
   quiet 7084 or 14084 kHz.
+
+#### VARA stations (2026-12-30)
+
+`mode = "vara"` lists who beacons, calls CQ or calls another station on a
+VARA chat channel (500 Hz; `crates/vara`, [m8](m8-browser-decoders.md) §2.14).
+Traffic is dropped inside the decoder: it reaches no log, spot or MQTT message.
+
+* **No slots:** a frame starts at any time. Each band has a decoder of its own
+  that goes on from one 15 s piece of audio to the next, so a frame may lie across
+  two. After a dropped piece it starts over.
+* **Spots:** `BEACON call locator`, `CQ call`, `TO DE FROM`, `LINK DE call`; the
+  sender without its SSID, its frequency the middle of the signal. An APRS
+  position gives the locator.
+* **Cost:** at first 23 % of an A9 core for 500 Hz, now 4 %. The audio is tuned to
+  1.5 kS/s before the transforms (256 and 128 points instead of 2048 and 1024). Each
+  pilot tone is looked for once, when its symbol comes, and kept as a bit an offset;
+  a frame's 24 are added up in a few instructions (before: 24 reads from half a
+  megabyte at each step). Sensitivity is the same or slightly better.
+* **PSK Reporter** gets none until they have been compared for a while.
 
 #### Only what is above the dial (2026-12-29)
 

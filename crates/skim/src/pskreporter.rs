@@ -288,8 +288,9 @@ impl Uploader {
 
     /// Queue a spot (if it should be reported).
     pub fn add(&mut self, s: &Spot) {
-        // WSPR goes to WSPRnet; LQ8 is on trial (no real one decoded yet)
-        if matches!(s.mode, "WSPR" | "LQ8") {
+        // WSPR goes to WSPRnet; LQ8 is on trial (no real one decoded yet),
+        // VARA too
+        if matches!(s.mode, "WSPR" | "LQ8" | "VARA") {
             return;
         }
         if !s.live {
@@ -552,8 +553,8 @@ mod tests {
         assert_eq!(u.pending.len(), 2);
         u.add(&unsure("K1ABC", 1015.0)); // reported already: skipped as recent
         assert_eq!(u.status.skipped_recent, 1);
-        // WSPR has its own network, LQ8 is on trial
-        for mode in ["WSPR", "LQ8"] {
+        // WSPR has its own network, LQ8 and VARA are on trial
+        for mode in ["WSPR", "LQ8", "VARA"] {
             u.add(&Spot {
                 mode,
                 ..spot("N0CALL", 1000.0, true)

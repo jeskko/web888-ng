@@ -25,7 +25,7 @@ pre-release. What each one brought: [Releases](https://github.com/jeskko/web888-
   (experimental), JTTY, CW, RTTY, NAVTEX, DSC, PSK, HF fax, SSTV, HFDL, FreeDV digital voice (RADE V2), DRM
   broadcasts, ALE calls, VARA stations (who is on, not their messages), DGPS beacons and time stations, and a signal
   identifier.
-* **Skimmers on the receiver:** FT8, FT4, FT2, WSPR, JS8 and LQ8
+* **Skimmers on the receiver:** FT8, FT4, FT2, WSPR, JS8, VARA (stations only) and LQ8
   (experimental) around the clock, with reports to PSKReporter, WSPRnet, syslog and MQTT.
 * **On the waterfall and the map:** broadcast schedules, utility and
   amateur frequencies, band plans, live DX spots, the stations heard,

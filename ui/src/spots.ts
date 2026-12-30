@@ -96,14 +96,14 @@ export function utcTime(t: number): string {
 
 /** How long a spot stays on the scale: about two slots of its mode. */
 export function shownFor(mode: string): number {
-  return mode === "WSPR" ? 250 : mode === "JS8" ? 90 : mode === "FT4" || mode === "FT2" ? 20 : 40;
+  return mode === "WSPR" ? 250 : mode === "JS8" ? 90 : mode === "VARA" ? 600 : mode === "FT4" || mode === "FT2" ? 20 : 40;
 }
 
 /** The latest spot of each sender (or message, without one) still shown
  * at `now` (UTC seconds): what the scale shows. */
 export function latest(spots: Spot[], now: number): Spot[] {
   const by = new Map<string, Spot>();
-  const oldest = now - shownFor("WSPR");
+  const oldest = now - shownFor("VARA");
   for (let k = spots.length - 1; k >= 0 && spots[k].t >= oldest; k--) {
     const s = spots[k];
     if (s.t < now - shownFor(s.mode)) continue;

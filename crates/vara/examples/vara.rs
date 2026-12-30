@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //! Stations in 12 kHz mono audio (raw f32, USB, VARA's middle at 1500 Hz):
 //! `vara FILE.f32`. Traffic frames are counted only; `-d` lists them.
+//! `-5`: 500 Hz only, as the skimmer.
 
 use web888_vara::{Decoder, Frame, RATE};
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     let all = args.iter().position(|a| a == "-d").map(|i| args.remove(i));
+    let narrow = args.iter().position(|a| a == "-5").map(|i| args.remove(i));
     let raw = std::fs::read(&args[0]).expect("file");
     let x: Vec<f32> = raw
         .as_chunks::<4>()
@@ -14,7 +16,10 @@ fn main() {
         .iter()
         .map(|b| f32::from_le_bytes(*b))
         .collect();
-    let mut d = Decoder::default();
+    let mut d = match narrow {
+        Some(_) => Decoder::calling(),
+        None => Decoder::default(),
+    };
     let began = std::time::Instant::now();
     let mut out = vec![];
     for c in x.chunks(4096) {

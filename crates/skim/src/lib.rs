@@ -77,6 +77,12 @@ fn timing(mode: SkimMode) -> Timing {
             collect: web888_ftx::ft2::SLOT_AUDIO as f64 / AUDIO_RATE,
             done_by: 7.5 + 9.7,
         },
+        // no slots of its own: one piece of audio after the other
+        SkimMode::Vara => Timing {
+            period: 15.0,
+            collect: 15.0,
+            done_by: 15.0 + 14.5,
+        },
         // WSPR starts 1 s after the even minute and lasts 110.6 s; wsprd
         // reads 114 s.
         SkimMode::Wspr => Timing {
@@ -147,6 +153,16 @@ pub struct Calls {
     wspr: Mutex<web888_wspr::msg::HashTable>,
     /// JS8's messages going on.
     js8: Mutex<web888_js8::Joiner>,
+    vara: Mutex<Option<Vara>>,
+}
+
+/// VARA's frames start at any time: the band's decoder, which goes on from
+/// slot to slot.
+struct Vara {
+    decoder: web888_vara::Decoder,
+    /// Audio it has had (s), and the start of the slot that comes next.
+    had: f64,
+    next: f64,
 }
 
 /// The lock, whatever a decoder that panicked with it left behind.
@@ -480,6 +496,43 @@ fn js8_station(call: &str) -> bool {
     !call.starts_with(['@', '<']) && call.split('/').any(web888_ftx::msg::plausible_call)
 }
 
+/// Who a VARA frame is from and what it is, in a line; none for traffic.
+fn vara_text(f: &web888_vara::Frame) -> Option<String> {
+    use web888_vara::Frame;
+    Some(match f {
+        Frame::Beacon { from, grid } => format!("BEACON {from} {grid}"),
+        Frame::Cq { from, grid } => match grid {
+            Some(g) => format!("CQ {from} {g}"),
+            None => format!("CQ {from}"),
+        },
+        Frame::To { from, to, .. } => format!("{to} DE {from}"),
+        Frame::Open { from } => format!("LINK DE {from}"),
+        Frame::Data => return None,
+    })
+}
+
+/// The frames of a VARA band's slot, with their starts from the slot's (s;
+/// before it for one that began in the last). A slot missed: it starts over.
+fn decode_vara(
+    band: &mut Option<Vara>,
+    start: f64,
+    audio: &[f32],
+) -> Vec<(f64, web888_vara::Heard)> {
+    if band.as_ref().is_none_or(|v| (v.next - start).abs() > 0.5) {
+        *band = None;
+    }
+    let v = band.get_or_insert_with(|| Vara {
+        decoder: web888_vara::Decoder::calling(),
+        had: 0.0,
+        next: start,
+    });
+    let before = v.had;
+    v.had += audio.len() as f64 / AUDIO_RATE;
+    v.next = start + timing(SkimMode::Vara).period;
+    let heard = v.decoder.push(audio);
+    heard.into_iter().map(|h| (h.start - before, h)).collect()
+}
+
 /// `f`'s result, or none when it panicked: one bad slot mustn't end the
 /// decoder thread (with it all spots, on a board with one, while the
 /// receiver seems well).
@@ -625,6 +678,41 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                     })
                     .collect()
             }
+            SkimMode::Vara => {
+                let mut v = held(&w.band.calls.vara);
+                decode_vara(&mut v, w.start, &w.audio)
+                    .into_iter()
+                    .filter_map(|(at, h)| {
+                        let text = vara_text(&h.frame)?;
+                        let call = h.frame.from()?;
+                        // (other modes know it without an SSID)
+                        let call = call.split_once('-').map_or(call, |c| c.0);
+                        let grid = match &h.frame {
+                            web888_vara::Frame::To {
+                                position: Some((lat, lon)),
+                                ..
+                            } => Some(spot::grid_at(*lat, *lon)),
+                            f => f.grid().map(str::to_string),
+                        };
+                        // (its middle, where the passband is)
+                        let freq = 1500.0 + h.offset;
+                        let s = spot(
+                            "VARA",
+                            freq,
+                            h.snr,
+                            0.0,
+                            text,
+                            Some(call.into()),
+                            grid,
+                            false,
+                        );
+                        Some(Spot {
+                            time: w.start + at,
+                            ..s
+                        })
+                    })
+                    .collect()
+            }
             SkimMode::Wspr => decode_wspr(&mut wspr, &w.band.calls, &w.audio, deadline)
                 .into_iter()
                 .map(|d| {
@@ -653,6 +741,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
             wspr = web888_wspr::Decoder::new(Default::default());
             js8 = web888_js8::Frames::new();
             lq8 = None;
+            *held(&w.band.calls.vara) = None;
             continue;
         };
         let cpu = (thread_cpu() - cpu0).as_micros() as u64;
@@ -894,6 +983,33 @@ mod tests {
         assert_eq!(js8_text(&m), "N0ABC: @ALLCALL HI ALL");
         (m.begun, m.ended) = (false, false);
         assert_eq!(js8_text(&m), "… N0ABC: @ALLCALL HI ALL …");
+    }
+
+    /// A frame that begins in one slot and ends in the next; after a slot
+    /// missed the decoder starts over.
+    #[test]
+    fn vara_goes_on_from_slot_to_slot() {
+        use web888_vara::{level, synth};
+        let l = level::levels(500).into_iter().find(|l| l.number == 2);
+        let l = l.unwrap();
+        let body = synth::chat(2, "N0CALL", "FN42aa", 23);
+        let tones = synth::audio(&l, &synth::tones(&l, &body), 0.0, 0.1);
+        let mut x = vec![0.0f32; 45 * 12_000];
+        for (x, t) in x[13 * 12_000..].iter_mut().zip(&tones) {
+            *x = *t;
+        }
+        synth::add_noise(&mut x, synth::sigma(0.1, 0.0), 1);
+        let slot = |k: usize| &x[k * 180_000..(k + 1) * 180_000];
+        let mut band = None;
+        assert!(decode_vara(&mut band, 1000.0, slot(0)).is_empty());
+        let got = decode_vara(&mut band, 1015.0, slot(1));
+        assert_eq!(got.len(), 1);
+        assert!((got[0].0 + 2.0).abs() < 0.02, "{}", got[0].0);
+        assert_eq!(vara_text(&got[0].1.frame).unwrap(), "BEACON N0CALL FN42aa");
+        let mut band = None;
+        decode_vara(&mut band, 1000.0, slot(0));
+        assert!(decode_vara(&mut band, 1030.0, slot(1)).is_empty());
+        assert!(vara_text(&web888_vara::Frame::Data).is_none());
     }
 
     #[test]

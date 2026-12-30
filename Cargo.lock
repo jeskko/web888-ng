@@ -2063,6 +2063,7 @@ dependencies = [
  "web888-ftx",
  "web888-js8",
  "web888-radio",
+ "web888-vara",
  "web888-wspr",
 ]
 
@@ -2103,6 +2104,7 @@ version = "0.28.0"
 dependencies = [
  "num-complex",
  "rustfft",
+ "web888-fft",
 ]
 
 [[package]]

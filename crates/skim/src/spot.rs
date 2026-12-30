@@ -73,6 +73,23 @@ pub fn band_name(hz: f64) -> &'static str {
         .map_or("", |b| b.2)
 }
 
+/// The locator (six characters) of a latitude and longitude.
+pub fn grid_at(lat: f64, lon: f64) -> String {
+    let part = |v: f64, half: f64| {
+        // (in 24ths of a square: 0..4320)
+        let n = ((v / half + 1.0) * 2160.0).clamp(0.0, 4319.0) as u32;
+        [n / 240, n / 24 % 10, n % 24]
+    };
+    let (x, y) = (part(lon, 180.0), part(lat, 90.0));
+    let c = |base: u8, v: u32| (base + v as u8) as char;
+    (0..3)
+        .flat_map(|i| {
+            let base = b"A0a"[i];
+            [c(base, x[i]), c(base, y[i])]
+        })
+        .collect()
+}
+
 /// New spots for whoever listens, and the recent ones for late comers.
 pub struct SpotBus {
     tx: broadcast::Sender<Arc<Spot>>,
@@ -170,5 +187,13 @@ mod tests {
         assert_eq!(band_name(10_136_000.0), "30m");
         assert_eq!(band_name(14_074_000.0), "20m");
         assert_eq!(band_name(9_000_000.0), "");
+    }
+
+    #[test]
+    fn locators_of_places() {
+        assert_eq!(grid_at(42.02, -71.96), "FN42aa");
+        assert_eq!(grid_at(-33.86, 151.21), "QF56od");
+        assert_eq!(grid_at(90.0, 180.0), "RR99xx");
+        assert_eq!(grid_at(-90.0, -180.0), "AA00aa");
     }
 }

@@ -776,18 +776,19 @@ dropped inside the crate**, which only counts them.
   sequence and CRC-16. Everything is drawn from a 24-bit generator with
   two starting values. The PSK and OFDM levels carry only traffic, except a 500 Hz
   link's opening (level 4, PSK): not done.
-* **Finding it** (`demod.rs`): a spectrum every eighth of a symbol. For each
-  start and offset (±60 Hz) the pilots that are the strongest of their
-  symbol's tones are counted; from 13 of 24 the frame is decoded.
+* **Finding it** (`demod.rs`): the audio is tuned to 1.5 kS/s (500 Hz only) or 3 kS/s; then a spectrum every
+  eighth of a symbol. For each start and offset (±60 Hz) the pilots that are the
+  strongest of their symbol's tones are counted; from 13 of 24 the frame is decoded.
 * **What is shown** (`frame.rs`): beacon and CQ (call, locator), sent openly to a station
   or group (both calls; an APRS report's position), a link's opening (the caller).
 * **Sensitivity** (synthetic, dB in 2500 Hz, half decoded): beacon −12.5, call after a CQ
   −15, a 2300 Hz link's opening −7. Two hours of noise gave no frame.
 * **Real signals**: in 60 minutes of recordings (80, 40, 20 m) the same
-  stations and frames as vara-by-ear, at the same times. 10 minutes took 10 s natively, all three bandwidths.
+  stations and frames as vara-by-ear, at the same times. 10 minutes take 7 s natively for all three bandwidths, 1.5 s for 500 Hz.
 * **Page**: VARA in the Decoders list: a line per station and dial, with
   distance, and on the map. `ui/tools/cdp/vara.mjs` is its page test.
-* **Not done**: a skimmer, the 500 Hz link's opening, connect requests (tones that only fit a list of known calls).
+* **Skimmer**: `mode = "vara"`, [m4](m4-skimmers.md).
+* **Not done**: the 500 Hz link's opening, connect requests (tones that only fit a list of known calls).
 
 ## 3. Shared UI
 

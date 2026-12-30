@@ -5732,7 +5732,7 @@ msgid "Web-888 receiver"
 msgstr ""
 
 #: src/map.ts:21
-msgid "This receiver's FT8/FT4/FT2/WSPR/JS8 skimmers: senders with a known locator"
+msgid "This receiver's FT8/FT4/FT2/WSPR/JS8/VARA skimmers: senders with a known locator"
 msgstr ""
 
 #: src/map.ts:22

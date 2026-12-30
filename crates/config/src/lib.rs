@@ -1190,6 +1190,8 @@ pub enum SkimMode {
     Js8,
     // (experimental)
     Lq8,
+    // (who is on VARA HF: beacons, CQs and calls)
+    Vara,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]

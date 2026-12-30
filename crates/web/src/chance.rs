@@ -108,7 +108,9 @@ impl Kind {
             "FT8" | "FT4" | "FT2" | "JS8" | "LQ8" | "JT65" | "JT9" | "FST4" | "Q65" | "MSK144" => {
                 Kind::Weak
             }
-            "CW" | "RTTY" | "PSK" | "HELL" | "OLIVIA" | "JTTY" | "FSK" | "DATA" => Kind::Cw,
+            "CW" | "RTTY" | "PSK" | "HELL" | "OLIVIA" | "JTTY" | "FSK" | "VARA" | "DATA" => {
+                Kind::Cw
+            }
             "" => match mode_type.to_ascii_uppercase().as_str() {
                 "CW" | "DATA" => Kind::Cw,
                 _ => Kind::Voice,

@@ -18,7 +18,7 @@ export type Layer = "skimmer" | "browser" | "dx";
 
 /** name and title are N_ marks: translate with t() where shown. */
 export const LAYERS: { id: Layer; name: string; title: string }[] = [
-  { id: "skimmer", name: N_("Skimmers"), title: N_("This receiver's FT8/FT4/FT2/WSPR/JS8 skimmers: senders with a known locator") },
+  { id: "skimmer", name: N_("Skimmers"), title: N_("This receiver's FT8/FT4/FT2/WSPR/JS8/VARA skimmers: senders with a known locator") },
   { id: "browser", name: N_("Browser"), title: N_("What this browser decoded: FT8/FT4/FT2/WSPR, JS8 and VARA senders with a known locator, HFDL aircraft positions and ground stations") },
   { id: "dx", name: N_("DX spots"), title: N_("Live DX cluster spots (Spothole), from the spotter to the station") },
 ];
