@@ -173,7 +173,11 @@ after it). They can also be entered on the admin page's **Configuration**.
   About 4 % of a core a channel. Not sent to PSK Reporter yet.
 * **Packet radio** (`packet`; dials 10147.6 for APRS, 14101.6): the stations on
   300 Bd packet from 1.1 to 2.3 kHz above the dial, and where APRS says they are;
-  never what they send. About 3 % of a core a channel. Not sent anywhere yet.
+  never what they send. About 4 % of a core a channel. Not sent anywhere yet.
+* **Give these extras a `metric`** (20, say), so that they go before WSPR and
+  the quiet FT8 bands when the CPU runs short. FT2, JS8 and VARA on four bands
+  each, packet on three and LQ8 on one, besides the set and the six FT4 bands,
+  took a Web-888 to its limit.
 * **Receivers:** one each, 18 of the channelizer's 64. With a bitstream of
   fewer, keep the bands you care about, or share receivers by the hour:
 
