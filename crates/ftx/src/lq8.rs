@@ -452,6 +452,24 @@ mod tests {
         assert_eq!(of("73 DE HB9I"), (None, None));
     }
 
+    /// A sender is a call, or one of the hashed ones in brackets (which
+    /// aren't reported), never a report or a word.
+    #[test]
+    fn senders_are_calls() {
+        for (bits, _, text) in vectors() {
+            let Some(s) = message(bits, &Heard::default()).unwrap().sender else {
+                continue;
+            };
+            let hashed = s.starts_with('<') && s.ends_with('>');
+            // (special event calls such as GB100BBC aren't of the usual form)
+            let call = s.len() >= 3
+                && s.starts_with(|c: char| c.is_ascii_alphanumeric())
+                && s.contains(|c: char| c.is_ascii_digit())
+                && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '/');
+            assert!(hashed || call, "{s}: {text}");
+        }
+    }
+
     /// Type 3: the other CQ of a call that isn't standard.
     #[test]
     fn directed_cq_of_any_call() {

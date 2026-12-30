@@ -167,7 +167,7 @@ after it). They can also be entered on the admin page's **Configuration**.
   when the message ends. The other speeds are decoded in the browser only.
 * **LQ8** (experimental; dials 7084, 10146, 14084, 18106, 21084, 24925, 28084):
   a new mode with FT8's waveform and its own messages. Very few use it so
-  far. Its spots aren't sent to PSK Reporter yet.
+  far.
 * **VARA** (`vara`; dials 3595, 7105, 10133, 14105): who beacons and calls on a
   chat channel (VarAC), with locators; never what stations send each other.
   About 4 % of a core a channel. Not sent to PSK Reporter yet.

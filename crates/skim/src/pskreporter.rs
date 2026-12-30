@@ -288,9 +288,8 @@ impl Uploader {
 
     /// Queue a spot (if it should be reported).
     pub fn add(&mut self, s: &Spot) {
-        // WSPR goes to WSPRnet; LQ8 is on trial (no real one decoded yet),
-        // VARA and packet too
-        if matches!(s.mode, "WSPR" | "LQ8" | "VARA" | "PACKET") {
+        // WSPR goes to WSPRnet; VARA and packet are on trial
+        if matches!(s.mode, "WSPR" | "VARA" | "PACKET") {
             return;
         }
         if !s.live {
@@ -553,14 +552,19 @@ mod tests {
         assert_eq!(u.pending.len(), 2);
         u.add(&unsure("K1ABC", 1015.0)); // reported already: skipped as recent
         assert_eq!(u.status.skipped_recent, 1);
-        // WSPR has its own network, LQ8, VARA and packet are on trial
-        for mode in ["WSPR", "LQ8", "VARA", "PACKET"] {
+        // WSPR has its own network, VARA and packet are on trial
+        for mode in ["WSPR", "VARA", "PACKET"] {
             u.add(&Spot {
                 mode,
                 ..spot("N0CALL", 1000.0, true)
             });
         }
         assert_eq!(u.pending.len(), 2);
+        u.add(&Spot {
+            mode: "LQ8",
+            ..spot("N0CALL", 1000.0, true)
+        });
+        assert_eq!(u.pending.pop().unwrap().call, "N0CALL");
         // too long apart
         u.add(&unsure("W9XYZ", 1000.0));
         u.add(&unsure("W9XYZ", 1000.0 + CONFIRM + 15.0));
