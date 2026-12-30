@@ -16,6 +16,7 @@
 pub mod demod;
 pub mod synth;
 pub mod text;
+mod tones;
 
 pub use demod::{Decoder, Heard, Kind};
 

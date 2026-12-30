@@ -10,13 +10,11 @@
 
 use crate::RATE;
 use crate::text::{self, Robust};
+use crate::tones::{self, BLOCK, HOP, Levels, STEP, Signs, Tones};
 use std::collections::VecDeque;
 
-/// Between two tones of the grid (Hz), and tones in a shift.
-const STEP: f64 = 25.0;
-const APART: usize = 8;
-/// Samples between two looks at the tones (2.5 ms).
-const HOP: usize = 30;
+/// Tones of the grid in a shift.
+const APART: usize = BLOCK;
 /// Looks in a second.
 const HZ: f64 = RATE / HOP as f64;
 /// Looks in a call, and in a packet: 0.96 s.
@@ -123,23 +121,15 @@ struct Run {
 
 pub struct Decoder {
     low: f64,
-    first: usize,
-    tones: usize,
-    wave: Vec<[f32; 2]>,
-    waves: Vec<[f32; 2]>,
-    /// The last four looks' sums of each tone.
-    sums: Vec<[[f32; 2]; 4]>,
-    /// Over 10 ms and 5 ms.
-    level: Vec<[f32; 2]>,
+    /// Where stations may call: at this tone and the one a shift above.
+    places: usize,
+    tones: Tones,
+    /// Their levels in a ring of `KEEP` looks, `blocks` a look.
+    levels: Vec<Levels>,
+    blocks: usize,
     noise: Vec<f32>,
-    /// How much stronger each place's lower tone is, over 10 ms, over 5 ms,
-    /// and the stronger one's level: a ring of `KEEP` looks.
-    slow: Vec<f32>,
-    fast: Vec<f32>,
-    top: Vec<f32>,
-    /// The signs of the first two, a bit a place.
-    slow_bits: Vec<u128>,
-    fast_bits: Vec<u128>,
+    /// Which places' lower tone is the stronger one, over 10 ms and 5 ms.
+    signs: Vec<[Signs; 2]>,
     x: Vec<f32>,
     looks: u64,
     waiting: Vec<Found>,
@@ -152,34 +142,19 @@ impl Decoder {
         let half = STEP * APART as f64 / 2.0;
         let first = ((lo - half) / STEP).ceil().max(1.0) as usize;
         let last = ((hi + half) / STEP).floor() as usize;
-        // (a word's bits are the places)
+        // (the places are bits)
         let tones = (last + 1)
             .saturating_sub(first)
             .clamp(APART + 1, APART + 128);
-        let turn = (RATE / STEP) as usize;
-        let wave: Vec<[f32; 2]> = (0..turn)
-            .map(|i| {
-                let (s, c) = (std::f64::consts::TAU * i as f64 / turn as f64).sin_cos();
-                [c as f32, s as f32]
-            })
-            .collect();
-        let of = |t: usize| (0..HOP).map(move |i| (first + t) * i % turn);
-        let waves = (0..tones).flat_map(of).map(|i| wave[i]).collect();
-        let kept = (tones - APART) * KEEP as usize;
+        let blocks = tones.div_ceil(BLOCK);
         Decoder {
             low: first as f64 * STEP,
-            first,
-            tones,
-            wave,
-            waves,
-            sums: vec![[[0.0; 2]; 4]; tones],
-            level: vec![[0.0; 2]; tones],
+            places: tones - APART,
+            tones: Tones::new(first, blocks),
+            levels: vec![Levels::default(); blocks * KEEP as usize],
+            blocks,
             noise: vec![0.0; tones],
-            slow: vec![0.0; kept],
-            fast: vec![0.0; kept],
-            top: vec![0.0; kept],
-            slow_bits: vec![0; KEEP as usize],
-            fast_bits: vec![0; KEEP as usize],
+            signs: vec![Default::default(); KEEP as usize],
             x: vec![],
             looks: 0,
             waiting: vec![],
@@ -190,10 +165,6 @@ impl Decoder {
     /// The whole of an SSB passband.
     pub fn hf() -> Decoder {
         Decoder::new(400.0, 2600.0)
-    }
-
-    fn places(&self) -> usize {
-        self.tones - APART
     }
 
     pub fn push(&mut self, x: &[f32]) -> Vec<Heard> {
@@ -221,53 +192,42 @@ impl Decoder {
     }
 
     /// The tones after a hop's samples.
-    fn look(&mut self, x: &[f32]) {
-        let turn = self.wave.len();
-        let from = (self.looks % turn as u64) as usize * HOP % turn;
-        let mut at = from * self.first % turn;
-        let slot = (self.looks % 4) as usize;
-        for (t, sums) in self.sums.iter_mut().enumerate() {
-            let mut s = [0.0f32; 2];
-            for (x, [c, d]) in x.iter().zip(&self.waves[t * HOP..]) {
-                s[0] += x * c;
-                s[1] += x * d;
+    fn look(&mut self, x: &[f32; HOP]) {
+        let row = (self.looks % KEEP) as usize;
+        let levels = &mut self.levels[row * self.blocks..][..self.blocks];
+        self.tones.look(x, levels);
+        self.signs[row] = tones::signs(levels);
+        // the noise: what a fifth of the powers are below, slowly
+        let rate = (10.0 / (self.looks + 1) as f32).clamp(2.5e-3, 5e-2);
+        let (down, up) = (1.0 - rate, 1.0 + rate / 4.0);
+        let from = (4 - self.looks % 4) as usize % 4;
+        for (t, n) in self.noise.iter_mut().enumerate().skip(from).step_by(4) {
+            let p = levels[t / BLOCK][0][t % BLOCK].powi(2);
+            if self.looks < 20 {
+                *n = n.max(p);
+            } else {
+                *n *= if p < *n { down } else { up };
             }
-            let [c, d] = self.wave[at];
-            at += from;
-            if at >= turn {
-                at -= turn;
-            }
-            sums[slot] = [s[0] * c - s[1] * d, s[0] * d + s[1] * c];
-            let add = |a: [f32; 2], b: [f32; 2]| [a[0] + b[0], a[1] + b[1]];
-            let abs = |a: [f32; 2]| (a[0] * a[0] + a[1] * a[1]).sqrt();
-            let half = add(sums[slot], sums[(slot + 3) % 4]);
-            let all = add(half, add(sums[(slot + 2) % 4], sums[(slot + 1) % 4]));
-            self.level[t] = [abs(all), abs(half)];
-            // the noise: what a fifth of the powers are below, slowly
-            if (t + slot).is_multiple_of(4) {
-                let p = self.level[t][0] * self.level[t][0];
-                let rate = (10.0 / (self.looks + 1) as f32).clamp(2.5e-3, 5e-2);
-                let n = &mut self.noise[t];
-                if self.looks < 20 {
-                    *n = n.max(p);
-                } else if p < *n {
-                    *n *= 1.0 - rate;
-                } else {
-                    *n *= 1.0 + rate / 4.0;
-                }
-                *n = n.max(1e-20);
-            }
+            *n = n.max(1e-20);
         }
-        let (row, places) = ((self.looks % KEEP) as usize, self.places());
-        let (mut a, mut b) = (0u128, 0u128);
-        for p in 0..places {
-            let (lo, hi) = (self.level[p], self.level[p + APART]);
-            let (s, f, i) = (lo[0] - hi[0], lo[1] - hi[1], row * places + p);
-            (self.slow[i], self.fast[i], self.top[i]) = (s, f, lo[0].max(hi[0]));
-            a |= u128::from(s > 0.0) << p;
-            b |= u128::from(f > 0.0) << p;
-        }
-        (self.slow_bits[row], self.fast_bits[row]) = (a, b);
+    }
+
+    /// How much stronger a place's lower tone is at a look, over 10 ms
+    /// (`k` 0) or 5 ms (1).
+    fn lower(&self, look: usize, k: usize, place: usize) -> f32 {
+        let l = &self.levels[look * self.blocks + place / BLOCK..][..2];
+        l[0][k][place % BLOCK] - l[1][k][place % BLOCK]
+    }
+
+    /// The level of its stronger one, over 10 ms.
+    fn top(&self, look: usize, place: usize) -> f32 {
+        let l = &self.levels[look * self.blocks + place / BLOCK..][..2];
+        l[0][0][place % BLOCK].max(l[1][0][place % BLOCK])
+    }
+
+    /// Its sign, as a bit.
+    fn sign(&self, look: usize, k: usize, place: usize) -> u32 {
+        self.signs[look][k][place / 32] >> (place % 32) & 1
     }
 
     /// The look that ends bit `i` of what started at `at`, at 100 and 200 Bd.
@@ -279,92 +239,105 @@ impl Decoder {
     }
 
     fn snr(&self, at: u64, place: usize, bits: usize) -> f32 {
-        let n = self.places();
         let p: f32 = (0..bits)
-            .map(|i| self.top[Self::slow_at(at, i) * n + place].powi(2))
+            .map(|i| self.top(Self::slow_at(at, i), place).powi(2))
             .sum();
         let noise = (self.noise[place] + self.noise[place + APART]) / 2.0 / -(0.8f32.ln());
         let snr = (p / bits as f32 / noise - 1.0).max(0.01);
         10.0 * (snr * (100.0 / 2500.0)).log10()
     }
 
+    /// The places of a word of `Signs`.
+    fn all(&self, word: usize) -> u32 {
+        match self.places.saturating_sub(32 * word) {
+            0 => 0,
+            n @ 1..32 => (1 << n) - 1,
+            _ => !0,
+        }
+    }
+
     /// Calls that end now.
     fn calls(&mut self) {
-        let (at, n) = (self.looks - LONG, self.places());
-        let all = if n == 128 { !0 } else { (1u128 << n) - 1 };
-        // the first byte: 1, 0, 1, ..., at most one wrong; or the opposite
-        let (mut off, mut offs, mut on, mut ons) = (0u128, 0u128, 0u128, 0u128);
-        for i in 0..8 {
-            let b = self.slow_bits[Self::slow_at(at, i)] ^ if i % 2 == 0 { !0 } else { 0 };
-            offs |= off & b;
-            off |= b;
-            ons |= on & !b;
-            on |= !b;
-        }
-        let mut hits = (!offs | !ons) & all;
-        while hits != 0 {
-            let p = hits.trailing_zeros() as usize;
-            hits &= hits - 1;
-            let mut differ = 0;
-            for i in 0..48 {
-                let a = self.slow_bits[Self::slow_at(at, 8 + i)];
-                let b = self.fast_bits[Self::fast_at(at + 288, i)];
-                differ += ((a ^ b) >> p & 1) as u32;
-                if differ > DIFFER {
-                    break;
-                }
+        let at = self.looks - LONG;
+        for word in 0..self.places.div_ceil(32) {
+            // the first byte: 1, 0, 1, ..., at most one wrong; or the opposite
+            let (mut off, mut offs, mut on, mut ons) = (0u32, 0u32, 0u32, 0u32);
+            for i in 0..8 {
+                let b = self.signs[Self::slow_at(at, i)][0][word];
+                let b = if i % 2 == 0 { !b } else { b };
+                offs |= off & b;
+                off |= b;
+                ons |= on & !b;
+                on |= !b;
             }
+            let mut hits = (!offs | !ons) & self.all(word);
+            while hits != 0 {
+                let i = hits.trailing_zeros();
+                hits &= hits - 1;
+                self.call(at, 32 * word + i as usize, !offs >> i & 1 != 0);
+            }
+        }
+    }
+
+    /// One whose first byte is there, maybe upside down.
+    fn call(&mut self, at: u64, p: usize, upright: bool) {
+        let mut differ = 0;
+        for i in 0..48 {
+            differ += self.sign(Self::slow_at(at, 8 + i), 0, p)
+                ^ self.sign(Self::fast_at(at + 288, i), 1, p);
             if differ > DIFFER {
-                continue;
+                return;
             }
-            let sign = if !offs >> p & 1 != 0 { 1.0 } else { -1.0 };
-            let mut bits = Box::new([0.0f32; 64]);
-            for (i, b) in bits.iter_mut().enumerate() {
-                *b = sign * self.slow[Self::slow_at(at, 8 + i) * n + p];
-                if i < 48 {
-                    *b += sign * self.fast[Self::fast_at(at + 288, i) * n + p];
-                }
-            }
-            self.waiting.push(Found {
-                at,
-                place: p,
-                clear: bits.iter().map(|b| b.abs()).sum(),
-                snr: self.snr(at, p, 72),
-                what: What::Call(bits, differ),
-            });
         }
+        let sign = if upright { 1.0 } else { -1.0 };
+        let mut bits = Box::new([0.0f32; 64]);
+        for (i, b) in bits.iter_mut().enumerate() {
+            *b = sign * self.lower(Self::slow_at(at, 8 + i), 0, p);
+            if i < 48 {
+                *b += sign * self.lower(Self::fast_at(at + 288, i), 1, p);
+            }
+        }
+        self.waiting.push(Found {
+            at,
+            place: p,
+            clear: bits.iter().map(|b| b.abs()).sum(),
+            snr: self.snr(at, p, 72),
+            what: What::Call(bits, differ),
+        });
     }
 
     /// Robust calls and free signals that end now: of their bytes 6 to 10,
     /// 8 and 9 are 6 and 7 upside down and 10 is 6 again.
     fn robust(&mut self) {
-        let (at, n) = (self.looks - ROBUST, self.places());
-        let mut hits = if n == 128 { !0 } else { (1u128 << n) - 1 };
-        for i in 0..8 {
-            let b = |k: usize| self.slow_bits[Self::slow_at(at, k * 8 + i)];
-            hits &= (b(6) ^ b(8)) & (b(7) ^ b(9)) & !(b(6) ^ b(10));
-            if hits == 0 {
-                return;
+        let at = self.looks - ROBUST;
+        for word in 0..self.places.div_ceil(32) {
+            let mut hits = self.all(word);
+            for i in 0..8 {
+                let b = |k: usize| self.signs[Self::slow_at(at, k * 8 + i)][0][word];
+                hits &= (b(6) ^ b(8)) & (b(7) ^ b(9)) & !(b(6) ^ b(10));
+                if hits == 0 {
+                    break;
+                }
             }
-        }
-        while hits != 0 {
-            let p = hits.trailing_zeros() as usize;
-            hits &= hits - 1;
-            let mut b = [0u8; 11];
-            for i in 0..88 {
-                b[i / 8] |= ((self.slow_bits[Self::slow_at(at, i)] >> p & 1) as u8) << (i % 8);
-            }
-            if let Some((kind, name)) = text::robust(&b) {
-                let clear = (0..88)
-                    .map(|i| self.slow[Self::slow_at(at, i) * n + p].abs())
-                    .sum();
-                self.waiting.push(Found {
-                    at,
-                    place: p,
-                    clear,
-                    snr: self.snr(at, p, 88),
-                    what: What::Robust(kind, name),
-                });
+            while hits != 0 {
+                let p = 32 * word + hits.trailing_zeros() as usize;
+                hits &= hits - 1;
+                let mut b = [0u8; 11];
+                for i in 0..88 {
+                    b[i / 8] |= (self.sign(Self::slow_at(at, i), 0, p) as u8) << (i % 8);
+                }
+                if let Some((kind, name)) = text::robust(&b) {
+                    let clear = (0..88)
+                        .map(|i| self.lower(Self::slow_at(at, i), 0, p).abs())
+                        .sum();
+                    self.waiting.push(Found {
+                        at,
+                        place: p,
+                        clear,
+                        snr: self.snr(at, p, 88),
+                        what: What::Robust(kind, name),
+                    });
+                }
             }
         }
     }
@@ -532,12 +505,12 @@ impl Decoder {
     /// The bits of what starts around `at`: 96 at 100 Bd and 192 at 200 Bd,
     /// for each start and three places.
     fn slot(&self, at: u64, place: usize) -> Vec<f32> {
-        let n = self.places();
+        let n = self.places;
         let mut v = Vec::with_capacity((2 * OFF as usize + 1) * 3 * 288);
         for at in at - OFF..=at + OFF {
             for p in [place, place.saturating_sub(1), (place + 1).min(n - 1)] {
-                v.extend((0..96).map(|i| self.slow[Self::slow_at(at, i) * n + p]));
-                v.extend((0..192).map(|i| self.fast[Self::fast_at(at, i) * n + p]));
+                v.extend((0..96).map(|i| self.lower(Self::slow_at(at, i), 0, p)));
+                v.extend((0..192).map(|i| self.lower(Self::fast_at(at, i), 1, p)));
             }
         }
         v

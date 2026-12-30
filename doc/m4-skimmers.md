@@ -189,7 +189,10 @@ station with its tones' middle 1.1 to 2.3 kHz above the dial. It goes on from sl
 * **Spots:** `CALL to` when a call is read, with no station of its own (the one
   called isn't heard), then `CALL to DE from` when it has been answered: the
   spot is the caller. `ROBUST CALL to`; `FREE DE from`.
-* **Cost:** 3 % of an A9 core (2 s a minute of audio); half that for ±600 Hz.
+* **Cost:** 1 % of an A9 core (6.6 million cycles per second of audio; 22.6 until the
+  evening of 2026-12-30, `crates/pactor/src/tones.rs`): a look's 30 samples are folded about
+  their middle, so a tone takes 30 products instead of 60 and none is lost, and NEON
+  does four at a time. A lower sample rate would save little more.
 * PSK Reporter gets none.
 
 #### Only what is above the dial (2026-12-29)

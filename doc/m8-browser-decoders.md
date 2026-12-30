@@ -851,7 +851,7 @@ call signs only.
   like a call sign, and a call must be above −9 dB: what never pauses is its own noise.
 * **Real signals**: in six hour-long recordings (40 and 20 m) all 19 calls that a separate
   search had found, and one more. Most go unanswered. The caller was read in two
-  of them; a third was answered too, but fading took the caller's packet. An hour of a whole passband takes 8 s natively.
+  of them; a third was answered too, but fading took the caller's packet. An hour of a whole passband takes 1.6 s natively and 3.4 s in a browser's WebAssembly.
 * **Page**: PACTOR in the Decoders list, in USB and LSB; a line per call, `? → N0CALL` until
   the caller is known; callers on the map when another mode has told
   their locator. `ui/tools/cdp/pactor.mjs` is its page test.
