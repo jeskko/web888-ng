@@ -380,16 +380,10 @@ impl Job for BandJob {
             .status
             .granted
             .store(ch.is_some(), Ordering::Relaxed);
-        if ch != self.ch || self.next_frame != Some(b.first_frame) {
-            // another channel, or a gap: start the audio over
-            self.ch = ch;
-            self.usb = UsbAudio::new(self.rx_rate);
-            self.slotter.reset();
-            self.audio_base = None;
-            self.audio_count = 0;
-        }
-        self.next_frame = Some(b.end_frame());
-        let Some(ch) = ch else { return true };
+        let Some(ch) = ch else {
+            self.next_frame = None;
+            return true;
+        };
         let now = if b.arrived > 0.0 {
             b.arrived
         } else {
@@ -415,6 +409,16 @@ impl Job for BandJob {
             return true;
         }
         self.shed_slot = None;
+        if Some(ch) != self.ch || self.next_frame != Some(b.first_frame) {
+            // another channel, or a gap: start the audio over (not while
+            // shed: every block would come here)
+            self.ch = Some(ch);
+            self.usb.reset();
+            self.slotter.reset();
+            self.audio_base = None;
+            self.audio_count = 0;
+        }
+        self.next_frame = Some(b.end_frame());
         self.audio.clear();
         self.usb.block(b, ch, &mut self.audio);
         // Audio sample i (counted since the audio restarted) is frame

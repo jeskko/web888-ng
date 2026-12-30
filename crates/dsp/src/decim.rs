@@ -66,6 +66,14 @@ impl Decimator {
         }
     }
 
+    /// Start over with a new stream, the taps as they are.
+    pub fn reset(&mut self) {
+        let n = self.taps.len();
+        self.buf.clear();
+        self.buf.resize(n - 1, C32::new(0.0, 0.0));
+        self.next = n - 1;
+    }
+
     pub fn taps(&self) -> usize {
         self.taps.len()
     }

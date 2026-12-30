@@ -40,6 +40,13 @@ impl UsbAudio {
         }
     }
 
+    /// Start over after a gap. The filters stay: designing them costs the
+    /// A9 far more than a block's audio.
+    pub fn reset(&mut self) {
+        self.dec.reset();
+        self.half.reset();
+    }
+
     /// Append the audio of channel `ch` of a block to `audio`.
     pub fn block(&mut self, b: &RxBlock, ch: usize, audio: &mut Vec<f32>) {
         if ch >= b.nch.max(1) {
@@ -105,6 +112,15 @@ impl HalfBand {
             first: None,
             minus: false,
         }
+    }
+
+    fn reset(&mut self) {
+        for v in [&mut self.im, &mut self.re] {
+            v.clear();
+            v.resize(TAPS - 1, C32::default());
+        }
+        self.first = None;
+        self.minus = false;
     }
 
     fn process(&mut self, iq: impl IntoIterator<Item = C32>, audio: &mut Vec<f32>) {
@@ -178,6 +194,24 @@ mod tests {
                 let v = level(&carrier(fs, -f), f);
                 assert!(v < 1e-3, "{fs} -{f}: {v}");
             }
+        }
+    }
+
+    /// After a reset the audio is as from a new one.
+    #[test]
+    fn reset_is_new() {
+        for fs in [12_000.0, 48_000.0] {
+            let x: Vec<C32> = (0..4001)
+                .map(|n| C32::new((n as f32 * 0.7).sin(), (n as f32 * 0.31).cos()))
+                .collect();
+            let (mut used, mut new) = (UsbAudio::new(fs), UsbAudio::new(fs));
+            let (mut a, mut b) = (vec![], vec![]);
+            used.process(x[..1777].iter().copied(), &mut a);
+            used.reset();
+            a.clear();
+            used.process(x.iter().copied(), &mut a);
+            new.process(x.iter().copied(), &mut b);
+            assert_eq!(a, b, "{fs}");
         }
     }
 
