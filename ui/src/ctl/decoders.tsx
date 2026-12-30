@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { usePopFocus } from "../a11y.ts";
 import type { Signal } from "@preact/signals";
 import { N_, t } from "../i18n.ts";
-import { aleOn, setAle, varaOn, setVara, packetOn, setPacket, afOn, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, showMap, showSpots, spotsAvail, spotsOpen, cwOn, dgpsOn, digiOn, drmOn, freedvOn, hfdlOn, imgOn, js8On, jttyOn, pskOn, rttyOn, setCw, setDgps, setDigi, setDrm, setFreedv, setHfdl, setImg, setJs8, setJtty, setPsk, setRtty, setSig, setTc, sigOn, tcOn } from "../state.ts";
+import { aleOn, setAle, varaOn, setVara, packetOn, setPacket, pactorOn, setPactor, afOn, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, showMap, showSpots, spotsAvail, spotsOpen, cwOn, dgpsOn, digiOn, drmOn, freedvOn, hfdlOn, imgOn, js8On, jttyOn, pskOn, rttyOn, setCw, setDgps, setDigi, setDrm, setFreedv, setHfdl, setImg, setJs8, setJtty, setPsk, setRtty, setSig, setTc, sigOn, tcOn } from "../state.ts";
 
 export interface Decoder {
   label: string;
@@ -19,7 +19,7 @@ export interface Decoder {
   set: (on: boolean) => void;
 }
 
-// i18n: hint = one-line description of each browser decoder; mode names (FT8, ALE, VARA, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, FreeDV, RADE, DRM, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
+// i18n: hint = one-line description of each browser decoder; mode names (FT8, ALE, VARA, PACTOR, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, FreeDV, RADE, DRM, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
 export const DECODERS: Decoder[] = [
   { label: "FT8/FT4/FT2/WSPR", hint: N_("on the frequency you tune"), more: N_("on the frequency you tune; nothing is reported anywhere"), on: digiOn, set: setDigi },
   { label: "CW", hint: N_("Morse"), more: N_("every keyed signal in the passband (Morse)"), on: cwOn, set: setCw },
@@ -31,6 +31,7 @@ export const DECODERS: Decoder[] = [
   { label: "ALE", hint: N_("HF radios calling each other"), more: N_("2G ALE (automatic link establishment, MIL-STD-188-141): who calls whom, soundings and messages (USB)"), on: aleOn, set: setAle },
   { label: "VARA", hint: N_("who is on, not what they say"), more: N_("Stations on VARA HF: beacons, CQs and calls, with locators; messages are not decoded (USB)"), on: varaOn, set: setVara },
   { label: N_("Packet"), hint: N_("stations and APRS positions"), more: N_("Stations on packet radio: who calls whom, and APRS positions; what they send is not decoded (USB, LSB; 1200 Bd in FM)"), on: packetOn, set: setPacket },
+  { label: "PACTOR", hint: N_("who calls whom"), more: N_("Calls on PACTOR: the station called, and its caller once somebody has answered; what they send is not decoded (USB, LSB)"), on: pactorOn, set: setPactor },
   { label: "FreeDV", hint: N_("digital voice"), more: N_("FreeDV digital voice, played in place of the radio's sound (RADE V2, as FreeDV 3 sends; USB)"), on: freedvOn, set: setFreedv },
   { label: "DRM", hint: N_("digital broadcasts"), more: N_("Digital Radio Mondiale: digital broadcasts on long, medium and short wave, played in place of the radio's sound"), on: drmOn, set: setDrm },
   { label: "FAX/SSTV", hint: N_("weather charts and pictures"), more: N_("HF weather charts and SSTV pictures (USB)"), on: imgOn, set: setImg },

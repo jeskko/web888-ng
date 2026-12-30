@@ -854,7 +854,8 @@
         "js8",
         "lq8",
         "vara",
-        "packet"
+        "packet",
+        "pactor"
       ]
     },
     "Report": {

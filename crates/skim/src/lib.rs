@@ -78,7 +78,7 @@ fn timing(mode: SkimMode) -> Timing {
             done_by: 7.5 + 9.7,
         },
         // no slots of its own: one piece of audio after the other
-        SkimMode::Vara | SkimMode::Packet => Timing {
+        SkimMode::Vara | SkimMode::Packet | SkimMode::Pactor => Timing {
             period: 15.0,
             collect: 15.0,
             done_by: 15.0 + 14.5,
@@ -155,6 +155,7 @@ pub struct Calls {
     js8: Mutex<web888_js8::Joiner>,
     vara: Mutex<Option<GoingOn<web888_vara::Decoder>>>,
     packet: Mutex<Option<GoingOn<web888_ax25::Decoder>>>,
+    pactor: Mutex<Option<GoingOn<web888_pactor::Decoder>>>,
     /// When a packet station was last seen within a link.
     linked: Mutex<HashMap<String, f64>>,
 }
@@ -586,6 +587,32 @@ fn packet_text(f: &web888_ax25::Frame) -> String {
     format!("{kind} {} DE {}{via}", f.to, f.from)
 }
 
+/// As [`decode_vara`], of a PACTOR band.
+fn decode_pactor(
+    band: &mut Option<GoingOn<web888_pactor::Decoder>>,
+    start: f64,
+    audio: &[f32],
+) -> Vec<(f64, web888_pactor::Heard)> {
+    let (d, before) = GoingOn::slot(band, start, audio, web888_pactor::Decoder::hf);
+    let heard = d.push(audio);
+    heard.into_iter().map(|h| (h.start - before, h)).collect()
+}
+
+/// Whom a PACTOR call is for and, once it is known, from, in a line.
+fn pactor_text(h: &web888_pactor::Heard) -> String {
+    let kind = match h.kind {
+        web888_pactor::Kind::Call => "CALL",
+        web888_pactor::Kind::Robust => "ROBUST CALL",
+        web888_pactor::Kind::Free => "FREE",
+    };
+    let to = h.to.as_ref().map_or(String::new(), |c| format!(" {c}"));
+    let from = h
+        .from
+        .as_ref()
+        .map_or(String::new(), |c| format!(" DE {c}"));
+    format!("{kind}{to}{from}")
+}
+
 /// Whether a frame within a link is worth a spot: not when its station had
 /// one a while ago.
 fn link_is_news(linked: &mut HashMap<String, f64>, who: &str, now: f64) -> bool {
@@ -810,6 +837,22 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                     })
                     .collect()
             }
+            SkimMode::Pactor => {
+                let mut p = held(&w.band.calls.pactor);
+                decode_pactor(&mut p, w.start, &w.audio)
+                    .into_iter()
+                    .map(|(at, h)| {
+                        // the station on the air: not the one called
+                        let call = h.from.as_deref();
+                        let call = call.map(|c| c.split('-').next().unwrap_or(c).into());
+                        let text = pactor_text(&h);
+                        Spot {
+                            time: w.start + at,
+                            ..spot("PACTOR", h.freq, h.snr, 0.0, text, call, None, false)
+                        }
+                    })
+                    .collect()
+            }
             SkimMode::Wspr => decode_wspr(&mut wspr, &w.band.calls, &w.audio, deadline)
                 .into_iter()
                 .map(|d| {
@@ -840,6 +883,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
             lq8 = None;
             *held(&w.band.calls.vara) = None;
             *held(&w.band.calls.packet) = None;
+            *held(&w.band.calls.pactor) = None;
             continue;
         };
         let cpu = (thread_cpu() - cpu0).as_micros() as u64;
@@ -1108,6 +1152,31 @@ mod tests {
         decode_vara(&mut band, 1000.0, slot(0));
         assert!(decode_vara(&mut band, 1030.0, slot(1)).is_empty());
         assert!(vara_text(&web888_vara::Frame::Data).is_none());
+    }
+
+    #[test]
+    fn pactor_calls_as_spots() {
+        use web888_pactor::synth;
+        let mut x = vec![0.0f32; 30 * 12_000];
+        for i in 0..4 {
+            let b = match i {
+                3 => synth::packet("1k1abc\r", 1, false),
+                _ => synth::call("N0CALL", false),
+            };
+            let at = 11.0 + 1.25 * i as f64;
+            synth::add(&mut x, at, &b, 1300.0, i % 2 == 1, 0.1);
+        }
+        synth::add_noise(&mut x, 0.1, 10.0, 1);
+        // called in one slot, answered in the next
+        let mut band = None;
+        let got = decode_pactor(&mut band, 1000.0, &x[..180_000]);
+        assert_eq!(got.len(), 1);
+        assert!((got[0].0 - 11.0).abs() < 0.02, "{}", got[0].0);
+        assert_eq!(pactor_text(&got[0].1), "CALL N0CALL");
+        let got = decode_pactor(&mut band, 1015.0, &x[180_000..]);
+        assert_eq!(got.len(), 1);
+        assert!((got[0].0 + 4.0).abs() < 0.02, "{}", got[0].0);
+        assert_eq!(pactor_text(&got[0].1), "CALL N0CALL DE K1ABC");
     }
 
     #[test]

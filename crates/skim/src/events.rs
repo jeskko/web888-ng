@@ -45,6 +45,7 @@ pub fn mode_name(m: SkimMode) -> &'static str {
         SkimMode::Lq8 => "LQ8",
         SkimMode::Vara => "VARA",
         SkimMode::Packet => "PACKET",
+        SkimMode::Pactor => "PACTOR",
     }
 }
 

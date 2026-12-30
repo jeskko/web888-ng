@@ -33,6 +33,7 @@ import { FreedvPanel } from "./ctl/freedv.tsx";
 import { AlePanel } from "./ctl/ale.tsx";
 import { VaraPanel } from "./ctl/vara.tsx";
 import { PacketPanel } from "./ctl/packet.tsx";
+import { PactorPanel } from "./ctl/pactor.tsx";
 import { HfdlPanel } from "./ctl/hfdl.tsx";
 import { Js8Panel } from "./ctl/js8.tsx";
 import { ImgPanel } from "./ctl/img.tsx";
@@ -215,6 +216,7 @@ function App() {
         <AlePanel />
         <VaraPanel />
         <PacketPanel />
+        <PactorPanel />
         <FreedvPanel />
         <DrmPanel />
         <Js8Panel />

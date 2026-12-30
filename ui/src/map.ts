@@ -10,6 +10,7 @@ import type { DigiRow } from "./digi.ts";
 import { shortName, type HfdlMsg, type HfdlStation } from "./hfdl.ts";
 import { JS8_DIALS, type Js8Msg } from "./js8.ts";
 import { PACKET_MIDDLE, type PacketStation } from "./packet.ts";
+import type { PactorCall } from "./pactor.ts";
 import { varaBase, type VaraStation } from "./vara.ts";
 import { ftxSender, GridBook, gridToLatLon, wsprSender, type LatLon } from "./geo.ts";
 import type { Spot } from "./proto.ts";
@@ -19,8 +20,8 @@ export type Layer = "skimmer" | "browser" | "dx";
 
 /** name and title are N_ marks: translate with t() where shown. */
 export const LAYERS: { id: Layer; name: string; title: string }[] = [
-  { id: "skimmer", name: N_("Skimmers"), title: N_("This receiver's FT8/FT4/FT2/WSPR/JS8/VARA/packet skimmers: senders with a known locator") },
-  { id: "browser", name: N_("Browser"), title: N_("What this browser decoded: FT8/FT4/FT2/WSPR, JS8, VARA and packet senders with a known place, HFDL aircraft positions and ground stations") },
+  { id: "skimmer", name: N_("Skimmers"), title: N_("This receiver's FT8/FT4/FT2/WSPR/JS8/VARA/packet/PACTOR skimmers: senders with a known locator") },
+  { id: "browser", name: N_("Browser"), title: N_("What this browser decoded: FT8/FT4/FT2/WSPR, JS8, VARA, packet and PACTOR senders with a known place, HFDL aircraft positions and ground stations") },
   { id: "dx", name: N_("DX spots"), title: N_("Live DX cluster spots (Spothole), from the spotter to the station") },
 ];
 
@@ -309,6 +310,33 @@ export function packetPoints(stations: PacketStation[], book: GridBook, rx: LatL
       snr: s.snr,
       text: `${s.call} → ${s.to}`,
       tune: vhf ? { hz: s.rf, mode: "nbfm" } : { hz: s.rf - PACKET_MIDDLE, mode: "usb" },
+    });
+  }
+  return latestEach(out);
+}
+
+/** PACTOR stations heard since `oldest` (callers, not the called), where
+ * `book` knows their locator from another mode. */
+export function pactorPoints(calls: PactorCall[], book: GridBook, rx: LatLon | null, oldest: number): MapPoint[] {
+  const out: MapPoint[] = [];
+  for (const c of calls) {
+    if (c.utc < oldest || !c.from) continue;
+    const grid = book.get(varaBase(c.from));
+    const pos = place(grid);
+    if (!pos) continue;
+    out.push({
+      layer: "browser",
+      call: c.from,
+      pos,
+      from: rx,
+      grid,
+      band: browserBand(c.rf),
+      mode: "PACTOR",
+      t: c.utc,
+      hz: c.rf,
+      snr: c.snr,
+      text: c.to ? `${c.from} → ${c.to}` : c.from,
+      tune: { hz: c.rf - 1500, mode: "usb" },
     });
   }
   return latestEach(out);

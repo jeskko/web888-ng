@@ -813,6 +813,52 @@ dropped inside the crate** (`crates/ax25`, `crates/ax25-wasm`).
 * **Skimmer**: `mode = "packet"`, [m4](m4-skimmers.md).
 * **Not done**: Robust Packet; correcting frames with a bad checksum (a guess).
 
+### 2.16 PACTOR: who calls whom (new): done (2026-12-30)
+
+PACTOR is the modem of many HF mailboxes. Its versions 1 to 3 set a link up in the
+same way, with PACTOR-1's frequency shift. That is all this decodes
+(`crates/pactor`, `crates/pactor-wasm`): **nothing of a link is read but its first
+packet**, which is the caller's address, and the crate has the character codes of
+call signs only.
+
+* **Sources**: the protocol description on the ARRL's pages (S. L. Karty N5SK, after
+  Helfert and Strate, QEX 10/1991); robust calls and free signals after hfmodem's
+  protocol notes (CC BY 4.0).
+* **The signal**: FSK, 200 Hz shift, a call or packet of 0.96 s every 1.25 s (1.4 s
+  on the long path), each upside down against the one before.
+  A *call* is a sync byte and the called station's address at 100 Bd, then its first
+  six letters again at 200 Bd. It is repeated for half a minute or until somebody
+  answers. Then the caller sends its *first packet* until it is
+  acknowledged: at 100 or 200 Bd the digit of its version, its call sign and a carriage
+  return, Huffman coded, with CRC-16. A *robust call* is 11 bytes at 100 Bd: the
+  address in 6-bit letters, folded, with CRC-16; a *free signal* is the same with
+  a mask, sent by a station that can be called.
+* **Finding it** (`demod.rs`): no tuning. The levels of a grid of tones 25 Hz apart are
+  taken over 10 and 5 ms, every 2.5 ms; at each pair of tones a shift apart the sync byte
+  is looked for, then the two copies of the address are compared (at most 5 of 48 bits
+  may differ). Repeats are added up. A name counts when both its copies agree, or
+  after three calls. (What fills an address up is one bit away from an "O", and only six
+  letters come twice: a longer name needs three calls.)
+* **The caller**: looked for in the 24 cycles after the last call, on its beat, in each
+  packet and in up to 8 added up, sliced at zero and in the middle of the two tones'
+  levels (a fade takes one tone), with up to two of the eight least certain bits
+  turned. It needs the packet's header and count, a good checksum, and a digit, a call
+  sign and a carriage return.
+* **Sensitivity** (synthetic, dB in 2500 Hz, half read): a single call −3, half a minute of
+  calls −7; the caller −6 from one packet, −7 from eight.
+* **Regular signals** (reversals, an idle RTTY) are the danger: they agree with themselves
+  at both speeds. A repeat counts only on the call's beat (±20 ms), and a name must be built
+  like a call sign.
+* **Real signals**: in six hour-long recordings (40 and 20 m) all 19 calls that a separate
+  search had found, and one more. Most go unanswered. The caller was read in two
+  of them; a third was answered too, but fading took the caller's packet. An hour of a whole passband takes 8 s natively.
+* **Page**: PACTOR in the Decoders list, in USB and LSB; a line per call, `? → N0CALL` until
+  the caller is known; callers on the map when another mode has told
+  their locator. `ui/tools/cdp/pactor.mjs` is its page test.
+* **Skimmer**: `mode = "pactor"`, [m4](m4-skimmers.md).
+* **Not done**: broadcasts (FEC); whether a call was answered when
+  the caller's packet wasn't read.
+
 ## 3. Shared UI
 
 * A decoder panel the text decoders share (CW, RTTY, NAVTEX, JTTY), and

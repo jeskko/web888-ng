@@ -109,7 +109,7 @@ impl Kind {
                 Kind::Weak
             }
             "CW" | "RTTY" | "PSK" | "HELL" | "OLIVIA" | "JTTY" | "FSK" | "VARA" | "PACKET"
-            | "DATA" => Kind::Cw,
+            | "PACTOR" | "DATA" => Kind::Cw,
             "" => match mode_type.to_ascii_uppercase().as_str() {
                 "CW" | "DATA" => Kind::Cw,
                 _ => Kind::Voice,

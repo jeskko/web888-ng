@@ -21,6 +21,7 @@ import { FreedvPanel } from "./freedv.tsx";
 import { AlePanel } from "./ale.tsx";
 import { VaraPanel } from "./vara.tsx";
 import { PacketPanel } from "./packet.tsx";
+import { PactorPanel } from "./pactor.tsx";
 import { HfdlPanel } from "./hfdl.tsx";
 import { ImgPanel } from "./img.tsx";
 import { Js8Panel } from "./js8.tsx";
@@ -44,6 +45,7 @@ const PANELS: Record<string, ComponentType> = {
   ALE: AlePanel,
   VARA: VaraPanel,
   Packet: PacketPanel,
+  PACTOR: PactorPanel,
   FreeDV: FreedvPanel,
   DRM: DrmPanel,
   "FAX/SSTV": ImgPanel,

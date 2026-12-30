@@ -66,7 +66,7 @@ msgstr "tai kirjoita salasana (yksi rivi, vähintään 8 merkkiä) SD-kortille t
 msgid "Admin password"
 msgstr "Ylläpidon salasana"
 
-#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:127
+#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:128
 msgid "Log in"
 msgstr "Kirjaudu"
 
@@ -79,7 +79,7 @@ msgstr "Pelkkä HTTP: salasana kulkee verkon yli salaamattomana. Käytä {https}
 msgid "Back to the receiver"
 msgstr "Takaisin vastaanottimeen"
 
-#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:1049 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:185 src/ctl/prop.tsx:293
+#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:1049 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:189 src/ctl/prop.tsx:293
 msgid "Loading…"
 msgstr "Ladataan…"
 
@@ -396,7 +396,7 @@ msgid "samples"
 msgstr "näytteet"
 
 #. skimmer = a background decoder that listens to a band (FT8, WSPR...) and reports the spots it hears
-#: src/admin/admin.tsx:547 src/ctl/spots.tsx:19 src/map.ts:22
+#: src/admin/admin.tsx:547 src/ctl/spots.tsx:19 src/map.ts:23
 msgid "Skimmers"
 msgstr "Taustadekooderit"
 
@@ -413,7 +413,7 @@ msgid "Set them up"
 msgstr "Määritä ne"
 
 #. slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported
-#: src/admin/admin.tsx:557 src/ctl/map.tsx:676
+#: src/admin/admin.tsx:557 src/ctl/map.tsx:677
 msgid "band"
 msgstr "kaista"
 
@@ -1748,7 +1748,7 @@ msgstr "Korkeus"
 msgid "Movement"
 msgstr "Liike"
 
-#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/sigid.tsx:134 src/ctl/timecode.tsx:45
+#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:38 src/ctl/sigid.tsx:134 src/ctl/timecode.tsx:45
 msgid "Time"
 msgstr "Aika"
 
@@ -2190,7 +2190,7 @@ msgstr "Kuuluvuus täällä: {word} ({why})"
 msgid "Audio spectrum"
 msgstr "Äänispektri"
 
-#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:621 src/ctl/map.tsx:621 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
 msgid "Close"
 msgstr "Sulje"
 
@@ -2204,7 +2204,8 @@ msgid "The audio as it arrives (before this page's volume), ~23 Hz a point at 12
 msgstr "Ääni sellaisena kuin se saapuu (ennen tämän sivun äänenvoimakkuutta), ~23 Hz pistettä kohti näytetaajuudella 12 kS/s; päästökaista varjostettuna. IQ-tilassa viritystaajuuden molemmat puolet."
 
 #. ALE = automatic link establishment (HF radios calling each other); sounding = a station's periodic transmission of only its own address, for others to judge the channel by; part = only part of a transmission was heard
-#: src/ctl/ale.tsx:13 src/ctl/map.tsx:675 src/ctl/packet.tsx:15 src/ctl/vara.tsx:16
+#. what a PACTOR station sent: a call to one station, the same in the robust mode, or that it is free to be called
+#: src/ctl/ale.tsx:13 src/ctl/map.tsx:676 src/ctl/packet.tsx:15 src/ctl/pactor.tsx:13 src/ctl/vara.tsx:16
 msgid "call"
 msgstr "kutsu"
 
@@ -2258,15 +2259,15 @@ msgstr "Radioamatöörien ALE-kanavat (USB); muilla on omansa"
 msgid "Channel…"
 msgstr "Kanava…"
 
-#: src/ctl/ale.tsx:92 src/ctl/digi.tsx:81 src/ctl/hfdl.tsx:67 src/ctl/packet.tsx:74 src/ctl/vara.tsx:78
+#: src/ctl/ale.tsx:92 src/ctl/digi.tsx:81 src/ctl/hfdl.tsx:67 src/ctl/packet.tsx:74 src/ctl/pactor.tsx:55 src/ctl/vara.tsx:78
 msgid "Clear the list"
 msgstr "Tyhjennä lista"
 
-#: src/ctl/ale.tsx:93 src/ctl/cw.tsx:40 src/ctl/dgps.tsx:171 src/ctl/digi.tsx:82 src/ctl/freedv.tsx:140 src/ctl/hfdl.tsx:68 src/ctl/js8.tsx:62 src/ctl/packet.tsx:75 src/ctl/psk.tsx:36 src/ctl/rtty.tsx:49 src/ctl/timecode.tsx:72 src/ctl/vara.tsx:79
+#: src/ctl/ale.tsx:93 src/ctl/cw.tsx:40 src/ctl/dgps.tsx:171 src/ctl/digi.tsx:82 src/ctl/freedv.tsx:140 src/ctl/hfdl.tsx:68 src/ctl/js8.tsx:62 src/ctl/packet.tsx:75 src/ctl/pactor.tsx:56 src/ctl/psk.tsx:36 src/ctl/rtty.tsx:49 src/ctl/timecode.tsx:72 src/ctl/vara.tsx:79
 msgid "Clear"
 msgstr "Tyhjennä"
 
-#: src/ctl/ale.tsx:95 src/ctl/ale.tsx:95 src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:173 src/ctl/dgps.tsx:173 src/ctl/digi.tsx:84 src/ctl/digi.tsx:84 src/ctl/drm.tsx:109 src/ctl/drm.tsx:109 src/ctl/freedv.tsx:142 src/ctl/freedv.tsx:142 src/ctl/hfdl.tsx:70 src/ctl/hfdl.tsx:70 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/packet.tsx:77 src/ctl/packet.tsx:77 src/ctl/psk.tsx:38 src/ctl/psk.tsx:38 src/ctl/rtty.tsx:51 src/ctl/rtty.tsx:51 src/ctl/vara.tsx:81 src/ctl/vara.tsx:81
+#: src/ctl/ale.tsx:95 src/ctl/ale.tsx:95 src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:173 src/ctl/dgps.tsx:173 src/ctl/digi.tsx:84 src/ctl/digi.tsx:84 src/ctl/drm.tsx:109 src/ctl/drm.tsx:109 src/ctl/freedv.tsx:142 src/ctl/freedv.tsx:142 src/ctl/hfdl.tsx:70 src/ctl/hfdl.tsx:70 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/packet.tsx:77 src/ctl/packet.tsx:77 src/ctl/pactor.tsx:58 src/ctl/pactor.tsx:58 src/ctl/psk.tsx:38 src/ctl/psk.tsx:38 src/ctl/rtty.tsx:51 src/ctl/rtty.tsx:51 src/ctl/vara.tsx:81 src/ctl/vara.tsx:81
 msgid "Stop decoding"
 msgstr "Lopeta dekoodaus"
 
@@ -2903,7 +2904,7 @@ msgstr "Käyttäjät {n}"
 msgid "user"
 msgstr "käyttäjä"
 
-#: src/ctl/controls.tsx:808 src/ctl/map.tsx:677
+#: src/ctl/controls.tsx:808 src/ctl/map.tsx:678
 msgid "mode"
 msgstr "lähetelaji"
 
@@ -3233,12 +3234,12 @@ msgstr "Teksti"
 msgid "{hz} Hz audio; click: CW mode on this signal"
 msgstr "{hz} Hz äänessä; napsauta: CW-tila tälle signaalille"
 
-#. hint = one-line description of each browser decoder; mode names (FT8, ALE, VARA, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, FreeDV, RADE, DRM, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
+#. hint = one-line description of each browser decoder; mode names (FT8, ALE, VARA, PACTOR, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, FreeDV, RADE, DRM, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
 #: src/ctl/decoders.tsx:24
 msgid "on the frequency you tune"
 msgstr "virittämälläsi taajuudella"
 
-#. hint = one-line description of each browser decoder; mode names (FT8, ALE, VARA, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, FreeDV, RADE, DRM, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
+#. hint = one-line description of each browser decoder; mode names (FT8, ALE, VARA, PACTOR, DGPS, CW, RTTY, NAVTEX, DSC, PSK31, BPSK, JS8, HFDL, ACARS, SSTV, FreeDV, RADE, DRM, DCF77, MSF, WWVB, JJY, WWV, WWVH, JTTY) stay in English
 #: src/ctl/decoders.tsx:24
 msgid "on the frequency you tune; nothing is reported anywhere"
 msgstr "virittämälläsi taajuudella; mitään ei raportoida minnekään"
@@ -3316,121 +3317,129 @@ msgid "Stations on packet radio: who calls whom, and APRS positions; what they s
 msgstr "Pakettiradion asemat: kuka kutsuu ketä, ja APRS-sijainnit; lähetysten sisältöä ei pureta (USB, LSB; 1200 Bd FM:llä)"
 
 #: src/ctl/decoders.tsx:34
+msgid "who calls whom"
+msgstr "kuka kutsuu ketä"
+
+#: src/ctl/decoders.tsx:34
+msgid "Calls on PACTOR: the station called, and its caller once somebody has answered; what they send is not decoded (USB, LSB)"
+msgstr "PACTOR-kutsut: kutsuttu asema ja kutsuja, kun joku on vastannut; asemien lähettämää ei pureta (USB, LSB)"
+
+#: src/ctl/decoders.tsx:35
 msgid "digital voice"
 msgstr "digitaalipuhe"
 
-#: src/ctl/decoders.tsx:34
+#: src/ctl/decoders.tsx:35
 msgid "FreeDV digital voice, played in place of the radio's sound (RADE V2, as FreeDV 3 sends; USB)"
 msgstr "FreeDV-digitaalipuhe, soitetaan radion äänen tilalla (RADE V2, jota FreeDV 3 lähettää; USB)"
 
-#: src/ctl/decoders.tsx:35
+#: src/ctl/decoders.tsx:36
 msgid "digital broadcasts"
 msgstr "digitaaliset yleisradiolähetykset"
 
-#: src/ctl/decoders.tsx:35
+#: src/ctl/decoders.tsx:36
 msgid "Digital Radio Mondiale: digital broadcasts on long, medium and short wave, played in place of the radio's sound"
 msgstr "Digital Radio Mondiale: digitaaliset yleisradiolähetykset pitkillä, keskipitkillä ja lyhyillä aalloilla, kuuluu radion äänen sijasta"
 
-#: src/ctl/decoders.tsx:36
+#: src/ctl/decoders.tsx:37
 msgid "weather charts and pictures"
 msgstr "sääkartat ja kuvat"
 
-#: src/ctl/decoders.tsx:36
+#: src/ctl/decoders.tsx:37
 msgid "HF weather charts and SSTV pictures (USB)"
 msgstr "HF-sääkartat ja SSTV-kuvat (USB)"
 
-#: src/ctl/decoders.tsx:37
+#: src/ctl/decoders.tsx:38
 msgid "time-code stations: DCF77, MSF, WWVB, JJY, WWV/WWVH"
 msgstr "aikasignaaliasemat: DCF77, MSF, WWVB, JJY, WWV/WWVH"
 
-#: src/ctl/decoders.tsx:38
+#: src/ctl/decoders.tsx:39
 msgid "Signal ID"
 msgstr "Signaalin tunnistus"
 
-#: src/ctl/decoders.tsx:38
+#: src/ctl/decoders.tsx:39
 msgid "identify the signals in the passband"
 msgstr "tunnista päästökaistan signaalit"
 
-#: src/ctl/decoders.tsx:39
+#: src/ctl/decoders.tsx:40
 msgid "WSJT-X's keyboard mode"
 msgstr "WSJT-X:n näppäimistötila"
 
-#: src/ctl/decoders.tsx:47 src/ctl/mobile.tsx:402
+#: src/ctl/decoders.tsx:48 src/ctl/mobile.tsx:402
 msgid "Spots"
 msgstr "Spotit"
 
-#: src/ctl/decoders.tsx:48
+#: src/ctl/decoders.tsx:49
 msgid "decodes and DX spots"
 msgstr "dekoodaukset ja DX-spotit"
 
-#: src/ctl/decoders.tsx:48
+#: src/ctl/decoders.tsx:49
 msgid "decodes"
 msgstr "dekoodaukset"
 
-#: src/ctl/decoders.tsx:48 src/ctl/licences.tsx:109 src/ctl/spots.tsx:20 src/map.ts:24 src/markers.ts:69
+#: src/ctl/decoders.tsx:49 src/ctl/licences.tsx:113 src/ctl/spots.tsx:20 src/map.ts:25 src/markers.ts:69
 msgid "DX spots"
 msgstr "DX-spotit"
 
-#: src/ctl/decoders.tsx:49
+#: src/ctl/decoders.tsx:50
 msgid "Decodes of this receiver's skimmers and live DX spots"
 msgstr "Tämän vastaanottimen taustadekooderien dekoodaukset ja reaaliaikaiset DX-spotit"
 
-#: src/ctl/decoders.tsx:49
+#: src/ctl/decoders.tsx:50
 msgid "Decodes of this receiver's skimmers"
 msgstr "Tämän vastaanottimen taustadekooderien dekoodaukset"
 
-#: src/ctl/decoders.tsx:49
+#: src/ctl/decoders.tsx:50
 msgid "Live DX spots"
 msgstr "Reaaliaikaiset DX-spotit"
 
-#: src/ctl/decoders.tsx:54 src/ctl/licences.tsx:101 src/ctl/mobile.tsx:403
+#: src/ctl/decoders.tsx:55 src/ctl/licences.tsx:105 src/ctl/mobile.tsx:403
 msgid "Map"
 msgstr "Kartta"
 
-#: src/ctl/decoders.tsx:54
+#: src/ctl/decoders.tsx:55
 msgid "the stations heard"
 msgstr "kuullut asemat"
 
-#: src/ctl/decoders.tsx:54
+#: src/ctl/decoders.tsx:55
 msgid "Map of the stations heard"
 msgstr "Kuultujen asemien kartta"
 
 #. a switch: every signal in the waterfall's view named on the spectrum
-#: src/ctl/decoders.tsx:58
+#: src/ctl/decoders.tsx:59
 msgid "Signal labels"
 msgstr "Signaalien nimet"
 
-#: src/ctl/decoders.tsx:59
+#: src/ctl/decoders.tsx:60
 msgid "name every signal in view"
 msgstr "nimeä jokainen näkyvä signaali"
 
-#: src/ctl/decoders.tsx:60
+#: src/ctl/decoders.tsx:61
 msgid "Name every signal in the waterfall's view on the spectrum (at 1 MHz wide or narrower): the identifier in this browser, over the receiver's 40 kHz slices in turn (~1 Mbit/s while on)"
 msgstr "Nimeä jokainen vesiputouksen näkymän signaali spektrin päälle (kun näkymä on enintään 1 MHz leveä): tunnistin tässä selaimessa, vastaanottimen 40 kHz:n viipaleet vuorotellen (~1 Mbit/s päällä ollessaan)"
 
-#: src/ctl/decoders.tsx:65
+#: src/ctl/decoders.tsx:66
 msgid "audio spectrum and waterfall"
 msgstr "äänen spektri ja vesiputous"
 
-#: src/ctl/decoders.tsx:65
+#: src/ctl/decoders.tsx:66
 msgid "Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"
 msgstr "Äänispektri: äänen spektri ja vesiputous paneelissa (IQ-tilassa viritystaajuuden molemmat puolet)"
 
-#: src/ctl/decoders.tsx:111
+#: src/ctl/decoders.tsx:112
 msgid "Open beside the waterfall: {list}"
 msgstr "Auki vesiputouksen vieressä: {list}"
 
-#: src/ctl/decoders.tsx:111
+#: src/ctl/decoders.tsx:112
 msgid "The spots, the map, the audio spectrum and the decoders that run in this browser, beside the waterfall"
 msgstr "Spotit, kartta, äänispektri ja tässä selaimessa toimivat dekooderit vesiputouksen vieressä"
 
 #. button opening the list of panels beside the waterfall (spots, map, audio spectrum, decoders)
-#: src/ctl/decoders.tsx:115 src/ctl/decoders.tsx:118
+#: src/ctl/decoders.tsx:116 src/ctl/decoders.tsx:119
 msgid "Panels"
 msgstr "Paneelit"
 
 #. heading in the panel list: the decoders that run in this browser
-#: src/ctl/decoders.tsx:121
+#: src/ctl/decoders.tsx:122
 msgid "Decoders in this browser"
 msgstr "Dekooderit tässä selaimessa"
 
@@ -3814,7 +3823,7 @@ msgid "now"
 msgstr "nyt"
 
 #. h = hours, min = minutes (units)
-#: src/ctl/freedv.tsx:98 src/ctl/info.tsx:40 src/ctl/map.tsx:598
+#: src/ctl/freedv.tsx:98 src/ctl/info.tsx:40 src/ctl/map.tsx:599
 msgid "{n} min"
 msgstr "{n} min"
 
@@ -4099,7 +4108,7 @@ msgid "Nothing yet: tune a fax station (its start tone begins a chart; or start 
 msgstr "Ei vielä mitään: viritä faksiasemalle (sen aloitusääni aloittaa kartan; tai aloita käsin) tai SSTV-taajuudelle (kuva alkaa VIS-koodilla: Martin, Scottie, Robot, PD)."
 
 #. h = hours, min = minutes (units)
-#: src/ctl/info.tsx:40 src/ctl/map.tsx:598
+#: src/ctl/info.tsx:40 src/ctl/map.tsx:599
 msgid "{n} h"
 msgstr "{n} h"
 
@@ -4165,7 +4174,7 @@ msgstr "Tietoja vastaanottimesta"
 msgid "← About this receiver"
 msgstr "← Tietoja vastaanottimesta"
 
-#: src/ctl/info.tsx:144 src/ctl/licences.tsx:156
+#: src/ctl/info.tsx:144 src/ctl/licences.tsx:160
 msgid "Licences and credits"
 msgstr "Lisenssit ja tekijät"
 
@@ -4415,135 +4424,139 @@ msgid "The message format after {lib} (MIT, © 2026 Luis Quesada HB9IPH)."
 msgstr "Viestien muoto on kirjastosta {lib} (MIT, © 2026 Luis Quesada HB9IPH)."
 
 #: src/ctl/licences.tsx:55
+msgid "Robust calls and free signals after the protocol notes of {lib} (CC BY 4.0, © 2026 Saul St John W9SSJ)."
+msgstr "Robustit kutsut ja vapaa-merkit {lib}-projektin protokollamuistiinpanojen mukaan (CC BY 4.0, © 2026 Saul St John W9SSJ)."
+
+#: src/ctl/licences.tsx:59
 msgid "The signal's format after {lib} (MIT, © 2026 whatthebaud), worked out from recordings."
 msgstr "Signaalin rakenne kirjaston {lib} mukaan (MIT, © 2026 whatthebaud), joka selvitti sen tallenteista."
 
-#: src/ctl/licences.tsx:57
+#: src/ctl/licences.tsx:61
 msgid "Written with JS8Call (GPL-3.0) as the reference."
 msgstr "Kirjoitettu käyttäen JS8Callia (GPL-3.0) referenssinä."
 
-#: src/ctl/licences.tsx:58
+#: src/ctl/licences.tsx:62
 msgid "Ground stations as dumphfdl's system table lists them."
 msgstr "Maa-asemat dumphfdl:n järjestelmätaulukon mukaan."
 
-#: src/ctl/licences.tsx:61
+#: src/ctl/licences.tsx:65
 msgid "{lib} (BSD-3-Clause), a Rust implementation of Opus following libopus (© Xiph.Org, Skype, Jean-Marc Valin and others)."
 msgstr "{lib} (BSD-3-Clause), Opuksen Rust-toteutus libopusin mukaisesti (© Xiph.Org, Skype, Jean-Marc Valin ym.)."
 
-#: src/ctl/licences.tsx:67
+#: src/ctl/licences.tsx:71
 msgid "The receiver ported from {lib} (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), the call signs after {text} (BSD-2-Clause, Mooneer Salem), the voice from libopus's FARGAN (BSD-3-Clause, Jean-Marc Valin and others), with their networks' weights."
 msgstr "Vastaanotin siirretty {lib}-koodista (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), kutsut {text}-koodin mukaan (BSD-2-Clause, Mooneer Salem), puhe libopusin FARGANista (BSD-3-Clause, Jean-Marc Valin ja muut), niiden verkkojen painoineen."
 
-#: src/ctl/licences.tsx:74
+#: src/ctl/licences.tsx:78
 msgid "Written from the standard (ETSI ES 201 980); the sound's decoder is {lib} (Apache-2.0, Ittiam Systems and The Android Open Source Project), where the receiver has it."
 msgstr "Kirjoitettu standardin (ETSI ES 201 980) pohjalta; äänen purkaja on {lib} (Apache-2.0, Ittiam Systems ja The Android Open Source Project), jos vastaanottimessa on se."
 
-#: src/ctl/licences.tsx:79 src/ctl/mobile.tsx:411
+#: src/ctl/licences.tsx:83 src/ctl/mobile.tsx:411
 msgid "Propagation"
 msgstr "Kelit"
 
-#: src/ctl/licences.tsx:80
+#: src/ctl/licences.tsx:84
 msgid "{lib} (Apache-2.0, © 2026 Jonathan McSweet), a translation of VOACAP (Voice of America; NTIA/ITS, a US Government work; maintained by Greg Hand; voacapl by J.A. Watson, CC0). NTIA/ITS makes no warranty as to its accuracy and does not endorse its use."
 msgstr "{lib} (Apache-2.0, © 2026 Jonathan McSweet), VOACAPin uudelleentoteutus (Voice of America; NTIA/ITS, Yhdysvaltain hallituksen työ; ylläpitäjä Greg Hand; voacapl: J.A. Watson, CC0). NTIA/ITS ei takaa sen tarkkuutta eikä suosittele sen käyttöä."
 
-#: src/ctl/licences.tsx:90
+#: src/ctl/licences.tsx:94
 msgid "Ionospheric maps"
 msgstr "Ionosfäärikartat"
 
-#: src/ctl/licences.tsx:91
+#: src/ctl/licences.tsx:95
 msgid "VOACAP's coefficients: NTIA/ITS work, and CCIR Reports 322 (atmospheric noise) and 340 (foF2, M(3000)F2), which ITU-R Study Group 3 publishes for free use in its {sw}. Not covered by the GPL."
 msgstr "VOACAPin kertoimet: NTIA/ITS:n työtä sekä CCIR:n raportit 322 (ilmakehän kohina) ja 340 (foF2, M(3000)F2), jotka ITU-R:n tutkimusryhmä 3 julkaisee vapaasti käytettäviksi: {sw}. Eivät kuulu GPL:n piiriin."
 
-#: src/ctl/licences.tsx:93
+#: src/ctl/licences.tsx:97
 msgid "P.372 and P.533 software"
 msgstr "P.372- ja P.533-ohjelmistot"
 
-#: src/ctl/licences.tsx:97
+#: src/ctl/licences.tsx:101
 msgid "Shortwave schedules"
 msgstr "Lyhytaaltoaikataulut"
 
-#: src/ctl/licences.tsx:98
+#: src/ctl/licences.tsx:102
 msgid "{lib} by Eike Bierwirth, free to use and distribute."
 msgstr "{lib}, Eike Bierwirth; vapaasti käytettävissä ja levitettävissä."
 
-#: src/ctl/licences.tsx:102
+#: src/ctl/licences.tsx:106
 msgid "{lib} (public domain), via world-atlas."
 msgstr "{lib} (public domain), world-atlasin kautta."
 
-#: src/ctl/licences.tsx:105 src/ctl/space.tsx:170
+#: src/ctl/licences.tsx:109 src/ctl/space.tsx:170
 msgid "Space weather"
 msgstr "Avaruussää"
 
-#: src/ctl/licences.tsx:106
+#: src/ctl/licences.tsx:110
 msgid "Sunspot predictions, and the figures and models of the space weather, from {lib} (when the owner lets the receiver fetch them)."
 msgstr "Auringonpilkkuennusteet sekä avaruussään luvut ja mallit: {lib} (kun omistaja sallii vastaanottimen hakea ne)."
 
-#: src/ctl/licences.tsx:110
+#: src/ctl/licences.tsx:114
 msgid "From {lib} (DX clusters, POTA, SOTA and others), when enabled."
 msgstr "Lähteestä {lib} (DX-klusterit, POTA, SOTA ym.), kun käytössä."
 
-#: src/ctl/licences.tsx:112
+#: src/ctl/licences.tsx:116
 msgid "Band plans, stations"
 msgstr "Bandijaot, asemat"
 
-#: src/ctl/licences.tsx:112
+#: src/ctl/licences.tsx:116
 msgid "Our own compilation from the IARU's, the ITU's and the operators' publications."
 msgstr "Oma kokoelmamme IARU:n, ITU:n ja asemien ylläpitäjien julkaisuista."
 
-#: src/ctl/licences.tsx:152
+#: src/ctl/licences.tsx:156
 msgid "The library list didn't load ({msg})."
 msgstr "Kirjastoluettelo ei latautunut ({msg})."
 
-#: src/ctl/licences.tsx:158
+#: src/ctl/licences.tsx:162
 msgid "{server}: free software under the {gpl}. Sources: {web}, {hw}, {os}. Not affiliated with the Web-888 / RX-888 vendor."
 msgstr "{server}: vapaa ohjelmisto, lisenssinä {gpl}. Lähdekoodit: {web}, {hw}, {os}. Ei yhteyttä Web-888- / RX-888-laitteen myyjään."
 
-#: src/ctl/licences.tsx:160
+#: src/ctl/licences.tsx:164
 msgid "GNU GPL, version 3 or later"
 msgstr "GNU GPL, versio 3 tai uudempi"
 
-#: src/ctl/licences.tsx:161
+#: src/ctl/licences.tsx:165
 msgid "the server and web UI"
 msgstr "palvelin ja verkkokäyttöliittymä"
 
-#: src/ctl/licences.tsx:162
+#: src/ctl/licences.tsx:166
 msgid "the FPGA design and driver"
 msgstr "FPGA-suunnittelu ja ajuri"
 
-#: src/ctl/licences.tsx:163
+#: src/ctl/licences.tsx:167
 msgid "the OS image"
 msgstr "käyttöjärjestelmäkuva"
 
 #. AI = artificial intelligence
-#: src/ctl/licences.tsx:167
+#: src/ctl/licences.tsx:171
 msgid "AI"
 msgstr "Tekoäly"
 
-#: src/ctl/licences.tsx:169
+#: src/ctl/licences.tsx:173
 msgid "The CW decoder and the signal identifier use small neural networks, trained by this project on synthetic signals; they run in your browser, and what they say can be wrong. Much of web888-ng's code and documentation was written with an AI coding assistant (Anthropic's Claude) at the project author's direction."
 msgstr "CW-dekooderi ja signaalin tunnistus käyttävät pieniä neuroverkkoja, jotka tämä projekti on opettanut synteettisillä signaaleilla; ne toimivat selaimessasi, ja niiden tulkinnat voivat olla vääriä. Suuri osa web888-ng:n koodista ja dokumentaatiosta on kirjoitettu tekoälyavustajalla (Anthropicin Claude) projektin tekijän ohjauksessa."
 
-#: src/ctl/licences.tsx:173
+#: src/ctl/licences.tsx:177
 msgid "Code it builds on"
 msgstr "Koodi, jonka varaan se rakentuu"
 
-#: src/ctl/licences.tsx:175
+#: src/ctl/licences.tsx:179
 msgid "Data"
 msgstr "Tiedonsiirto"
 
-#: src/ctl/licences.tsx:177
+#: src/ctl/licences.tsx:181
 msgid "Libraries"
 msgstr "Kirjastot"
 
-#: src/ctl/licences.tsx:180
+#: src/ctl/licences.tsx:184
 msgid "In the server (Rust crates)"
 msgstr "Palvelimessa (Rust-paketit eli cratet)"
 
-#: src/ctl/licences.tsx:181
+#: src/ctl/licences.tsx:185
 msgid "In this page"
 msgstr "Tällä sivulla"
 
-#: src/ctl/licences.tsx:182
+#: src/ctl/licences.tsx:186
 msgid "Each under its own licence, as listed; their texts are in their sources."
 msgstr "Kukin omalla lisenssillään, kuten listattu; lisenssitekstit ovat niiden lähdekoodissa."
 
@@ -4563,84 +4576,84 @@ msgstr "{km} km, {deg}° täältä"
 msgid "The world map didn't load: {msg}"
 msgstr "Maailmankartta ei latautunut: {msg}"
 
-#: src/ctl/map.tsx:579 src/ctl/map.tsx:579
+#: src/ctl/map.tsx:580 src/ctl/map.tsx:580
 msgid "Projection"
 msgstr "Projektio"
 
 #. the map projection: azimuthal equidistant, centred on the receiver (great circles from it are straight lines)
-#: src/ctl/map.tsx:581
+#: src/ctl/map.tsx:582
 msgid "Great circle"
 msgstr "Isoympyrä"
 
-#: src/ctl/map.tsx:582
+#: src/ctl/map.tsx:583
 msgid "Globe"
 msgstr "Maapallo"
 
-#: src/ctl/map.tsx:583
+#: src/ctl/map.tsx:584
 msgid "Mercator"
 msgstr "Mercator"
 
-#: src/ctl/map.tsx:590 src/ctl/map.tsx:590 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
+#: src/ctl/map.tsx:591 src/ctl/map.tsx:591 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
 msgid "Band"
 msgstr "Kaista"
 
-#: src/ctl/map.tsx:591 src/ctl/spots.tsx:69
+#: src/ctl/map.tsx:592 src/ctl/spots.tsx:69
 msgid "All bands"
 msgstr "Kaikki kaistat"
 
-#: src/ctl/map.tsx:596 src/ctl/map.tsx:596
+#: src/ctl/map.tsx:597 src/ctl/map.tsx:597
 msgid "Show the stations heard within this time"
 msgstr "Näytä tänä aikana kuullut asemat"
 
-#: src/ctl/map.tsx:601
+#: src/ctl/map.tsx:602
 msgid "Great circle lines from where each station was heard"
 msgstr "Isoympyräviivat sieltä, missä kukin asema kuultiin"
 
-#: src/ctl/map.tsx:602
+#: src/ctl/map.tsx:603
 msgid "Lines"
 msgstr "Viivat"
 
-#: src/ctl/map.tsx:604
+#: src/ctl/map.tsx:605
 msgid "Night and twilight now"
 msgstr "Yö ja hämärä nyt"
 
-#: src/ctl/map.tsx:605
+#: src/ctl/map.tsx:606
 msgid "Greyline"
 msgstr "Greyline"
 
-#: src/ctl/map.tsx:607
+#: src/ctl/map.tsx:608
 msgid "Stations shown"
 msgstr "Näytetyt asemat"
 
-#: src/ctl/map.tsx:614
+#: src/ctl/map.tsx:615
 msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
 msgstr "Paikanna virityksen signaali tällä ja muilla web888-vastaanottimilla (saapumisaikaero)"
 
-#: src/ctl/map.tsx:616 src/tdoa/main.tsx:316
+#: src/ctl/map.tsx:617 src/tdoa/main.tsx:316
 msgid "TDoA"
 msgstr "TDoA"
 
-#: src/ctl/map.tsx:618 src/ctl/map.tsx:618
+#: src/ctl/map.tsx:619 src/ctl/map.tsx:619
 msgid "Centre on this receiver"
 msgstr "Keskitä tähän vastaanottimeen"
 
-#: src/ctl/map.tsx:629
+#: src/ctl/map.tsx:630
 msgid "Map of the stations heard (also as a list below it)"
 msgstr "Kartta kuulluista asemista (myös luettelona sen alla)"
 
-#: src/ctl/map.tsx:642
+#: src/ctl/map.tsx:643
 msgid "Tap it again to tune there."
 msgstr "Viritä sinne napauttamalla uudelleen."
 
-#: src/ctl/map.tsx:646
+#: src/ctl/map.tsx:647
 msgid "This receiver's locator isn't set (admin: station): no lines from it."
 msgstr "Tämän vastaanottimen lokaattoria ei ole asetettu (ylläpito: station): ei viivoja siitä."
 
-#: src/ctl/map.tsx:649
+#: src/ctl/map.tsx:650
 msgid "Bands: a click shows only that band"
 msgstr "Bandit: napsautus näyttää vain sen bandin"
 
-#: src/ctl/map.tsx:670
+#: src/ctl/map.tsx:671
 msgid "Stations as a list ({n})"
 msgstr "Asemat luettelona ({n})"
 
@@ -4758,7 +4771,7 @@ msgstr "Kaistat"
 msgid "Unmute"
 msgstr "Poista mykistys"
 
-#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:161
+#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:162
 msgid "Start audio"
 msgstr "Käynnistä ääni"
 
@@ -4792,11 +4805,11 @@ msgstr "Muistipaikat"
 msgid "Users"
 msgstr "Käyttäjät"
 
-#: src/ctl/mpanels.tsx:122
+#: src/ctl/mpanels.tsx:124
 msgid "Make the panel taller"
 msgstr "Suurenna paneelia"
 
-#: src/ctl/mpanels.tsx:122
+#: src/ctl/mpanels.tsx:124
 msgid "Make the panel lower"
 msgstr "Pienennä paneelia"
 
@@ -4842,11 +4855,11 @@ msgstr "majakka"
 msgid "in a link"
 msgstr "yhteydessä"
 
-#: src/ctl/packet.tsx:28 src/ctl/vara.tsx:30
+#: src/ctl/packet.tsx:28 src/ctl/pactor.tsx:26 src/ctl/vara.tsx:30
 msgid "Times heard"
 msgstr "Kuultu kertaa"
 
-#: src/ctl/packet.tsx:33
+#: src/ctl/packet.tsx:33 src/ctl/pactor.tsx:31
 msgid "SNR in 2500 Hz"
 msgstr "Signaali-kohinasuhde 2500 Hz:ssä"
 
@@ -4873,6 +4886,30 @@ msgstr "Paketti puretaan USB:llä ja LSB:llä (300 Bd) sekä FM:llä (1200 Bd)."
 #: src/ctl/packet.tsx:85
 msgid "Nothing yet. Stations are found anywhere in the passband; most send once in many minutes. Only who is heard and where is shown, never what they send."
 msgstr "Ei vielä mitään. Asemat löytyvät mistä tahansa päästökaistalta; useimmat lähettävät kerran monessa minuutissa. Näytetään vain, ketkä kuuluvat ja missä, ei koskaan, mitä he lähettävät."
+
+#: src/ctl/pactor.tsx:14
+msgid "robust call"
+msgstr "robusti kutsu"
+
+#: src/ctl/pactor.tsx:15
+msgid "free"
+msgstr "vapaa"
+
+#: src/ctl/pactor.tsx:37
+msgid "The caller names itself only after an answer"
+msgstr "Kutsuja kertoo tunnuksensa vasta, kun sille on vastattu"
+
+#: src/ctl/pactor.tsx:52
+msgid "Calls heard"
+msgstr "Kuullut kutsut"
+
+#: src/ctl/pactor.tsx:64
+msgid "PACTOR is decoded in USB and LSB."
+msgstr "PACTOR puretaan USB:llä ja LSB:llä."
+
+#: src/ctl/pactor.tsx:66
+msgid "Nothing yet. Calls are found anywhere in the passband. A call names the station called; its caller is known once it has been answered. Only who calls whom is shown, never what they send."
+msgstr "Ei vielä mitään. Kutsut löytyvät mistä tahansa päästökaistalta. Kutsu kertoo kutsutun aseman; kutsuja selviää, kun kutsuun on vastattu. Vain se, kuka kutsuu ketä, näytetään, ei koskaan sitä, mitä asemat lähettävät."
 
 #: src/ctl/prop.tsx:33
 msgid "{band}: tune to {khz} kHz"
@@ -5498,72 +5535,72 @@ msgstr "GLONASS-teksti"
 msgid "auto"
 msgstr "autom."
 
-#: src/main.tsx:116
+#: src/main.tsx:117
 msgid "Log in with the receiver's password for any of its receivers."
 msgstr "Kirjaudu vastaanottimen salasanalla käyttääksesi mitä tahansa sen vastaanottimista."
 
-#: src/main.tsx:116
+#: src/main.tsx:117
 msgid "This receiver is private."
 msgstr "Tämä vastaanotin on yksityinen."
 
-#: src/main.tsx:119 src/main.tsx:120
+#: src/main.tsx:120 src/main.tsx:121
 msgid "Password"
 msgstr "Salasana"
 
-#: src/main.tsx:127 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
+#: src/main.tsx:128 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
 msgid "Listen"
 msgstr "Kuuntele"
 
-#: src/main.tsx:131
+#: src/main.tsx:132
 msgid "Stay a visitor"
 msgstr "Jatka vierailijana"
 
-#: src/main.tsx:144
+#: src/main.tsx:145
 msgid "Session ended: {reason}."
 msgstr "Istunto päättyi: {reason}."
 
-#: src/main.tsx:145
+#: src/main.tsx:146
 msgid "Reconnect"
 msgstr "Yhdistä uudelleen"
 
-#: src/main.tsx:152
+#: src/main.tsx:153
 msgid "The receiver is in use."
 msgstr "Vastaanotin on käytössä."
 
-#: src/main.tsx:153
+#: src/main.tsx:154
 msgid "Try again"
 msgstr "Yritä uudelleen"
 
 #. a heading only screen readers hear: the page's title
-#: src/main.tsx:183
+#: src/main.tsx:184
 msgid "Web-888 receiver"
 msgstr "Web-888-vastaanotin"
 
-#: src/map.ts:22
-msgid "This receiver's FT8/FT4/FT2/WSPR/JS8/VARA/packet skimmers: senders with a known locator"
-msgstr "Tämän vastaanottimen FT8/FT4/FT2/WSPR/JS8/VARA/paketti-taustadekooderit: lähettäjät, joiden lokaattori tunnetaan"
-
 #: src/map.ts:23
+msgid "This receiver's FT8/FT4/FT2/WSPR/JS8/VARA/packet/PACTOR skimmers: senders with a known locator"
+msgstr "Tämän vastaanottimen FT8/FT4/FT2/WSPR/JS8/VARA/paketti/PACTOR-taustadekooderit: lähettäjät, joiden lokaattori tunnetaan"
+
+#: src/map.ts:24
 msgid "Browser"
 msgstr "Selain"
 
-#: src/map.ts:23
-msgid "What this browser decoded: FT8/FT4/FT2/WSPR, JS8, VARA and packet senders with a known place, HFDL aircraft positions and ground stations"
-msgstr "Tämän selaimen purkamat: FT8/FT4/FT2/WSPR-, JS8-, VARA- ja pakettilähettäjät, joiden paikka tiedetään, HFDL-lentokoneiden sijainnit ja maa-asemat"
-
 #: src/map.ts:24
+msgid "What this browser decoded: FT8/FT4/FT2/WSPR, JS8, VARA, packet and PACTOR senders with a known place, HFDL aircraft positions and ground stations"
+msgstr "Tämän selaimen purkamat: FT8/FT4/FT2/WSPR-, JS8-, VARA-, paketti- ja PACTOR-lähettäjät, joiden paikka tiedetään, HFDL-lentokoneiden sijainnit ja maa-asemat"
+
+#: src/map.ts:25
 msgid "Live DX cluster spots (Spothole), from the spotter to the station"
 msgstr "Reaaliaikaiset DX-klusterin spotit (Spothole), spottaajalta asemaan"
 
-#: src/map.ts:340
+#: src/map.ts:368
 msgid "ground station"
 msgstr "maa-asema"
 
-#: src/map.ts:344
+#: src/map.ts:372
 msgid "aircraft {n}"
 msgstr "lentokone {n}"
 
-#: src/map.ts:348
+#: src/map.ts:376
 msgid "aircraft"
 msgstr "lentokone"
 
@@ -6494,51 +6531,51 @@ msgstr "revontulia {pct} %"
 msgid "absorbed < {mhz} MHz"
 msgstr "vaimenee < {mhz} MHz"
 
-#: src/state.ts:187
+#: src/state.ts:188
 msgid "password needed"
 msgstr "salasana vaaditaan"
 
-#: src/state.ts:211
+#: src/state.ts:212
 msgid "login failed ({status})"
 msgstr "kirjautuminen epäonnistui ({status})"
 
-#: src/state.ts:557
+#: src/state.ts:559
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Dekooderi pysähtyi ({why}). Sammuta se ja käynnistä uudelleen."
 
-#: src/state.ts:811 src/state.ts:3379
+#: src/state.ts:813 src/state.ts:3449
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
-#: src/state.ts:823
+#: src/state.ts:825
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s menetetty (nollia)"
 
-#: src/state.ts:824
+#: src/state.ts:826
 msgid ", times from {source}"
 msgstr ", ajat: {source}"
 
-#: src/state.ts:825
+#: src/state.ts:827
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1358
+#: src/state.ts:1360
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:3379
+#: src/state.ts:3449
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:3389
+#: src/state.ts:3459
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:3390
+#: src/state.ts:3460
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:3391
+#: src/state.ts:3461
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
@@ -7354,3 +7391,9 @@ msgstr "Vesiputous: signaalin voimakkuus taajuuden ja ajan mukaan"
 
 #~ msgid "What this browser decoded: FT8/FT4/FT2/WSPR, JS8 and VARA senders with a known locator, HFDL aircraft positions and ground stations"
 #~ msgstr "Tämän selaimen purkamat: FT8/FT4/FT2/WSPR-, JS8- ja VARA-lähettäjät, joiden lokaattori tiedetään, HFDL-lentokoneiden sijainnit ja maa-asemat"
+
+#~ msgid "This receiver's FT8/FT4/FT2/WSPR/JS8/VARA/packet skimmers: senders with a known locator"
+#~ msgstr "Tämän vastaanottimen FT8/FT4/FT2/WSPR/JS8/VARA/paketti-taustadekooderit: lähettäjät, joiden lokaattori tunnetaan"
+
+#~ msgid "What this browser decoded: FT8/FT4/FT2/WSPR, JS8, VARA and packet senders with a known place, HFDL aircraft positions and ground stations"
+#~ msgstr "Tämän selaimen purkamat: FT8/FT4/FT2/WSPR-, JS8-, VARA- ja pakettilähettäjät, joiden paikka tiedetään, HFDL-lentokoneiden sijainnit ja maa-asemat"

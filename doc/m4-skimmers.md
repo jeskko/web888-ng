@@ -25,7 +25,7 @@ Concretely, done when:
 ```mermaid
 flowchart TD
   hw["hw thread"] -- "RX blocks" --> job["DSP pool: a BandJob per band (Skimmer lease)<br/>channel IQ 48 kS/s → USB audio 12 kS/s<br/>slot buffer aligned to UTC (frame clock)"]
-  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2, LQ8 · wspr: WSPR-2 (FST4W not done) · js8: JS8 Normal · vara: VARA stations · ax25: packet"]
+  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2, LQ8 · wspr: WSPR-2 (FST4W not done) · js8: JS8 Normal · vara: VARA stations · ax25: packet · pactor: PACTOR calls"]
   dec -- "Spot" --> bus["spot bus (tokio broadcast)"]
   bus --> up["uploads: PSKReporter (IPFIX over UDP),<br/>WSPRnet (HTTP); live signals only"]
   bus --> sinks["log sinks: syslog, MQTT"]
@@ -171,6 +171,17 @@ station with its tones' middle 1.1 to 2.3 kHz above the dial. It goes on from sl
   sender. A station within a link gives one spot in ten minutes. An APRS position gives the
   sender's locator.
 * **Cost:** 3 % of an A9 core (1 s per 30 s of audio); half that for ±250 Hz.
+
+#### PACTOR calls (2026-12-30)
+
+`mode = "pactor"`: calls anywhere from 0.4 to 2.6 kHz above the dial (`crates/pactor`,
+[m8](m8-browser-decoders.md) §2.16), going on from slot to slot.
+
+* **Spots:** `CALL to` when a call is read, with no station of its own (the one
+  called isn't heard), then `CALL to DE from` when it has been answered: the
+  spot is the caller. `ROBUST CALL to`; `FREE DE from`.
+* **Cost:** 3 % of an A9 core (2 s a minute of audio); half that for ±600 Hz.
+* PSK Reporter gets none.
 
 #### Only what is above the dial (2026-12-29)
 

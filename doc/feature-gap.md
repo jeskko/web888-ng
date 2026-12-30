@@ -115,6 +115,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | DGPS beacons (RTCM SC-104) | ✗ | ✗ | ✗ | ✓ in the browser (v0.18.0) | – |
 | HFDL | ✓ (opt.) | ✓ | ✓ | ✓ in the browser (own decoder), aircraft on the map | – |
 | VARA HF stations | ✗ | ✗ | ✗ | ✓ in the browser: beacons, CQs, calls, link openings; not the messages (2026-12-30) | – |
+| PACTOR calls | ✗ | ✗ | ✗ | ✓ in the browser and as a skimmer: who calls whom; not the contents (2026-12-30) | – |
 | Packet radio stations (AX.25, APRS) | ✗ | ✗ | ✗ | ✓ in the browser and as a skimmer: calls and APRS positions; not the contents (2026-12-30) | – |
 | ALE 2G | ✓ | ✓ | ✗ | ✓ in the browser: calls, soundings, AMD and DTM messages (2026-12-29) | – |
 | AIS, ACARS (VHF airband mode) | ✓ | ✗ | ✓ | ✗ (ACARS 131.5 MHz is in the VHF range; AIS 162 MHz is not, at 98.304 MHz) | with **V** |

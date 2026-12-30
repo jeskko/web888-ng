@@ -51,6 +51,10 @@ const ported = (): [string, preact.ComponentChildren][] => [
     tx("The message format after {lib} (MIT, © 2026 Luis Quesada HB9IPH).", { lib: <A href="https://github.com/lquesada/lq_lib">lq_lib</A> }),
   ],
   [
+    "PACTOR",
+    tx("Robust calls and free signals after the protocol notes of {lib} (CC BY 4.0, © 2026 Saul St John W9SSJ).", { lib: <A href="https://github.com/sstjohn/hfmodem">hfmodem</A> }),
+  ],
+  [
     "VARA",
     tx("The signal's format after {lib} (MIT, © 2026 whatthebaud), worked out from recordings.", { lib: <A href="https://github.com/whatthebaud/vara-by-ear">vara-by-ear</A> }),
   ],

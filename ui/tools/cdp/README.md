@@ -64,6 +64,7 @@ kill $P
 | `hfdl.mjs` | HFDL decoding in the page: picks a channel from the panel's list (listed frequency Hz as the 2nd argument), prints the decoded bursts every 15 s, opens the latest one's constellation | HFDL: a channel on air (e.g. 8942 kHz, Shannon), or a recording (`--backend iq`) |
 | `ale.mjs` | 2G ALE decoding in the page: picks a channel from the panel's list (kHz as the 2nd argument), prints the transmissions every 15 s | ALE on air (e.g. 7102 kHz), or a recording (`--backend iq`) |
 | `vara.mjs` | who is on VARA in the page: picks a channel from the panel's list (kHz as the 2nd argument), prints the stations every 15 s | VARA on air (e.g. 14105 kHz), or a recording (`--backend iq`) |
+| `pactor.mjs` | who calls whom on PACTOR in the page: tunes to a dial (kHz as the 2nd argument, USB), prints the calls every 15 s | a recording of a call (`--backend iq`); on air calls are rare |
 | `packet.mjs` | who is on packet radio in the page: picks a channel from the panel's list (the tones' middle in kHz as the 2nd argument), prints the stations every 15 s | packet on air (e.g. 14103.3 kHz), or a recording (`--backend iq`) |
 | `drm.mjs` | a DRM station in the page: its name, texts, state and figures every 15 s, the constellation; screenshot | DRM on air, or a recording (`--backend iq`) |
 | `js8.mjs` | JS8 decoding in the page: picks a band from the panel's list (USB dial Hz as the 2nd argument), prints the messages every 30 s | JS8 on air (e.g. 7078 kHz) |

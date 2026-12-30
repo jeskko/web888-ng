@@ -1194,6 +1194,8 @@ pub enum SkimMode {
     Vara,
     // (300 Bd packet and APRS: the stations)
     Packet,
+    // (who calls whom on PACTOR)
+    Pactor,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]

@@ -121,7 +121,7 @@ each band and mode:
 
 ```toml
 [[skimmer]]
-mode = "ft8"            # ft8 | ft4 | ft2 | wspr | js8 | lq8 | vara | packet
+mode = "ft8"            # ft8 | ft4 | ft2 | wspr | js8 | lq8 | vara | packet | pactor
 dial = 7074000.0        # USB dial, Hz
 hours = "18-06"         # UTC; empty: always
 metric = 10             # optional: shed sooner than the default 0 when the
@@ -174,6 +174,10 @@ after it). They can also be entered on the admin page's **Configuration**.
 * **Packet radio** (`packet`; dials 10147.6 for APRS, 14101.6): the stations on
   300 Bd packet from 1.1 to 2.3 kHz above the dial, and where APRS says they are;
   never what they send. About 4 % of a core a channel. Not sent anywhere yet.
+* **PACTOR** (`pactor`; the mailboxes' own frequencies, from 0.4 to 2.6 kHz above
+  the dial): who calls whom, and never what they send. A call names the
+  station called; the caller is known, and the spot is its, once somebody has
+  answered. Not sent anywhere yet.
 * **Give these extras a `metric`** (20, say), so that they go before WSPR and
   the quiet FT8 bands when the CPU runs short. FT2, JS8 and VARA on four bands
   each, packet on three and LQ8 on one, besides the set and the six FT4 bands,

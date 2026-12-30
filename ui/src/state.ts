@@ -27,6 +27,7 @@ import { DRM_HALF, DRM_RATE, drmPart, type DrmStatus } from "./drm.ts";
 import { applyFreedv, FREEDV_RATE, freedvStatus, type FreedvOver, type FreedvStatus } from "./freedv.ts";
 import { applyAle, type AleMsg, type AleRun } from "./ale.ts";
 import { applyPacket, PACKET_MIDDLE, type PacketRun, type PacketStation } from "./packet.ts";
+import { applyPactor, type PactorCall, type PactorRun } from "./pactor.ts";
 import { applyVara, VARA_NONE, type VaraHeard, type VaraRun } from "./vara.ts";
 import { applyHfdl, hfdlCentre, hfdlChannels, hfdlSymbols, type HfdlMsg, type HfdlRun, type HfdlStation, type HfdlSymbols } from "./hfdl.ts";
 import type { SymDecoder } from "./symbols.ts";
@@ -342,6 +343,7 @@ export function connect(): void {
       aleAudio(f);
       varaAudio(f);
       packetAudio(f);
+      pactorAudio(f);
       js8Audio(f);
       imgAudio(f);
       digiAudio(f);
@@ -1712,6 +1714,73 @@ export function pickPacket(middle: number): void {
   tune(middle - PACKET_MIDDLE);
   setModePassband("usb", 400, 2800);
   showAt(middle, 1000);
+}
+
+// ---------------------------------------------------------- PACTOR calls
+
+/** Who calls whom on PACTOR in this receiver's audio, found in this browser
+ * (remembered). */
+export const pactorOn = signal(load("pactor") === "1");
+export const pactorCalls = signal<PactorCall[]>([]);
+export const pactorError = signal("");
+let pactorWorker: Worker | null = null;
+const pactorFeed = new JttyFeed();
+let pactorKey = "";
+let pactorGen = 0;
+let pactorDial = 0;
+let pactorSign = 1;
+if (pactorOn.value) void loadMapInfo();
+
+/** Which way the audio goes from the dial in a mode PACTOR is decoded in, or
+ * null. */
+export function pactorSide(mode: Mode): number | null {
+  return mode === "usb" ? 1 : mode === "lsb" ? -1 : null;
+}
+
+function pactorStart(): Worker {
+  const w = decoder("pactor-worker.js", pactorError);
+  w.onmessage = (e: MessageEvent) => {
+    const d = e.data as { run?: PactorRun; gen?: number; error?: string };
+    if (d.error) pactorError.value = d.error;
+    if (!d.run || d.gen !== pactorGen) return;
+    pactorCalls.value = applyPactor(pactorCalls.value, d.run, Date.now() / 1000, pactorDial, pactorSign);
+  };
+  return w;
+}
+
+function pactorAudio(f: AudioFrame): void {
+  const s = st.value;
+  if (!pactorOn.value || !s) return;
+  pactorWorker ??= pactorStart();
+  const side = pactorSide(s.mode);
+  if (side === null) return;
+  const key = `${s.hz}|${s.mode}|${s.listen ?? ""}`;
+  if (key !== pactorKey) {
+    // retuned: a new stream
+    pactorKey = key;
+    pactorGen++;
+    pactorDial = s.hz;
+    pactorSign = side;
+    pactorWorker.postMessage({ reset: true });
+  }
+  const pcm = pactorFeed.push(f.pcm, f.rate, f.stereo);
+  pactorWorker.postMessage({ pcm, gen: pactorGen }, [pcm.buffer]);
+}
+
+export function setPactor(on: boolean): void {
+  pactorOn.value = on;
+  save("pactor", on ? "1" : "0");
+  // (its place, for the map)
+  if (on && !mapInfo.value) void loadMapInfo();
+  if (!on && pactorWorker) {
+    pactorWorker.terminate();
+    pactorWorker = null;
+    pactorKey = "";
+  }
+}
+
+export function clearPactor(): void {
+  pactorCalls.value = [];
 }
 
 // ---------------------------------------------------------- FreeDV
@@ -3161,6 +3230,7 @@ export const decodersOnAudio = computed(
     aleOn.value ||
     varaOn.value ||
     packetOn.value ||
+    pactorOn.value ||
     freedvOn.value ||
     js8On.value ||
     imgOn.value ||
