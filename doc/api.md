@@ -958,7 +958,7 @@ locked, the PPS loop's `adc_ppm` reads the ADC clock as trimmed (near
   them on the unit for every client would cost the A9 more than it has
   (the skimmers already use about a core). The decoder crates are
   plain Rust and could be published as a library for clients.
-* **Server-side skimmers** (FT8, FT4, FT2, WSPR, JS8, LQ8, VARA) *are* available:
+* **Server-side skimmers** (FT8, FT4, FT2, WSPR, JS8, LQ8, VARA, packet) *are* available:
   `/api/spots` and `spots` over `/ws`.
 * **Receiver settings** that affect every listener (attenuator, ADC,
   skimmer bands) stay admin-only.

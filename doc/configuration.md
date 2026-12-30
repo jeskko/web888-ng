@@ -121,7 +121,7 @@ each band and mode:
 
 ```toml
 [[skimmer]]
-mode = "ft8"            # ft8 | ft4 | ft2 | wspr | js8 | lq8 | vara
+mode = "ft8"            # ft8 | ft4 | ft2 | wspr | js8 | lq8 | vara | packet
 dial = 7074000.0        # USB dial, Hz
 hours = "18-06"         # UTC; empty: always
 metric = 10             # optional: shed sooner than the default 0 when the
@@ -171,6 +171,9 @@ after it). They can also be entered on the admin page's **Configuration**.
 * **VARA** (`vara`; dials 3595, 7105, 10133, 14105): who beacons and calls on a
   chat channel (VarAC), with locators; never what stations send each other.
   About 4 % of a core a channel. Not sent to PSK Reporter yet.
+* **Packet radio** (`packet`; dials 10147.6 for APRS, 14101.6): the stations on
+  300 Bd packet from 1.1 to 2.3 kHz above the dial, and where APRS says they are;
+  never what they send. About 3 % of a core a channel. Not sent anywhere yet.
 * **Receivers:** one each, 18 of the channelizer's 64. With a bitstream of
   fewer, keep the bands you care about, or share receivers by the hour:
 

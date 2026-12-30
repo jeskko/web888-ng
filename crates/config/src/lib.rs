@@ -1192,6 +1192,8 @@ pub enum SkimMode {
     Lq8,
     // (who is on VARA HF: beacons, CQs and calls)
     Vara,
+    // (300 Bd packet and APRS: the stations)
+    Packet,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]

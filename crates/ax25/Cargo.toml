@@ -1,0 +1,9 @@
+[package]
+name = "web888-ax25"
+description = "Packet radio stations (AX.25, 300 and 1200 Bd): calls and APRS positions, not what they say"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]

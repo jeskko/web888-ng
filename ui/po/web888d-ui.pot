@@ -65,7 +65,7 @@ msgstr ""
 msgid "Admin password"
 msgstr ""
 
-#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:126
+#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:127
 msgid "Log in"
 msgstr ""
 
@@ -79,7 +79,7 @@ msgstr ""
 msgid "Back to the receiver"
 msgstr ""
 
-#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:1049 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:181 src/ctl/prop.tsx:293
+#: src/admin/admin.tsx:152 src/admin/admin.tsx:707 src/admin/admin.tsx:1201 src/admin/admin.tsx:1692 src/admin/clock.tsx:1049 src/admin/configform.tsx:263 src/ctl/freedv.tsx:68 src/ctl/info.tsx:141 src/ctl/licences.tsx:185 src/ctl/prop.tsx:293
 msgid "Loading…"
 msgstr ""
 
@@ -414,7 +414,7 @@ msgid "samples"
 msgstr ""
 
 #. skimmer = a background decoder that listens to a band (FT8, WSPR...) and reports the spots it hears
-#: src/admin/admin.tsx:547 src/ctl/spots.tsx:19 src/map.ts:21
+#: src/admin/admin.tsx:547 src/ctl/spots.tsx:19 src/map.ts:22
 msgid "Skimmers"
 msgstr ""
 
@@ -432,7 +432,7 @@ msgid "Set them up"
 msgstr ""
 
 #. slot = one decoding period of the digital mode (15 s for FT8, 2 min for WSPR); spots = decoded stations reported
-#: src/admin/admin.tsx:557 src/ctl/map.tsx:675
+#: src/admin/admin.tsx:557 src/ctl/map.tsx:676
 msgid "band"
 msgstr ""
 
@@ -1844,7 +1844,7 @@ msgstr ""
 msgid "Movement"
 msgstr ""
 
-#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:36 src/ctl/timecode.tsx:45
+#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/timecode.tsx:45
 msgid "Time"
 msgstr ""
 
@@ -2307,7 +2307,7 @@ msgstr ""
 msgid "Audio spectrum"
 msgstr ""
 
-#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:620 src/ctl/map.tsx:620 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:621 src/ctl/map.tsx:621 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
 msgid "Close"
 msgstr ""
 
@@ -2321,7 +2321,7 @@ msgid "The audio as it arrives (before this page's volume), ~23 Hz a point at 12
 msgstr ""
 
 #. ALE = automatic link establishment (HF radios calling each other); sounding = a station's periodic transmission of only its own address, for others to judge the channel by; part = only part of a transmission was heard
-#: src/ctl/ale.tsx:13 src/ctl/map.tsx:674 src/ctl/vara.tsx:16
+#: src/ctl/ale.tsx:13 src/ctl/map.tsx:675 src/ctl/packet.tsx:15 src/ctl/vara.tsx:16
 msgid "call"
 msgstr ""
 
@@ -2373,19 +2373,19 @@ msgstr ""
 msgid "Amateur ALE channels (USB); others use their own"
 msgstr ""
 
-#: src/ctl/ale.tsx:85 src/ctl/hfdl.tsx:56 src/ctl/vara.tsx:63
+#: src/ctl/ale.tsx:85 src/ctl/hfdl.tsx:56 src/ctl/packet.tsx:63 src/ctl/vara.tsx:63
 msgid "Channel…"
 msgstr ""
 
-#: src/ctl/ale.tsx:92 src/ctl/digi.tsx:81 src/ctl/hfdl.tsx:67 src/ctl/vara.tsx:78
+#: src/ctl/ale.tsx:92 src/ctl/digi.tsx:81 src/ctl/hfdl.tsx:67 src/ctl/packet.tsx:74 src/ctl/vara.tsx:78
 msgid "Clear the list"
 msgstr ""
 
-#: src/ctl/ale.tsx:93 src/ctl/cw.tsx:40 src/ctl/dgps.tsx:171 src/ctl/digi.tsx:82 src/ctl/freedv.tsx:140 src/ctl/hfdl.tsx:68 src/ctl/js8.tsx:62 src/ctl/psk.tsx:36 src/ctl/rtty.tsx:49 src/ctl/timecode.tsx:72 src/ctl/vara.tsx:79
+#: src/ctl/ale.tsx:93 src/ctl/cw.tsx:40 src/ctl/dgps.tsx:171 src/ctl/digi.tsx:82 src/ctl/freedv.tsx:140 src/ctl/hfdl.tsx:68 src/ctl/js8.tsx:62 src/ctl/packet.tsx:75 src/ctl/psk.tsx:36 src/ctl/rtty.tsx:49 src/ctl/timecode.tsx:72 src/ctl/vara.tsx:79
 msgid "Clear"
 msgstr ""
 
-#: src/ctl/ale.tsx:95 src/ctl/ale.tsx:95 src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:173 src/ctl/dgps.tsx:173 src/ctl/digi.tsx:84 src/ctl/digi.tsx:84 src/ctl/drm.tsx:109 src/ctl/drm.tsx:109 src/ctl/freedv.tsx:142 src/ctl/freedv.tsx:142 src/ctl/hfdl.tsx:70 src/ctl/hfdl.tsx:70 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/psk.tsx:38 src/ctl/psk.tsx:38 src/ctl/rtty.tsx:51 src/ctl/rtty.tsx:51 src/ctl/vara.tsx:81 src/ctl/vara.tsx:81
+#: src/ctl/ale.tsx:95 src/ctl/ale.tsx:95 src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:173 src/ctl/dgps.tsx:173 src/ctl/digi.tsx:84 src/ctl/digi.tsx:84 src/ctl/drm.tsx:109 src/ctl/drm.tsx:109 src/ctl/freedv.tsx:142 src/ctl/freedv.tsx:142 src/ctl/hfdl.tsx:70 src/ctl/hfdl.tsx:70 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/packet.tsx:77 src/ctl/packet.tsx:77 src/ctl/psk.tsx:38 src/ctl/psk.tsx:38 src/ctl/rtty.tsx:51 src/ctl/rtty.tsx:51 src/ctl/vara.tsx:81 src/ctl/vara.tsx:81
 msgid "Stop decoding"
 msgstr ""
 
@@ -3039,7 +3039,7 @@ msgstr ""
 msgid "user"
 msgstr ""
 
-#: src/ctl/controls.tsx:808 src/ctl/map.tsx:676
+#: src/ctl/controls.tsx:808 src/ctl/map.tsx:677
 msgid "mode"
 msgstr ""
 
@@ -3457,123 +3457,135 @@ msgstr ""
 msgid "Stations on VARA HF: beacons, CQs and calls, with locators; messages are not decoded (USB)"
 msgstr ""
 
+#: src/ctl/decoders.tsx:33 src/ctl/packet.tsx:60
+msgid "Packet"
+msgstr ""
+
 #: src/ctl/decoders.tsx:33
+msgid "stations and APRS positions"
+msgstr ""
+
+#: src/ctl/decoders.tsx:33
+msgid "Stations on packet radio: who calls whom, and APRS positions; what they send is not decoded (USB, LSB; 1200 Bd in FM)"
+msgstr ""
+
+#: src/ctl/decoders.tsx:34
 msgid "digital voice"
 msgstr ""
 
-#: src/ctl/decoders.tsx:33
+#: src/ctl/decoders.tsx:34
 msgid "FreeDV digital voice, played in place of the radio's sound (RADE V2, as FreeDV 3 sends; USB)"
 msgstr ""
 
-#: src/ctl/decoders.tsx:34
+#: src/ctl/decoders.tsx:35
 msgid "digital broadcasts"
 msgstr ""
 
-#: src/ctl/decoders.tsx:34
+#: src/ctl/decoders.tsx:35
 msgid "Digital Radio Mondiale: digital broadcasts on long, medium and short wave, played in place of the radio's sound"
 msgstr ""
 
-#: src/ctl/decoders.tsx:35
+#: src/ctl/decoders.tsx:36
 msgid "weather charts and pictures"
 msgstr ""
 
-#: src/ctl/decoders.tsx:35
+#: src/ctl/decoders.tsx:36
 msgid "HF weather charts and SSTV pictures (USB)"
 msgstr ""
 
-#: src/ctl/decoders.tsx:36
+#: src/ctl/decoders.tsx:37
 msgid "time-code stations: DCF77, MSF, WWVB, JJY, WWV/WWVH"
 msgstr ""
 
-#: src/ctl/decoders.tsx:37
+#: src/ctl/decoders.tsx:38
 msgid "Signal ID"
 msgstr ""
 
-#: src/ctl/decoders.tsx:37
+#: src/ctl/decoders.tsx:38
 msgid "identify the signals in the passband"
 msgstr ""
 
-#: src/ctl/decoders.tsx:38
+#: src/ctl/decoders.tsx:39
 msgid "WSJT-X's keyboard mode"
 msgstr ""
 
-#: src/ctl/decoders.tsx:46 src/ctl/mobile.tsx:402
+#: src/ctl/decoders.tsx:47 src/ctl/mobile.tsx:402
 msgid "Spots"
 msgstr ""
 
-#: src/ctl/decoders.tsx:47
+#: src/ctl/decoders.tsx:48
 msgid "decodes and DX spots"
 msgstr ""
 
-#: src/ctl/decoders.tsx:47
+#: src/ctl/decoders.tsx:48
 msgid "decodes"
 msgstr ""
 
-#: src/ctl/decoders.tsx:47 src/ctl/licences.tsx:105 src/ctl/spots.tsx:20 src/map.ts:23 src/markers.ts:69
+#: src/ctl/decoders.tsx:48 src/ctl/licences.tsx:109 src/ctl/spots.tsx:20 src/map.ts:24 src/markers.ts:69
 msgid "DX spots"
 msgstr ""
 
-#: src/ctl/decoders.tsx:48
+#: src/ctl/decoders.tsx:49
 msgid "Decodes of this receiver's skimmers and live DX spots"
 msgstr ""
 
-#: src/ctl/decoders.tsx:48
+#: src/ctl/decoders.tsx:49
 msgid "Decodes of this receiver's skimmers"
 msgstr ""
 
-#: src/ctl/decoders.tsx:48
+#: src/ctl/decoders.tsx:49
 msgid "Live DX spots"
 msgstr ""
 
-#: src/ctl/decoders.tsx:53 src/ctl/licences.tsx:97 src/ctl/mobile.tsx:403
+#: src/ctl/decoders.tsx:54 src/ctl/licences.tsx:101 src/ctl/mobile.tsx:403
 msgid "Map"
 msgstr ""
 
-#: src/ctl/decoders.tsx:53
+#: src/ctl/decoders.tsx:54
 msgid "the stations heard"
 msgstr ""
 
-#: src/ctl/decoders.tsx:53
+#: src/ctl/decoders.tsx:54
 msgid "Map of the stations heard"
 msgstr ""
 
 #. a switch: every signal in the waterfall's view named on the spectrum
-#: src/ctl/decoders.tsx:57
+#: src/ctl/decoders.tsx:58
 msgid "Signal labels"
 msgstr ""
 
-#: src/ctl/decoders.tsx:58
+#: src/ctl/decoders.tsx:59
 msgid "name every signal in view"
 msgstr ""
 
-#: src/ctl/decoders.tsx:59
+#: src/ctl/decoders.tsx:60
 msgid "Name every signal in the waterfall's view on the spectrum (at 1 MHz wide or narrower): the identifier in this browser, over the receiver's 40 kHz slices in turn (~1 Mbit/s while on)"
 msgstr ""
 
-#: src/ctl/decoders.tsx:64
+#: src/ctl/decoders.tsx:65
 msgid "audio spectrum and waterfall"
 msgstr ""
 
-#: src/ctl/decoders.tsx:64
+#: src/ctl/decoders.tsx:65
 msgid "Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"
 msgstr ""
 
-#: src/ctl/decoders.tsx:110
+#: src/ctl/decoders.tsx:111
 #, placeholders
 msgid "Open beside the waterfall: {list}"
 msgstr ""
 
-#: src/ctl/decoders.tsx:110
+#: src/ctl/decoders.tsx:111
 msgid "The spots, the map, the audio spectrum and the decoders that run in this browser, beside the waterfall"
 msgstr ""
 
 #. button opening the list of panels beside the waterfall (spots, map, audio spectrum, decoders)
-#: src/ctl/decoders.tsx:114 src/ctl/decoders.tsx:117
+#: src/ctl/decoders.tsx:115 src/ctl/decoders.tsx:118
 msgid "Panels"
 msgstr ""
 
 #. heading in the panel list: the decoders that run in this browser
-#: src/ctl/decoders.tsx:120
+#: src/ctl/decoders.tsx:121
 msgid "Decoders in this browser"
 msgstr ""
 
@@ -3971,7 +3983,7 @@ msgid "now"
 msgstr ""
 
 #. h = hours, min = minutes (units)
-#: src/ctl/freedv.tsx:98 src/ctl/info.tsx:40 src/ctl/map.tsx:597
+#: src/ctl/freedv.tsx:98 src/ctl/info.tsx:40 src/ctl/map.tsx:598
 #, placeholders
 msgid "{n} min"
 msgstr ""
@@ -4265,7 +4277,7 @@ msgid "Nothing yet: tune a fax station (its start tone begins a chart; or start 
 msgstr ""
 
 #. h = hours, min = minutes (units)
-#: src/ctl/info.tsx:40 src/ctl/map.tsx:597
+#: src/ctl/info.tsx:40 src/ctl/map.tsx:598
 #, placeholders
 msgid "{n} h"
 msgstr ""
@@ -4341,7 +4353,7 @@ msgstr ""
 msgid "← About this receiver"
 msgstr ""
 
-#: src/ctl/info.tsx:144 src/ctl/licences.tsx:152
+#: src/ctl/info.tsx:144 src/ctl/licences.tsx:156
 msgid "Licences and credits"
 msgstr ""
 
@@ -4600,143 +4612,148 @@ msgstr ""
 msgid "The message format after {lib} (MIT, © 2026 Luis Quesada HB9IPH)."
 msgstr ""
 
-#: src/ctl/licences.tsx:53
-msgid "Written with JS8Call (GPL-3.0) as the reference."
-msgstr ""
-
-#: src/ctl/licences.tsx:54
-msgid "Ground stations as dumphfdl's system table lists them."
+#: src/ctl/licences.tsx:55
+#, placeholders
+msgid "The signal's format after {lib} (MIT, © 2026 whatthebaud), worked out from recordings."
 msgstr ""
 
 #: src/ctl/licences.tsx:57
+msgid "Written with JS8Call (GPL-3.0) as the reference."
+msgstr ""
+
+#: src/ctl/licences.tsx:58
+msgid "Ground stations as dumphfdl's system table lists them."
+msgstr ""
+
+#: src/ctl/licences.tsx:61
 #, placeholders
 msgid "{lib} (BSD-3-Clause), a Rust implementation of Opus following libopus (© Xiph.Org, Skype, Jean-Marc Valin and others)."
 msgstr ""
 
-#: src/ctl/licences.tsx:63
+#: src/ctl/licences.tsx:67
 #, placeholders
 msgid "The receiver ported from {lib} (BSD-2-Clause, © 2024-2026 David Rowe, Peter B Marks), the call signs after {text} (BSD-2-Clause, Mooneer Salem), the voice from libopus's FARGAN (BSD-3-Clause, Jean-Marc Valin and others), with their networks' weights."
 msgstr ""
 
-#: src/ctl/licences.tsx:70
+#: src/ctl/licences.tsx:74
 #, placeholders
 msgid "Written from the standard (ETSI ES 201 980); the sound's decoder is {lib} (Apache-2.0, Ittiam Systems and The Android Open Source Project), where the receiver has it."
 msgstr ""
 
-#: src/ctl/licences.tsx:75 src/ctl/mobile.tsx:411
+#: src/ctl/licences.tsx:79 src/ctl/mobile.tsx:411
 msgid "Propagation"
 msgstr ""
 
-#: src/ctl/licences.tsx:76
+#: src/ctl/licences.tsx:80
 #, placeholders
 msgid "{lib} (Apache-2.0, © 2026 Jonathan McSweet), a translation of VOACAP (Voice of America; NTIA/ITS, a US Government work; maintained by Greg Hand; voacapl by J.A. Watson, CC0). NTIA/ITS makes no warranty as to its accuracy and does not endorse its use."
 msgstr ""
 
-#: src/ctl/licences.tsx:86
+#: src/ctl/licences.tsx:90
 msgid "Ionospheric maps"
 msgstr ""
 
-#: src/ctl/licences.tsx:87
+#: src/ctl/licences.tsx:91
 #, placeholders
 msgid "VOACAP's coefficients: NTIA/ITS work, and CCIR Reports 322 (atmospheric noise) and 340 (foF2, M(3000)F2), which ITU-R Study Group 3 publishes for free use in its {sw}. Not covered by the GPL."
 msgstr ""
 
-#: src/ctl/licences.tsx:89
+#: src/ctl/licences.tsx:93
 msgid "P.372 and P.533 software"
 msgstr ""
 
-#: src/ctl/licences.tsx:93
+#: src/ctl/licences.tsx:97
 msgid "Shortwave schedules"
-msgstr ""
-
-#: src/ctl/licences.tsx:94
-#, placeholders
-msgid "{lib} by Eike Bierwirth, free to use and distribute."
 msgstr ""
 
 #: src/ctl/licences.tsx:98
 #, placeholders
-msgid "{lib} (public domain), via world-atlas."
-msgstr ""
-
-#: src/ctl/licences.tsx:101 src/ctl/space.tsx:170
-msgid "Space weather"
+msgid "{lib} by Eike Bierwirth, free to use and distribute."
 msgstr ""
 
 #: src/ctl/licences.tsx:102
 #, placeholders
-msgid "Sunspot predictions, and the figures and models of the space weather, from {lib} (when the owner lets the receiver fetch them)."
+msgid "{lib} (public domain), via world-atlas."
+msgstr ""
+
+#: src/ctl/licences.tsx:105 src/ctl/space.tsx:170
+msgid "Space weather"
 msgstr ""
 
 #: src/ctl/licences.tsx:106
 #, placeholders
+msgid "Sunspot predictions, and the figures and models of the space weather, from {lib} (when the owner lets the receiver fetch them)."
+msgstr ""
+
+#: src/ctl/licences.tsx:110
+#, placeholders
 msgid "From {lib} (DX clusters, POTA, SOTA and others), when enabled."
 msgstr ""
 
-#: src/ctl/licences.tsx:108
+#: src/ctl/licences.tsx:112
 msgid "Band plans, stations"
 msgstr ""
 
-#: src/ctl/licences.tsx:108
+#: src/ctl/licences.tsx:112
 msgid "Our own compilation from the IARU's, the ITU's and the operators' publications."
 msgstr ""
 
-#: src/ctl/licences.tsx:148
+#: src/ctl/licences.tsx:152
 #, placeholders
 msgid "The library list didn't load ({msg})."
 msgstr ""
 
-#: src/ctl/licences.tsx:154
+#: src/ctl/licences.tsx:158
 #, placeholders
 msgid "{server}: free software under the {gpl}. Sources: {web}, {hw}, {os}. Not affiliated with the Web-888 / RX-888 vendor."
 msgstr ""
 
-#: src/ctl/licences.tsx:156
+#: src/ctl/licences.tsx:160
 msgid "GNU GPL, version 3 or later"
 msgstr ""
 
-#: src/ctl/licences.tsx:157
+#: src/ctl/licences.tsx:161
 msgid "the server and web UI"
 msgstr ""
 
-#: src/ctl/licences.tsx:158
+#: src/ctl/licences.tsx:162
 msgid "the FPGA design and driver"
 msgstr ""
 
-#: src/ctl/licences.tsx:159
+#: src/ctl/licences.tsx:163
 msgid "the OS image"
 msgstr ""
 
 #. AI = artificial intelligence
-#: src/ctl/licences.tsx:163
+#: src/ctl/licences.tsx:167
 msgid "AI"
 msgstr ""
 
-#: src/ctl/licences.tsx:165
+#: src/ctl/licences.tsx:169
 msgid "The CW decoder and the signal identifier use small neural networks, trained by this project on synthetic signals; they run in your browser, and what they say can be wrong. Much of web888-ng's code and documentation was written with an AI coding assistant (Anthropic's Claude) at the project author's direction."
 msgstr ""
 
-#: src/ctl/licences.tsx:169
+#: src/ctl/licences.tsx:173
 msgid "Code it builds on"
 msgstr ""
 
-#: src/ctl/licences.tsx:171
+#: src/ctl/licences.tsx:175
 msgid "Data"
 msgstr ""
 
-#: src/ctl/licences.tsx:173
+#: src/ctl/licences.tsx:177
 msgid "Libraries"
 msgstr ""
 
-#: src/ctl/licences.tsx:176
+#: src/ctl/licences.tsx:180
 msgid "In the server (Rust crates)"
 msgstr ""
 
-#: src/ctl/licences.tsx:177
+#: src/ctl/licences.tsx:181
 msgid "In this page"
 msgstr ""
 
-#: src/ctl/licences.tsx:178
+#: src/ctl/licences.tsx:182
 msgid "Each under its own licence, as listed; their texts are in their sources."
 msgstr ""
 
@@ -4759,84 +4776,84 @@ msgstr ""
 msgid "The world map didn't load: {msg}"
 msgstr ""
 
-#: src/ctl/map.tsx:578 src/ctl/map.tsx:578
+#: src/ctl/map.tsx:579 src/ctl/map.tsx:579
 msgid "Projection"
 msgstr ""
 
 #. the map projection: azimuthal equidistant, centred on the receiver (great circles from it are straight lines)
-#: src/ctl/map.tsx:580
+#: src/ctl/map.tsx:581
 msgid "Great circle"
 msgstr ""
 
-#: src/ctl/map.tsx:581
+#: src/ctl/map.tsx:582
 msgid "Globe"
 msgstr ""
 
-#: src/ctl/map.tsx:582
+#: src/ctl/map.tsx:583
 msgid "Mercator"
 msgstr ""
 
-#: src/ctl/map.tsx:589 src/ctl/map.tsx:589 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
+#: src/ctl/map.tsx:590 src/ctl/map.tsx:590 src/ctl/mobile.tsx:315 src/tdoa/main.tsx:1068
 msgid "Band"
 msgstr ""
 
-#: src/ctl/map.tsx:590 src/ctl/spots.tsx:69
+#: src/ctl/map.tsx:591 src/ctl/spots.tsx:69
 msgid "All bands"
 msgstr ""
 
-#: src/ctl/map.tsx:595 src/ctl/map.tsx:595
+#: src/ctl/map.tsx:596 src/ctl/map.tsx:596
 msgid "Show the stations heard within this time"
 msgstr ""
 
-#: src/ctl/map.tsx:600
+#: src/ctl/map.tsx:601
 msgid "Great circle lines from where each station was heard"
 msgstr ""
 
-#: src/ctl/map.tsx:601
+#: src/ctl/map.tsx:602
 msgid "Lines"
 msgstr ""
 
-#: src/ctl/map.tsx:603
+#: src/ctl/map.tsx:604
 msgid "Night and twilight now"
 msgstr ""
 
-#: src/ctl/map.tsx:604
+#: src/ctl/map.tsx:605
 msgid "Greyline"
 msgstr ""
 
-#: src/ctl/map.tsx:606
+#: src/ctl/map.tsx:607
 msgid "Stations shown"
 msgstr ""
 
-#: src/ctl/map.tsx:613
+#: src/ctl/map.tsx:614
 msgid "Locate the signal at the dial with this and other web888 receivers (time difference of arrival)"
 msgstr ""
 
-#: src/ctl/map.tsx:615 src/tdoa/main.tsx:316
+#: src/ctl/map.tsx:616 src/tdoa/main.tsx:316
 msgid "TDoA"
 msgstr ""
 
-#: src/ctl/map.tsx:617 src/ctl/map.tsx:617
+#: src/ctl/map.tsx:618 src/ctl/map.tsx:618
 msgid "Centre on this receiver"
 msgstr ""
 
-#: src/ctl/map.tsx:628
+#: src/ctl/map.tsx:629
 msgid "Map of the stations heard (also as a list below it)"
 msgstr ""
 
-#: src/ctl/map.tsx:641
+#: src/ctl/map.tsx:642
 msgid "Tap it again to tune there."
 msgstr ""
 
-#: src/ctl/map.tsx:645
+#: src/ctl/map.tsx:646
 msgid "This receiver's locator isn't set (admin: station): no lines from it."
 msgstr ""
 
-#: src/ctl/map.tsx:648
+#: src/ctl/map.tsx:649
 msgid "Bands: a click shows only that band"
 msgstr ""
 
-#: src/ctl/map.tsx:669
+#: src/ctl/map.tsx:670
 #, placeholders
 msgid "Stations as a list ({n})"
 msgstr ""
@@ -4962,7 +4979,7 @@ msgstr ""
 msgid "Unmute"
 msgstr ""
 
-#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:160
+#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:161
 msgid "Start audio"
 msgstr ""
 
@@ -4996,11 +5013,11 @@ msgstr ""
 msgid "Users"
 msgstr ""
 
-#: src/ctl/mpanels.tsx:120
+#: src/ctl/mpanels.tsx:122
 msgid "Make the panel taller"
 msgstr ""
 
-#: src/ctl/mpanels.tsx:120
+#: src/ctl/mpanels.tsx:122
 msgid "Make the panel lower"
 msgstr ""
 
@@ -5036,6 +5053,49 @@ msgstr ""
 
 #: src/ctl/neardial.tsx:69
 msgid "No labels or other listeners here."
+msgstr ""
+
+#. what a packet radio station sent last: a beacon to everybody, a call to one station, data within a link
+#. what a VARA (HF data modem) station sent last: CQ and beacon to everybody, a call to one station, the opening of a link
+#: src/ctl/packet.tsx:14 src/ctl/vara.tsx:14
+msgid "beacon"
+msgstr ""
+
+#: src/ctl/packet.tsx:16
+msgid "in a link"
+msgstr ""
+
+#: src/ctl/packet.tsx:28 src/ctl/vara.tsx:30
+msgid "Times heard"
+msgstr ""
+
+#: src/ctl/packet.tsx:33
+msgid "SNR in 2500 Hz"
+msgstr ""
+
+#: src/ctl/packet.tsx:40
+msgid "The digipeater that repeated it"
+msgstr ""
+
+#: src/ctl/packet.tsx:40
+#, placeholders
+msgid "via {call}"
+msgstr ""
+
+#: src/ctl/packet.tsx:61
+msgid "Packet radio channels (300 Bd): the middle of the tones, kHz"
+msgstr ""
+
+#: src/ctl/packet.tsx:71 src/ctl/vara.tsx:69
+msgid "Stations heard"
+msgstr ""
+
+#: src/ctl/packet.tsx:83
+msgid "Packet is decoded in USB and LSB (300 Bd) and in FM (1200 Bd)."
+msgstr ""
+
+#: src/ctl/packet.tsx:85
+msgid "Nothing yet. Stations are found anywhere in the passband; most send once in many minutes. Only who is heard and where is shown, never what they send."
 msgstr ""
 
 #: src/ctl/prop.tsx:33
@@ -5602,17 +5662,8 @@ msgstr ""
 msgid "When this minute began by the server's clock, less the time it says: the way from the station, the receiver and the server's clock error"
 msgstr ""
 
-#. what a VARA (HF data modem) station sent last: CQ and beacon to everybody, a call to one station, the opening of a link
-#: src/ctl/vara.tsx:14
-msgid "beacon"
-msgstr ""
-
 #: src/ctl/vara.tsx:17
 msgid "opens a link"
-msgstr ""
-
-#: src/ctl/vara.tsx:30
-msgid "Times heard"
 msgstr ""
 
 #: src/ctl/vara.tsx:35
@@ -5621,10 +5672,6 @@ msgstr ""
 
 #: src/ctl/vara.tsx:61
 msgid "Where chat programs (VarAC) call and send beacons (USB)"
-msgstr ""
-
-#: src/ctl/vara.tsx:69
-msgid "Stations heard"
 msgstr ""
 
 #. VARA data blocks between stations, of which only the number is shown
@@ -5689,74 +5736,74 @@ msgstr ""
 msgid "auto"
 msgstr ""
 
-#: src/main.tsx:115
+#: src/main.tsx:116
 msgid "Log in with the receiver's password for any of its receivers."
 msgstr ""
 
-#: src/main.tsx:115
+#: src/main.tsx:116
 msgid "This receiver is private."
 msgstr ""
 
-#: src/main.tsx:118 src/main.tsx:119
+#: src/main.tsx:119 src/main.tsx:120
 msgid "Password"
 msgstr ""
 
-#: src/main.tsx:126 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
+#: src/main.tsx:127 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
 msgid "Listen"
 msgstr ""
 
-#: src/main.tsx:130
+#: src/main.tsx:131
 msgid "Stay a visitor"
 msgstr ""
 
-#: src/main.tsx:143
+#: src/main.tsx:144
 #, placeholders
 msgid "Session ended: {reason}."
 msgstr ""
 
-#: src/main.tsx:144
+#: src/main.tsx:145
 msgid "Reconnect"
 msgstr ""
 
-#: src/main.tsx:151
+#: src/main.tsx:152
 msgid "The receiver is in use."
 msgstr ""
 
-#: src/main.tsx:152
+#: src/main.tsx:153
 msgid "Try again"
 msgstr ""
 
 #. a heading only screen readers hear: the page's title
-#: src/main.tsx:182
+#: src/main.tsx:183
 msgid "Web-888 receiver"
 msgstr ""
 
-#: src/map.ts:21
-msgid "This receiver's FT8/FT4/FT2/WSPR/JS8/VARA skimmers: senders with a known locator"
-msgstr ""
-
 #: src/map.ts:22
-msgid "Browser"
-msgstr ""
-
-#: src/map.ts:22
-msgid "What this browser decoded: FT8/FT4/FT2/WSPR, JS8 and VARA senders with a known locator, HFDL aircraft positions and ground stations"
+msgid "This receiver's FT8/FT4/FT2/WSPR/JS8/VARA/packet skimmers: senders with a known locator"
 msgstr ""
 
 #: src/map.ts:23
+msgid "Browser"
+msgstr ""
+
+#: src/map.ts:23
+msgid "What this browser decoded: FT8/FT4/FT2/WSPR, JS8, VARA and packet senders with a known place, HFDL aircraft positions and ground stations"
+msgstr ""
+
+#: src/map.ts:24
 msgid "Live DX cluster spots (Spothole), from the spotter to the station"
 msgstr ""
 
-#: src/map.ts:311
+#: src/map.ts:340
 msgid "ground station"
 msgstr ""
 
-#: src/map.ts:315
+#: src/map.ts:344
 #, placeholders
 msgid "aircraft {n}"
 msgstr ""
 
-#: src/map.ts:319
+#: src/map.ts:348
 msgid "aircraft"
 msgstr ""
 
@@ -6774,57 +6821,57 @@ msgstr ""
 msgid "absorbed < {mhz} MHz"
 msgstr ""
 
-#: src/state.ts:186
+#: src/state.ts:187
 msgid "password needed"
 msgstr ""
 
-#: src/state.ts:210
+#: src/state.ts:211
 #, placeholders
 msgid "login failed ({status})"
 msgstr ""
 
-#: src/state.ts:555
+#: src/state.ts:557
 #, placeholders
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr ""
 
-#: src/state.ts:809 src/state.ts:3297
+#: src/state.ts:811 src/state.ts:3374
 msgid "nothing was received"
-msgstr ""
-
-#: src/state.ts:821
-#, placeholders
-msgid ", {s} s lost (zeros)"
-msgstr ""
-
-#: src/state.ts:822
-#, placeholders
-msgid ", times from {source}"
 msgstr ""
 
 #: src/state.ts:823
 #, placeholders
+msgid ", {s} s lost (zeros)"
+msgstr ""
+
+#: src/state.ts:824
+#, placeholders
+msgid ", times from {source}"
+msgstr ""
+
+#: src/state.ts:825
+#, placeholders
 msgid "{name} ({s} s{lost}{when})"
 msgstr ""
 
-#: src/state.ts:1356
+#: src/state.ts:1358
 msgid "named by the clock"
 msgstr ""
 
-#: src/state.ts:3297
+#: src/state.ts:3374
 msgid "only silence was heard"
 msgstr ""
 
-#: src/state.ts:3307
+#: src/state.ts:3384
 #, placeholders
 msgid ", {s} s of silence left out"
 msgstr ""
 
-#: src/state.ts:3308
+#: src/state.ts:3385
 msgid "; ended when the audio format changed"
 msgstr ""
 
-#: src/state.ts:3309
+#: src/state.ts:3386
 #, placeholders
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr ""

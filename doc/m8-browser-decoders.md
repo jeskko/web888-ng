@@ -790,6 +790,30 @@ dropped inside the crate**, which only counts them.
 * **Skimmer**: `mode = "vara"`, [m4](m4-skimmers.md).
 * **Not done**: the 500 Hz link's opening, connect requests (tones that only fit a list of known calls).
 
+### 2.15 Packet radio: who is on (new): done (2026-12-30)
+
+AX.25 packet: APRS beacons, mailboxes and the links between them. As with VARA
+the page shows who is on, whom they call and where they are; **the text of a frame is
+dropped inside the crate** (`crates/ax25`, `crates/ax25-wasm`).
+
+* **The signal**: on HF 300 Bd FSK with 200 Hz shift, on VHF FM 1200 Bd (Bell 202,
+  1200/2200 Hz). NRZI, so the sideband doesn't matter. HDLC frames with bit
+  stuffing and CRC-16/X-25.
+* **Finding it** (`demod.rs`): no tuning. The power of a grid of tones 25 Hz apart is
+  taken over a symbol, five times a symbol. At each pair of tones a shift apart, in each of the five
+  timings, bits are read in two ways: tone against tone, and each against its own level (HF
+  fades them one at a time). A frame needs a good checksum and proper addresses. The place where
+  it is strongest is its frequency.
+* **What is shown** (`frame.rs`): sender, whom it is for, the digipeater that repeated it, and
+  the kind: a beacon (UI), a call (SABM) or something within a link. From APRS reports the
+  sender's position: plain, compressed and Mic-E.
+* **Sensitivity** (synthetic, dB in 2500 Hz, a 50-byte frame, half decoded): 300 Bd +2.5, 1200 Bd +7.5. An
+  hour of noise gave no frame. An hour of a whole passband takes 15 s natively.
+* **Page**: Packet in the Decoders list, in USB, LSB (300 Bd) and FM (1200 Bd); a line per station
+  and channel, distance, map. `ui/tools/cdp/packet.mjs` is its page test.
+* **Skimmer**: `mode = "packet"`, [m4](m4-skimmers.md).
+* **Not done**: Robust Packet; correcting frames with a bad checksum (a guess).
+
 ## 3. Shared UI
 
 * A decoder panel the text decoders share (CW, RTTY, NAVTEX, JTTY), and

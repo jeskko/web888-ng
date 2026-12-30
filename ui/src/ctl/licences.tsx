@@ -50,6 +50,10 @@ const ported = (): [string, preact.ComponentChildren][] => [
     "LQ8",
     tx("The message format after {lib} (MIT, © 2026 Luis Quesada HB9IPH).", { lib: <A href="https://github.com/lquesada/lq_lib">lq_lib</A> }),
   ],
+  [
+    "VARA",
+    tx("The signal's format after {lib} (MIT, © 2026 whatthebaud), worked out from recordings.", { lib: <A href="https://github.com/whatthebaud/vara-by-ear">vara-by-ear</A> }),
+  ],
   ["JS8", t("Written with JS8Call (GPL-3.0) as the reference.")],
   ["HFDL", t("Ground stations as dumphfdl's system table lists them.")],
   [

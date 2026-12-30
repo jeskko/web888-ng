@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { usePopFocus } from "../a11y.ts";
 import type { Signal } from "@preact/signals";
 import { N_, t } from "../i18n.ts";
-import { aleOn, setAle, varaOn, setVara, afOn, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, showMap, showSpots, spotsAvail, spotsOpen, cwOn, dgpsOn, digiOn, drmOn, freedvOn, hfdlOn, imgOn, js8On, jttyOn, pskOn, rttyOn, setCw, setDgps, setDigi, setDrm, setFreedv, setHfdl, setImg, setJs8, setJtty, setPsk, setRtty, setSig, setTc, sigOn, tcOn } from "../state.ts";
+import { aleOn, setAle, varaOn, setVara, packetOn, setPacket, afOn, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, showMap, showSpots, spotsAvail, spotsOpen, cwOn, dgpsOn, digiOn, drmOn, freedvOn, hfdlOn, imgOn, js8On, jttyOn, pskOn, rttyOn, setCw, setDgps, setDigi, setDrm, setFreedv, setHfdl, setImg, setJs8, setJtty, setPsk, setRtty, setSig, setTc, sigOn, tcOn } from "../state.ts";
 
 export interface Decoder {
   label: string;
@@ -30,6 +30,7 @@ export const DECODERS: Decoder[] = [
   { label: "HFDL", hint: N_("aircraft positions and messages"), more: N_("aircraft HF data link: position reports and ACARS (USB)"), on: hfdlOn, set: setHfdl },
   { label: "ALE", hint: N_("HF radios calling each other"), more: N_("2G ALE (automatic link establishment, MIL-STD-188-141): who calls whom, soundings and messages (USB)"), on: aleOn, set: setAle },
   { label: "VARA", hint: N_("who is on, not what they say"), more: N_("Stations on VARA HF: beacons, CQs and calls, with locators; messages are not decoded (USB)"), on: varaOn, set: setVara },
+  { label: N_("Packet"), hint: N_("stations and APRS positions"), more: N_("Stations on packet radio: who calls whom, and APRS positions; what they send is not decoded (USB, LSB; 1200 Bd in FM)"), on: packetOn, set: setPacket },
   { label: "FreeDV", hint: N_("digital voice"), more: N_("FreeDV digital voice, played in place of the radio's sound (RADE V2, as FreeDV 3 sends; USB)"), on: freedvOn, set: setFreedv },
   { label: "DRM", hint: N_("digital broadcasts"), more: N_("Digital Radio Mondiale: digital broadcasts on long, medium and short wave, played in place of the radio's sound"), on: drmOn, set: setDrm },
   { label: "FAX/SSTV", hint: N_("weather charts and pictures"), more: N_("HF weather charts and SSTV pictures (USB)"), on: imgOn, set: setImg },

@@ -853,7 +853,8 @@
         "wspr",
         "js8",
         "lq8",
-        "vara"
+        "vara",
+        "packet"
       ]
     },
     "Report": {

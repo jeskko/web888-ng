@@ -25,7 +25,7 @@ Concretely, done when:
 ```mermaid
 flowchart TD
   hw["hw thread"] -- "RX blocks" --> job["DSP pool: a BandJob per band (Skimmer lease)<br/>channel IQ 48 kS/s → USB audio 12 kS/s<br/>slot buffer aligned to UTC (frame clock)"]
-  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2, LQ8 · wspr: WSPR-2 (FST4W not done) · js8: JS8 Normal · vara: VARA stations"]
+  job --> dec["decoder threads at SCHED_IDLE, a deadline per slot<br/>ftx: FT8, FT4, FT2, LQ8 · wspr: WSPR-2 (FST4W not done) · js8: JS8 Normal · vara: VARA stations · ax25: packet"]
   dec -- "Spot" --> bus["spot bus (tokio broadcast)"]
   bus --> up["uploads: PSKReporter (IPFIX over UDP),<br/>WSPRnet (HTTP); live signals only"]
   bus --> sinks["log sinks: syslog, MQTT"]
@@ -160,6 +160,17 @@ Traffic is dropped inside the decoder: it reaches no log, spot or MQTT message.
   a frame's 24 are added up in a few instructions (before: 24 reads from half a
   megabyte at each step). Sensitivity is the same or slightly better.
 * **PSK Reporter** gets none until they have been compared for a while.
+
+#### Packet stations (2026-12-30)
+
+`mode = "packet"`: AX.25 at 300 Bd (`crates/ax25`, [m8](m8-browser-decoders.md) §2.15), any
+station with its tones' middle 1.1 to 2.3 kHz above the dial. It goes on from slot to slot as VARA does.
+
+* **Spots:** `BEACON to DE from`, `CALL to DE from`, `LINK to DE from`, and `VIA` the digipeater that
+  repeated it. The spot is the station that was on the air: that digipeater, else the
+  sender. A station within a link gives one spot in ten minutes. An APRS position gives the
+  sender's locator.
+* **Cost:** 3 % of an A9 core (1 s per 30 s of audio); half that for ±250 Hz.
 
 #### Only what is above the dial (2026-12-29)
 

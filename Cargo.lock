@@ -1714,6 +1714,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "web888-ax25"
+version = "0.28.0"
+
+[[package]]
+name = "web888-ax25-wasm"
+version = "0.28.0"
+dependencies = [
+ "web888-ax25",
+]
+
+[[package]]
 name = "web888-clock"
 version = "0.28.0"
 
@@ -2057,6 +2068,7 @@ dependencies = [
  "libc",
  "serde_json",
  "tokio",
+ "web888-ax25",
  "web888-config",
  "web888-core",
  "web888-dsp",

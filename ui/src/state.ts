@@ -26,6 +26,7 @@ import { applyDgps, type DgpsBeacon, type DgpsRun } from "./dgps.ts";
 import { DRM_HALF, DRM_RATE, drmPart, type DrmStatus } from "./drm.ts";
 import { applyFreedv, FREEDV_RATE, freedvStatus, type FreedvOver, type FreedvStatus } from "./freedv.ts";
 import { applyAle, type AleMsg, type AleRun } from "./ale.ts";
+import { applyPacket, PACKET_MIDDLE, type PacketRun, type PacketStation } from "./packet.ts";
 import { applyVara, VARA_NONE, type VaraHeard, type VaraRun } from "./vara.ts";
 import { applyHfdl, hfdlCentre, hfdlChannels, hfdlSymbols, type HfdlMsg, type HfdlRun, type HfdlStation, type HfdlSymbols } from "./hfdl.ts";
 import type { SymDecoder } from "./symbols.ts";
@@ -340,6 +341,7 @@ export function connect(): void {
       hfdlAudio(f);
       aleAudio(f);
       varaAudio(f);
+      packetAudio(f);
       js8Audio(f);
       imgAudio(f);
       digiAudio(f);
@@ -1636,6 +1638,80 @@ export function pickVara(dial: number): void {
   tune(dial);
   setModePassband("usb", 200, 2800);
   showAt(dial + 1500, 2300);
+}
+
+// ---------------------------------------------------------- packet stations
+
+/** Who is on packet radio in this receiver's audio, found in this browser
+ * (remembered). */
+export const packetOn = signal(load("packet") === "1");
+export const packetStations = signal<PacketStation[]>([]);
+export const packetError = signal("");
+let packetWorker: Worker | null = null;
+const packetFeed = new JttyFeed();
+let packetKey = "";
+let packetGen = 0;
+let packetDial = 0;
+let packetSign = 1;
+if (packetOn.value) void loadMapInfo();
+
+/** Which way the audio goes from the dial in a mode packet is decoded in
+ * (FM: the channel is the dial), or null. */
+export function packetSide(mode: Mode): number | null {
+  return mode === "usb" ? 1 : mode === "lsb" ? -1 : mode === "nbfm" ? 0 : null;
+}
+
+function packetStart(): Worker {
+  const w = decoder("packet-worker.js", packetError);
+  w.onmessage = (e: MessageEvent) => {
+    const d = e.data as { run?: PacketRun; gen?: number; error?: string };
+    if (d.error) packetError.value = d.error;
+    if (!d.run || d.gen !== packetGen) return;
+    packetStations.value = applyPacket(packetStations.value, d.run, Date.now() / 1000, packetDial, packetSign);
+  };
+  return w;
+}
+
+function packetAudio(f: AudioFrame): void {
+  const s = st.value;
+  if (!packetOn.value || !s) return;
+  packetWorker ??= packetStart();
+  const side = packetSide(s.mode);
+  if (side === null) return;
+  const key = `${s.hz}|${s.mode}|${s.listen ?? ""}`;
+  if (key !== packetKey) {
+    // retuned: a new stream
+    packetKey = key;
+    packetGen++;
+    packetDial = s.hz;
+    packetSign = side;
+    packetWorker.postMessage({ reset: true, vhf: side === 0 });
+  }
+  const pcm = packetFeed.push(f.pcm, f.rate, f.stereo);
+  packetWorker.postMessage({ pcm, gen: packetGen }, [pcm.buffer]);
+}
+
+export function setPacket(on: boolean): void {
+  packetOn.value = on;
+  save("packet", on ? "1" : "0");
+  // the receiver's locator, for distances
+  if (on && !mapInfo.value) void loadMapInfo();
+  if (!on && packetWorker) {
+    packetWorker.terminate();
+    packetWorker = null;
+    packetKey = "";
+  }
+}
+
+export function clearPacket(): void {
+  packetStations.value = [];
+}
+
+/** A channel was picked: USB with its tones' middle at 1700 Hz, in view. */
+export function pickPacket(middle: number): void {
+  tune(middle - PACKET_MIDDLE);
+  setModePassband("usb", 400, 2800);
+  showAt(middle, 1000);
 }
 
 // ---------------------------------------------------------- FreeDV
@@ -3079,6 +3155,7 @@ export const decodersOnAudio = computed(
     hfdlOn.value ||
     aleOn.value ||
     varaOn.value ||
+    packetOn.value ||
     freedvOn.value ||
     js8On.value ||
     imgOn.value ||

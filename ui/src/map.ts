@@ -9,6 +9,7 @@ import { bandOf } from "./bands.ts";
 import type { DigiRow } from "./digi.ts";
 import { shortName, type HfdlMsg, type HfdlStation } from "./hfdl.ts";
 import { JS8_DIALS, type Js8Msg } from "./js8.ts";
+import { PACKET_MIDDLE, type PacketStation } from "./packet.ts";
 import { varaBase, type VaraStation } from "./vara.ts";
 import { ftxSender, GridBook, gridToLatLon, wsprSender, type LatLon } from "./geo.ts";
 import type { Spot } from "./proto.ts";
@@ -18,8 +19,8 @@ export type Layer = "skimmer" | "browser" | "dx";
 
 /** name and title are N_ marks: translate with t() where shown. */
 export const LAYERS: { id: Layer; name: string; title: string }[] = [
-  { id: "skimmer", name: N_("Skimmers"), title: N_("This receiver's FT8/FT4/FT2/WSPR/JS8/VARA skimmers: senders with a known locator") },
-  { id: "browser", name: N_("Browser"), title: N_("What this browser decoded: FT8/FT4/FT2/WSPR, JS8 and VARA senders with a known locator, HFDL aircraft positions and ground stations") },
+  { id: "skimmer", name: N_("Skimmers"), title: N_("This receiver's FT8/FT4/FT2/WSPR/JS8/VARA/packet skimmers: senders with a known locator") },
+  { id: "browser", name: N_("Browser"), title: N_("What this browser decoded: FT8/FT4/FT2/WSPR, JS8, VARA and packet senders with a known place, HFDL aircraft positions and ground stations") },
   { id: "dx", name: N_("DX spots"), title: N_("Live DX cluster spots (Spothole), from the spotter to the station") },
 ];
 
@@ -280,6 +281,34 @@ export function varaPoints(stations: VaraStation[], book: GridBook, rx: LatLon |
       snr: s.snr,
       text: s.to ? `${s.call} → ${s.to}` : s.kind === "cq" ? `CQ ${s.call}` : s.call,
       tune: { hz: s.rf, mode: "usb" },
+    });
+  }
+  return latestEach(out);
+}
+
+/** Packet stations heard since `oldest` that said where they are (APRS), or
+ * whose locator `book` knows from another mode. */
+export function packetPoints(stations: PacketStation[], book: GridBook, rx: LatLon | null, oldest: number): MapPoint[] {
+  const out: MapPoint[] = [];
+  for (const s of stations) {
+    if (s.utc < oldest) continue;
+    const grid = s.pos ? undefined : book.get(varaBase(s.call));
+    const pos = s.pos ?? place(grid);
+    if (!pos) continue;
+    const vhf = s.rf > 30e6;
+    out.push({
+      layer: "browser",
+      call: s.call,
+      pos,
+      from: rx,
+      grid,
+      band: browserBand(s.rf),
+      mode: "PACKET",
+      t: s.utc,
+      hz: s.rf,
+      snr: s.snr,
+      text: `${s.call} → ${s.to}`,
+      tune: vhf ? { hz: s.rf, mode: "nbfm" } : { hz: s.rf - PACKET_MIDDLE, mode: "usb" },
     });
   }
   return latestEach(out);

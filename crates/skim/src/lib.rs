@@ -37,7 +37,7 @@ pub mod wsprnet;
 pub use spot::{Spot, SpotBus};
 
 use slots::{FrameClock, Slotter};
-use std::collections::VecDeque;
+use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -78,7 +78,7 @@ fn timing(mode: SkimMode) -> Timing {
             done_by: 7.5 + 9.7,
         },
         // no slots of its own: one piece of audio after the other
-        SkimMode::Vara => Timing {
+        SkimMode::Vara | SkimMode::Packet => Timing {
             period: 15.0,
             collect: 15.0,
             done_by: 15.0 + 14.5,
@@ -153,16 +153,44 @@ pub struct Calls {
     wspr: Mutex<web888_wspr::msg::HashTable>,
     /// JS8's messages going on.
     js8: Mutex<web888_js8::Joiner>,
-    vara: Mutex<Option<Vara>>,
+    vara: Mutex<Option<GoingOn<web888_vara::Decoder>>>,
+    packet: Mutex<Option<GoingOn<web888_ax25::Decoder>>>,
+    /// When a packet station was last seen within a link.
+    linked: Mutex<HashMap<String, f64>>,
 }
 
-/// VARA's frames start at any time: the band's decoder, which goes on from
+/// The decoder of a band whose frames start at any time: it goes on from
 /// slot to slot.
-struct Vara {
-    decoder: web888_vara::Decoder,
+struct GoingOn<D> {
+    decoder: D,
     /// Audio it has had (s), and the start of the slot that comes next.
     had: f64,
     next: f64,
+}
+
+impl<D> GoingOn<D> {
+    /// The band's decoder for the slot from `start`, and how much it has had
+    /// before. A slot missed: a new one.
+    fn slot<'a>(
+        band: &'a mut Option<Self>,
+        start: f64,
+        audio: &[f32],
+        new: fn() -> D,
+    ) -> (&'a mut D, f64) {
+        if band.as_ref().is_none_or(|v| (v.next - start).abs() > 0.5) {
+            *band = None;
+        }
+        let v = band.get_or_insert_with(|| GoingOn {
+            decoder: new(),
+            had: 0.0,
+            next: start,
+        });
+        let before = v.had;
+        let long = audio.len() as f64 / AUDIO_RATE;
+        v.had += long;
+        v.next = start + long;
+        (&mut v.decoder, before)
+    }
 }
 
 /// The lock, whatever a decoder that panicked with it left behind.
@@ -512,25 +540,57 @@ fn vara_text(f: &web888_vara::Frame) -> Option<String> {
 }
 
 /// The frames of a VARA band's slot, with their starts from the slot's (s;
-/// before it for one that began in the last). A slot missed: it starts over.
+/// before it for one that began in the last).
 fn decode_vara(
-    band: &mut Option<Vara>,
+    band: &mut Option<GoingOn<web888_vara::Decoder>>,
     start: f64,
     audio: &[f32],
 ) -> Vec<(f64, web888_vara::Heard)> {
-    if band.as_ref().is_none_or(|v| (v.next - start).abs() > 0.5) {
-        *band = None;
-    }
-    let v = band.get_or_insert_with(|| Vara {
-        decoder: web888_vara::Decoder::calling(),
-        had: 0.0,
-        next: start,
-    });
-    let before = v.had;
-    v.had += audio.len() as f64 / AUDIO_RATE;
-    v.next = start + timing(SkimMode::Vara).period;
-    let heard = v.decoder.push(audio);
+    let (d, before) = GoingOn::slot(band, start, audio, web888_vara::Decoder::calling);
+    let heard = d.push(audio);
     heard.into_iter().map(|h| (h.start - before, h)).collect()
+}
+
+/// The middles of packet stations looked for, Hz above the dial: their tones
+/// are at 1600 and 1800 Hz by custom.
+const PACKET_HZ: (f64, f64) = (1100.0, 2300.0);
+/// Seconds between two spots of a station that sends within a link.
+const LINKED_S: f64 = 600.0;
+
+/// As [`decode_vara`], of a packet band.
+fn decode_packet(
+    band: &mut Option<GoingOn<web888_ax25::Decoder>>,
+    start: f64,
+    audio: &[f32],
+) -> Vec<(f64, web888_ax25::Heard)> {
+    use web888_ax25::{Decoder, Modem};
+    let new = || Decoder::new(Modem::Hf, PACKET_HZ.0, PACKET_HZ.1);
+    let (d, before) = GoingOn::slot(band, start, audio, new);
+    let heard = d.push(audio);
+    heard.into_iter().map(|h| (h.start - before, h)).collect()
+}
+
+/// Who a packet frame is from and whom it is for, in a line.
+fn packet_text(f: &web888_ax25::Frame) -> String {
+    let kind = match f.kind {
+        web888_ax25::Kind::Beacon => "BEACON",
+        web888_ax25::Kind::Connect => "CALL",
+        web888_ax25::Kind::Traffic => "LINK",
+    };
+    let via = f.via.iter().rev().find(|v| v.1);
+    let via = via.map_or(String::new(), |v| format!(" VIA {}", v.0));
+    format!("{kind} {} DE {}{via}", f.to, f.from)
+}
+
+/// Whether a frame within a link is worth a spot: not when its station had
+/// one a while ago.
+fn link_is_news(linked: &mut HashMap<String, f64>, who: &str, now: f64) -> bool {
+    linked.retain(|_, t| (now - *t).abs() < LINKED_S);
+    if linked.contains_key(who) {
+        return false;
+    }
+    linked.insert(who.into(), now);
+    true
 }
 
 /// `f`'s result, or none when it panicked: one bad slot mustn't end the
@@ -713,6 +773,39 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
                     })
                     .collect()
             }
+            SkimMode::Packet => {
+                let calls = &w.band.calls;
+                let mut p = held(&calls.packet);
+                decode_packet(&mut p, w.start, &w.audio)
+                    .into_iter()
+                    .filter_map(|(at, h)| {
+                        let f = &h.frame;
+                        let time = w.start + at;
+                        if f.kind == web888_ax25::Kind::Traffic
+                            && !link_is_news(&mut held(&calls.linked), &f.from, time)
+                        {
+                            return None;
+                        }
+                        // the station on the air: a digipeater, if one repeated it
+                        let call = f.heard();
+                        // (the position is the sender's)
+                        let at = f.position.filter(|_| call == Some(&f.from));
+                        let grid = at.map(|(lat, lon)| spot::grid_at(lat, lon));
+                        let call = call.map(|c| c.split('-').next().unwrap_or(c).into());
+                        let s = spot(
+                            "PACKET",
+                            h.freq,
+                            h.snr,
+                            0.0,
+                            packet_text(f),
+                            call,
+                            grid,
+                            false,
+                        );
+                        Some(Spot { time, ..s })
+                    })
+                    .collect()
+            }
             SkimMode::Wspr => decode_wspr(&mut wspr, &w.band.calls, &w.audio, deadline)
                 .into_iter()
                 .map(|d| {
@@ -742,6 +835,7 @@ fn decoder_thread(queue: Arc<Queue>, bus: Arc<SpotBus>, threads: usize) {
             js8 = web888_js8::Frames::new();
             lq8 = None;
             *held(&w.band.calls.vara) = None;
+            *held(&w.band.calls.packet) = None;
             continue;
         };
         let cpu = (thread_cpu() - cpu0).as_micros() as u64;
@@ -1010,6 +1104,29 @@ mod tests {
         decode_vara(&mut band, 1000.0, slot(0));
         assert!(decode_vara(&mut band, 1030.0, slot(1)).is_empty());
         assert!(vara_text(&web888_vara::Frame::Data).is_none());
+    }
+
+    #[test]
+    fn packet_stations_as_spots() {
+        use web888_ax25::{Modem, synth};
+        let mut x = vec![0.0f32; 30 * 12_000];
+        let f = synth::frame("K1ABC-7", "W9XYZ", &[("N0CALL-1", true)], 0x3f, b"");
+        let tones = synth::audio(Modem::Hf, &f, 1650.0, 0.1);
+        for (x, t) in x[14 * 12_000 + 6_000..].iter_mut().zip(&tones) {
+            *x = *t;
+        }
+        synth::add_noise(&mut x, 0.1, 10.0, 1);
+        let mut band = None;
+        assert!(decode_packet(&mut band, 1000.0, &x[..180_000]).is_empty());
+        let got = decode_packet(&mut band, 1015.0, &x[180_000..]);
+        assert_eq!(got.len(), 1);
+        let (at, h) = &got[0];
+        assert!(*at > -0.6 && *at < 0.6, "{at}");
+        assert_eq!(packet_text(&h.frame), "CALL W9XYZ DE K1ABC-7 VIA N0CALL-1");
+        let mut linked = HashMap::new();
+        assert!(link_is_news(&mut linked, "K1ABC", 0.0));
+        assert!(!link_is_news(&mut linked, "K1ABC", 300.0));
+        assert!(link_is_news(&mut linked, "K1ABC", 700.0));
     }
 
     #[test]
