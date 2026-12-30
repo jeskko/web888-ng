@@ -847,8 +847,8 @@ call signs only.
 * **Sensitivity** (synthetic, dB in 2500 Hz, half read): a single call −3, half a minute of
   calls −7; the caller −6 from one packet, −7 from eight.
 * **Regular signals** (reversals, an idle RTTY) are the danger: they agree with themselves
-  at both speeds. A repeat counts only on the call's beat (±20 ms), and a name must be built
-  like a call sign.
+  at both speeds. A repeat counts only on the call's beat (±20 ms), a name must be built
+  like a call sign, and a call must be above −9 dB: what never pauses is its own noise.
 * **Real signals**: in six hour-long recordings (40 and 20 m) all 19 calls that a separate
   search had found, and one more. Most go unanswered. The caller was read in two
   of them; a third was answered too, but fading took the caller's packet. An hour of a whole passband takes 8 s natively.

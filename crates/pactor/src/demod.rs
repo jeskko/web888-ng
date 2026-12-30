@@ -39,6 +39,9 @@ const BEAT: u64 = 8;
 /// Cycles the caller's packet is looked for in, and those added up.
 const CYCLES: u64 = 24;
 const ADDED: usize = 8;
+/// Below what no call can be read (dB). A "call" there is part of a signal that
+/// never pauses: it is its own noise.
+const FAINT: f32 = -9.0;
 /// Calls followed at a time.
 const RUNS: usize = 24;
 
@@ -457,6 +460,7 @@ impl Decoder {
                 r.heard.end = end;
                 r.heard.snr = r.heard.snr.max(f.snr);
                 if !r.told
+                    && r.heard.snr > FAINT
                     && let Some((s, long)) = added
                     && (differ == 0 && alone.is_some_and(|a| a.0 == s && sure(&s)) || r.calls >= 3)
                 {
@@ -487,7 +491,7 @@ impl Decoder {
         };
         if differ == 0
             && let Some((s, long)) = alone
-            && (kind != Kind::Call || sure(&s))
+            && (kind != Kind::Call || sure(&s) && f.snr > FAINT)
         {
             r.tell(s, long, out);
         }
