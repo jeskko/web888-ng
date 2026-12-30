@@ -215,7 +215,13 @@ On the unit, against a decode of a listener's audio of the same five minutes:
 | spots, of the listener's decodes | 82 % | 97 % | 101 % | 107 % |
 | SNR against the listener's | −1.5 dB | +0.1 dB | −0.8 dB | +0.2 dB |
 
-It takes about 6 % of one A9 core for 32 bands.
+Since 2026-12-30 it works on 512 samples (43 ms) at a time instead of each
+5 ms block's 64, with NEON filters that keep the taps in registers
+(`web888_dsp::fir::RealFir`), in buffers a worker's bands share. That is
+1.5 million A9 cycles per band and second instead of 2.9
+(`crates/skim/examples/usbcost.rs`): 6 % of a core for 32 bands instead of 12.
+Planar RX blocks had been tried for the same (2026-11-17: a net loss). A slot is
+handed to the decoders up to 43 ms later.
 
 ### 2.2 `crates/wspr`: WSPR-2
 

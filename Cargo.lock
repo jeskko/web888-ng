@@ -2083,6 +2083,7 @@ dependencies = [
  "web888-config",
  "web888-core",
  "web888-dsp",
+ "web888-fft",
  "web888-ftx",
  "web888-js8",
  "web888-pactor",

@@ -427,6 +427,9 @@ impl Job for BandJob {
         // FT8's timing tolerance.
         let r = self.rx_rate / AUDIO_RATE;
         let base = *self.audio_base.get_or_insert(b.first_frame as f64);
+        if self.audio.is_empty() {
+            return true; // its batch isn't full yet
+        }
         let first = self.audio_count;
         self.audio_count += self.audio.len() as u64;
         let clock = &self.clock;
