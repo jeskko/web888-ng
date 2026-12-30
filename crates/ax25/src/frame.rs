@@ -21,6 +21,13 @@ pub struct Frame {
     pub kind: Kind,
     /// Latitude and longitude of the sender, from an APRS report.
     pub position: Option<(f64, f64)>,
+    /// The control byte, and how many bytes of text follow.
+    pub control: u8,
+    pub bytes: usize,
+    /// What it says. Empty unless asked for
+    /// ([`Decoder::keep_contents`](crate::Decoder::keep_contents)).
+    #[cfg(feature = "contents")]
+    pub content: Vec<u8>,
 }
 
 /// Path names that aren't stations.
@@ -33,6 +40,28 @@ impl Frame {
         match self.via.iter().rev().find(|v| v.1) {
             Some((v, _)) => is_call(v).then_some(v),
             None => Some(&self.from),
+        }
+    }
+
+    /// Its type as packet programs write it: "UI", "I S3 R5" (its number and
+    /// the one expected back), "RR R5".
+    pub fn what(&self) -> String {
+        let (c, back) = (self.control, self.control >> 5);
+        match c & 0xef {
+            0x03 => "UI".into(),
+            0x2f => "SABM".into(),
+            0x6f => "SABME".into(),
+            0x43 => "DISC".into(),
+            0x63 => "UA".into(),
+            0x0f => "DM".into(),
+            0x87 => "FRMR".into(),
+            0xaf => "XID".into(),
+            0xe3 => "TEST".into(),
+            _ if c & 1 == 0 => format!("I S{} R{back}", c >> 1 & 7),
+            _ => {
+                let kind = ["RR", "RNR", "REJ", "SREJ"][(c >> 2 & 3) as usize];
+                format!("{kind} R{back}")
+            }
         }
     }
 
@@ -68,7 +97,14 @@ impl Frame {
             Kind::Beacon if b.get(last + 2) == Some(&0xf0) => position(&to, &b[last + 3..]),
             _ => None,
         };
+        // (a protocol byte comes first where there is text)
+        let pid = usize::from(control & 1 == 0 || kind == Kind::Beacon);
+        let text = b.get(last + 2 + pid..).unwrap_or(&[]);
         Some(Frame {
+            control,
+            bytes: text.len(),
+            #[cfg(feature = "contents")]
+            content: text.to_vec(),
             from,
             to,
             via,
@@ -282,6 +318,17 @@ mod tests {
             Frame::read(&b[..b.len() - 2]).map(|f| (f.to, f.kind))
         };
         assert_eq!(f(0x3f), Some(("W9XYZ-3".into(), Kind::Connect)));
+        let what = |c| {
+            let b = frame("K1ABC", "W9XYZ-3", &[], c, b"\xf0hello");
+            let f = Frame::read(&b[..b.len() - 2]).unwrap();
+            (f.what(), f.bytes)
+        };
+        assert_eq!(what(0x03), ("UI".into(), 5));
+        assert_eq!(what(0xb6), ("I S3 R5".into(), 5));
+        assert_eq!(what(0x73).0, "UA");
+        assert_eq!(what(0x3f).0, "SABM");
+        assert_eq!(what(0xa1).0, "RR R5");
+        assert_eq!(what(0x29).0, "REJ R1");
         assert_eq!(f(0x00), Some(("W9XYZ-3".into(), Kind::Traffic)));
         assert_eq!(f(0x73), Some(("W9XYZ-3".into(), Kind::Traffic)));
         assert_eq!(Frame::read(b"rubbish that isn't one"), None);

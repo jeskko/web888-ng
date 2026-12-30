@@ -586,6 +586,9 @@ pre.log { flex: 1; margin: 0; min-height: 200px; overflow: auto; white-space: pr
 .hfdl-msg { margin: 6px 0 10px; font-size: 0.8571rem; }
 .hfdl-msg.squitter { opacity: 0.75; }
 .hfdl-item { margin-left: 8px; overflow-wrap: anywhere; }
+.frame-data { margin-bottom: 8px; padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.frame-data h4 { margin: 6px 0 0; }
+.frame-data .rtty-text { margin-left: 8px; }
 .freedv-now { margin: 6px 0; }
 .freedv-sync { color: var(--accent); }
 .freedv-overs { border-collapse: collapse; margin-top: 10px; font-size: 0.8571rem; }

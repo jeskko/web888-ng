@@ -66,6 +66,7 @@ kill $P
 | `vara.mjs` | who is on VARA in the page: picks a channel from the panel's list (kHz as the 2nd argument), prints the stations every 15 s | VARA on air (e.g. 14105 kHz), or a recording (`--backend iq`) |
 | `pactor.mjs` | who calls whom on PACTOR in the page: tunes to a dial (kHz as the 2nd argument, USB), prints the calls every 15 s | a recording of a call (`--backend iq`); on air calls are rare |
 | `packet.mjs` | who is on packet radio in the page: picks a channel from the panel's list (the tones' middle in kHz as the 2nd argument), prints the stations every 15 s | packet on air (e.g. 14103.3 kHz), or a recording (`--backend iq`) |
+| `showdata.mjs` | the "Show data" box of the VARA and packet panels (`vara` or `packet` as the 2nd argument): there only where allowed, off at first and after a reload, nothing left once unticked | `[limits] show_data = true`, and traffic on air or in a recording |
 | `drm.mjs` | a DRM station in the page: its name, texts, state and figures every 15 s, the constellation; screenshot | DRM on air, or a recording (`--backend iq`) |
 | `js8.mjs` | JS8 decoding in the page: picks a band from the panel's list (USB dial Hz as the 2nd argument), prints the messages every 30 s | JS8 on air (e.g. 7078 kHz) |
 | `img.mjs` | Fax/SSTV decoding in the page: picks a station (`f<carrier Hz>` fax, `s<dial Hz>` SSTV), `start` as the 4th argument starts a fax by hand, prints the status every 15 s, saves img.png | real fax or SSTV (DWD 7880 kHz is in `2026-10-22_..._60s.cs8`, no start tone) |

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Web Worker: who is on packet radio (crates/ax25-wasm, ax25.wasm) off the
 // page's thread. In: {pcm: Float32Array, gen} (12 kHz mono) or
-// {reset: true, vhf} (a new stream; vhf: 1200 Bd on FM). Out: {run: PacketRun, gen} when
+// {reset: true, vhf} (a new stream; vhf: 1200 Bd on FM) or {contents: boolean} (whether
+// frames come with what they say). Out: {run: PacketRun, gen} when
 // frames were heard, {error} if it can't load.
 
 import type { PacketRun } from "../packet.ts";
@@ -11,6 +12,7 @@ interface Ax25 {
   ax25_buffer(n: number): number;
   ax25_push(n: number): number;
   ax25_output(): number;
+  ax25_contents(on: number): void;
   ax25_reset(vhf: number): void;
 }
 
@@ -24,6 +26,10 @@ function handle(e: MessageEvent): void {
   const d = e.data;
   if (d?.reset) {
     x.ax25_reset(d.vhf ? 1 : 0);
+    return;
+  }
+  if (d?.contents !== undefined) {
+    x.ax25_contents(d.contents ? 1 : 0);
     return;
   }
   const pcm = d?.pcm as Float32Array | undefined;

@@ -2205,7 +2205,7 @@ msgstr "Ääni sellaisena kuin se saapuu (ennen tämän sivun äänenvoimakkuutt
 
 #. ALE = automatic link establishment (HF radios calling each other); sounding = a station's periodic transmission of only its own address, for others to judge the channel by; part = only part of a transmission was heard
 #. what a PACTOR station sent: a call to one station, the same in the robust mode, or that it is free to be called
-#: src/ctl/ale.tsx:13 src/ctl/map.tsx:676 src/ctl/packet.tsx:15 src/ctl/pactor.tsx:13 src/ctl/vara.tsx:16
+#: src/ctl/ale.tsx:13 src/ctl/map.tsx:676 src/ctl/packet.tsx:17 src/ctl/pactor.tsx:13 src/ctl/vara.tsx:18
 msgid "call"
 msgstr "kutsu"
 
@@ -2255,19 +2255,19 @@ msgstr "päättää yhteyden"
 msgid "Amateur ALE channels (USB); others use their own"
 msgstr "Radioamatöörien ALE-kanavat (USB); muilla on omansa"
 
-#: src/ctl/ale.tsx:85 src/ctl/hfdl.tsx:56 src/ctl/packet.tsx:63 src/ctl/vara.tsx:63
+#: src/ctl/ale.tsx:85 src/ctl/hfdl.tsx:56 src/ctl/packet.tsx:69 src/ctl/vara.tsx:65
 msgid "Channel…"
 msgstr "Kanava…"
 
-#: src/ctl/ale.tsx:92 src/ctl/digi.tsx:81 src/ctl/hfdl.tsx:67 src/ctl/packet.tsx:74 src/ctl/pactor.tsx:55 src/ctl/vara.tsx:78
+#: src/ctl/ale.tsx:92 src/ctl/digi.tsx:81 src/ctl/hfdl.tsx:67 src/ctl/packet.tsx:81 src/ctl/pactor.tsx:55 src/ctl/vara.tsx:81
 msgid "Clear the list"
 msgstr "Tyhjennä lista"
 
-#: src/ctl/ale.tsx:93 src/ctl/cw.tsx:40 src/ctl/dgps.tsx:171 src/ctl/digi.tsx:82 src/ctl/freedv.tsx:140 src/ctl/hfdl.tsx:68 src/ctl/js8.tsx:62 src/ctl/packet.tsx:75 src/ctl/pactor.tsx:56 src/ctl/psk.tsx:36 src/ctl/rtty.tsx:49 src/ctl/timecode.tsx:72 src/ctl/vara.tsx:79
+#: src/ctl/ale.tsx:93 src/ctl/cw.tsx:40 src/ctl/dgps.tsx:171 src/ctl/digi.tsx:82 src/ctl/freedv.tsx:140 src/ctl/hfdl.tsx:68 src/ctl/js8.tsx:62 src/ctl/packet.tsx:82 src/ctl/pactor.tsx:56 src/ctl/psk.tsx:36 src/ctl/rtty.tsx:49 src/ctl/timecode.tsx:72 src/ctl/vara.tsx:82
 msgid "Clear"
 msgstr "Tyhjennä"
 
-#: src/ctl/ale.tsx:95 src/ctl/ale.tsx:95 src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:173 src/ctl/dgps.tsx:173 src/ctl/digi.tsx:84 src/ctl/digi.tsx:84 src/ctl/drm.tsx:109 src/ctl/drm.tsx:109 src/ctl/freedv.tsx:142 src/ctl/freedv.tsx:142 src/ctl/hfdl.tsx:70 src/ctl/hfdl.tsx:70 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/packet.tsx:77 src/ctl/packet.tsx:77 src/ctl/pactor.tsx:58 src/ctl/pactor.tsx:58 src/ctl/psk.tsx:38 src/ctl/psk.tsx:38 src/ctl/rtty.tsx:51 src/ctl/rtty.tsx:51 src/ctl/vara.tsx:81 src/ctl/vara.tsx:81
+#: src/ctl/ale.tsx:95 src/ctl/ale.tsx:95 src/ctl/cw.tsx:42 src/ctl/cw.tsx:42 src/ctl/dgps.tsx:173 src/ctl/dgps.tsx:173 src/ctl/digi.tsx:84 src/ctl/digi.tsx:84 src/ctl/drm.tsx:109 src/ctl/drm.tsx:109 src/ctl/freedv.tsx:142 src/ctl/freedv.tsx:142 src/ctl/hfdl.tsx:70 src/ctl/hfdl.tsx:70 src/ctl/img.tsx:90 src/ctl/img.tsx:90 src/ctl/js8.tsx:64 src/ctl/js8.tsx:64 src/ctl/jtty.tsx:35 src/ctl/jtty.tsx:35 src/ctl/packet.tsx:84 src/ctl/packet.tsx:84 src/ctl/pactor.tsx:58 src/ctl/pactor.tsx:58 src/ctl/psk.tsx:38 src/ctl/psk.tsx:38 src/ctl/rtty.tsx:51 src/ctl/rtty.tsx:51 src/ctl/vara.tsx:84 src/ctl/vara.tsx:84
 msgid "Stop decoding"
 msgstr "Lopeta dekoodaus"
 
@@ -3301,10 +3301,10 @@ msgid "who is on, not what they say"
 msgstr "ketkä ovat taajuudella, ei viestejä"
 
 #: src/ctl/decoders.tsx:32
-msgid "Stations on VARA HF: beacons, CQs and calls, with locators; messages are not decoded (USB)"
-msgstr "VARA HF -asemat: majakat, CQ:t ja kutsut lokaattoreineen; viestejä ei pureta (USB)"
+msgid "Stations on VARA HF: beacons, CQs and calls, with locators; not what they send (USB)"
+msgstr "VARA HF -asemat: majakat, CQ:t ja kutsut lokaattoreineen; ei lähetysten sisältöä (USB)"
 
-#: src/ctl/decoders.tsx:33 src/ctl/packet.tsx:60
+#: src/ctl/decoders.tsx:33 src/ctl/packet.tsx:66
 msgid "Packet"
 msgstr "Paketti"
 
@@ -3313,8 +3313,8 @@ msgid "stations and APRS positions"
 msgstr "asemat ja APRS-sijainnit"
 
 #: src/ctl/decoders.tsx:33
-msgid "Stations on packet radio: who calls whom, and APRS positions; what they send is not decoded (USB, LSB; 1200 Bd in FM)"
-msgstr "Pakettiradion asemat: kuka kutsuu ketä, ja APRS-sijainnit; lähetysten sisältöä ei pureta (USB, LSB; 1200 Bd FM:llä)"
+msgid "Stations on packet radio: who calls whom, and APRS positions; not what they send (USB, LSB; 1200 Bd in FM)"
+msgstr "Pakettiradion asemat: kuka kutsuu ketä, ja APRS-sijainnit; ei lähetysten sisältöä (USB, LSB; 1200 Bd FM:llä)"
 
 #: src/ctl/decoders.tsx:34
 msgid "who calls whom"
@@ -3789,6 +3789,26 @@ msgstr "Aseman lähettämä aika minuutin tarkkuudella"
 #: src/ctl/drm.tsx:172
 msgid "Its clock"
 msgstr "Aseman kello"
+
+#: src/ctl/framedata.tsx:16
+msgid "What the stations send, from now on, for tests. It may be private. It stays in this page and is gone when you untick this."
+msgstr "Mitä asemat lähettävät tästä lähtien, testausta varten. Se voi olla yksityistä. Se pysyy tällä sivulla ja katoaa, kun poistat valinnan."
+
+#: src/ctl/framedata.tsx:17
+msgid "Show data"
+msgstr "Näytä data"
+
+#: src/ctl/framedata.tsx:35
+msgid "compressed"
+msgstr "pakattu"
+
+#: src/ctl/framedata.tsx:46 src/ctl/framedata.tsx:47 src/ctl/licences.tsx:179
+msgid "Data"
+msgstr "Tiedonsiirto"
+
+#: src/ctl/framedata.tsx:50
+msgid "Nothing since you ticked Show data."
+msgstr "Ei mitään sen jälkeen, kun valitsit Näytä data."
 
 #: src/ctl/freedv.tsx:60 src/ctl/freedv.tsx:62
 msgid "Stations on the air"
@@ -4540,10 +4560,6 @@ msgstr "CW-dekooderi ja signaalin tunnistus käyttävät pieniä neuroverkkoja, 
 msgid "Code it builds on"
 msgstr "Koodi, jonka varaan se rakentuu"
 
-#: src/ctl/licences.tsx:179
-msgid "Data"
-msgstr "Tiedonsiirto"
-
 #: src/ctl/licences.tsx:181
 msgid "Libraries"
 msgstr "Kirjastot"
@@ -4847,45 +4863,49 @@ msgstr "Täällä ei ole nimiöitä eikä muita kuuntelijoita."
 
 #. what a packet radio station sent last: a beacon to everybody, a call to one station, data within a link
 #. what a VARA (HF data modem) station sent last: CQ and beacon to everybody, a call to one station, the opening of a link
-#: src/ctl/packet.tsx:14 src/ctl/vara.tsx:14
+#: src/ctl/packet.tsx:16 src/ctl/vara.tsx:16
 msgid "beacon"
 msgstr "majakka"
 
-#: src/ctl/packet.tsx:16
+#: src/ctl/packet.tsx:18
 msgid "in a link"
 msgstr "yhteydessä"
 
-#: src/ctl/packet.tsx:28 src/ctl/pactor.tsx:26 src/ctl/vara.tsx:30
+#: src/ctl/packet.tsx:30 src/ctl/pactor.tsx:26 src/ctl/vara.tsx:32
 msgid "Times heard"
 msgstr "Kuultu kertaa"
 
-#: src/ctl/packet.tsx:33 src/ctl/pactor.tsx:31
+#: src/ctl/packet.tsx:35 src/ctl/pactor.tsx:31
 msgid "SNR in 2500 Hz"
 msgstr "Signaali-kohinasuhde 2500 Hz:ssä"
 
-#: src/ctl/packet.tsx:40
+#: src/ctl/packet.tsx:39
+msgid "The last frame's type, and the length of its text"
+msgstr "Viimeisen kehyksen tyyppi ja sen tekstin pituus"
+
+#: src/ctl/packet.tsx:46
 msgid "The digipeater that repeated it"
 msgstr "Digitoistin, joka toisti sen"
 
-#: src/ctl/packet.tsx:40
+#: src/ctl/packet.tsx:46
 msgid "via {call}"
 msgstr "{call} kautta"
 
-#: src/ctl/packet.tsx:61
+#: src/ctl/packet.tsx:67
 msgid "Packet radio channels (300 Bd): the middle of the tones, kHz"
 msgstr "Pakettiradion kanavat (300 Bd): äänten keskikohta, kHz"
 
-#: src/ctl/packet.tsx:71 src/ctl/vara.tsx:69
+#: src/ctl/packet.tsx:77 src/ctl/vara.tsx:71
 msgid "Stations heard"
 msgstr "Kuullut asemat"
 
-#: src/ctl/packet.tsx:83
+#: src/ctl/packet.tsx:91
 msgid "Packet is decoded in USB and LSB (300 Bd) and in FM (1200 Bd)."
 msgstr "Paketti puretaan USB:llä ja LSB:llä (300 Bd) sekä FM:llä (1200 Bd)."
 
-#: src/ctl/packet.tsx:85
-msgid "Nothing yet. Stations are found anywhere in the passband; most send once in many minutes. Only who is heard and where is shown, never what they send."
-msgstr "Ei vielä mitään. Asemat löytyvät mistä tahansa päästökaistalta; useimmat lähettävät kerran monessa minuutissa. Näytetään vain, ketkä kuuluvat ja missä, ei koskaan, mitä he lähettävät."
+#: src/ctl/packet.tsx:93
+msgid "Nothing yet. Stations are found anywhere in the passband; most send once in many minutes."
+msgstr "Ei vielä mitään. Asemat löytyvät mistä tahansa päästökaistalta; useimmat lähettävät kerran monessa minuutissa."
 
 #: src/ctl/pactor.tsx:14
 msgid "robust call"
@@ -5461,30 +5481,30 @@ msgstr "Milloin tämä minuutti alkoi antennilla vastaanottimen kellon mukaan, v
 msgid "When this minute began by the server's clock, less the time it says: the way from the station, the receiver and the server's clock error"
 msgstr "Milloin tämä minuutti alkoi palvelimen kellon mukaan, vähennettynä sen ilmoittamalla ajalla: matka asemalta, vastaanotin ja palvelimen kellovirhe"
 
-#: src/ctl/vara.tsx:17
+#: src/ctl/vara.tsx:19
 msgid "opens a link"
 msgstr "avaa yhteyden"
 
-#: src/ctl/vara.tsx:35
+#: src/ctl/vara.tsx:37
 msgid "SNR in 2500 Hz, and the link's bandwidth"
 msgstr "Signaali-kohinasuhde 2500 Hz:ssä ja yhteyden kaistanleveys"
 
-#: src/ctl/vara.tsx:61
+#: src/ctl/vara.tsx:63
 msgid "Where chat programs (VarAC) call and send beacons (USB)"
 msgstr "Missä keskusteluohjelmat (VarAC) kutsuvat ja lähettävät majakoita (USB)"
 
-#. VARA data blocks between stations, of which only the number is shown
-#: src/ctl/vara.tsx:74
-msgid "Data blocks between stations: counted, not decoded"
-msgstr "Asemien väliset datalohkot: lasketaan, ei pureta"
+#. VARA data blocks between stations, of which only the number is shown; {what}: "2300 Hz L4, 88 B"
+#: src/ctl/vara.tsx:76
+msgid "Data blocks between stations. The last: {what}"
+msgstr "Asemien väliset datalohkot. Viimeisin: {what}"
 
-#: src/ctl/vara.tsx:87
+#: src/ctl/vara.tsx:91
 msgid "VARA is decoded in USB."
 msgstr "VARA puretaan USB:llä."
 
-#: src/ctl/vara.tsx:90
-msgid "Nothing yet. Beacons and calls come minutes apart. The dial must be within 60 Hz of the stations' own. Only who is heard is shown, never what they send each other."
-msgstr "Ei vielä mitään. Majakoita ja kutsuja tulee minuuttien välein. Taajuuden pitää olla 60 Hz:n sisällä asemien omasta. Näytetään vain, ketkä kuuluvat, ei koskaan, mitä he lähettävät toisilleen."
+#: src/ctl/vara.tsx:94
+msgid "Nothing yet. Beacons and calls come minutes apart. The dial must be within 60 Hz of the stations' own."
+msgstr "Ei vielä mitään. Majakoita ja kutsuja tulee minuuttien välein. Taajuuden pitää olla 60 Hz:n sisällä asemien omasta."
 
 #. RTCM SC-104 message types (DGPS); GPS and GLONASS stay in English
 #: src/dgps.ts:120
@@ -6531,51 +6551,51 @@ msgstr "revontulia {pct} %"
 msgid "absorbed < {mhz} MHz"
 msgstr "vaimenee < {mhz} MHz"
 
-#: src/state.ts:188
+#: src/state.ts:189
 msgid "password needed"
 msgstr "salasana vaaditaan"
 
-#: src/state.ts:212
+#: src/state.ts:213
 msgid "login failed ({status})"
 msgstr "kirjautuminen epäonnistui ({status})"
 
-#: src/state.ts:559
+#: src/state.ts:560
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Dekooderi pysähtyi ({why}). Sammuta se ja käynnistä uudelleen."
 
-#: src/state.ts:813 src/state.ts:3449
+#: src/state.ts:814 src/state.ts:3504
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
-#: src/state.ts:825
+#: src/state.ts:826
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s menetetty (nollia)"
 
-#: src/state.ts:826
+#: src/state.ts:827
 msgid ", times from {source}"
 msgstr ", ajat: {source}"
 
-#: src/state.ts:827
+#: src/state.ts:828
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1360
+#: src/state.ts:1361
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:3449
+#: src/state.ts:3504
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:3459
+#: src/state.ts:3514
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:3460
+#: src/state.ts:3515
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:3461
+#: src/state.ts:3516
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
@@ -7397,3 +7417,18 @@ msgstr "Vesiputous: signaalin voimakkuus taajuuden ja ajan mukaan"
 
 #~ msgid "What this browser decoded: FT8/FT4/FT2/WSPR, JS8, VARA and packet senders with a known place, HFDL aircraft positions and ground stations"
 #~ msgstr "Tämän selaimen purkamat: FT8/FT4/FT2/WSPR-, JS8-, VARA- ja pakettilähettäjät, joiden paikka tiedetään, HFDL-lentokoneiden sijainnit ja maa-asemat"
+
+#~ msgid "Stations on VARA HF: beacons, CQs and calls, with locators; messages are not decoded (USB)"
+#~ msgstr "VARA HF -asemat: majakat, CQ:t ja kutsut lokaattoreineen; viestejä ei pureta (USB)"
+
+#~ msgid "Stations on packet radio: who calls whom, and APRS positions; what they send is not decoded (USB, LSB; 1200 Bd in FM)"
+#~ msgstr "Pakettiradion asemat: kuka kutsuu ketä, ja APRS-sijainnit; lähetysten sisältöä ei pureta (USB, LSB; 1200 Bd FM:llä)"
+
+#~ msgid "Nothing yet. Stations are found anywhere in the passband; most send once in many minutes. Only who is heard and where is shown, never what they send."
+#~ msgstr "Ei vielä mitään. Asemat löytyvät mistä tahansa päästökaistalta; useimmat lähettävät kerran monessa minuutissa. Näytetään vain, ketkä kuuluvat ja missä, ei koskaan, mitä he lähettävät."
+
+#~ msgid "Data blocks between stations: counted, not decoded"
+#~ msgstr "Asemien väliset datalohkot: lasketaan, ei pureta"
+
+#~ msgid "Nothing yet. Beacons and calls come minutes apart. The dial must be within 60 Hz of the stations' own. Only who is heard is shown, never what they send each other."
+#~ msgstr "Ei vielä mitään. Majakoita ja kutsuja tulee minuuttien välein. Taajuuden pitää olla 60 Hz:n sisällä asemien omasta. Näytetään vain, ketkä kuuluvat, ei koskaan, mitä he lähettävät toisilleen."

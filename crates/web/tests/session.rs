@@ -923,6 +923,8 @@ async fn guests_get_the_open_receivers_and_the_info_page() {
         "\"photo\":false",
         // the privacy section's facts, and the reception notice (on by default)
         "\"reception_notice\":true",
+        // what stations send isn't shown unless the owner allows it
+        "\"show_data\":false",
         "\"per_ip\":",
         "\"name\":\"NOAA SWPC\"",
     ] {

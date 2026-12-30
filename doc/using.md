@@ -75,6 +75,10 @@ receiver's audio. What they decode is not reported anywhere. For **JTTY**,
 pick a dial from the list of common frequencies; messages come with their UTC
 time and RF frequency.
 
+**VARA** and **Packet** list the stations heard, not what they send. Where the
+receiver's owner allows it, **Show data** adds that, from then on, as text or in
+hex; unticking it, or closing the page, removes it.
+
 How they work: [m8-browser-decoders.md](m8-browser-decoders.md), and for
 FT8, FT4, FT2, WSPR and LQ8 (experimental) [m4-skimmers.md](m4-skimmers.md) §10.
 

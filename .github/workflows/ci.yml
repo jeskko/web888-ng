@@ -23,6 +23,12 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test --workspace
+      # what VARA and packet stations send is for the browser's "Show data"
+      # only: web888d is built without it, alone or with the whole workspace
+      - run: |
+          cargo tree --workspace -e features,no-dev -f '{p} {f}' > "$RUNNER_TEMP/tree"
+          grep -q 'web888-vara .*crates/vara' "$RUNNER_TEMP/tree"
+          ! grep -E 'web888-(vara|ax25) .*contents' "$RUNNER_TEMP/tree"
       # the reference client against the simulator (doc/api.md §9); the
       # test profile is optimised and its crates are built by now
       - run: cargo build --profile test -p web888d

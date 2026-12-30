@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Who is on packet radio, from this receiver's audio in this browser: beside
 // the waterfall, the stations heard, the latest first, with where they are
-// (APRS) and whom they call. What they send isn't decoded.
+// (APRS) and whom they call. What they send is shown only with "Show data"
+// (framedata.tsx).
 
 import { N_, t } from "../i18n.ts";
 import { bearing, distanceKm, gridToLatLon } from "../geo.ts";
 import { formatKhz } from "../fmt.ts";
+import { DataBox, DataFrames } from "./framedata.tsx";
 import { PACKET_CHANNELS, type PacketStation } from "../packet.ts";
-import { clearPacket, mapInfo, packetError, packetOn, packetSide, packetStations, pickPacket, setPacket, st } from "../state.ts";
+import { clearPacket, mapInfo, packetError, packetFrames, packetOn, packetShow, packetSide, packetStations, pickPacket, setPacket, showPacketData, st } from "../state.ts";
 
 // i18n: what a packet radio station sent last: a beacon to everybody, a call to one station, data within a link
 const KINDS: Record<PacketStation["kind"], string> = {
@@ -33,6 +35,10 @@ function Row({ s, locator }: { s: PacketStation; locator: string }) {
         <span class="dim num" title={t("SNR in 2500 Hz")}>
           {" "}
           · {s.snr.toFixed(0)} dB
+        </span>
+        <span class="dim num" title={t("The last frame's type, and the length of its text")}>
+          {" "}
+          · {s.what} {s.bytes} B
         </span>
       </div>
       <div class="hfdl-item">
@@ -71,6 +77,7 @@ export function PacketPanel() {
         <span class="dim num" title={t("Stations heard")}>
           {list.length}
         </span>
+        <DataBox on={packetShow.value} set={showPacketData} />
         <button onClick={clearPacket} title={t("Clear the list")}>
           {t("Clear")}
         </button>
@@ -79,10 +86,11 @@ export function PacketPanel() {
         </button>
       </div>
       <div class="spots-list">
+        <DataFrames on={packetShow.value} list={packetFrames.value} />
         {packetError.value && <p class="warn" role="alert">{packetError.value}</p>}
         {s && packetSide(s.mode) === null && <p class="dim">{t("Packet is decoded in USB and LSB (300 Bd) and in FM (1200 Bd).")}</p>}
         {list.length === 0 ? (
-          <p class="dim">{t("Nothing yet. Stations are found anywhere in the passband; most send once in many minutes. Only who is heard and where is shown, never what they send.")}</p>
+          <p class="dim">{t("Nothing yet. Stations are found anywhere in the passband; most send once in many minutes.")}</p>
         ) : (
           list.map((x) => <Row key={x.key} s={x} locator={locator} />)
         )}

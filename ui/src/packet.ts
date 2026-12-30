@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Who is on packet radio, heard in the browser (pure parts, unit-tested):
 // the worker's frames (packet/worker.ts, the web888-ax25 crate in
-// WebAssembly) merged into a list of stations. What they send isn't decoded,
-// but for the position in an APRS report.
+// WebAssembly) merged into a list of stations. What they send isn't in it,
+// but for the position in an APRS report. (For tests it can be shown apart:
+// framedata.ts.)
+
+import type { DataFrame } from "./framedata.ts";
 
 /** A frame, as the worker posts it. */
 export interface PacketFrame {
@@ -24,6 +27,11 @@ export interface PacketFrame {
   heard: string | null;
   /** Latitude and longitude of the sender. */
   pos: [number, number] | null;
+  /** Its type ("UI", "I S3 R5"), and how many bytes of text it has. */
+  what: string;
+  bytes: number;
+  /** What it says, in hex: only when asked for. */
+  data: string | null;
 }
 
 export interface PacketRun {
@@ -44,6 +52,8 @@ export interface PacketStation {
   rf: number;
   snr: number;
   times: number;
+  what: string;
+  bytes: number;
 }
 
 /** Stations kept. */
@@ -77,8 +87,17 @@ export function applyPacket(prev: PacketStation[], run: PacketRun, now: number, 
       rf,
       snr: f.snr,
       times: (old?.times ?? 0) + 1,
+      what: f.what,
+      bytes: f.bytes,
     };
     out = [s, ...out.filter((o) => o !== old)];
   }
   return out.slice(0, PACKET_KEEP);
+}
+
+/** What the frames say, where it was asked for. */
+export function packetData(run: PacketRun, now: number, dial: number, side: number): Omit<DataFrame, "key">[] {
+  return run.frames.flatMap((f) =>
+    f.data ? [{ utc: now - (run.now - f.t), rf: dial + side * f.hz, from: f.from, to: f.to, what: f.what, bytes: f.bytes, compressed: false, data: f.data }] : [],
+  );
 }

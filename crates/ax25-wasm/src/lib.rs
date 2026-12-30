@@ -8,12 +8,15 @@
 //! * `ax25_push(n)`: runs them through; returns the length of the JSON at
 //!   `ax25_output()` when a frame was heard, else 0:
 //!   `{"frames":[...],"now"}`, each `{"t","end","hz","snr","kind","from",
-//!   "to","via","heard","pos"}`: `hz` the middle of its tones, `kind`
+//!   "to","via","heard","pos","what","bytes","data"}`: `hz` the middle of its tones, `kind`
 //!   "beacon", "call" or "link" (within one), `via` the digipeater that
 //!   repeated it last, `heard` the station that was on the air (null when it
-//!   went by an alias), `pos` the sender's. Times in s since the reset
+//!   went by an alias), `pos` the sender's, `what` the frame's type ("UI", "I S3 R5"),
+//!   `bytes` of text. Times in s since the reset
 //! * `ax25_reset(vhf)`: a new stream (after retuning): 300 Bd anywhere in an
 //!   SSB passband, or 1200 Bd on FM
+//! * `ax25_contents(on)`: whether frames come with what they say, as hex in
+//!   `data` (else null; off at first)
 
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -22,6 +25,7 @@ use web888_ax25::{Decoder, Heard, Kind, Modem, RATE};
 struct State {
     dec: Decoder,
     samples: u64,
+    contents: bool,
     input: Vec<f32>,
     output: String,
 }
@@ -30,6 +34,7 @@ thread_local! {
     static STATE: RefCell<State> = RefCell::new(State {
         dec: Decoder::hf(),
         samples: 0,
+        contents: false,
         input: Vec::new(),
         output: String::new(),
     });
@@ -38,6 +43,24 @@ thread_local! {
 /// (Addresses: letters, digits and "-" only.)
 fn quoted(s: Option<&str>) -> String {
     s.map_or("null".into(), |s| format!("\"{s}\""))
+}
+
+impl State {
+    fn set_contents(&mut self) {
+        #[cfg(any(target_arch = "wasm32", test))]
+        self.dec.keep_contents(self.contents);
+    }
+}
+
+/// What a frame says, in hex: only in the browser (and tests).
+fn data(h: &Heard) -> String {
+    #[cfg(any(target_arch = "wasm32", test))]
+    if !h.frame.content.is_empty() {
+        let hex: String = h.frame.content.iter().map(|b| format!("{b:02x}")).collect();
+        return format!("\"{hex}\"");
+    }
+    let _ = h;
+    "null".into()
 }
 
 /// The JSON of what was heard.
@@ -53,7 +76,7 @@ pub fn to_json(heard: &[Heard], now: f64) -> String {
         let via = f.via.iter().rev().find(|v| v.1).map(|v| v.0.as_str());
         let _ = write!(
             s,
-            "{}{{\"t\":{:.2},\"end\":{:.2},\"hz\":{:.0},\"snr\":{:.1},\"kind\":\"{kind}\",\"from\":{},\"to\":{},\"via\":{},\"heard\":{},\"pos\":{}}}",
+            "{}{{\"t\":{:.2},\"end\":{:.2},\"hz\":{:.0},\"snr\":{:.1},\"kind\":\"{kind}\",\"from\":{},\"to\":{},\"via\":{},\"heard\":{},\"pos\":{},\"what\":\"{}\",\"bytes\":{},\"data\":{}}}",
             if i > 0 { "," } else { "" },
             h.start,
             h.end,
@@ -65,6 +88,9 @@ pub fn to_json(heard: &[Heard], now: f64) -> String {
             quoted(f.heard()),
             f.position
                 .map_or("null".into(), |(a, b)| format!("[{a:.4},{b:.4}]")),
+            f.what(),
+            f.bytes,
+            data(h),
         );
     }
     let _ = write!(s, "],\"now\":{now:.2}}}");
@@ -106,6 +132,15 @@ pub extern "C" fn ax25_reset(vhf: u32) {
             _ => Decoder::new(Modem::Bell202, 1700.0, 1700.0),
         };
         s.samples = 0;
+        s.set_contents();
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn ax25_contents(on: u32) {
+    STATE.with_borrow_mut(|s| {
+        s.contents = on != 0;
+        s.set_contents();
     });
 }
 
@@ -116,7 +151,8 @@ mod tests {
 
     #[test]
     fn a_position_by_a_digipeater() {
-        for (vhf, m) in [(0, Modem::Hf), (1, Modem::Bell202)] {
+        for (vhf, m, on) in [(0, Modem::Hf, 0), (1, Modem::Bell202, 1)] {
+            ax25_contents(on);
             ax25_reset(vhf);
             let info = b"\xf0!4221.00N/07159.00W-";
             let f = synth::frame("N0CALL-7", "APRS", &[("K1ABC-1", true)], 3, info);
@@ -134,9 +170,15 @@ mod tests {
                 }
             }
             assert!(
-                last.contains("\"kind\":\"beacon\",\"from\":\"N0CALL-7\",\"to\":\"APRS\",\"via\":\"K1ABC-1\",\"heard\":\"K1ABC-1\",\"pos\":[42.3500,-71.9833]}"),
+                last.contains("\"kind\":\"beacon\",\"from\":\"N0CALL-7\",\"to\":\"APRS\",\"via\":\"K1ABC-1\",\"heard\":\"K1ABC-1\",\"pos\":[42.3500,-71.9833],\"what\":\"UI\",\"bytes\":20,\"data\":"),
                 "{last}"
             );
+            // what it says: only when asked for
+            let data = match on {
+                0 => "\"data\":null}",
+                _ => "\"data\":\"21343232312e30304e2f30373135392e3030572d\"}",
+            };
+            assert!(last.contains(data), "{last}");
         }
     }
 }

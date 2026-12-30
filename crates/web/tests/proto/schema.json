@@ -87,7 +87,8 @@
         "daily_minutes": 0,
         "blocked": [],
         "open_channels": 0,
-        "max_sessions": 100
+        "max_sessions": 100,
+        "show_data": false
       }
     },
     "station": {
@@ -788,6 +789,11 @@
           "format": "uint",
           "minimum": 0,
           "default": 100
+        },
+        "show_data": {
+          "description": "Listeners may tick \"Show data\" in the VARA and packet decoders of\ntheir browser, for tests: what stations send each other, which may\nbe private. Otherwise only who is on is shown. The skimmers never\nread it.",
+          "type": "boolean",
+          "default": false
         }
       },
       "additionalProperties": false

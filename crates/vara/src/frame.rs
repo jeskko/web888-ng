@@ -218,6 +218,20 @@ fn printable(c: u32) -> bool {
     (32..127).contains(&c)
 }
 
+/// What a frame carries, without its filling, and whether it is compressed.
+pub(crate) fn payload(body: &[u8]) -> (&[u8], bool) {
+    let (&control, field) = body.split_last().unwrap();
+    // the next frames' level sits last
+    let n = field.len() - usize::from(control & 2 != 0);
+    let field = &field[..n];
+    let field = if control & 1 != 0 {
+        field
+    } else {
+        &field[..field.iter().rposition(|&c| c == 0x14).unwrap_or(0)]
+    };
+    (field, control & 0x20 != 0)
+}
+
 #[derive(Default)]
 pub(crate) struct Reader {
     /// The kind of the last broadcast, which a later one may refer to.
@@ -225,7 +239,8 @@ pub(crate) struct Reader {
 }
 
 impl Reader {
-    pub fn read(&mut self, body: &[u8], bandwidth: u16, level: usize) -> Frame {
+    /// The frame; `text` gets what one sent openly says.
+    pub fn read(&mut self, body: &[u8], bandwidth: u16, level: usize, text: &mut Vec<u8>) -> Frame {
         let (&control, field) = body.split_last().unwrap();
         let full = control & 1 != 0;
         let next = control & 2 != 0;
@@ -246,14 +261,14 @@ impl Reader {
         }
         if bandwidth == 500 && matches!(level, 1 | 2 | 4) {
             let block = if full { field } else { &field[..end(field)] };
-            if let Some(f) = self.broadcast(block) {
+            if let Some(f) = self.broadcast(block, text) {
                 return f;
             }
         }
         Frame::Data
     }
 
-    fn broadcast(&mut self, block: &[u8]) -> Option<Frame> {
+    fn broadcast(&mut self, block: &[u8], text: &mut Vec<u8>) -> Option<Frame> {
         let (&head, rest) = block.split_first()?;
         // the first of several blocks: its second byte is a part of their
         // checksum; the addresses are all here
@@ -266,7 +281,7 @@ impl Reader {
         let f = if kind == 2 {
             chat(head, rest)
         } else {
-            addressed(head, rest, kind)
+            addressed(head, rest, kind, text)
         };
         if f.is_some() {
             self.last = kind;
@@ -303,7 +318,7 @@ fn chat(head: u8, rest: &[u8]) -> Option<Frame> {
     }
 }
 
-fn addressed(head: u8, rest: &[u8], kind: u8) -> Option<Frame> {
+fn addressed(head: u8, rest: &[u8], kind: u8, text: &mut Vec<u8>) -> Option<Frame> {
     let mut b = Bits(rest, 0, rest.len() * 8);
     let width = if kind == 1 { 7 } else { 6 };
     let hops = if head & 8 != 0 {
@@ -354,8 +369,10 @@ fn addressed(head: u8, rest: &[u8], kind: u8) -> Option<Frame> {
         while let Some(c) = b.take(bits) {
             n += 1;
             good += usize::from(printable(c));
+            text.push(c as u8);
         }
         if !readable(n, good) {
+            text.clear();
             return None;
         }
     }
@@ -386,7 +403,17 @@ mod tests {
         let mut r = Reader::default();
         let mut body = b"\x00Hello, this is private".to_vec();
         body.push(1);
-        assert_eq!(r.read(&body, 500, 2), Frame::Data);
-        assert_eq!(r.read(&body, 2300, 2), Frame::Data);
+        let mut text = vec![];
+        assert_eq!(r.read(&body, 500, 2, &mut text), Frame::Data);
+        assert_eq!(r.read(&body, 2300, 2, &mut text), Frame::Data);
+        assert!(text.is_empty());
+    }
+
+    #[test]
+    fn payloads() {
+        assert_eq!(payload(b"full\x01"), (&b"full"[..], false));
+        assert_eq!(payload(b"some\x14\0\0\x20"), (&b"some"[..], true));
+        assert_eq!(payload(b"some\x14\0\x14\x02"), (&b"some"[..], false));
+        assert_eq!(payload(b"\0\0\0"), (&b""[..], false));
     }
 }

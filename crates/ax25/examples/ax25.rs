@@ -28,8 +28,16 @@ fn main() {
     for h in &out {
         let f = &h.frame;
         println!(
-            "{:8.2} {:6.0} Hz {:3.0} dB {:3} B {:?} {}>{} {:?} {:?}",
-            h.start, h.freq, h.snr, h.bytes, f.kind, f.from, f.to, f.via, f.position
+            "{:8.2} {:6.0} Hz {:3.0} dB {:3} B {} {}>{} {:?} {:?}",
+            h.start,
+            h.freq,
+            h.snr,
+            h.bytes,
+            f.what(),
+            f.from,
+            f.to,
+            f.via,
+            f.position
         );
     }
     println!(

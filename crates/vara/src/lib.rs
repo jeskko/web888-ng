@@ -2,7 +2,9 @@
 //! Who is on VARA HF: beacons, CQs, calls and the openings of links, with
 //! the stations' call signs and, in beacons, their locators. **Not what
 //! they say**: the bytes of any other frame are dropped here and never leave
-//! the crate, a [`Frame::Data`] is all that is left of them.
+//! the crate, a [`Frame::Data`] and their number is all that is left of them.
+//! The feature `contents` (the browser's build only) has
+//! `Decoder::keep_contents`, off until asked for.
 //!
 //! VARA has no published specification. This follows vara-by-ear (MIT,
 //! Copyright (c) 2026 whatthebaud; `NOTICE-vara-by-ear.md`), which worked

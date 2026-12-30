@@ -951,6 +951,11 @@ pub struct Limits {
     /// limit); beyond it new ones are refused as busy. Admins aren't
     /// counted against it.
     pub max_sessions: usize,
+    /// Listeners may tick "Show data" in the VARA and packet decoders of
+    /// their browser, for tests: what stations send each other, which may
+    /// be private. Otherwise only who is on is shown. The skimmers never
+    /// read it.
+    pub show_data: bool,
 }
 
 impl Default for Limits {
@@ -968,6 +973,7 @@ impl Default for Limits {
             blocked: Vec::new(),
             open_channels: 0,
             max_sessions: 100,
+            show_data: false,
         }
     }
 }

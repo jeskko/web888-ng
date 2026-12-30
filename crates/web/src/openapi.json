@@ -642,6 +642,10 @@
               },
               "daily_minutes": {
                 "type": "integer"
+              },
+              "show_data": {
+                "type": "boolean",
+                "description": "listeners may show what VARA and packet stations send, in the browser's decoders"
               }
             },
             "required": [
@@ -651,7 +655,8 @@
               "per_ip",
               "session_minutes",
               "idle_minutes",
-              "daily_minutes"
+              "daily_minutes",
+              "show_data"
             ],
             "additionalProperties": false,
             "description": "limits: 0 is none"

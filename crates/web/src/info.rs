@@ -114,6 +114,7 @@ async fn info(State(sh): State<Arc<Shared>>, headers: HeaderMap) -> Response {
             "session_minutes": l.session_minutes,
             "idle_minutes": l.idle_minutes,
             "daily_minutes": l.daily_minutes,
+            "show_data": l.show_data,
         },
     }))
     .into_response()

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Who is on VARA HF, from this receiver's audio in this browser (USB):
 // beside the waterfall, the stations heard, the latest first, with where
-// they are and whom they call. Messages aren't decoded.
+// they are and whom they call. What they send each other is shown only with
+// "Show data" (framedata.tsx).
 
 import { N_, t } from "../i18n.ts";
 import { bearing, distanceKm, gridToLatLon } from "../geo.ts";
 import { formatKhz } from "../fmt.ts";
+import { DataBox, DataFrames } from "./framedata.tsx";
 import { VARA_CHANNELS, type VaraStation } from "../vara.ts";
-import { clearVara, mapInfo, pickVara, setVara, st, varaError, varaHeard, varaOn } from "../state.ts";
+import { clearVara, mapInfo, pickVara, setVara, showVaraData, st, varaError, varaFrames, varaHeard, varaOn, varaShow } from "../state.ts";
 
 // i18n: what a VARA (HF data modem) station sent last: CQ and beacon to everybody, a call to one station, the opening of a link
 const KINDS: Record<VaraStation["kind"], string> = {
@@ -51,7 +53,7 @@ function Row({ s, locator }: { s: VaraStation; locator: string }) {
 
 export function VaraPanel() {
   if (!varaOn.value) return null;
-  const { stations, traffic } = varaHeard.value;
+  const { stations, traffic, last } = varaHeard.value;
   const s = st.value;
   const locator = mapInfo.value?.locator ?? "";
   return (
@@ -70,11 +72,12 @@ export function VaraPanel() {
           {stations.length}
         </span>
         {traffic > 0 && (
-          // i18n: VARA data blocks between stations, of which only the number is shown
-          <span class="dim num" title={t("Data blocks between stations: counted, not decoded")}>
+          // i18n: VARA data blocks between stations, of which only the number is shown; {what}: "2300 Hz L4, 88 B"
+          <span class="dim num" title={t("Data blocks between stations. The last: {what}", { what: last })}>
             +{traffic}
           </span>
         )}
+        <DataBox on={varaShow.value} set={showVaraData} />
         <button onClick={clearVara} title={t("Clear the list")}>
           {t("Clear")}
         </button>
@@ -83,11 +86,12 @@ export function VaraPanel() {
         </button>
       </div>
       <div class="spots-list">
+        <DataFrames on={varaShow.value} list={varaFrames.value} />
         {varaError.value && <p class="warn" role="alert">{varaError.value}</p>}
         {s && s.mode !== "usb" && <p class="dim">{t("VARA is decoded in USB.")}</p>}
         {stations.length === 0 ? (
           <p class="dim">
-            {t("Nothing yet. Beacons and calls come minutes apart. The dial must be within 60 Hz of the stations' own. Only who is heard is shown, never what they send each other.")}
+            {t("Nothing yet. Beacons and calls come minutes apart. The dial must be within 60 Hz of the stations' own.")}
           </p>
         ) : (
           stations.map((x) => <Row key={x.key} s={x} locator={locator} />)

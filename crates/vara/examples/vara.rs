@@ -33,8 +33,16 @@ fn main() {
             continue;
         }
         println!(
-            "{:8.2} {:4} level {:2} {:+5.1} Hz {:3.0} dB {:2}/24 {:?}",
-            h.start, h.bandwidth, h.level, h.offset, h.snr, h.pilots, h.frame
+            "{:8.2} {:4} level {:2} {:+5.1} Hz {:3.0} dB {:2}/24 {:3} B{} {:?}",
+            h.start,
+            h.bandwidth,
+            h.level,
+            h.offset,
+            h.snr,
+            h.pilots,
+            h.bytes,
+            if h.compressed { " compressed" } else { "" },
+            h.frame
         );
     }
     println!(

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyPacket, PACKET_KEEP, type PacketFrame } from "../src/packet.ts";
+import { applyPacket, PACKET_KEEP, packetData, type PacketFrame } from "../src/packet.ts";
 import { packetPoints } from "../src/map.ts";
 import { GridBook } from "../src/geo.ts";
 
-const fr = (extra: Partial<PacketFrame> = {}): PacketFrame => ({ t: 10, end: 12, hz: 1700, snr: 5, kind: "beacon", from: "N0CALL-7", to: "APRS", via: null, heard: "N0CALL-7", pos: null, ...extra });
+const fr = (extra: Partial<PacketFrame> = {}): PacketFrame => ({ t: 10, end: 12, hz: 1700, snr: 5, kind: "beacon", from: "N0CALL-7", to: "APRS", via: null, heard: "N0CALL-7", pos: null, what: "UI", bytes: 20, data: null, ...extra });
 const D = 14_101_600;
 
 test("a station is one line per channel, whichever the sideband", () => {
@@ -21,6 +21,14 @@ test("a station is one line per channel, whichever the sideband", () => {
   assert.deepEqual([l.length, l[0].rf], [3, 144_800_000]);
   for (let i = 0; i < PACKET_KEEP; i++) l = applyPacket(l, { frames: [fr({ from: `K${i}ABC` })], now: 16 }, 1400, D, 1);
   assert.equal(l.length, PACKET_KEEP);
+});
+
+test("what they say is apart from the list, and only where it was asked for", () => {
+  const run = { frames: [fr(), fr({ what: "I S3 R5", bytes: 2, data: "6869" })], now: 16 };
+  const l = applyPacket([], run, 1000, D, 1);
+  assert.deepEqual([l[0].what, l[0].bytes], ["I S3 R5", 2]);
+  assert.ok(!JSON.stringify(l).includes("6869"));
+  assert.deepEqual(packetData(run, 1000, D, 1).map((f) => [f.utc, f.rf, f.from, f.to, f.what, f.data]), [[994, 14_103_300, "N0CALL-7", "APRS", "I S3 R5", "6869"]]);
 });
 
 test("on the map: by position, or by another mode's locator", () => {

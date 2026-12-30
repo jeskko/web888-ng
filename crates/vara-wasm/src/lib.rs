@@ -7,12 +7,15 @@
 //! * `vara_buffer(n)`: room for n samples (12 kHz mono f32, USB)
 //! * `vara_push(n)`: runs them through; returns the length of the JSON at
 //!   `vara_output()` when a frame was heard, else 0:
-//!   `{"frames":[...],"now"}`, each `{"t","end","off","snr","bw","kind",
-//!   "from","to","grid","pos"}`: `off` how far off the usual place (Hz),
-//!   `bw` 500, 2300 or 2750 Hz, `kind` "beacon", "cq", "to", "open" (a link
+//!   `{"frames":[...],"now"}`, each `{"t","end","off","snr","bw","level",
+//!   "bytes","compressed","kind","from","to","grid","pos","data"}`: `off`
+//!   how far off the usual place (Hz), `bw` 500, 2300 or 2750 Hz, `bytes`
+//!   how many it carries, `kind` "beacon", "cq", "to", "open" (a link
 //!   opens) or "data" (traffic: only that there was some), the others null
 //!   where not said. Times in s since the reset
 //! * `vara_reset()`: a new stream (after retuning)
+//! * `vara_contents(on)`: whether frames come with what they say, as hex in
+//!   `data` (else null; off at first)
 
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -21,6 +24,7 @@ use web888_vara::{Decoder, Frame, Heard, RATE};
 struct State {
     dec: Decoder,
     samples: u64,
+    contents: bool,
     input: Vec<f32>,
     output: String,
 }
@@ -29,6 +33,7 @@ thread_local! {
     static STATE: RefCell<State> = RefCell::new(State {
         dec: Decoder::default(),
         samples: 0,
+        contents: false,
         input: Vec::new(),
         output: String::new(),
     });
@@ -37,6 +42,24 @@ thread_local! {
 /// (Calls, group names and locators: letters, digits, "-" and "/" only.)
 fn quoted(s: Option<&str>) -> String {
     s.map_or("null".into(), |s| format!("\"{s}\""))
+}
+
+impl State {
+    fn set_contents(&mut self) {
+        #[cfg(any(target_arch = "wasm32", test))]
+        self.dec.keep_contents(self.contents);
+    }
+}
+
+/// What a frame says, in hex: only in the browser (and tests).
+fn data(h: &Heard) -> String {
+    #[cfg(any(target_arch = "wasm32", test))]
+    if !h.content.is_empty() {
+        let hex: String = h.content.iter().map(|b| format!("{b:02x}")).collect();
+        return format!("\"{hex}\"");
+    }
+    let _ = h;
+    "null".into()
 }
 
 /// The JSON of what was heard.
@@ -52,17 +75,21 @@ pub fn to_json(heard: &[Heard], now: f64) -> String {
         };
         let _ = write!(
             s,
-            "{}{{\"t\":{:.2},\"end\":{:.2},\"off\":{:.1},\"snr\":{:.1},\"bw\":{},\"kind\":\"{kind}\",\"from\":{},\"to\":{},\"grid\":{},\"pos\":{}}}",
+            "{}{{\"t\":{:.2},\"end\":{:.2},\"off\":{:.1},\"snr\":{:.1},\"bw\":{},\"level\":{},\"bytes\":{},\"compressed\":{},\"kind\":\"{kind}\",\"from\":{},\"to\":{},\"grid\":{},\"pos\":{},\"data\":{}}}",
             if i > 0 { "," } else { "" },
             h.start,
             h.end,
             h.offset,
             h.snr,
             h.bandwidth,
+            h.level,
+            h.bytes,
+            h.compressed,
             quoted(h.frame.from()),
             quoted(to),
             quoted(h.frame.grid()),
             at.map_or("null".into(), |(a, b)| format!("[{a:.4},{b:.4}]")),
+            data(h),
         );
     }
     let _ = write!(s, "],\"now\":{now:.2}}}");
@@ -101,6 +128,15 @@ pub extern "C" fn vara_reset() {
     STATE.with_borrow_mut(|s| {
         s.dec = Decoder::default();
         s.samples = 0;
+        s.set_contents();
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn vara_contents(on: u32) {
+    STATE.with_borrow_mut(|s| {
+        s.contents = on != 0;
+        s.set_contents();
     });
 }
 
@@ -109,16 +145,10 @@ mod tests {
     use super::*;
     use web888_vara::{level, synth};
 
-    #[test]
-    fn a_beacon() {
+    fn hear(body: &[u8]) -> String {
         let l = &level::levels(500)[1];
         let mut x = vec![0.0; 9000];
-        x.extend(synth::audio(
-            l,
-            &synth::tones(l, &synth::chat(2, "N0CALL", "FN42aa", 23)),
-            0.0,
-            0.1,
-        ));
+        x.extend(synth::audio(l, &synth::tones(l, body), 0.0, 0.1));
         x.extend(vec![0.0; 6000]);
         synth::add_noise(&mut x, synth::sigma(0.1, 5.0), 4);
         let mut last = String::new();
@@ -130,9 +160,32 @@ mod tests {
                 last = STATE.with_borrow(|s| s.output.clone());
             }
         }
+        last
+    }
+
+    #[test]
+    fn a_beacon() {
+        let last = hear(&synth::chat(2, "N0CALL", "FN42aa", 23));
         assert!(
-            last.contains("\"bw\":500,\"kind\":\"beacon\",\"from\":\"N0CALL\",\"to\":null,\"grid\":\"FN42aa\",\"pos\":null}"),
+            last.contains("\"bw\":500,\"level\":2,\"bytes\":19,\"compressed\":false,\"kind\":\"beacon\",\"from\":\"N0CALL\",\"to\":null,\"grid\":\"FN42aa\",\"pos\":null,\"data\":null}"),
             "{last}"
         );
+    }
+
+    #[test]
+    fn contents_only_when_asked_for() {
+        let mut body = b"\x01see you\x14".to_vec();
+        body.resize(23, 0);
+        let none = "\"bytes\":8,\"compressed\":false,\"kind\":\"data\",\"from\":null,\"to\":null,\"grid\":null,\"pos\":null,\"data\":null}";
+        let last = hear(&body);
+        assert!(last.contains(none), "{last}");
+        // (it stays on over a retuning)
+        vara_contents(1);
+        vara_reset();
+        let last = hear(&body);
+        assert!(last.contains("\"data\":\"0173656520796f75\"}"), "{last}");
+        vara_contents(0);
+        let last = hear(&body);
+        assert!(last.contains(none), "{last}");
     }
 }

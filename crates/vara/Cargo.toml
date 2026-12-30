@@ -10,3 +10,8 @@ repository.workspace = true
 num-complex.workspace = true
 rustfft.workspace = true
 web888-fft.workspace = true
+
+[features]
+# What the frames say, for "Show data" in the browser. Only the WebAssembly
+# crate turns it on, and only built for the browser: web888d never has it.
+contents = []

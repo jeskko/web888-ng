@@ -3,7 +3,9 @@
 //! shift, at any place in the passband; 1200 Bd (Bell 202) on VHF FM.
 //! Each frame names its sender, whom it is for and its digipeaters; an APRS
 //! frame may say where its sender is. **Not what they say**: the text of a
-//! frame is dropped here and never leaves the crate.
+//! frame is dropped here and never leaves the crate, but for its length. The
+//! feature `contents` (the browser's build only) has
+//! `Decoder::keep_contents`, off until asked for.
 //!
 //! * [`demod`]: audio to frames with a good checksum.
 //! * [`frame`]: the stations and the position of a frame.

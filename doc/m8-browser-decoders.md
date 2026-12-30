@@ -763,8 +763,8 @@ standard (`crates/ale`, `crates/ale-wasm`).
 
 VARA is a data modem for HF (Winlink mail, the chat program VarAC). Its
 stations name themselves in beacons, CQs and calls and when a link opens. That
-is all this decodes (`crates/vara`, `crates/vara-wasm`): **messages are
-dropped inside the crate**, which only counts them.
+is all the page shows (`crates/vara`, `crates/vara-wasm`): **messages are
+dropped inside the crate**, which only counts them, unless "Show data" is ticked (§2.17).
 
 * **Source**: VARA has no published specification. The method and tables follow
   vara-by-ear (MIT, `NOTICE-vara-by-ear.md`), worked out from
@@ -793,7 +793,7 @@ dropped inside the crate**, which only counts them.
 
 AX.25 packet: APRS beacons, mailboxes and the links between them. As with VARA
 the page shows who is on, whom they call and where they are; **the text of a frame is
-dropped inside the crate** (`crates/ax25`, `crates/ax25-wasm`).
+dropped inside the crate** (`crates/ax25`, `crates/ax25-wasm`), unless "Show data" is ticked (§2.17).
 
 * **The signal**: on HF 300 Bd FSK with 200 Hz shift, on VHF FM 1200 Bd (Bell 202,
   1200/2200 Hz). NRZI, so the sideband doesn't matter. HDLC frames with bit
@@ -858,6 +858,27 @@ call signs only.
 * **Skimmer**: `mode = "pactor"`, [m4](m4-skimmers.md).
 * **Not done**: broadcasts (FEC); whether a call was answered when
   the caller's packet wasn't read.
+
+### 2.17 "Show data": what VARA and packet stations send (2026-12-30)
+
+For checking the decoders against real traffic. A box in the VARA and packet panels, only where
+the owner allows it (`[limits] show_data`, off by default; the page reads it from `/api/info`).
+
+* **Off each time the page is opened**, one box per decoder. It shows frames from then on;
+  nothing is held back to be shown later. Unticked, or with the decoder turned off, what was shown is gone.
+* **It stays in the page:** the frames (the last 100) are in a list of their own (`ui/src/framedata.ts`),
+  not in the list of stations, the map or anything sent to the server.
+* **web888d can't do it:** it is behind the crates' feature `contents`, which only the WebAssembly
+  crates turn on, and only for the wasm32 target, so that a build of the whole workspace doesn't bring it
+  into web888d either; CI checks that. In the browser it is off until `vara_contents(1)` or `ax25_contents(1)`.
+* **What it shows:** text where at least 85 % of it can be read, else hex; control
+  characters and those that turn the text's direction as dots. VARA: the text of what is sent openly, otherwise a frame's bytes
+  without their filling. VARA's compressed text is marked so and left in hex: it takes a list of phrases
+  (vara-by-ear learns it from a recording). Winlink's mail is compressed by the mail programs besides.
+  The PSK and OFDM levels aren't received.
+* **Without the box** the lists show a packet frame's type ("UI", "I S3 R5") and the length of
+  its text, and for VARA's traffic (in the counter's tip) the last frame's bandwidth, level and length. All have a good
+  checksum: others aren't frames.
 
 ## 3. Shared UI
 

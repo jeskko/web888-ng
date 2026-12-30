@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Web Worker: who is on VARA (crates/vara-wasm, vara.wasm) off the
 // page's thread. In: {pcm: Float32Array, gen} (12 kHz mono, USB) or
-// {reset: true} (a new stream). Out: {run: VaraRun, gen} when
+// {reset: true} (a new stream) or {contents: boolean} (whether frames come
+// with what they say). Out: {run: VaraRun, gen} when
 // frames were heard, {error} if it can't load.
 
 import type { VaraRun } from "../vara.ts";
@@ -11,6 +12,7 @@ interface Vara {
   vara_buffer(n: number): number;
   vara_push(n: number): number;
   vara_output(): number;
+  vara_contents(on: number): void;
   vara_reset(): void;
 }
 
@@ -24,6 +26,10 @@ function handle(e: MessageEvent): void {
   const d = e.data;
   if (d?.reset) {
     x.vara_reset();
+    return;
+  }
+  if (d?.contents !== undefined) {
+    x.vara_contents(d.contents ? 1 : 0);
     return;
   }
   const pcm = d?.pcm as Float32Array | undefined;

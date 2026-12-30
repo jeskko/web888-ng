@@ -39,6 +39,13 @@ pub struct Heard {
     pub bandwidth: u16,
     pub level: usize,
     pub pilots: u32,
+    /// Bytes it carries, and whether they are compressed.
+    pub bytes: usize,
+    pub compressed: bool,
+    /// What it says: the text of one sent openly, else the bytes it carries.
+    /// Empty unless asked for ([`Decoder::keep_contents`]).
+    #[cfg(feature = "contents")]
+    pub content: Vec<u8>,
     pub frame: Frame,
 }
 
@@ -216,6 +223,8 @@ pub struct Decoder {
     /// number.
     x: Vec<Complex32>,
     x0: u64,
+    #[cfg(feature = "contents")]
+    keep: bool,
 }
 
 impl Default for Decoder {
@@ -271,7 +280,15 @@ impl Decoder {
             reader: Reader::default(),
             x: vec![],
             x0: 0,
+            #[cfg(feature = "contents")]
+            keep: false,
         }
+    }
+
+    /// Whether frames come with what they say, from the next one on.
+    #[cfg(feature = "contents")]
+    pub fn keep_contents(&mut self, on: bool) {
+        self.keep = on;
     }
 
     pub fn push(&mut self, x: &[f32]) -> Vec<Heard> {
@@ -304,6 +321,10 @@ impl Decoder {
         for h in &mut out {
             h.start += late;
             h.end += late;
+            #[cfg(feature = "contents")]
+            if !self.keep {
+                h.content = vec![];
+            }
         }
         out.sort_by(|a, b| a.start.total_cmp(&b.start));
         out
@@ -407,6 +428,14 @@ impl Finder {
         let l = &self.level;
         self.after = p.start + (STEPS * l.symbols / 2) as u64;
         let t = p.start as f64 / STEPS as f64 / l.spacing();
+        let mut text = vec![];
+        let (frame, payload, compressed) = if l.number == level::CALL {
+            (frame::call(&body), &body[..], false)
+        } else {
+            let f = reader.read(&body, l.bandwidth, l.number, &mut text);
+            let (payload, compressed) = frame::payload(&body);
+            (f, payload, compressed)
+        };
         Some(Heard {
             start: t,
             end: t + l.seconds(),
@@ -415,11 +444,15 @@ impl Finder {
             bandwidth: l.bandwidth,
             level: l.number,
             pilots: p.pilots,
-            frame: if l.number == level::CALL {
-                frame::call(&body)
+            bytes: payload.len(),
+            compressed,
+            #[cfg(feature = "contents")]
+            content: if text.is_empty() {
+                payload.to_vec()
             } else {
-                reader.read(&body, l.bandwidth, l.number)
+                text
             },
+            frame,
         })
     }
 

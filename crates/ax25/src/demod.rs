@@ -122,6 +122,8 @@ pub struct Decoder {
     x: Vec<f32>,
     parts: u64,
     waiting: Vec<Found>,
+    #[cfg(feature = "contents")]
+    keep: bool,
 }
 
 impl Decoder {
@@ -160,7 +162,15 @@ impl Decoder {
             x: vec![],
             parts: 0,
             waiting: vec![],
+            #[cfg(feature = "contents")]
+            keep: false,
         }
+    }
+
+    /// Whether frames come with what they say, from the next one on.
+    #[cfg(feature = "contents")]
+    pub fn keep_contents(&mut self, on: bool) {
+        self.keep = on;
     }
 
     /// The whole of an SSB passband.
@@ -204,6 +214,14 @@ impl Decoder {
     fn heard(&self, f: Found) -> Heard {
         let end = f.end as f64 * self.part as f64 / RATE;
         let step = self.modem.step();
+        #[cfg(feature = "contents")]
+        let f = {
+            let mut f = f;
+            if !self.keep {
+                f.frame.content = vec![];
+            }
+            f
+        };
         Heard {
             start: end - f.symbols as f64 / self.modem.baud(),
             end,

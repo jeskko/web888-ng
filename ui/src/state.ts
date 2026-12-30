@@ -26,9 +26,10 @@ import { applyDgps, type DgpsBeacon, type DgpsRun } from "./dgps.ts";
 import { DRM_HALF, DRM_RATE, drmPart, type DrmStatus } from "./drm.ts";
 import { applyFreedv, FREEDV_RATE, freedvStatus, type FreedvOver, type FreedvStatus } from "./freedv.ts";
 import { applyAle, type AleMsg, type AleRun } from "./ale.ts";
-import { applyPacket, PACKET_MIDDLE, type PacketRun, type PacketStation } from "./packet.ts";
+import { addData, type DataFrame } from "./framedata.ts";
+import { applyPacket, packetData, PACKET_MIDDLE, type PacketRun, type PacketStation } from "./packet.ts";
 import { applyPactor, type PactorCall, type PactorRun } from "./pactor.ts";
-import { applyVara, VARA_NONE, type VaraHeard, type VaraRun } from "./vara.ts";
+import { applyVara, VARA_NONE, varaData, type VaraHeard, type VaraRun } from "./vara.ts";
 import { applyHfdl, hfdlCentre, hfdlChannels, hfdlSymbols, type HfdlMsg, type HfdlRun, type HfdlStation, type HfdlSymbols } from "./hfdl.ts";
 import type { SymDecoder } from "./symbols.ts";
 import { applyJs8, JS8_SUBMODES, type Js8Msg, type Js8Result } from "./js8.ts";
@@ -1576,6 +1577,20 @@ export function pickAle(dial: number): void {
   showAt(dial + 1625, 2000);
 }
 
+// ------------------------------------------- what VARA and packet stations send
+
+/** The owner lets listeners show it (`[limits] show_data`). */
+export const dataAllowed = signal(false);
+
+async function loadDataAllowed(): Promise<void> {
+  try {
+    const r = await fetch(api("api/info"));
+    if (r.ok) dataAllowed.value = ((await r.json()) as { rules: { show_data?: boolean } }).rules.show_data === true;
+  } catch {
+    // not offered until the next opening
+  }
+}
+
 // ---------------------------------------------------------- VARA stations
 
 /** Who is on VARA on the channel this receiver is tuned to (USB), found in
@@ -1588,7 +1603,13 @@ const varaFeed = new JttyFeed();
 let varaKey = "";
 let varaGen = 0;
 let varaDial = 0;
-if (varaOn.value) void loadMapInfo();
+/** "Show data" is ticked: never remembered. The frames since then. */
+export const varaShow = signal(false);
+export const varaFrames = signal<DataFrame[]>([]);
+if (varaOn.value) {
+  void loadMapInfo();
+  void loadDataAllowed();
+}
 
 function varaStart(): Worker {
   const w = decoder("vara-worker.js", varaError);
@@ -1596,6 +1617,7 @@ function varaStart(): Worker {
     const d = e.data as { run?: VaraRun; gen?: number; error?: string };
     if (d.error) varaError.value = d.error;
     if (!d.run || d.gen !== varaGen) return;
+    if (varaShow.value) varaFrames.value = addData(varaFrames.value, varaData(d.run, Date.now() / 1000, varaDial));
     varaHeard.value = applyVara(varaHeard.value, d.run, Date.now() / 1000, varaDial);
   };
   return w;
@@ -1604,7 +1626,10 @@ function varaStart(): Worker {
 function varaAudio(f: AudioFrame): void {
   const s = st.value;
   if (!varaOn.value || !s) return;
-  varaWorker ??= varaStart();
+  if (!varaWorker) {
+    varaWorker = varaStart();
+    if (varaShow.value) varaWorker.postMessage({ contents: true });
+  }
   if (s.mode !== "usb") return;
   const key = `${s.hz}|${s.listen ?? ""}`;
   if (key !== varaKey) {
@@ -1623,6 +1648,8 @@ export function setVara(on: boolean): void {
   save("vara", on ? "1" : "0");
   // the receiver's locator, for distances
   if (on && !mapInfo.value) void loadMapInfo();
+  if (on) void loadDataAllowed();
+  else showVaraData(false);
   if (!on && varaWorker) {
     varaWorker.terminate();
     varaWorker = null;
@@ -1630,7 +1657,15 @@ export function setVara(on: boolean): void {
   }
 }
 
+/** Shows what stations send, from now on; off, what was shown is gone. */
+export function showVaraData(on: boolean): void {
+  varaShow.value = on && dataAllowed.value;
+  varaFrames.value = [];
+  varaWorker?.postMessage({ contents: varaShow.value });
+}
+
 export function clearVara(): void {
+  varaFrames.value = [];
   varaHeard.value = VARA_NONE;
 }
 
@@ -1655,7 +1690,13 @@ let packetKey = "";
 let packetGen = 0;
 let packetDial = 0;
 let packetSign = 1;
-if (packetOn.value) void loadMapInfo();
+/** "Show data" is ticked: never remembered. The frames since then. */
+export const packetShow = signal(false);
+export const packetFrames = signal<DataFrame[]>([]);
+if (packetOn.value) {
+  void loadMapInfo();
+  void loadDataAllowed();
+}
 
 /** Which way the audio goes from the dial in a mode packet is decoded in
  * (FM: the channel is the dial), or null. */
@@ -1669,6 +1710,7 @@ function packetStart(): Worker {
     const d = e.data as { run?: PacketRun; gen?: number; error?: string };
     if (d.error) packetError.value = d.error;
     if (!d.run || d.gen !== packetGen) return;
+    if (packetShow.value) packetFrames.value = addData(packetFrames.value, packetData(d.run, Date.now() / 1000, packetDial, packetSign));
     packetStations.value = applyPacket(packetStations.value, d.run, Date.now() / 1000, packetDial, packetSign);
   };
   return w;
@@ -1677,7 +1719,10 @@ function packetStart(): Worker {
 function packetAudio(f: AudioFrame): void {
   const s = st.value;
   if (!packetOn.value || !s) return;
-  packetWorker ??= packetStart();
+  if (!packetWorker) {
+    packetWorker = packetStart();
+    if (packetShow.value) packetWorker.postMessage({ contents: true });
+  }
   const side = packetSide(s.mode);
   if (side === null) return;
   const key = `${s.hz}|${s.mode}|${s.listen ?? ""}`;
@@ -1698,6 +1743,8 @@ export function setPacket(on: boolean): void {
   save("packet", on ? "1" : "0");
   // the receiver's locator, for distances
   if (on && !mapInfo.value) void loadMapInfo();
+  if (on) void loadDataAllowed();
+  else showPacketData(false);
   if (!on && packetWorker) {
     packetWorker.terminate();
     packetWorker = null;
@@ -1705,7 +1752,15 @@ export function setPacket(on: boolean): void {
   }
 }
 
+/** Shows what stations send, from now on; off, what was shown is gone. */
+export function showPacketData(on: boolean): void {
+  packetShow.value = on && dataAllowed.value;
+  packetFrames.value = [];
+  packetWorker?.postMessage({ contents: packetShow.value });
+}
+
 export function clearPacket(): void {
+  packetFrames.value = [];
   packetStations.value = [];
 }
 

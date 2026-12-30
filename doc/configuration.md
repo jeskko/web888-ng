@@ -62,6 +62,7 @@ hpsdr_channels = 7      # receivers HPSDR may take
 session_minutes = 0     # end a web session after this long; 0: never
 idle_minutes = 0        # ...or after this long without input
 skimmers_yield = true   # skimmers give their channel to web users
+show_data = false       # listeners may show what VARA and packet stations send
 ```
 
 Web users, HPSDR receivers and skimmers share the RX channels. A web user who
@@ -69,6 +70,12 @@ finds them all taken gets the waterfall only, until one frees.
 
 Admins are exempt from the time limits. A notice comes a minute before, and
 the page then offers a Reconnect button rather than reconnecting by itself.
+
+The VARA and packet decoders in the browser show who is on the air, not what they
+send. `show_data = true` adds a **Show data** box to them, for tests. It is off
+each time the page is opened, and what it shows stays in that page. It may be
+private: many countries forbid passing it on or making use of it. The skimmers
+on the receiver never read it, whatever this says.
 
 Users with the same waterfall view share one capture; without the
 channelizer, more distinct views than the two waterfall slots are
