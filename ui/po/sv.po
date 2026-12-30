@@ -3802,6 +3802,10 @@ msgstr "Visa data"
 msgid "compressed"
 msgstr "komprimerat"
 
+#: src/ctl/framedata.tsx:35
+msgid "compressed, not expanded"
+msgstr "komprimerat, inte uppackat"
+
 #: src/ctl/framedata.tsx:46 src/ctl/framedata.tsx:47 src/ctl/licences.tsx:179
 msgid "Data"
 msgstr "Data"

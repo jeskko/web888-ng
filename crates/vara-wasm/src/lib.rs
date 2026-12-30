@@ -8,14 +8,15 @@
 //! * `vara_push(n)`: runs them through; returns the length of the JSON at
 //!   `vara_output()` when a frame was heard, else 0:
 //!   `{"frames":[...],"now"}`, each `{"t","end","off","snr","bw","level",
-//!   "bytes","compressed","kind","from","to","grid","pos","data"}`: `off`
+//!   "bytes","compressed","kind","from","to","grid","pos","data","expanded"}`: `off`
 //!   how far off the usual place (Hz), `bw` 500, 2300 or 2750 Hz, `bytes`
 //!   how many it carries, `kind` "beacon", "cq", "to", "open" (a link
 //!   opens) or "data" (traffic: only that there was some), the others null
 //!   where not said. Times in s since the reset
 //! * `vara_reset()`: a new stream (after retuning)
 //! * `vara_contents(on)`: whether frames come with what they say, as hex in
-//!   `data` (else null; off at first)
+//!   `data` (else null; off at first); `expanded` with a compressed one's
+//!   text there
 
 use std::cell::RefCell;
 use std::fmt::Write;
@@ -51,15 +52,15 @@ impl State {
     }
 }
 
-/// What a frame says, in hex: only in the browser (and tests).
+/// What a frame says, in hex, and whether it was expanded: only in the browser (and tests).
 fn data(h: &Heard) -> String {
     #[cfg(any(target_arch = "wasm32", test))]
     if !h.content.is_empty() {
         let hex: String = h.content.iter().map(|b| format!("{b:02x}")).collect();
-        return format!("\"{hex}\"");
+        return format!("\"data\":\"{hex}\",\"expanded\":{}", h.expanded);
     }
     let _ = h;
-    "null".into()
+    "\"data\":null,\"expanded\":false".into()
 }
 
 /// The JSON of what was heard.
@@ -75,7 +76,7 @@ pub fn to_json(heard: &[Heard], now: f64) -> String {
         };
         let _ = write!(
             s,
-            "{}{{\"t\":{:.2},\"end\":{:.2},\"off\":{:.1},\"snr\":{:.1},\"bw\":{},\"level\":{},\"bytes\":{},\"compressed\":{},\"kind\":\"{kind}\",\"from\":{},\"to\":{},\"grid\":{},\"pos\":{},\"data\":{}}}",
+            "{}{{\"t\":{:.2},\"end\":{:.2},\"off\":{:.1},\"snr\":{:.1},\"bw\":{},\"level\":{},\"bytes\":{},\"compressed\":{},\"kind\":\"{kind}\",\"from\":{},\"to\":{},\"grid\":{},\"pos\":{},{}}}",
             if i > 0 { "," } else { "" },
             h.start,
             h.end,
@@ -167,23 +168,50 @@ mod tests {
     fn a_beacon() {
         let last = hear(&synth::chat(2, "N0CALL", "FN42aa", 23));
         assert!(
-            last.contains("\"bw\":500,\"level\":2,\"bytes\":19,\"compressed\":false,\"kind\":\"beacon\",\"from\":\"N0CALL\",\"to\":null,\"grid\":\"FN42aa\",\"pos\":null,\"data\":null}"),
+            last.contains("\"bw\":500,\"level\":2,\"bytes\":19,\"compressed\":false,\"kind\":\"beacon\",\"from\":\"N0CALL\",\"to\":null,\"grid\":\"FN42aa\",\"pos\":null,\"data\":null,\"expanded\":false}"),
             "{last}"
         );
+    }
+
+    #[test]
+    fn compressed_text() {
+        let mut body = vec![
+            0x3b, 0x73, 0x18, 0xfd, 0xfa, 0x69, 0xe3, 0x9e, 0x16, 0x43, 0xee, 0x5e, 0x9e, 0xee,
+            0xc6, 0xd6, 0x2e, 0x29, 0xa0, 0x14,
+        ];
+        body.resize(22, 0);
+        body.push(0x20);
+        vara_contents(1);
+        let last = hear(&body);
+        let hex: String = b"Hello test, 73 de N0CALL\r"
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        let want = format!("\"data\":\"{hex}\",\"expanded\":true}}");
+        assert!(
+            last.contains("\"compressed\":true") && last.contains(&want),
+            "{last}"
+        );
+        vara_contents(0);
+        let last = hear(&body);
+        assert!(last.contains("\"data\":null,\"expanded\":false}"), "{last}");
     }
 
     #[test]
     fn contents_only_when_asked_for() {
         let mut body = b"\x01see you\x14".to_vec();
         body.resize(23, 0);
-        let none = "\"bytes\":8,\"compressed\":false,\"kind\":\"data\",\"from\":null,\"to\":null,\"grid\":null,\"pos\":null,\"data\":null}";
+        let none = "\"bytes\":8,\"compressed\":false,\"kind\":\"data\",\"from\":null,\"to\":null,\"grid\":null,\"pos\":null,\"data\":null,\"expanded\":false}";
         let last = hear(&body);
         assert!(last.contains(none), "{last}");
         // (it stays on over a retuning)
         vara_contents(1);
         vara_reset();
         let last = hear(&body);
-        assert!(last.contains("\"data\":\"0173656520796f75\"}"), "{last}");
+        assert!(
+            last.contains("\"data\":\"0173656520796f75\",\"expanded\":false}"),
+            "{last}"
+        );
         vara_contents(0);
         let last = hear(&body);
         assert!(last.contains(none), "{last}");

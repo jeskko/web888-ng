@@ -31,6 +31,8 @@ export interface VaraFrame {
   pos: [number, number] | null;
   /** What it says, in hex: only when asked for. */
   data: string | null;
+  /** It is compressed and `data` is its text. */
+  expanded: boolean;
 }
 
 export interface VaraRun {
@@ -105,7 +107,7 @@ export const varaWhat = (f: VaraFrame) => `${f.bw} Hz L${f.level}`;
 /** What the frames say, where it was asked for. */
 export function varaData(run: VaraRun, now: number, dial: number): Omit<DataFrame, "key">[] {
   return run.frames.flatMap((f) =>
-    f.data ? [{ utc: now - (run.now - f.t), rf: Math.round(dial + f.off), from: f.from, to: f.to, what: varaWhat(f), bytes: f.bytes, compressed: f.compressed, data: f.data }] : [],
+    f.data ? [{ utc: now - (run.now - f.t), rf: Math.round(dial + f.off), from: f.from, to: f.to, what: varaWhat(f), bytes: f.bytes, compressed: f.compressed, expanded: f.expanded, data: f.data }] : [],
   );
 }
 

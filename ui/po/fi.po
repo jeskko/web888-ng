@@ -3802,6 +3802,10 @@ msgstr "Näytä data"
 msgid "compressed"
 msgstr "pakattu"
 
+#: src/ctl/framedata.tsx:35
+msgid "compressed, not expanded"
+msgstr "pakattu, ei purettu"
+
 #: src/ctl/framedata.tsx:46 src/ctl/framedata.tsx:47 src/ctl/licences.tsx:179
 msgid "Data"
 msgstr "Tiedonsiirto"

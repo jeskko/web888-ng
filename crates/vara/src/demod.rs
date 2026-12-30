@@ -42,10 +42,13 @@ pub struct Heard {
     /// Bytes it carries, and whether they are compressed.
     pub bytes: usize,
     pub compressed: bool,
-    /// What it says: the text of one sent openly, else the bytes it carries.
-    /// Empty unless asked for ([`Decoder::keep_contents`]).
+    /// What it says: the text of one sent openly or compressed, else the
+    /// bytes it carries. Empty unless asked for ([`Decoder::keep_contents`]).
     #[cfg(feature = "contents")]
     pub content: Vec<u8>,
+    /// It is compressed and `content` is its text.
+    #[cfg(feature = "contents")]
+    pub expanded: bool,
     pub frame: Frame,
 }
 
@@ -324,6 +327,7 @@ impl Decoder {
             #[cfg(feature = "contents")]
             if !self.keep {
                 h.content = vec![];
+                h.expanded = false;
             }
         }
         out.sort_by(|a, b| a.start.total_cmp(&b.start));
@@ -436,6 +440,12 @@ impl Finder {
             let (payload, compressed) = frame::payload(&body);
             (f, payload, compressed)
         };
+        #[cfg(feature = "contents")]
+        let expanded = compressed && text.is_empty() && {
+            let whole = crate::phrases::expand(payload);
+            text = whole.unwrap_or_default();
+            !text.is_empty()
+        };
         Some(Heard {
             start: t,
             end: t + l.seconds(),
@@ -452,6 +462,8 @@ impl Finder {
             } else {
                 text
             },
+            #[cfg(feature = "contents")]
+            expanded,
             frame,
         })
     }

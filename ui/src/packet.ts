@@ -98,6 +98,6 @@ export function applyPacket(prev: PacketStation[], run: PacketRun, now: number, 
 /** What the frames say, where it was asked for. */
 export function packetData(run: PacketRun, now: number, dial: number, side: number): Omit<DataFrame, "key">[] {
   return run.frames.flatMap((f) =>
-    f.data ? [{ utc: now - (run.now - f.t), rf: dial + side * f.hz, from: f.from, to: f.to, what: f.what, bytes: f.bytes, compressed: false, data: f.data }] : [],
+    f.data ? [{ utc: now - (run.now - f.t), rf: dial + side * f.hz, from: f.from, to: f.to, what: f.what, bytes: f.bytes, compressed: false, expanded: false, data: f.data }] : [],
   );
 }

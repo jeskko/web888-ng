@@ -5,7 +5,7 @@ import { applyVara, VARA_KEEP, VARA_NONE, varaBase, varaData, type VaraFrame } f
 import { varaPoints } from "../src/map.ts";
 import { GridBook } from "../src/geo.ts";
 
-const fr = (extra: Partial<VaraFrame> = {}): VaraFrame => ({ t: 10, end: 15, off: 0, snr: 5, bw: 500, kind: "beacon", from: "N0CALL", to: null, grid: "FN42aa", pos: null, level: 2, bytes: 19, compressed: false, data: null, ...extra });
+const fr = (extra: Partial<VaraFrame> = {}): VaraFrame => ({ t: 10, end: 15, off: 0, snr: 5, bw: 500, kind: "beacon", from: "N0CALL", to: null, grid: "FN42aa", pos: null, level: 2, bytes: 19, compressed: false, data: null, expanded: false, ...extra });
 const D = 14_105_000;
 
 test("a station is one line per dial; traffic is counted", () => {
@@ -22,11 +22,11 @@ test("a station is one line per dial; traffic is counted", () => {
 });
 
 test("what they say is apart from the list, and only where it was asked for", () => {
-  const run = { frames: [fr(), fr({ kind: "data", from: null, grid: null, level: 4, bw: 2300, bytes: 5, compressed: true, data: "48656c6c6f" })], now: 16 };
+  const run = { frames: [fr(), fr({ kind: "data", from: null, grid: null, level: 4, bw: 2300, bytes: 5, compressed: true, expanded: true, data: "48656c6c6f" })], now: 16 };
   const h = applyVara(VARA_NONE, run, 1000, D);
   assert.equal(h.last, "2300 Hz L4, 5 B");
   assert.ok(!JSON.stringify(h).includes("48656c6c6f"));
-  assert.deepEqual(varaData(run, 1000, D), [{ utc: 994, rf: D, from: null, to: null, what: "2300 Hz L4", bytes: 5, compressed: true, data: "48656c6c6f" }]);
+  assert.deepEqual(varaData(run, 1000, D), [{ utc: 994, rf: D, from: null, to: null, what: "2300 Hz L4", bytes: 5, compressed: true, expanded: true, data: "48656c6c6f" }]);
 });
 
 test("on the map: by locator, by position, or by another mode's locator", () => {

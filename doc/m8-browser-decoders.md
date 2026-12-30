@@ -873,8 +873,10 @@ the owner allows it (`[limits] show_data`, off by default; the page reads it fro
   into web888d either; CI checks that. In the browser it is off until `vara_contents(1)` or `ax25_contents(1)`.
 * **What it shows:** text where at least 85 % of it can be read, else hex; control
   characters and those that turn the text's direction as dots. VARA: the text of what is sent openly, otherwise a frame's bytes
-  without their filling. VARA's compressed text is marked so and left in hex: it takes a list of phrases
-  (vara-by-ear learns it from a recording). Winlink's mail is compressed by the mail programs besides.
+  without their filling. VARA's compressed text is expanded (`phrases.rs`): codes of up to ten bits for letters and phrases, in
+  eight books, 515 in all. The list was learned with vara-by-ear's learner from its own recording (MIT), whose
+  messages are the test. A frame that doesn't expand whole is shown as it is, in hex.
+  Winlink's mail is compressed by the mail programs besides, and stays unreadable.
   The PSK and OFDM levels aren't received.
 * **Without the box** the lists show a packet frame's type ("UI", "I S3 R5") and the length of
   its text, and for VARA's traffic (in the counter's tip) the last frame's bandwidth, level and length. All have a good

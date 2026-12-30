@@ -3970,6 +3970,10 @@ msgstr ""
 msgid "compressed"
 msgstr ""
 
+#: src/ctl/framedata.tsx:35
+msgid "compressed, not expanded"
+msgstr ""
+
 #: src/ctl/framedata.tsx:46 src/ctl/framedata.tsx:47 src/ctl/licences.tsx:179
 msgid "Data"
 msgstr ""

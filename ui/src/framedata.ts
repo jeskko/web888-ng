@@ -15,6 +15,8 @@ export interface DataFrame {
   what: string;
   bytes: number;
   compressed: boolean;
+  /** It was, and `data` is its text. */
+  expanded: boolean;
   /** What it carries, in hex. */
   data: string;
 }

@@ -2,7 +2,9 @@
 
 `crates/vara` follows vara-by-ear (https://github.com/whatthebaud/vara-by-ear,
 commit 39a44cf6b509f615146f44797affc557debb9d03): the generator, the level
-tables, the search by pilot tones and the frame layouts. Its licence:
+tables, the search by pilot tones and the frame layouts. The list of phrases for
+compressed text (`src/phrases.txt`) was learned with its `learn_phrases.py` from its
+`lessons.flac`, whose messages are a test (`tests/phrases.txt`). Its licence:
 
 MIT License
 

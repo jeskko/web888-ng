@@ -15,11 +15,14 @@
 //! * [`turbo`]: the turbo code.
 //! * [`demod`]: audio to frames with a good checksum.
 //! * [`frame`]: the stations a frame names.
+//! * `phrases` (with `contents`): the text of compressed frames.
 //! * [`synth`]: frames for tests.
 
 pub mod demod;
 pub mod frame;
 pub mod level;
+#[cfg(feature = "contents")]
+pub mod phrases;
 pub mod rnd;
 pub mod synth;
 pub mod turbo;

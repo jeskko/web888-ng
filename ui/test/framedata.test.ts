@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { addData, DATA_KEEP, readable, type DataFrame } from "../src/framedata.ts";
 
 const hex = (s: string | number[]) => Buffer.from(typeof s === "string" ? Buffer.from(s) : Uint8Array.from(s)).toString("hex");
-const f = (data: string): Omit<DataFrame, "key"> => ({ utc: 1, rf: 2, from: null, to: null, what: "UI", bytes: 1, compressed: false, data });
+const f = (data: string): Omit<DataFrame, "key"> => ({ utc: 1, rf: 2, from: null, to: null, what: "UI", bytes: 1, compressed: false, expanded: false, data });
 
 test("text as text, the rest in hex", () => {
   assert.deepEqual(readable(hex("Hello\r\nyou\r")), { text: "Hello\nyou\n", hex: false });

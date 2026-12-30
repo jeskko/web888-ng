@@ -32,7 +32,7 @@ function Frame({ f }: { f: DataFrame }) {
           </>
         )}
         <span class="dim num">
-          {f.what} · {f.bytes} B{f.compressed && ` · ${t("compressed")}`}
+          {f.what} · {f.bytes} B{f.compressed && ` · ${f.expanded ? t("compressed") : t("compressed, not expanded")}`}
         </span>
       </div>
       <pre class={hex ? "rtty-text dim" : "rtty-text"}>{text}</pre>
