@@ -759,6 +759,36 @@ standard (`crates/ale`, `crates/ale-wasm`).
 * **Not done**: LQA and scheduling fields spelled out, linking protection
   (encrypted words), 3G and 4G ALE.
 
+### 2.14 VARA HF: who is on (new): done (2026-12-30)
+
+VARA is a data modem for HF (Winlink mail, the chat program VarAC). Its
+stations name themselves in beacons, CQs and calls and when a link opens. That
+is all this decodes (`crates/vara`, `crates/vara-wasm`): **messages are
+dropped inside the crate**, which only counts them.
+
+* **Source**: VARA has no published specification. The method and tables follow
+  vara-by-ear (MIT, `NOTICE-vara-by-ear.md`), worked out from
+  recordings. A later VARA could change them; then nothing decodes (the
+  checksum keeps it from being wrong).
+* **The signal**: the levels that send one tone at a time (500 Hz levels 1 to
+  3 and the frame after a CQ, 2300 and 2750 Hz levels 1 to 4). 23 to 94 Bd, 8 or 16 tones
+  that hop by a table, 24 pilot tones, a turbo code (rate 1/3 or 1/2), a whitening
+  sequence and CRC-16. Everything is drawn from a 24-bit generator with
+  two starting values. The PSK and OFDM levels carry only traffic, except a 500 Hz
+  link's opening (level 4, PSK): not done.
+* **Finding it** (`demod.rs`): a spectrum every eighth of a symbol. For each
+  start and offset (±60 Hz) the pilots that are the strongest of their
+  symbol's tones are counted; from 13 of 24 the frame is decoded.
+* **What is shown** (`frame.rs`): beacon and CQ (call, locator), sent openly to a station
+  or group (both calls; an APRS report's position), a link's opening (the caller).
+* **Sensitivity** (synthetic, dB in 2500 Hz, half decoded): beacon −12.5, call after a CQ
+  −15, a 2300 Hz link's opening −7. Two hours of noise gave no frame.
+* **Real signals**: in 60 minutes of recordings (80, 40, 20 m) the same
+  stations and frames as vara-by-ear, at the same times. 10 minutes took 10 s natively, all three bandwidths.
+* **Page**: VARA in the Decoders list: a line per station and dial, with
+  distance, and on the map. `ui/tools/cdp/vara.mjs` is its page test.
+* **Not done**: a skimmer, the 500 Hz link's opening, connect requests (tones that only fit a list of known calls).
+
 ## 3. Shared UI
 
 * A decoder panel the text decoders share (CW, RTTY, NAVTEX, JTTY), and

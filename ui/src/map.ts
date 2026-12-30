@@ -9,6 +9,7 @@ import { bandOf } from "./bands.ts";
 import type { DigiRow } from "./digi.ts";
 import { shortName, type HfdlMsg, type HfdlStation } from "./hfdl.ts";
 import { JS8_DIALS, type Js8Msg } from "./js8.ts";
+import { varaBase, type VaraStation } from "./vara.ts";
 import { ftxSender, GridBook, gridToLatLon, wsprSender, type LatLon } from "./geo.ts";
 import type { Spot } from "./proto.ts";
 import type { Tune } from "./markers.ts";
@@ -18,7 +19,7 @@ export type Layer = "skimmer" | "browser" | "dx";
 /** name and title are N_ marks: translate with t() where shown. */
 export const LAYERS: { id: Layer; name: string; title: string }[] = [
   { id: "skimmer", name: N_("Skimmers"), title: N_("This receiver's FT8/FT4/FT2/WSPR/JS8 skimmers: senders with a known locator") },
-  { id: "browser", name: N_("Browser"), title: N_("What this browser decoded: FT8/FT4/FT2/WSPR and JS8 senders with a known locator, HFDL aircraft positions and ground stations") },
+  { id: "browser", name: N_("Browser"), title: N_("What this browser decoded: FT8/FT4/FT2/WSPR, JS8 and VARA senders with a known locator, HFDL aircraft positions and ground stations") },
   { id: "dx", name: N_("DX spots"), title: N_("Live DX cluster spots (Spothole), from the spotter to the station") },
 ];
 
@@ -250,6 +251,35 @@ export function js8Points(msgs: Js8Msg[], book: GridBook, rx: LatLon | null, old
       snr: m.snr,
       text: m.text,
       tune: dial ? { hz: dial.hz, mode: "usb" } : undefined,
+    });
+  }
+  return latestEach(out);
+}
+
+/** Stations heard on VARA since `oldest` that said where they are (or
+ * whose locator `book` knows from any mode). */
+export function varaPoints(stations: VaraStation[], book: GridBook, rx: LatLon | null, oldest: number): MapPoint[] {
+  const out: MapPoint[] = [];
+  for (const s of stations) {
+    const call = varaBase(s.call);
+    if (s.grid && place(s.grid)) book.note(call, s.grid);
+    if (s.utc < oldest) continue;
+    const grid = s.grid ?? book.get(call);
+    const pos = s.pos ?? place(grid);
+    if (!pos) continue;
+    out.push({
+      layer: "browser",
+      call: s.call,
+      pos,
+      from: rx,
+      grid,
+      band: browserBand(s.rf),
+      mode: "VARA",
+      t: s.utc,
+      hz: s.rf,
+      snr: s.snr,
+      text: s.to ? `${s.call} → ${s.to}` : s.kind === "cq" ? `CQ ${s.call}` : s.call,
+      tune: { hz: s.rf, mode: "usb" },
     });
   }
   return latestEach(out);

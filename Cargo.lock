@@ -2098,6 +2098,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "web888-vara"
+version = "0.28.0"
+dependencies = [
+ "num-complex",
+ "rustfft",
+]
+
+[[package]]
+name = "web888-vara-wasm"
+version = "0.28.0"
+dependencies = [
+ "web888-vara",
+]
+
+[[package]]
 name = "web888-web"
 version = "0.28.0"
 dependencies = [

@@ -31,6 +31,7 @@ import { DgpsPanel } from "./ctl/dgps.tsx";
 import { DrmPanel } from "./ctl/drm.tsx";
 import { FreedvPanel } from "./ctl/freedv.tsx";
 import { AlePanel } from "./ctl/ale.tsx";
+import { VaraPanel } from "./ctl/vara.tsx";
 import { HfdlPanel } from "./ctl/hfdl.tsx";
 import { Js8Panel } from "./ctl/js8.tsx";
 import { ImgPanel } from "./ctl/img.tsx";
@@ -211,6 +212,7 @@ function App() {
         <TcPanel />
         <HfdlPanel />
         <AlePanel />
+        <VaraPanel />
         <FreedvPanel />
         <DrmPanel />
         <Js8Panel />

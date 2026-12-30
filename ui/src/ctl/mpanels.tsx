@@ -19,6 +19,7 @@ import { DigiPanel } from "./digi.tsx";
 import { DrmPanel } from "./drm.tsx";
 import { FreedvPanel } from "./freedv.tsx";
 import { AlePanel } from "./ale.tsx";
+import { VaraPanel } from "./vara.tsx";
 import { HfdlPanel } from "./hfdl.tsx";
 import { ImgPanel } from "./img.tsx";
 import { Js8Panel } from "./js8.tsx";
@@ -40,6 +41,7 @@ const PANELS: Record<string, ComponentType> = {
   DGPS: DgpsPanel,
   HFDL: HfdlPanel,
   ALE: AlePanel,
+  VARA: VaraPanel,
   FreeDV: FreedvPanel,
   DRM: DrmPanel,
   "FAX/SSTV": ImgPanel,

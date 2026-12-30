@@ -114,6 +114,7 @@ Legend: ✓ has it, ~ partly, ✗ no, – not applicable.
 | Time codes (DCF77, MSF, WWVB, …) | ✓ | ✓ | ✗ | ✓ DCF77, MSF, TDF, RBU, DCF39, WWVB, JJY, BPC, WWV/WWVH, in the browser and on the unit (they set its clock) | – |
 | DGPS beacons (RTCM SC-104) | ✗ | ✗ | ✗ | ✓ in the browser (v0.18.0) | – |
 | HFDL | ✓ (opt.) | ✓ | ✓ | ✓ in the browser (own decoder), aircraft on the map | – |
+| VARA HF stations | ✗ | ✗ | ✗ | ✓ in the browser: beacons, CQs, calls, link openings; not the messages (2026-12-30) | – |
 | ALE 2G | ✓ | ✓ | ✗ | ✓ in the browser: calls, soundings, AMD and DTM messages (2026-12-29) | – |
 | AIS, ACARS (VHF airband mode) | ✓ | ✗ | ✓ | ✗ (ACARS 131.5 MHz is in the VHF range; AIS 162 MHz is not, at 98.304 MHz) | with **V** |
 | MFSK (digi_modes), STANAG-4285, Loran-C, IBP scan | ✓ | ✓ | ~ | ✗ | omit (IBP: maybe as a UI tool) |

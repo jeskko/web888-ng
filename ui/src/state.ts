@@ -26,6 +26,7 @@ import { applyDgps, type DgpsBeacon, type DgpsRun } from "./dgps.ts";
 import { DRM_HALF, DRM_RATE, drmPart, type DrmStatus } from "./drm.ts";
 import { applyFreedv, FREEDV_RATE, freedvStatus, type FreedvOver, type FreedvStatus } from "./freedv.ts";
 import { applyAle, type AleMsg, type AleRun } from "./ale.ts";
+import { applyVara, VARA_NONE, type VaraHeard, type VaraRun } from "./vara.ts";
 import { applyHfdl, hfdlCentre, hfdlChannels, hfdlSymbols, type HfdlMsg, type HfdlRun, type HfdlStation, type HfdlSymbols } from "./hfdl.ts";
 import type { SymDecoder } from "./symbols.ts";
 import { applyJs8, JS8_SUBMODES, type Js8Msg, type Js8Result } from "./js8.ts";
@@ -338,6 +339,7 @@ export function connect(): void {
       tcAudio(f);
       hfdlAudio(f);
       aleAudio(f);
+      varaAudio(f);
       js8Audio(f);
       imgAudio(f);
       digiAudio(f);
@@ -1568,6 +1570,72 @@ export function pickAle(dial: number): void {
   tune(dial);
   setModePassband("usb", 300, 2900);
   showAt(dial + 1625, 2000);
+}
+
+// ---------------------------------------------------------- VARA stations
+
+/** Who is on VARA on the channel this receiver is tuned to (USB), found in
+ * this browser (remembered). */
+export const varaOn = signal(load("vara") === "1");
+export const varaHeard = signal<VaraHeard>(VARA_NONE);
+export const varaError = signal("");
+let varaWorker: Worker | null = null;
+const varaFeed = new JttyFeed();
+let varaKey = "";
+let varaGen = 0;
+let varaDial = 0;
+if (varaOn.value) void loadMapInfo();
+
+function varaStart(): Worker {
+  const w = decoder("vara-worker.js", varaError);
+  w.onmessage = (e: MessageEvent) => {
+    const d = e.data as { run?: VaraRun; gen?: number; error?: string };
+    if (d.error) varaError.value = d.error;
+    if (!d.run || d.gen !== varaGen) return;
+    varaHeard.value = applyVara(varaHeard.value, d.run, Date.now() / 1000, varaDial);
+  };
+  return w;
+}
+
+function varaAudio(f: AudioFrame): void {
+  const s = st.value;
+  if (!varaOn.value || !s) return;
+  varaWorker ??= varaStart();
+  if (s.mode !== "usb") return;
+  const key = `${s.hz}|${s.listen ?? ""}`;
+  if (key !== varaKey) {
+    // retuned: a new stream
+    varaKey = key;
+    varaGen++;
+    varaDial = s.hz;
+    varaWorker.postMessage({ reset: true });
+  }
+  const pcm = varaFeed.push(f.pcm, f.rate, f.stereo);
+  varaWorker.postMessage({ pcm, gen: varaGen }, [pcm.buffer]);
+}
+
+export function setVara(on: boolean): void {
+  varaOn.value = on;
+  save("vara", on ? "1" : "0");
+  // the receiver's locator, for distances
+  if (on && !mapInfo.value) void loadMapInfo();
+  if (!on && varaWorker) {
+    varaWorker.terminate();
+    varaWorker = null;
+    varaKey = "";
+  }
+}
+
+export function clearVara(): void {
+  varaHeard.value = VARA_NONE;
+}
+
+/** A calling channel was picked: USB with the dial there, a passband over
+ * a 2300 Hz link, in view. */
+export function pickVara(dial: number): void {
+  tune(dial);
+  setModePassband("usb", 200, 2800);
+  showAt(dial + 1500, 2300);
 }
 
 // ---------------------------------------------------------- FreeDV
@@ -3010,6 +3078,7 @@ export const decodersOnAudio = computed(
     tcOn.value ||
     hfdlOn.value ||
     aleOn.value ||
+    varaOn.value ||
     freedvOn.value ||
     js8On.value ||
     imgOn.value ||

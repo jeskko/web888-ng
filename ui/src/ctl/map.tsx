@@ -26,10 +26,10 @@ import { feature } from "topojson-client";
 import type { Topology } from "topojson-specification";
 import { formatKhz } from "../fmt.ts";
 import { bearing, distanceKm, gridToLatLon, latLonToGrid, subsolar, GridBook, type LatLon } from "../geo.ts";
-import { bandColour, bandsOf, browserPoints, dxPoints, heardTimes, hfdlPoints, js8Points, LAYERS, skimmerPoints, type Layer, type MapPoint } from "../map.ts";
+import { bandColour, bandsOf, browserPoints, dxPoints, heardTimes, hfdlPoints, js8Points, varaPoints, LAYERS, skimmerPoints, type Layer, type MapPoint } from "../map.ts";
 import { utcTime } from "../spots.ts";
 import { rowAction } from "../a11y.ts";
-import { api, st, digiRows, hfdlMsgs, hfdlStations, js8Msgs, mapDx, mapInfo, mapOpen, mapOpts, pickMapPoint, setMapOpts, showMap, spots, type MapOpts } from "../state.ts";
+import { api, st, digiRows, hfdlMsgs, hfdlStations, js8Msgs, mapDx, mapInfo, mapOpen, mapOpts, pickMapPoint, setMapOpts, showMap, spots, varaHeard, type MapOpts } from "../state.ts";
 
 const AGES = [5, 15, 30, 60, 180];
 /** Lines drawn at most (the newest), and while dragging. */
@@ -270,6 +270,7 @@ export function MapPanel() {
   const rows = digiRows.value;
   const dxs = mapDx.value;
   const js8 = js8Msgs.value;
+  const vara = varaHeard.value.stations;
   const hfdl = hfdlMsgs.value;
   const gss = hfdlStations.value;
   const tick = now.value;
@@ -283,12 +284,12 @@ export function MapPanel() {
     const heard = heardTimes(sp, rows);
     const lists: [Layer, MapPoint[]][] = [
       ["skimmer", skimmerPoints(sp, book.current, rx, oldest, heard)],
-      ["browser", [...browserPoints(rows, book.current, rx, oldest, heard), ...js8Points(js8, book.current, rx, oldest), ...hfdlPoints(hfdl, gss, rx, oldest)]],
+      ["browser", [...browserPoints(rows, book.current, rx, oldest, heard), ...js8Points(js8, book.current, rx, oldest), ...varaPoints(vara, book.current, rx, oldest), ...hfdlPoints(hfdl, gss, rx, oldest)]],
       ["dx", dxPoints(dxs, oldest)],
     ];
     for (const [id, list] of lists) if (o.layers.includes(id)) out.push(...list);
     return out;
-  }, [open, sp, rows, dxs, js8, hfdl, gss, tick, o, rxKey]);
+  }, [open, sp, rows, dxs, js8, vara, hfdl, gss, tick, o, rxKey]);
   const bands = useMemo(() => bandsOf(all), [all]);
   const points = useMemo(() => (o.band ? all.filter((p) => p.band === o.band) : all.slice()).sort((a, b) => a.t - b.t), [all, o.band]);
 
