@@ -368,6 +368,8 @@ impl Decoder {
 
     /// A call is read at many places and starts at once: takes the clearest.
     fn settle(&mut self, out: &mut Vec<Heard>) {
+        // (robust ones are shorter, and known sooner)
+        self.waiting.sort_by_key(|g| g.at);
         while let Some(f) = self.waiting.first() {
             // (when all of what begins about then has come)
             let over = |g: &Found| {
@@ -405,7 +407,10 @@ impl Decoder {
         let (start, end) = (f.at as f64 / HZ, (f.at + LONG) as f64 / HZ);
         // the same place, and on its beat
         let near = |r: &Run| {
-            let since = f.at - r.last;
+            // (they don't always settle in order)
+            let Some(since) = f.at.checked_sub(r.last) else {
+                return false;
+            };
             r.place.abs_diff(f.place) <= 2
                 && since < 12 * CYCLE
                 && [CYCLE, CYCLE_LONG]
