@@ -94,7 +94,8 @@ GPL-3.0-or-later ([COPYING](COPYING)). Code ported from RaspSDR/server
 (Apache-2.0) and VOACAP's coefficient data, which keep their own status:
 [NOTICE-hfcast.md](NOTICE-hfcast.md). The FreeDV decoder contains RADE
 (BSD 2-Clause) and libopus's FARGAN (BSD 3-Clause):
-[NOTICE-rade.md](NOTICE-rade.md). VARA stations follow vara-by-ear (MIT): [NOTICE-vara-by-ear.md](NOTICE-vara-by-ear.md). DRM's sound is decoded by libxaac
+[NOTICE-rade.md](NOTICE-rade.md). RSID's codes and mode numbers are fldigi's (GPL-3.0-or-later).
+VARA stations follow vara-by-ear (MIT): [NOTICE-vara-by-ear.md](NOTICE-vara-by-ear.md). DRM's sound is decoded by libxaac
 (Apache-2.0), in a file of its own that can be left out; AAC is patented in
 some countries: [NOTICE-libxaac.md](NOTICE-libxaac.md).
 

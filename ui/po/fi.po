@@ -1748,7 +1748,7 @@ msgstr "Korkeus"
 msgid "Movement"
 msgstr "Liike"
 
-#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/timecode.tsx:45
+#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/sigid.tsx:134 src/ctl/timecode.tsx:45
 msgid "Time"
 msgstr "Aika"
 
@@ -5053,7 +5053,7 @@ msgstr "Mikä tämä on? Tarkempi katsaus: leveys, äänet, avainnus, symbolinop
 msgid "What is this?"
 msgstr "Mikä tämä on?"
 
-#: src/ctl/sigid.tsx:41
+#: src/ctl/sigid.tsx:41 src/ctl/sigid.tsx:151
 msgid "Open the {mode} decoder"
 msgstr "Avaa {mode}-dekooderi"
 
@@ -5061,7 +5061,7 @@ msgstr "Avaa {mode}-dekooderi"
 msgid "Tune"
 msgstr "Viritä"
 
-#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95
+#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95 src/ctl/sigid.tsx:152
 msgid "Decode"
 msgstr "Dekoodaa"
 
@@ -5116,31 +5116,45 @@ msgstr "Laaja katsaus"
 msgid "Measured"
 msgstr "Mitattu"
 
-#: src/ctl/sigid.tsx:134
+#. heading over the modes stations announced themselves with an RSID code
+#: src/ctl/sigid.tsx:137
+msgid "Heard as a Reed-Solomon identifier: the station itself says what it sends, and exactly where"
+msgstr "Kuultu Reed-Solomon-tunnisteena: asema kertoo itse, mitä se lähettää ja tarkalleen missä"
+
+#. heading over the modes stations announced themselves with an RSID code
+#: src/ctl/sigid.tsx:137
+msgid "Announced (RSID)"
+msgstr "Ilmoitettu (RSID)"
+
+#: src/ctl/sigid.tsx:148
+msgid "end of transmission"
+msgstr "lähetys loppui"
+
+#: src/ctl/sigid.tsx:172
 msgid "Signals"
 msgstr "Signaalit"
 
-#: src/ctl/sigid.tsx:136 src/ctl/sigid.tsx:136
+#: src/ctl/sigid.tsx:174 src/ctl/sigid.tsx:174
 msgid "Stop identifying"
 msgstr "Lopeta tunnistus"
 
-#: src/ctl/sigid.tsx:143
+#: src/ctl/sigid.tsx:181
 msgid "Signals are identified in CW, USB and LSB."
 msgstr "Signaalit tunnistetaan CW-, USB- ja LSB-tilassa."
 
-#: src/ctl/sigid.tsx:145
+#: src/ctl/sigid.tsx:184
 msgid "Nothing yet: every signal in the passband is found and identified in turn from the last 4 seconds of audio, one every 2 s. A wide passband (USB, 3 kHz) shows several at once."
 msgstr "Ei vielä mitään: jokainen päästökaistan signaali etsitään ja tunnistetaan vuorollaan äänen viimeisten 4 sekunnin perusteella, yksi 2 s välein. Leveä päästökaista (USB, 3 kHz) näyttää useita kerralla."
 
-#: src/ctl/sigid.tsx:152
+#: src/ctl/sigid.tsx:191
 msgid "Looks like"
 msgstr "Arvio"
 
-#: src/ctl/sigid.tsx:163
+#: src/ctl/sigid.tsx:202
 msgid "Trained on synthetic signals; a guess, not a decode."
 msgstr "Opetettu synteettisillä signaaleilla; arvaus, ei dekoodaus."
 
-#: src/ctl/sigid.tsx:164
+#: src/ctl/sigid.tsx:203
 msgid "For a closer look at one signal: its ? button, or shift-drag across it on the waterfall."
 msgstr "Tarkempi katsaus yhteen signaaliin: sen ?-painike tai Shift+veto sen yli vesiputouksessa."
 
@@ -6492,7 +6506,7 @@ msgstr "kirjautuminen epäonnistui ({status})"
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Dekooderi pysähtyi ({why}). Sammuta se ja käynnistä uudelleen."
 
-#: src/state.ts:811 src/state.ts:3374
+#: src/state.ts:811 src/state.ts:3379
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
@@ -6512,19 +6526,19 @@ msgstr "{name} ({s} s{lost}{when})"
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:3374
+#: src/state.ts:3379
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:3384
+#: src/state.ts:3389
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:3385
+#: src/state.ts:3390
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:3386
+#: src/state.ts:3391
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

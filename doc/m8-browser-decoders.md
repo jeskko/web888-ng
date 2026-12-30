@@ -774,8 +774,7 @@ dropped inside the crate**, which only counts them.
   3 and the frame after a CQ, 2300 and 2750 Hz levels 1 to 4). 23 to 94 Bd, 8 or 16 tones
   that hop by a table, 24 pilot tones, a turbo code (rate 1/3 or 1/2), a whitening
   sequence and CRC-16. Everything is drawn from a 24-bit generator with
-  two starting values. The PSK and OFDM levels carry only traffic, except a 500 Hz
-  link's opening (level 4, PSK): not done.
+  two starting values. The PSK and OFDM levels carry traffic: not received.
 * **Finding it** (`demod.rs`): the audio is tuned to 1.5 kS/s (500 Hz only) or 3 kS/s; then a spectrum every
   eighth of a symbol. For each start and offset (±60 Hz) the pilots that are the
   strongest of their symbol's tones are counted; from 13 of 24 the frame is decoded.
@@ -788,7 +787,7 @@ dropped inside the crate**, which only counts them.
 * **Page**: VARA in the Decoders list: a line per station and dial, with
   distance, and on the map. `ui/tools/cdp/vara.mjs` is its page test.
 * **Skimmer**: `mode = "vara"`, [m4](m4-skimmers.md).
-* **Not done**: the 500 Hz link's opening, connect requests (tones that only fit a list of known calls).
+* **Not done**: connect requests (tones that only fit a list of known calls).
 
 ### 2.15 Packet radio: who is on (new): done (2026-12-30)
 
@@ -1050,6 +1049,16 @@ scanner; 529k parameters as f16, 1.1 MB), `crates/sigid-wasm`
   (no image; LSB flipped back). ~0.3-0.5 s of a core in WebAssembly each
   (0.54 s measured while training loaded every core; 0.14 s natively);
   each signal's probabilities are averaged over its runs.
+
+* **RSID** (2026-12-30, `rsid.rs`): fldigi, MultiPSK and others can send a
+  Reed-Solomon identifier before a transmission: 15 of 16 tones, 10.77 Hz
+  apart, in 1.4 s, one code per mode (201 known). The worker looks for them
+  over the whole passband beside the network, and the panel lists them above
+  the guesses: time, exact frequency, mode, and Decode where the page has its
+  decoder. 13 of 15 symbols must be right. Nine of ten
+  are read at -14 dB in 2500 Hz. Heard on a real 80 m recording where the network wavered
+  between Olivia, SSTV and fax while the station announced Feld Hell. Not
+  done: call signs (Call ID).
 
 Results. Synthetic validation (1500 windows): 97.7 % (93 % at −6..0 dB).
 Real windows labelled by hand from waterfalls (`real.py eval`):

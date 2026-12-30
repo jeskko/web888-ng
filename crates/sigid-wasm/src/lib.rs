@@ -10,6 +10,10 @@
 //!   every 2 s) returns the length of the JSON at `sig_output()`, else 0:
 //!   `{"sig":[{"id":..,"hz":..,"lo":..,"hi":..,"db":..,"runs":..,
 //!   "top":[["ft8",0.93],..]}]}` (audio Hz; the three likeliest classes)
+//! * `sig_rsid()`: the Reed-Solomon identifiers heard since the last call,
+//!   the length of the JSON at `sig_output()`:
+//!   `{"rsid":[[hz,"MODE",symbols right of 15],..]}` (audio Hz of the
+//!   middle of the signal announced), 0 if none
 //! * `sig_band(lo, hi)`: the audio band searched (Hz)
 //! * `sig_lsb(on)`: the audio is LSB (its spectrum the RF's upside down)
 //! * `sig_reset()`: a new stream (after retuning)
@@ -36,11 +40,17 @@ use std::collections::VecDeque;
 use std::fmt::Write;
 use web888_sigid::measure::Line;
 use web888_sigid::measure::iq_len;
+use web888_sigid::rsid::{Finder, Id};
 use web888_sigid::scan::{Analysis, Found, Scanner, analyse_iq};
 use web888_sigid::skim::Window;
 
+/// Highest audio searched for Reed-Solomon identifiers (Hz).
+const RSID_TOP: f64 = 3400.0;
+
 struct State {
     scanner: Scanner,
+    rsid: Finder,
+    ids: Vec<Id>,
     input: Vec<f32>,
     output: String,
     iq: VecDeque<Complex32>,
@@ -51,6 +61,8 @@ struct State {
 thread_local! {
     static STATE: RefCell<State> = RefCell::new(State {
         scanner: Scanner::new(),
+        rsid: Finder::new(RSID_TOP, false),
+        ids: Vec::new(),
         input: Vec::new(),
         output: String::new(),
         iq: VecDeque::new(),
@@ -297,6 +309,8 @@ pub extern "C" fn sig_push(n: usize) -> usize {
         let n = n.min(s.input.len());
         let pcm = std::mem::take(&mut s.input);
         let ran = s.scanner.push(&pcm[..n]);
+        let ids = s.rsid.push(&pcm[..n]);
+        s.ids.extend(ids);
         s.input = pcm;
         if !ran {
             return 0;
@@ -318,12 +332,40 @@ pub extern "C" fn sig_band(lo: f64, hi: f64) {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn sig_lsb(on: u32) {
-    STATE.with_borrow_mut(|s| s.scanner.lsb = on != 0);
+    STATE.with_borrow_mut(|s| {
+        s.scanner.lsb = on != 0;
+        s.rsid = Finder::new(RSID_TOP, on != 0);
+    });
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn sig_reset() {
-    STATE.with_borrow_mut(|s| s.scanner.reset());
+    STATE.with_borrow_mut(|s| {
+        s.scanner.reset();
+        s.rsid.reset();
+        s.ids.clear();
+    });
+}
+
+/// The JSON of identifiers heard.
+pub fn rsid_json(ids: &[Id]) -> String {
+    let rows: Vec<String> = ids
+        .iter()
+        .map(|i| format!("[{},\"{}\",{}]", num(i.hz), i.mode, i.right))
+        .collect();
+    format!("{{\"rsid\":[{}]}}", rows.join(","))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sig_rsid() -> usize {
+    STATE.with_borrow_mut(|s| {
+        if s.ids.is_empty() {
+            return 0;
+        }
+        s.output = rsid_json(&s.ids);
+        s.ids.clear();
+        s.output.len()
+    })
 }
 
 #[cfg(test)]
@@ -334,6 +376,14 @@ mod tests {
     fn json_shape() {
         assert_eq!(to_json(&[]), "{\"sig\":[]}");
         assert_eq!(analysis_json(None), "{\"an\":null}");
+        let id = Id {
+            end: 3.0,
+            hz: 1500.25,
+            code: 1,
+            mode: "BPSK31",
+            right: 15,
+        };
+        assert_eq!(rsid_json(&[id]), "{\"rsid\":[[1500.2500,\"BPSK31\",15]]}");
     }
 
     /// An analysis of a tone is valid JSON with every field.

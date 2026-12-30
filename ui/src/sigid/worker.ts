@@ -4,7 +4,8 @@
 // {band: [lo, hi]} (audio Hz), {lsb: boolean}, {reset: true} or
 // {analyse: [lo, hi], id, gen} ("what is this?" on audio lo..hi Hz: run
 // once 4.09 s of audio is held since the last reset). Out: {run: SigRun,
-// gen} after each identification (every 2 s), {an: SigAn | null, id, gen}
+// gen} after each identification (every 2 s), {rsid: [hz, mode, right][],
+// gen} for Reed-Solomon identifiers heard, {an: SigAn | null, id, gen}
 // after an analysis, {wait: s, id} while it waits for audio, {error} if
 // it can't load. A wide look: {iq: Float32Array (I, Q interleaved), rate},
 // {iqReset: true}, {analyseIq: [lo, hi, bandLo, bandHi], id, gen} (Hz from
@@ -14,13 +15,14 @@
 // hz, id} for each signal wanted, from that window.
 
 import type { SigAn } from "../sigdesc.ts";
-import type { SigRun } from "../sigid.ts";
+import type { RsidRun, SigRun } from "../sigid.ts";
 
 interface Sig {
   memory: WebAssembly.Memory;
   sig_buffer(n: number): number;
   sig_push(n: number): number;
   sig_output(): number;
+  sig_rsid(): number;
   sig_band(lo: number, hi: number): void;
   sig_lsb(on: number): void;
   sig_reset(): void;
@@ -120,6 +122,8 @@ function handle(e: MessageEvent): void {
     const json = new TextDecoder().decode(new Uint8Array(x.memory.buffer, x.sig_output(), n));
     post({ run: JSON.parse(json) as SigRun, gen: d.gen });
   }
+  const m = x.sig_rsid();
+  if (m > 0) post({ rsid: (out(x, m) as RsidRun).rsid, gen: d.gen });
   answer(x);
 }
 

@@ -1748,7 +1748,7 @@ msgstr "Höhe"
 msgid "Movement"
 msgstr "Bewegung"
 
-#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/timecode.tsx:45
+#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/sigid.tsx:134 src/ctl/timecode.tsx:45
 msgid "Time"
 msgstr "Zeit"
 
@@ -5053,7 +5053,7 @@ msgstr "Was ist das? Ein genauerer Blick: Breite, Töne, Tastung, Symbolrate und
 msgid "What is this?"
 msgstr "Was ist das?"
 
-#: src/ctl/sigid.tsx:41
+#: src/ctl/sigid.tsx:41 src/ctl/sigid.tsx:151
 msgid "Open the {mode} decoder"
 msgstr "Den {mode}-Dekoder öffnen"
 
@@ -5061,7 +5061,7 @@ msgstr "Den {mode}-Dekoder öffnen"
 msgid "Tune"
 msgstr "Abstimmen"
 
-#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95
+#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95 src/ctl/sigid.tsx:152
 msgid "Decode"
 msgstr "Dekodieren"
 
@@ -5116,31 +5116,45 @@ msgstr "Breiter Blick"
 msgid "Measured"
 msgstr "Messwerte"
 
-#: src/ctl/sigid.tsx:134
+#. heading over the modes stations announced themselves with an RSID code
+#: src/ctl/sigid.tsx:137
+msgid "Heard as a Reed-Solomon identifier: the station itself says what it sends, and exactly where"
+msgstr "Als Reed-Solomon-Kennung gehört: Die Station sagt selbst, was sie sendet und genau wo"
+
+#. heading over the modes stations announced themselves with an RSID code
+#: src/ctl/sigid.tsx:137
+msgid "Announced (RSID)"
+msgstr "Angekündigt (RSID)"
+
+#: src/ctl/sigid.tsx:148
+msgid "end of transmission"
+msgstr "Ende der Sendung"
+
+#: src/ctl/sigid.tsx:172
 msgid "Signals"
 msgstr "Signale"
 
-#: src/ctl/sigid.tsx:136 src/ctl/sigid.tsx:136
+#: src/ctl/sigid.tsx:174 src/ctl/sigid.tsx:174
 msgid "Stop identifying"
 msgstr "Erkennung beenden"
 
-#: src/ctl/sigid.tsx:143
+#: src/ctl/sigid.tsx:181
 msgid "Signals are identified in CW, USB and LSB."
 msgstr "Signale werden in CW, USB und LSB erkannt."
 
-#: src/ctl/sigid.tsx:145
+#: src/ctl/sigid.tsx:184
 msgid "Nothing yet: every signal in the passband is found and identified in turn from the last 4 seconds of audio, one every 2 s. A wide passband (USB, 3 kHz) shows several at once."
 msgstr "Noch nichts: Jedes Signal im Durchlassbereich wird gefunden und der Reihe nach aus den letzten 4 Sekunden Audio erkannt, eines alle 2 s. Ein breiter Durchlassbereich (USB, 3 kHz) zeigt mehrere gleichzeitig."
 
-#: src/ctl/sigid.tsx:152
+#: src/ctl/sigid.tsx:191
 msgid "Looks like"
 msgstr "Sieht aus wie"
 
-#: src/ctl/sigid.tsx:163
+#: src/ctl/sigid.tsx:202
 msgid "Trained on synthetic signals; a guess, not a decode."
 msgstr "Mit synthetischen Signalen trainiert; eine Vermutung, keine Dekodierung."
 
-#: src/ctl/sigid.tsx:164
+#: src/ctl/sigid.tsx:203
 msgid "For a closer look at one signal: its ? button, or shift-drag across it on the waterfall."
 msgstr "Genauerer Blick auf ein Signal: seine ?-Schaltfläche, oder mit Umschalt im Wasserfall darüber ziehen."
 
@@ -6492,7 +6506,7 @@ msgstr "Anmeldung fehlgeschlagen ({status})"
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Der Decoder wurde angehalten ({why}). Aus- und wieder einschalten."
 
-#: src/state.ts:811 src/state.ts:3374
+#: src/state.ts:811 src/state.ts:3379
 msgid "nothing was received"
 msgstr "es wurde nichts empfangen"
 
@@ -6512,19 +6526,19 @@ msgstr "{name} ({s} s{lost}{when})"
 msgid "named by the clock"
 msgstr "nach der Uhr benannt"
 
-#: src/state.ts:3374
+#: src/state.ts:3379
 msgid "only silence was heard"
 msgstr "es war nur Stille zu hören"
 
-#: src/state.ts:3384
+#: src/state.ts:3389
 msgid ", {s} s of silence left out"
 msgstr ", {s} s Stille ausgelassen"
 
-#: src/state.ts:3385
+#: src/state.ts:3390
 msgid "; ended when the audio format changed"
 msgstr "; beendet, als sich das Audioformat änderte"
 
-#: src/state.ts:3386
+#: src/state.ts:3391
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

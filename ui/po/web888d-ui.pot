@@ -1844,7 +1844,7 @@ msgstr ""
 msgid "Movement"
 msgstr ""
 
-#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/timecode.tsx:45
+#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/sigid.tsx:134 src/ctl/timecode.tsx:45
 msgid "Time"
 msgstr ""
 
@@ -5288,7 +5288,7 @@ msgstr ""
 msgid "What is this?"
 msgstr ""
 
-#: src/ctl/sigid.tsx:41
+#: src/ctl/sigid.tsx:41 src/ctl/sigid.tsx:151
 #, placeholders
 msgid "Open the {mode} decoder"
 msgstr ""
@@ -5297,7 +5297,7 @@ msgstr ""
 msgid "Tune"
 msgstr ""
 
-#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95
+#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95 src/ctl/sigid.tsx:152
 msgid "Decode"
 msgstr ""
 
@@ -5355,31 +5355,45 @@ msgstr ""
 msgid "Measured"
 msgstr ""
 
-#: src/ctl/sigid.tsx:134
+#. heading over the modes stations announced themselves with an RSID code
+#: src/ctl/sigid.tsx:137
+msgid "Heard as a Reed-Solomon identifier: the station itself says what it sends, and exactly where"
+msgstr ""
+
+#. heading over the modes stations announced themselves with an RSID code
+#: src/ctl/sigid.tsx:137
+msgid "Announced (RSID)"
+msgstr ""
+
+#: src/ctl/sigid.tsx:148
+msgid "end of transmission"
+msgstr ""
+
+#: src/ctl/sigid.tsx:172
 msgid "Signals"
 msgstr ""
 
-#: src/ctl/sigid.tsx:136 src/ctl/sigid.tsx:136
+#: src/ctl/sigid.tsx:174 src/ctl/sigid.tsx:174
 msgid "Stop identifying"
 msgstr ""
 
-#: src/ctl/sigid.tsx:143
+#: src/ctl/sigid.tsx:181
 msgid "Signals are identified in CW, USB and LSB."
 msgstr ""
 
-#: src/ctl/sigid.tsx:145
+#: src/ctl/sigid.tsx:184
 msgid "Nothing yet: every signal in the passband is found and identified in turn from the last 4 seconds of audio, one every 2 s. A wide passband (USB, 3 kHz) shows several at once."
 msgstr ""
 
-#: src/ctl/sigid.tsx:152
+#: src/ctl/sigid.tsx:191
 msgid "Looks like"
 msgstr ""
 
-#: src/ctl/sigid.tsx:163
+#: src/ctl/sigid.tsx:202
 msgid "Trained on synthetic signals; a guess, not a decode."
 msgstr ""
 
-#: src/ctl/sigid.tsx:164
+#: src/ctl/sigid.tsx:203
 msgid "For a closer look at one signal: its ? button, or shift-drag across it on the waterfall."
 msgstr ""
 
@@ -6835,7 +6849,7 @@ msgstr ""
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr ""
 
-#: src/state.ts:811 src/state.ts:3374
+#: src/state.ts:811 src/state.ts:3379
 msgid "nothing was received"
 msgstr ""
 
@@ -6858,20 +6872,20 @@ msgstr ""
 msgid "named by the clock"
 msgstr ""
 
-#: src/state.ts:3374
+#: src/state.ts:3379
 msgid "only silence was heard"
 msgstr ""
 
-#: src/state.ts:3384
+#: src/state.ts:3389
 #, placeholders
 msgid ", {s} s of silence left out"
 msgstr ""
 
-#: src/state.ts:3385
+#: src/state.ts:3390
 msgid "; ended when the audio format changed"
 msgstr ""
 
-#: src/state.ts:3386
+#: src/state.ts:3391
 #, placeholders
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr ""

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { CLASS_INFO, toSigRows, type SigRun } from "../src/sigid.ts";
+import { CLASS_INFO, RSID_KEEP, addRsid, rsidClass, toSigRows, type SigRun } from "../src/sigid.ts";
 
 const run: SigRun = {
   sig: [
@@ -27,4 +27,24 @@ test("sigid: every class has a label; the decoders opened exist", () => {
     assert.ok(v.label.length > 0, c);
     assert.ok([null, "cw", "rtty", "psk", "img", "ft8", "ft4", "ft2", "wspr", "hfdl", "ale", "ssb", "am"].includes(v.opens), c);
   }
+});
+
+test("rsid: newest first, a repeat is one row, the rows are kept short", () => {
+  const usb = (a: number) => 3_583_000 + a;
+  const a = addRsid([], [[1470, "Feld Hell", 15]], usb, 1000);
+  assert.deepEqual(a, [{ at: 1000, rf: 3_584_470, mode: "Feld Hell" }]);
+  assert.equal(addRsid(a, [[1473, "Feld Hell", 14]], usb, 3000).length, 1);
+  assert.equal(addRsid(a, [[1470, "Feld Hell", 15]], usb, 60_000).length, 2);
+  const b = addRsid(a, [[700, "BPSK31", 13]], usb, 2000);
+  assert.deepEqual(b.map((r) => r.mode), ["BPSK31", "Feld Hell"]);
+  let c = b;
+  for (let i = 0; i < 30; i++) c = addRsid(c, [[700, "BPSK31", 15]], usb, 100_000 * (i + 1));
+  assert.equal(c.length, RSID_KEEP);
+});
+
+test("rsid: the decoders it opens", () => {
+  assert.equal(rsidClass("BPSK63"), "psk31");
+  assert.equal(rsidClass("RTTY 45"), "fsk");
+  assert.equal(rsidClass("QPSK31"), null);
+  assert.equal(rsidClass("Olivia 8/250"), null);
 });

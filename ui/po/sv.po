@@ -1748,7 +1748,7 @@ msgstr "Höjd"
 msgid "Movement"
 msgstr "Rörelse"
 
-#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/timecode.tsx:45
+#: src/admin/clock.tsx:667 src/ctl/decoders.tsx:37 src/ctl/sigid.tsx:134 src/ctl/timecode.tsx:45
 msgid "Time"
 msgstr "Tid"
 
@@ -5053,7 +5053,7 @@ msgstr "Vad är det här? En närmare titt: bredd, toner, nyckling, symbolhastig
 msgid "What is this?"
 msgstr "Vad är det här?"
 
-#: src/ctl/sigid.tsx:41
+#: src/ctl/sigid.tsx:41 src/ctl/sigid.tsx:151
 msgid "Open the {mode} decoder"
 msgstr "Öppna {mode}-avkodaren"
 
@@ -5061,7 +5061,7 @@ msgstr "Öppna {mode}-avkodaren"
 msgid "Tune"
 msgstr "Ställ in"
 
-#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95
+#: src/ctl/sigid.tsx:42 src/ctl/sigid.tsx:95 src/ctl/sigid.tsx:152
 msgid "Decode"
 msgstr "Avkoda"
 
@@ -5116,31 +5116,45 @@ msgstr "Bred titt"
 msgid "Measured"
 msgstr "Uppmätt"
 
-#: src/ctl/sigid.tsx:134
+#. heading over the modes stations announced themselves with an RSID code
+#: src/ctl/sigid.tsx:137
+msgid "Heard as a Reed-Solomon identifier: the station itself says what it sends, and exactly where"
+msgstr "Hörd som en Reed-Solomon-identifierare: stationen säger själv vad den sänder och exakt var"
+
+#. heading over the modes stations announced themselves with an RSID code
+#: src/ctl/sigid.tsx:137
+msgid "Announced (RSID)"
+msgstr "Meddelat (RSID)"
+
+#: src/ctl/sigid.tsx:148
+msgid "end of transmission"
+msgstr "sändningen slut"
+
+#: src/ctl/sigid.tsx:172
 msgid "Signals"
 msgstr "Signaler"
 
-#: src/ctl/sigid.tsx:136 src/ctl/sigid.tsx:136
+#: src/ctl/sigid.tsx:174 src/ctl/sigid.tsx:174
 msgid "Stop identifying"
 msgstr "Sluta identifiera"
 
-#: src/ctl/sigid.tsx:143
+#: src/ctl/sigid.tsx:181
 msgid "Signals are identified in CW, USB and LSB."
 msgstr "Signaler identifieras i CW, USB och LSB."
 
-#: src/ctl/sigid.tsx:145
+#: src/ctl/sigid.tsx:184
 msgid "Nothing yet: every signal in the passband is found and identified in turn from the last 4 seconds of audio, one every 2 s. A wide passband (USB, 3 kHz) shows several at once."
 msgstr "Inget ännu: varje signal i passbandet hittas och identifieras i tur och ordning från de senaste 4 sekunderna ljud, en varannan sekund. Ett brett passband (USB, 3 kHz) visar flera samtidigt."
 
-#: src/ctl/sigid.tsx:152
+#: src/ctl/sigid.tsx:191
 msgid "Looks like"
 msgstr "Ser ut som"
 
-#: src/ctl/sigid.tsx:163
+#: src/ctl/sigid.tsx:202
 msgid "Trained on synthetic signals; a guess, not a decode."
 msgstr "Tränad på syntetiska signaler; en gissning, inte en avkodning."
 
-#: src/ctl/sigid.tsx:164
+#: src/ctl/sigid.tsx:203
 msgid "For a closer look at one signal: its ? button, or shift-drag across it on the waterfall."
 msgstr "En närmare titt på en signal: dess ?-knapp, eller Shift+dra över den i vattenfallet."
 
@@ -6492,7 +6506,7 @@ msgstr "inloggningen misslyckades ({status})"
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Avkodaren stannade ({why}). Stäng av den och slå på den igen."
 
-#: src/state.ts:811 src/state.ts:3374
+#: src/state.ts:811 src/state.ts:3379
 msgid "nothing was received"
 msgstr "inget togs emot"
 
@@ -6512,19 +6526,19 @@ msgstr "{name} ({s} s{lost}{when})"
 msgid "named by the clock"
 msgstr "namngiven efter klockan"
 
-#: src/state.ts:3374
+#: src/state.ts:3379
 msgid "only silence was heard"
 msgstr "bara tystnad hördes"
 
-#: src/state.ts:3384
+#: src/state.ts:3389
 msgid ", {s} s of silence left out"
 msgstr ", {s} s tystnad utelämnad"
 
-#: src/state.ts:3385
+#: src/state.ts:3390
 msgid "; ended when the audio format changed"
 msgstr "; avslutad när ljudformatet ändrades"
 
-#: src/state.ts:3386
+#: src/state.ts:3391
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

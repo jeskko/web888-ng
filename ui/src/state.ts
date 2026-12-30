@@ -34,7 +34,7 @@ import { applyJs8, JS8_SUBMODES, type Js8Msg, type Js8Result } from "./js8.ts";
 import { applyImg, FAX_OFFSET, type ImgRun, type ImgState } from "./img.ts";
 import { DIGI_KEEP, DIGI_RATE, MODES as DIGI_MODES, SampleClock, ServerClock, Slotter, budgetMs, toRows as digiRowsOf } from "./digi.ts";
 import type { DigiMode, DigiResult, DigiRow } from "./digi.ts";
-import { toSigRows, type SigClass, type SigRow, type SigRun } from "./sigid.ts";
+import { toSigRows, type SigClass, type SigRow, type SigRun, addRsid, type RsidRow, type RsidRun } from "./sigid.ts";
 import { BIN_HALF, BIN_STEP, named, newSkim, nextHop, shown, visit, type SkimShown } from "./sigskim.ts";
 import { askPlan, describe as describeSig, type Desc, type SigAn } from "./sigdesc.ts";
 import { applySeconds, minuteUtc, TC_KEEP, TC_STATIONS, tcLabel, tcPlan, tcTuning, type TcMinute, type TcRun } from "./timecode.ts";
@@ -2306,6 +2306,8 @@ export function pickSkimmer(k: SkimMark): void {
  * this browser (remembered). */
 export const sigOn = signal(load("sigid") === "1");
 export const sigRows = signal<SigRow[]>([]);
+/** Transmissions announced by RSID in this passband, newest first. */
+export const rsidRows = signal<RsidRow[]>([]);
 export const sigError = signal("");
 let sigWorker: Worker | null = null;
 const sigFeed = new JttyFeed();
@@ -2317,7 +2319,7 @@ let sigRf: (hz: number) => number = (hz) => hz;
 function sigStart(): Worker {
   const w = decoder("sigid-worker.js", sigError);
   w.onmessage = (e: MessageEvent) => {
-    const d = e.data as { run?: SigRun; gen?: number; error?: string; an?: SigAn | null; id?: number; wait?: number };
+    const d = e.data as { run?: SigRun; rsid?: RsidRun["rsid"]; gen?: number; error?: string; an?: SigAn | null; id?: number; wait?: number };
     if (d.error) sigError.value = d.error;
     const ask = sigAsk.value;
     if (ask && d.id === ask.id) {
@@ -2334,7 +2336,9 @@ function sigStart(): Worker {
       }
       return;
     }
-    if (!d.run || d.gen !== sigGen) return;
+    if (d.gen !== sigGen) return;
+    if (d.rsid) rsidRows.value = addRsid(rsidRows.value, d.rsid, sigRf, Date.now());
+    if (!d.run) return;
     sigRows.value = toSigRows(d.run, sigRf);
   };
   return w;
@@ -2484,6 +2488,7 @@ export function setSig(on: boolean): void {
     sigKey = "";
     sigBand = "";
     sigRows.value = [];
+    rsidRows.value = [];
     closeAsk();
   }
 }

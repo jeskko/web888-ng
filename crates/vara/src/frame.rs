@@ -231,9 +231,10 @@ impl Reader {
         let next = control & 2 != 0;
         let compressed = control & 0x20 != 0;
         let end = |f: &[u8]| f.iter().rposition(|&c| c == 0x14).unwrap_or(0);
-        if next && !full && !compressed {
+        if next && !compressed {
             let p = &field[..field.len() - 1];
-            let p = &p[..end(p)];
+            // (the shortest level is just filled by it)
+            let p = if full { p } else { &p[..end(p)] };
             if p.len() == 8 && p[6] == 0 && p[7] & 0x80 != 0 {
                 let (call, n) = packed(p);
                 if let Some(c) = call {

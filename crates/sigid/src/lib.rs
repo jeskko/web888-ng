@@ -29,6 +29,7 @@
 #![allow(clippy::needless_range_loop)]
 
 pub mod measure;
+pub mod rsid;
 pub mod scan;
 pub mod skim;
 

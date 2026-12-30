@@ -66,6 +66,25 @@ fn link_header() {
     }
 }
 
+/// At 500 Hz it comes at one of the first levels; it just fills the first.
+#[test]
+fn link_header_500() {
+    for (n, control) in [(1, 0x4b), (2, 0x42)] {
+        let l = level(500, n);
+        let mut body = synth::packed("K1ABC", 0);
+        body.extend([0, 0x83]);
+        if n == 2 {
+            body.push(0x14);
+        }
+        body.resize(l.bytes() - 4, 0);
+        body.extend([3, control]);
+        let h = hear(&l, &body, 5.0, 0.0, 6);
+        let from = "K1ABC".to_string();
+        assert_eq!(h.len(), 1);
+        assert_eq!(h[0].frame, Frame::Open { from });
+    }
+}
+
 #[test]
 fn traffic_names_nobody() {
     let l = level(500, 2);

@@ -106,5 +106,44 @@ export function toSigRows(run: SigRun, rf: (hz: number) => number): SigRow[] {
     .sort((x, y) => x.rf - y.rf);
 }
 
+/** Reed-Solomon identifiers heard (crates/sigid-wasm's JSON): audio Hz of
+ * the middle of the signal announced, its mode, symbols right of 15. */
+export interface RsidRun {
+  rsid: [number, string, number][];
+}
+
+/** A transmission announced by RSID. */
+export interface RsidRow {
+  /** When it was heard (ms). */
+  at: number;
+  /** The middle of the signal (Hz). */
+  rf: number;
+  mode: string;
+}
+
+export const RSID_KEEP = 20;
+/** How long the same announcement in the same place is one row (ms). */
+const RSID_SAME = 10_000;
+
+/** The announcements with those just heard, newest first. */
+export function addRsid(rows: RsidRow[], run: RsidRun["rsid"], rf: (hz: number) => number, at: number): RsidRow[] {
+  const fresh = run
+    .map(([hz, mode]) => ({ at, rf: rf(hz), mode }))
+    .filter((r) => !rows.some((o) => o.mode === r.mode && Math.abs(o.rf - r.rf) < 30 && at - o.at < RSID_SAME));
+  return [...fresh, ...rows].slice(0, RSID_KEEP);
+}
+
+/** The class of a mode announced, for the decoder it opens (null: none
+ * here). */
+export function rsidClass(mode: string): SigClass | null {
+  if (/^BPSK(31|63|125)$/.test(mode)) return "psk31";
+  if (/^RTTY (45|50|75|ASCII-[78])$/.test(mode) || mode === "AMTOR FEC") return "fsk";
+  if (mode === "SSTV") return "sstv";
+  if (mode === "FAX") return "fax";
+  if (mode === "CW") return "cw";
+  if (mode === "ALE (141A)") return "ale";
+  return null;
+}
+
 /** How sure to call it: below this the row says "unsure". */
 export const SURE = 0.6;

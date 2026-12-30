@@ -8,8 +8,8 @@
 import { formatKhz } from "../fmt.ts";
 import { N_, t } from "../i18n.ts";
 import { audioBand } from "../cw.ts";
-import { CLASS_INFO, SURE, type SigRow } from "../sigid.ts";
-import { closeAsk, openSig, setSig, sigAsk, sigError, sigOn, sigRows, st, whatIs, whatIsWide } from "../state.ts";
+import { CLASS_INFO, SURE, rsidClass, type SigRow } from "../sigid.ts";
+import { closeAsk, openSig, rsidRows, setSig, sigAsk, sigError, sigOn, sigRows, st, whatIs, whatIsWide } from "../state.ts";
 
 function Row({ r }: { r: SigRow }) {
   const best = r.top[0];
@@ -123,6 +123,44 @@ function AskCard() {
   );
 }
 
+/** Transmissions that said themselves what they are (RSID). */
+function Announced() {
+  const rows = rsidRows.value;
+  if (rows.length === 0) return null;
+  return (
+    <table class="sig-rsid">
+      <thead>
+        <tr>
+          <th>{t("Time")}</th>
+          <th class="r">kHz</th>
+          {/* i18n: heading over the modes stations announced themselves with an RSID code */}
+          <th title={t("Heard as a Reed-Solomon identifier: the station itself says what it sends, and exactly where")}>{t("Announced (RSID)")}</th>
+          <th />
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => {
+          const cls = rsidClass(r.mode);
+          return (
+            <tr key={`${r.at} ${r.rf}`}>
+              <td class="num dim">{new Date(r.at).toISOString().slice(11, 19)}</td>
+              <td class="r">{formatKhz(Math.round(r.rf)).slice(0, -1)}</td>
+              <td>{r.mode === "end of transmission" ? t("end of transmission") : r.mode}</td>
+              <td class="r">
+                {cls && (
+                  <button onClick={() => openSig({ id: 0, rf: r.rf, rfLo: r.rf, rfHi: r.rf, hz: 0, db: 0, top: [] }, cls)} title={t("Open the {mode} decoder", { mode: t(CLASS_INFO[cls].label) })}>
+                    {t("Decode")}
+                  </button>
+                )}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 export function SigPanel() {
   if (!sigOn.value) return null;
   const rows = sigRows.value;
@@ -141,6 +179,7 @@ export function SigPanel() {
         <AskCard />
         {sigError.value && <p class="warn" role="alert">{sigError.value}</p>}
         {s && !band && <p class="dim">{t("Signals are identified in CW, USB and LSB.")}</p>}
+        <Announced />
         {rows.length === 0 ? (
           <p class="dim">{t("Nothing yet: every signal in the passband is found and identified in turn from the last 4 seconds of audio, one every 2 s. A wide passband (USB, 3 kHz) shows several at once.")}</p>
         ) : (
