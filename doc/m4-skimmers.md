@@ -74,16 +74,25 @@ FT4's own output didn't change (332 corpus slots, line for line).
 * **Where it starts.** Stations heard started 0.05 to 0.65 s into the
   period, each program at a place of its own, and Decodium can also send
   without regard to periods. So a slot is two periods (7.5 s), decoded in
-  six windows of 3.75 s that start 1.25 s apart, 10 s of audio in all: any
+  six windows of 3.75 s that start 1.248 s apart, 10 s of audio in all: any
   transmission falls whole into a window. A spot has its own period's time,
   and `dt` counts from the period's start (not from 0.5 s in, as FT8's and
   FT4's).
 * **OSD** only for messages with a call heard before on the band. With
   FT4's rule three hours of a noisy 160 m gave 14 false decodes, all of
   calls never heard; every real OSD decode seen had a known call.
-* **The time.** On the A9 0.40 s of CPU per 7.5 s of a quiet band, 0.44 of a
-  busy 20 m (5-6 % of a core; FT4 on the same day 0.25 s a busy slot): six
-  windows instead of one, over a spectrogram half as wide.
+* **The time.** On the A9 165 million cycles (0.22 s) per 7.5 s of a quiet
+  band, 200 (0.27 s) of a busy 20 m: 3-4 % of a core. Until 2026-12-30 it was
+  265 and 350, six times a slot's whole work; since then
+  * all windows share one spectrogram (hence 1.248 s: a whole number of its
+    steps), taken from the audio directly, and one sweep over the start times;
+  * a candidate needs 8 of the 16 sync symbols in the spectrogram (FT4: 6),
+    which leaves a third of them, and 10 before OSD is tried;
+  * after a decode only the band around it is searched again. (FT4 loses
+    a few decodes that way and keeps its full second pass.)
+
+  On the recordings below, 712 decodes against 709 before: 10 weak or
+  overlapped ones lost, 13 others gained.
 * **Report + TU**, Decodium's own addition, decodes as an ordinary report,
   as in WSJT-X.
 * **Recordings:** `/data/iq/ft2`: FT2 cut from older recordings (whole

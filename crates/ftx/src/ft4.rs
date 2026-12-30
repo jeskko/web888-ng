@@ -15,7 +15,7 @@
 //!    propagation, then OSD.
 //! 4. **Subtraction** of what was decoded, and further passes.
 
-use crate::coarse::{Search, Spectrogram, Sync};
+use crate::coarse::{NEAR, Peak, RealFrames, Search, Spectrogram, Sync};
 use crate::delay::delay;
 use crate::ft8::{boxcar, osd_plausible, parabola_peak};
 use crate::ldpc::{self, Bp, Lanes, N};
@@ -70,6 +70,14 @@ const SUB_ABOVE: f32 = 125.0;
 /// The spectrogram has 1/4-symbol steps and 1/2-tone bins.
 const SPEC_DF: f32 = BAUD / 2.0;
 const SPEC_EDGE: f32 = 100.0;
+/// The search around a subtracted signal: samples per symbol (the band's
+/// width in tones), its edges (Hz), and the unit its place is a multiple
+/// of: bins of the spectrogram, a whole number of the slot spectrum's.
+const NEAR_NSPS: usize = 32;
+const NEAR_EDGE: f32 = 50.0;
+const NEAR_UNIT: usize = 8;
+/// With more signals than this in a pass, the whole band is searched.
+const NEAR_MAX: usize = 4;
 /// Seconds per spectrogram step.
 const SPEC_DT: f32 = NSPS as f32 / 4.0 / RATE;
 
@@ -87,6 +95,10 @@ pub(crate) struct Frame {
     /// The spectrogram's samples per symbol, a power of two: its band ends
     /// at this many times `BAUD`.
     pub spec_nsps: usize,
+    /// After a pass, search only where the subtracted signals were: a full
+    /// pass costs FT2 as much as all its first ones. (FT4 finds a few more
+    /// decodes of 750 with the whole band.)
+    pub near: bool,
 }
 
 impl Frame {
@@ -102,6 +114,7 @@ const FT4_FRAME: Frame = Frame {
     max_lag: 1.0,
     // 0..5333 Hz
     spec_nsps: 256,
+    near: false,
 };
 
 #[derive(Clone, Debug)]
@@ -120,6 +133,8 @@ pub struct Config {
     /// in proportion for a signal partly outside the slot), before the
     /// candidate is downsampled at all.
     pub sync_symbols_search: usize,
+    /// And before the OSD is tried.
+    pub sync_symbols_osd: usize,
     pub passes: usize,
     pub bp_iterations: usize,
     pub osd: Option<osd::Depth>,
@@ -142,6 +157,7 @@ impl Default for Config {
             sync_symbols_coarse: 7,
             sync_symbols: 8,
             sync_symbols_search: 6,
+            sync_symbols_osd: 0,
             passes: 3,
             bp_iterations: 30,
             osd: Some(osd::Depth {
@@ -162,7 +178,7 @@ impl Default for Config {
 pub use crate::ft8::{Decode, Stats};
 
 #[derive(Clone, Copy, Debug)]
-struct Candidate {
+pub(crate) struct Candidate {
     freq: f32,
     dt: f32,
     sync: f32,
@@ -185,6 +201,8 @@ pub struct Decoder {
     ifft2: Arc<dyn Fft<f32>>,
     spec_fft: Padded,
     spec_ifft: Arc<dyn Fft<f32>>,
+    near_fft: Padded,
+    near_ifft: Arc<dyn Fft<f32>>,
     symbol_fft: Arc<dyn Fft<f32>>,
     bp: RefCell<Lanes>,
     tone_ref: [[C32; DS_NSPS]; 4],
@@ -198,11 +216,31 @@ pub struct Decoder {
     spectrum: Vec<C32>,
 }
 
+/// A slot's candidates, and the score that counts as 1 in them.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Candidates {
+    list: Vec<Candidate>,
+    base: f32,
+}
+
 #[derive(Default)]
 struct SearchBufs {
     z: Vec<C32>,
     g: Spectrogram,
     search: Search,
+    /// `along`'s.
+    along: Spectrogram,
+    real: Option<RealFrames>,
+}
+
+/// Raised-cosine edges, `ne` bins wide.
+fn taper_edges(c: &mut [C32], ne: usize) {
+    let n = c.len();
+    for k in 0..ne {
+        let w = 0.5 * (1.0 - (std::f32::consts::PI * k as f32 / ne as f32).cos());
+        c[k] *= w;
+        c[n - 1 - k] *= w;
+    }
 }
 
 impl Decoder {
@@ -225,6 +263,8 @@ impl Decoder {
             ifft2: web888_fft::plan(NFFT2, true),
             spec_fft: Padded::new(2 * frame.spec_nsps),
             spec_ifft: web888_fft::plan(frame.spec_n(), true),
+            near_fft: Padded::new(2 * NEAR_NSPS),
+            near_ifft: web888_fft::plan(NFFT1 * NEAR_NSPS / NSPS, true),
             symbol_fft: web888_fft::plan(DS_NSPS, false),
             bp: RefCell::new(Lanes::new(&Bp::default())),
             tone_ref,
@@ -254,22 +294,52 @@ impl Decoder {
         hashes: &mut CallHashes,
         deadline: Option<Instant>,
     ) -> Vec<Decode> {
+        self.decode_from(audio, None, hashes, deadline)
+    }
+
+    /// The same with the first pass's candidates (as `along` gives them)
+    /// known already.
+    pub(crate) fn decode_from(
+        &mut self,
+        audio: &[f32],
+        mut first: Option<Candidates>,
+        hashes: &mut CallHashes,
+        deadline: Option<Instant>,
+    ) -> Vec<Decode> {
+        self.stats.slots += 1;
+        if first.as_ref().is_some_and(|c| c.list.is_empty()) {
+            return vec![];
+        }
         let mut x = std::mem::take(&mut self.slot);
         let n = audio.len().min(self.frame.samples);
         x.clear();
         x.extend_from_slice(&audio[..n]);
         x.resize(self.frame.samples, 0.0);
         let mut found: Vec<Decode> = vec![];
-        self.stats.slots += 1;
         let mut spectrum = std::mem::take(&mut self.spectrum);
         // (FT2's half as many samples have as many bins a tone)
         self.fft1
             .forward_into(&x, self.frame.spec_n(), &mut spectrum);
         self.slot = x;
         let mut tried: Vec<(f32, f32)> = vec![];
+        let mut base = 1.0;
         'passes: for pass in 1..=self.cfg.passes {
             let t = Instant::now();
-            let cands = self.candidates(&spectrum);
+            // the signals the last pass took away
+            let gone: Vec<f32> = found
+                .iter()
+                .filter(|d| d.pass as usize == pass - 1)
+                .map(|d| d.freq)
+                .collect();
+            let cands = if let Some(first) = first.take() {
+                first
+            } else if self.frame.near && pass > 1 && gone.len() <= NEAR_MAX {
+                self.candidates_near(&spectrum, &gone, base)
+            } else {
+                self.candidates(&spectrum)
+            };
+            base = cands.base;
+            let cands = cands.list;
             self.stats.search += t.elapsed();
             self.stats.candidates += cands.len() as u64;
             let mut new: Vec<Decode> = vec![];
@@ -383,54 +453,167 @@ impl Decoder {
         c.clear();
         let n = self.frame.spec_n();
         c.extend_from_slice(&spectrum[..n]);
-        // Raised-cosine edges, SPEC_EDGE Hz wide.
-        let ne = (SPEC_EDGE / DF1) as usize;
-        for k in 0..ne {
-            let w = 0.5 * (1.0 - (std::f32::consts::PI * k as f32 / ne as f32).cos());
-            c[k] *= w;
-            c[n - 1 - k] *= w;
-        }
+        taper_edges(c, (SPEC_EDGE / DF1) as usize);
         self.scratch.run(&*self.spec_ifft, c);
     }
 
-    /// Coarse search on a spectrogram (as FT8's, with FT4's sync).
-    fn candidates(&self, spectrum: &[C32]) -> Vec<Candidate> {
-        let nsteps = SLOT / (NSPS / 4) - 3;
+    /// The bins a signal's tone 0 is searched in (first, past the last),
+    /// and the ones the search needs of the spectrogram.
+    fn bins(&self) -> (usize, usize, usize) {
         let i_min = (self.cfg.f_min / SPEC_DF) as usize;
-        let nsps = self.frame.spec_nsps;
-        let top = ((BAUD * nsps as f32 - SPEC_EDGE) / SPEC_DF) as usize;
+        let top = ((BAUD * self.frame.spec_nsps as f32 - SPEC_EDGE) / SPEC_DF) as usize;
         let i_max = ((self.cfg.f_max / SPEC_DF) as usize).min(top - 8);
+        (i_min, i_max, (i_max + 8 + 7).next_multiple_of(8))
+    }
+
+    /// The first pass's candidates of `n` slots, one every `every` steps of
+    /// the audio, from one spectrogram and one sweep of all start times.
+    /// Signals partly outside the audio aren't looked for.
+    pub(crate) fn along(&mut self, audio: &[f32], n: usize, every: usize) -> Vec<Candidates> {
+        let t = Instant::now();
+        let (i_min, i_max, nbins) = self.bins();
+        // the samples of a symbol: FT4's, or half (FT2's)
+        let nsps = self.frame.samples * NSPS / SLOT;
         let mut bufs = self.search.borrow_mut();
-        let SearchBufs { z, g, search } = &mut *bufs;
+        let SearchBufs {
+            along: g,
+            real,
+            search,
+            ..
+        } = &mut *bufs;
+        let real = real.get_or_insert_with(|| RealFrames::new(nsps));
+        g.take_real(audio, real, nsps / 4, nbins);
+        let sync = Sync {
+            at: SYNC_AT.map(|at| 1 + at),
+            tones: FT4_COSTAS,
+            runs: &[(0, 4)],
+            start: self.start_step(),
+        };
+        let max_lag = (self.frame.max_lag / SPEC_DT).round() as i32;
+        let spans: Vec<(i32, i32)> = (0..n)
+            .map(|k| (k * every) as i32)
+            // (two: another signal on the frequency may be in the slot)
+            .flat_map(|at| [(at - max_lag, at), (at + 1, at + max_lag)])
+            .collect();
+        let best = search.peaks::<4, 4, 4>(g, &sync, &spans, i_min, i_max);
+        let cands = best
+            .chunks(2)
+            .enumerate()
+            .map(|(k, b)| self.pick(g, (k * every) as i32, 0, i_min, &[&b[0], &b[1]], None))
+            .collect();
+        self.stats.search += t.elapsed();
+        cands
+    }
+
+    /// The nominal start's step.
+    fn start_step(&self) -> i32 {
+        (self.frame.start / SPEC_DT).round() as i32
+    }
+
+    /// Coarse search on a spectrogram (as FT8's, with FT4's sync).
+    fn candidates(&self, spectrum: &[C32]) -> Candidates {
+        let nsteps = SLOT / (NSPS / 4) - 3;
+        let (i_min, i_max, nbins) = self.bins();
+        let nsps = self.frame.spec_nsps;
+        let mut bufs = self.search.borrow_mut();
+        let SearchBufs { z, g, search, .. } = &mut *bufs;
         self.baseband(spectrum, z);
-        let nbins = (i_max + 8 + 7).next_multiple_of(8);
         g.take(z, &self.spec_fft, nsps, nsps / 4, nsteps, nbins);
-        let step_s = SPEC_DT;
-        let j0 = (self.frame.start / step_s).round() as i32;
+        let best = self.search_slot(search, g, i_min, i_max);
+        self.pick(g, 0, 0, i_min, &[&best[0], &best[1]], None)
+    }
+
+    /// The candidates where the signals at `gone` (Hz) were, now that they
+    /// are subtracted: elsewhere the last search has seen everything.
+    /// `base` is the score that counts as 1.
+    fn candidates_near(&self, spectrum: &[C32], gone: &[f32], base: f32) -> Candidates {
+        let nsteps = SLOT / (NSPS / 4) - 3;
+        let (i_min, i_max, _) = self.bins();
+        let mut bufs = self.search.borrow_mut();
+        let SearchBufs { z, g, search, .. } = &mut *bufs;
+        let mut list: Vec<Candidate> = vec![];
+        // slot spectrum bins in the band, and in a unit of its place
+        let n = NFFT1 * NEAR_NSPS / NSPS;
+        let unit = n * NEAR_UNIT / (2 * NEAR_NSPS);
+        for &f in gone {
+            let from = (((f - SUB_BELOW) / SPEC_DF).ceil().max(0.0) as usize).max(i_min);
+            let to = ((((f + SUB_ABOVE) / SPEC_DF) as usize) + 1).min(i_max);
+            if from >= to {
+                continue;
+            }
+            // (a unit is more than the edge)
+            let u = (from / NEAR_UNIT)
+                .saturating_sub(1)
+                .min((spectrum.len() - n) / unit);
+            let origin = u * NEAR_UNIT;
+            z.clear();
+            z.extend_from_slice(&spectrum[u * unit..][..n]);
+            taper_edges(z, (NEAR_EDGE / DF1) as usize);
+            self.scratch.run(&*self.near_ifft, z);
+            let nbins = (to - origin + 8 + 7).next_multiple_of(8);
+            g.take(z, &self.near_fft, NEAR_NSPS, NEAR_NSPS / 4, nsteps, nbins);
+            let best = self.search_slot(search, g, from - origin, to - origin);
+            let found = self.pick(g, 0, origin, from, &[&best[0], &best[1]], Some(base));
+            // (two signals close to each other)
+            for c in found.list {
+                if !list.iter().any(|o| o.freq == c.freq && o.dt == c.dt) {
+                    list.push(c);
+                }
+            }
+        }
+        list.sort_by(|a, b| b.sync.total_cmp(&a.sync));
+        Candidates { list, base }
+    }
+
+    /// The search of a slot's spectrogram: per bin the best of all start
+    /// times, and the best near the nominal one.
+    fn search_slot(
+        &self,
+        search: &mut Search,
+        g: &Spectrogram,
+        from: usize,
+        to: usize,
+    ) -> Vec<Vec<Peak>> {
         let sync = Sync {
             at: SYNC_AT.map(|at| 1 + at), // the ramp symbol
             tones: FT4_COSTAS,
             runs: &[(0, 4), (0, 3), (1, 4)],
-            start: j0,
-            max_lag: (self.frame.max_lag / step_s).round() as i32,
+            start: self.start_step(),
         };
-        let best = search.peaks::<4, 4, 4>(g, &sync, i_min, i_max);
-        let mut sorted: Vec<f32> = best.iter().map(|b| b.sync).collect();
-        sorted.sort_by(f32::total_cmp);
-        let base = sorted
-            .get(sorted.len() * 2 / 5)
-            .copied()
-            .unwrap_or(1.0)
-            .max(1e-9);
+        let max_lag = (self.frame.max_lag / SPEC_DT).round() as i32;
+        let spans = [(-max_lag, max_lag), (-NEAR, NEAR)];
+        search.peaks::<4, 4, 4>(g, &sync, &spans, from, to)
+    }
+
+    /// The candidates among the search's peaks `best`, per span and bin
+    /// from `i_min` on, of a slot that starts at step `at` of `g`, whose
+    /// first bin is `origin`. A score counts by `base`, or by the band's
+    /// own floor.
+    fn pick(
+        &self,
+        g: &Spectrogram,
+        at: i32,
+        origin: usize,
+        i_min: usize,
+        best: &[&[Peak]],
+        base: Option<f32>,
+    ) -> Candidates {
+        let j0 = self.start_step();
+        let base = base.unwrap_or_else(|| {
+            let mut sorted: Vec<f32> = best[0].iter().map(|b| b.sync).collect();
+            sorted.sort_by(f32::total_cmp);
+            let at = sorted.len() * 2 / 5;
+            sorted.get(at).copied().unwrap_or(1.0).max(1e-9)
+        });
         let mut cands = vec![];
-        for (k, b) in best.iter().enumerate() {
+        for k in 0..best[0].len() {
             let freq = (i_min + k) as f32 * SPEC_DF;
-            for (sv, lag) in [(b.sync, b.lag), (b.sync_near, b.lag_near)] {
-                let sync = sv / base;
+            for p in best.iter().map(|b| b[k]) {
+                let sync = p.sync / base;
                 if sync >= self.cfg.sync_min {
                     cands.push(Candidate {
                         freq,
-                        dt: lag as f32 * step_s,
+                        dt: (p.lag - at) as f32 * SPEC_DT,
                         sync,
                     });
                 }
@@ -441,18 +624,18 @@ impl Decoder {
         for c in cands {
             if kept
                 .iter()
-                .any(|k| (k.freq - c.freq).abs() < 12.0 && (k.dt - c.dt).abs() < step_s + 1e-3)
+                .any(|k| (k.freq - c.freq).abs() < 12.0 && (k.dt - c.dt).abs() < SPEC_DT + 1e-3)
             {
                 continue;
             }
             // The hard sync check on the spectrogram (`sync_symbols_search`).
-            let i = (c.freq / SPEC_DF).round() as usize;
-            let lag = (c.dt / step_s).round() as i32;
+            let i = (c.freq / SPEC_DF).round() as usize - origin;
+            let start = at + j0 + (c.dt / SPEC_DT).round() as i32;
             let (mut hits, mut seen) = (0, 0);
-            for (a, &at) in SYNC_AT.iter().enumerate() {
+            for (a, &sym) in SYNC_AT.iter().enumerate() {
                 for (k, &tone) in FT4_COSTAS[a].iter().enumerate() {
-                    let j = j0 + lag + 4 * (1 + at + k) as i32;
-                    if j < 0 || j as usize >= nsteps {
+                    let j = start + 4 * (1 + sym + k) as i32;
+                    if j < 0 || j as usize >= g.steps {
                         continue;
                     }
                     let row = &g.row(j as usize)[i..];
@@ -471,7 +654,7 @@ impl Decoder {
                 break;
             }
         }
-        kept
+        Candidates { list: kept, base }
     }
 
     fn downsample(&self, spectrum: &[C32], f0: f32) -> Vec<C32> {
@@ -763,7 +946,8 @@ impl Decoder {
             return result;
         }
         let t = Instant::now();
-        if let Some(depth) = self.cfg.osd {
+        let osd = self.cfg.osd.filter(|_| nsync >= self.cfg.sync_symbols_osd);
+        if let Some(depth) = osd {
             for (m, how) in metrics.iter().zip([1u8, 2, 4]) {
                 if let Some(f) = osd::decode(m, depth) {
                     result = self

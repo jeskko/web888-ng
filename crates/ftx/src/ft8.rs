@@ -19,7 +19,7 @@
 //! 4. **Subtraction.** Decoded signals are rebuilt and subtracted from the
 //!    audio, and the search runs again for what they covered.
 
-use crate::coarse::{Search, Spectrogram, Sync};
+use crate::coarse::{NEAR, Search, Spectrogram, Sync};
 use crate::delay::delay;
 use crate::js8;
 use crate::ldpc::{self, Bp, Lanes, N};
@@ -565,11 +565,12 @@ impl Decoder {
             tones: self.costas,
             runs: &[(0, 3), (1, 3)],
             start: j0,
-            max_lag: if later { MAX_LAG_LATER } else { MAX_LAG },
         };
-        let best = search.peaks::<3, 7, 7>(g, &sync, i_min, i_max);
+        let max_lag = if later { MAX_LAG_LATER } else { MAX_LAG };
+        let spans = [(-max_lag, max_lag), (-NEAR, NEAR)];
+        let best = search.peaks::<3, 7, 7>(g, &sync, &spans, i_min, i_max);
         // Normalise by the 40th percentile of the best scores.
-        let mut sorted: Vec<f32> = best.iter().map(|b| b.sync).collect();
+        let mut sorted: Vec<f32> = best[0].iter().map(|b| b.sync).collect();
         sorted.sort_by(f32::total_cmp);
         let base = sorted
             .get(sorted.len() * 2 / 5)
@@ -577,9 +578,9 @@ impl Decoder {
             .unwrap_or(1.0)
             .max(1e-9);
         let mut cands = vec![];
-        for (k, b) in best.iter().enumerate() {
+        for (k, b) in best[0].iter().zip(&best[1]).enumerate() {
             let freq = (i_min + k) as f32 * SPEC_DF;
-            for (sv, lag) in [(b.sync, b.lag), (b.sync_near, b.lag_near)] {
+            for (sv, lag) in [(b.0.sync, b.0.lag), (b.1.sync, b.1.lag)] {
                 let sync = sv / base;
                 if sync >= self.cfg.sync_min {
                     cands.push(Candidate {

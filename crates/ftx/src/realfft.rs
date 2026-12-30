@@ -51,20 +51,44 @@ impl RealFft {
         assert!((1..=h + 1).contains(&bins) && x.len() <= self.n);
         let mut z = self.z.borrow_mut();
         z.clear();
-        let (pairs, last) = x.as_chunks::<2>();
-        z.extend(pairs.iter().map(|&[a, b]| C32::new(a, b)));
-        z.extend(last.iter().map(|&a| C32::new(a, 0.0)));
+        z.extend_from_slice(pairs(x));
+        if !x.len().is_multiple_of(2) {
+            z.push(C32::new(x[x.len() - 1], 0.0));
+        }
         z.resize(h, C32::default());
         self.scratch.run(&*self.fwd, &mut z);
         out.clear();
         // bin 0: z[0] with itself
         out.push(C32::new(z[0].re + z[0].im, 0.0));
+        // (fours of the bins from 1 on, and the rest below)
+        #[cfg(target_arch = "arm")]
+        let done = {
+            let fours = (bins - 1).min(h - 1) / 4;
+            out.resize(1 + 4 * fours, C32::default());
+            if fours > 0 {
+                // SAFETY: k = 1..=4 fours < h is read of z, h - k (>= 1) of
+                // it too, k of the h twiddles, and written of out
+                unsafe {
+                    neon::untangle(
+                        z.as_ptr().add(1),
+                        z.as_ptr().add(h - 4),
+                        self.tw.as_ptr().add(1),
+                        out.as_mut_ptr().add(1),
+                        fours,
+                    );
+                }
+            }
+            4 * fours
+        };
+        #[cfg(not(target_arch = "arm"))]
+        let done = 0;
         out.extend(
             z[1..]
                 .iter()
                 .zip(z[1..].iter().rev())
                 .zip(&self.tw[1..])
                 .take(bins - 1)
+                .skip(done)
                 .map(|((&a, b), tw)| {
                     // ((a + b*) - i tw (a - b*)) / 2
                     let s = C32::new(a.re + b.re, a.im - b.im);
@@ -99,6 +123,71 @@ impl RealFft {
             x.push(v.im);
         }
         x
+    }
+}
+
+/// Real samples two by two as complex ones (without the last of an odd
+/// number).
+pub(crate) fn pairs(x: &[f32]) -> &[C32] {
+    // SAFETY: a C32 is two f32 (repr(C)), aligned as one
+    unsafe { std::slice::from_raw_parts(x.as_ptr().cast(), x.len() / 2) }
+}
+
+#[cfg(target_arch = "arm")]
+mod neon {
+    use num_complex::Complex32 as C32;
+    use std::arch::asm;
+
+    /// `o[k] = ((a + b*) - i w (a - b*)) / 2` with a = z[k], b = z[n - k],
+    /// w = tw[k], for 4 c values of k, four at a time.
+    ///
+    /// # Safety
+    /// z, tw and o point at the first k's elements, 4 c of each; `last` at
+    /// z[n - k - 3], and the 4 c elements down from z[n - k] can be read;
+    /// c > 0.
+    pub unsafe fn untangle(z: *const C32, last: *const C32, tw: *const C32, o: *mut C32, c: usize) {
+        unsafe {
+            asm!(
+                ".fpu neon",
+                "2:",
+                "pld [{z}, #128]",
+                "pld [{b}, #-128]",
+                "pld [{w}, #128]",
+                "vld2.32 {{d0-d3}}, [{z}]!",
+                "vld2.32 {{d4-d7}}, [{b}], {back}",
+                "vrev64.32 q2, q2",
+                "vrev64.32 q3, q3",
+                "vswp d4, d5",
+                "vswp d6, d7",
+                "vadd.f32 q4, q0, q2",
+                "vsub.f32 q5, q1, q3",
+                "vadd.f32 q6, q1, q3",
+                "vsub.f32 q7, q2, q0",
+                "vld2.32 {{d0-d3}}, [{w}]!",
+                "vmov.f32 q3, #0.5",
+                "vmul.f32 q2, q6, q0",
+                "vmls.f32 q2, q7, q1",
+                "vadd.f32 q4, q4, q2",
+                "vmul.f32 q2, q6, q1",
+                "vmla.f32 q2, q7, q0",
+                "vadd.f32 q5, q5, q2",
+                "vmul.f32 q4, q4, q3",
+                "vmul.f32 q5, q5, q3",
+                "vst2.32 {{d8-d11}}, [{o}]!",
+                "subs {c}, {c}, #1",
+                "bne 2b",
+                back = in(reg) -32,
+                z = inout(reg) z => _,
+                b = inout(reg) last => _,
+                w = inout(reg) tw => _,
+                o = inout(reg) o => _,
+                c = inout(reg) c => _,
+                out("d0") _, out("d1") _, out("d2") _, out("d3") _,
+                out("d4") _, out("d5") _, out("d6") _, out("d7") _,
+                out("d8") _, out("d9") _, out("d10") _, out("d11") _,
+                out("d12") _, out("d13") _, out("d14") _, out("d15") _,
+            );
+        }
     }
 }
 

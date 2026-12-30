@@ -16,7 +16,7 @@
 //! A transmission lasts 2.52 s. The programs start it at different places
 //! in the period (0 to 0.6 s in, as heard), and Decodium can also send
 //! without regard to the periods. So the audio is decoded in windows of
-//! 3.75 s that start 1.25 s apart: any transmission falls whole into one.
+//! 3.75 s that start 1.248 s apart: any transmission falls whole into one.
 
 use crate::ft4;
 use crate::msg::CallHashes;
@@ -31,19 +31,21 @@ pub const BAUD: f32 = 2.0 * ft4::BAUD;
 pub const PERIOD: f32 = 3.75;
 /// What [`Decoder::decode_slot`] covers: two periods (s).
 pub const SLOT: f32 = 2.0 * PERIOD;
-/// The samples it takes: to the end of the last window.
-pub const SLOT_AUDIO: usize = 2 * WINDOW + WINDOW - STEP;
+/// The samples it takes: 10 s, to the end of the last window.
+pub const SLOT_AUDIO: usize = 120_000;
 /// Samples in a window, a period's.
 const WINDOW: usize = ft4::SLOT / 2;
-/// Between two windows' starts: samples, a third of a period.
-const STEP: usize = WINDOW / 3;
+/// Between two windows' starts: steps of the spectrogram (6 ms) all windows
+/// share, and samples: a third of a period, less 2 ms.
+const STEPS: usize = 208;
+const STEP: usize = STEPS * NSPS / 4;
 /// A transmission with its ramps (s).
 const LENGTH: f32 = 105.0 / BAUD;
 /// The latest start of a whole transmission in a window (s).
 const ROOM: f32 = PERIOD - LENGTH;
 /// Starts are searched this much before the window and after `ROOM` (s):
 /// more than the windows need to meet.
-const MARGIN: f32 = 0.2;
+const MARGIN: f32 = 0.05;
 /// The same message this close (s) in two windows is one transmission.
 const SAME: f32 = 0.1;
 
@@ -75,6 +77,12 @@ impl Decoder {
                     // false decodes, all of calls never heard; of the real
                     // ones none was (a station calls every few seconds)
                     osd_max_ratio: -1.0,
+                    // more than FT4's 6: of 709 decodes of the
+                    // recordings it costs one, and two thirds of the
+                    // candidates
+                    sync_symbols_search: cfg.sync_symbols_search.max(8),
+                    // costs none
+                    sync_symbols_osd: cfg.sync_symbols_osd.max(10),
                     ..cfg
                 },
                 ft4::Frame {
@@ -83,6 +91,7 @@ impl Decoder {
                     max_lag: ROOM + 2.0 * MARGIN,
                     // 0..5333 Hz of FT2's
                     spec_nsps: 128,
+                    near: true,
                 },
             ),
             cut_short: 0,
@@ -125,7 +134,8 @@ impl Decoder {
         let last = audio.len().saturating_sub((LENGTH * RATE) as usize) / STEP;
         let cut = self.ft4.stats.cut_short;
         let mut out: Vec<Decode> = vec![];
-        for k in 0..=last {
+        let mut cands = self.ft4.along(audio, last + 1, STEPS);
+        for (k, cands) in cands.drain(..).enumerate() {
             let at = k * STEP;
             // an equal part of the time left for each window
             let deadline = deadline.map(|d| {
@@ -133,7 +143,7 @@ impl Decoder {
                 now + d.duration_since(now) / (last - k + 1) as u32
             });
             let window = &audio[at..(at + WINDOW).min(audio.len())];
-            for mut d in self.ft4.decode_until(window, hashes, deadline) {
+            for mut d in self.ft4.decode_from(window, Some(cands), hashes, deadline) {
                 d.freq *= 2.0;
                 d.snr += 3.0;
                 d.dt = at as f32 / RATE + (d.dt + ROOM) / 2.0;
@@ -284,6 +294,9 @@ mod tests {
         assert_eq!(period_of(3.5), (1, -0.25));
         assert_eq!(period_of(4.0), (1, 0.25));
         assert_eq!(period_of(7.25), (2, -0.25));
-        assert_eq!(SLOT_AUDIO, 120_000);
+        // the last window is whole, and no other fits
+        let last = (SLOT_AUDIO - (LENGTH * RATE) as usize) / STEP;
+        assert_eq!(last, 5);
+        assert!(last * STEP + WINDOW <= SLOT_AUDIO);
     }
 }

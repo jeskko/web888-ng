@@ -8,15 +8,16 @@
 //! in `web888-fft`), four bins at a time. Elsewhere the same steps in
 //! plain Rust.
 
+use crate::realfft::pairs;
 use num_complex::Complex32 as C32;
 use web888_fft::Padded;
 
 /// Bins per block: a block goes through all the lags before the next, so
 /// that its rows stay in the A9's caches. A multiple of 8.
 const BLOCK: usize = 64;
-/// Lags (either side) of the second, near peak.
-const NEAR: i32 = 10;
-
+/// Lags (either side) of the peak near the nominal start, looked for next
+/// to the one of all lags.
+pub(crate) const NEAR: i32 = 10;
 /// What to look for: `A` Costas arrays of `S` symbols.
 pub(crate) struct Sync<const A: usize, const S: usize> {
     /// Each array's first symbol and its tones.
@@ -25,18 +26,15 @@ pub(crate) struct Sync<const A: usize, const S: usize> {
     /// The runs of arrays (first, past the last) a signal may show: all
     /// of them, or fewer for one partly outside the slot.
     pub runs: &'static [(usize, usize)],
-    /// The nominal start, and the lags either side of it, in steps.
+    /// The nominal start, a step: lags count from it.
     pub start: i32,
-    pub max_lag: i32,
 }
 
-/// A bin's best lag, and the best within `NEAR` of the nominal start.
+/// A bin's best lag, and its score.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Peak {
     pub sync: f32,
     pub lag: i32,
-    pub sync_near: f32,
-    pub lag_near: i32,
 }
 
 /// Power spectra of a slot's symbol-long frames: `steps` rows of `bins`
@@ -65,18 +63,26 @@ impl Spectrogram {
         (self.steps, self.bins) = (steps, bins);
         self.s.resize(steps * bins, 0.0);
         self.frame.resize(2 * len, C32::default());
-        // A power of two that brings the powers near 1: the lag search
-        // multiplies them, and a slot of loud audio would overflow.
-        let mean = z.iter().map(|v| v.norm_sqr()).sum::<f32>() / z.len() as f32;
-        let e = (mean * len as f32).to_bits() >> 23;
-        let scale = if (1..254).contains(&e) {
-            f32::from_bits((254 - e) << 23)
-        } else {
-            1.0
-        };
+        let scale = scale_for(z.iter().map(|v| v.norm_sqr()).sum(), z.len(), len);
         for (j, row) in self.s.chunks_exact_mut(bins).enumerate() {
             fft.run(&z[j * step..][..len], &mut self.frame, &mut self.scratch);
             power(&self.frame[..bins], scale, row);
+        }
+    }
+
+    /// The same of real samples, without a trip through their spectrum:
+    /// frames of `fft.len()` samples of `x`, one every `step`, as many as
+    /// fit.
+    pub fn take_real(&mut self, x: &[f32], fft: &RealFrames, step: usize, bins: usize) {
+        let len = fft.len();
+        let steps = (x.len() + step).saturating_sub(len) / step;
+        (self.steps, self.bins) = (steps, bins);
+        self.s.resize(steps * bins, 0.0);
+        self.frame.resize(len + 1, C32::default());
+        let scale = scale_for(x.iter().map(|v| v * v).sum(), x.len(), len);
+        for (j, row) in self.s.chunks_exact_mut(bins).enumerate() {
+            let x = &x[j * step..][..len];
+            fft.power(x, scale, &mut self.frame, &mut self.scratch, row);
         }
     }
 
@@ -85,72 +91,220 @@ impl Spectrogram {
     }
 }
 
+/// A power of two that brings the powers of frames of `len` samples near
+/// 1, from the energy of `n` samples: the lag search multiplies them, and a
+/// slot of loud audio would overflow.
+fn scale_for(energy: f32, n: usize, len: usize) -> f32 {
+    let e = (energy / n as f32 * len as f32).to_bits() >> 23;
+    if (1..254).contains(&e) {
+        f32::from_bits((254 - e) << 23)
+    } else {
+        1.0
+    }
+}
+
+/// Power spectra of frames of real samples, padded to twice their length.
+pub(crate) struct RealFrames {
+    /// Of the samples in pairs.
+    fft: Padded,
+    /// exp(-j 2 pi k / 2 len), k < len.
+    tw: Vec<C32>,
+}
+
+impl RealFrames {
+    /// Of `len` samples, an even number.
+    pub fn new(len: usize) -> Self {
+        assert!(len.is_multiple_of(2));
+        let tw = (0..len)
+            .map(|k| {
+                let a = -std::f64::consts::PI * k as f64 / len as f64;
+                C32::new(a.cos() as f32, a.sin() as f32)
+            })
+            .collect();
+        RealFrames {
+            fft: Padded::new(len),
+            tw,
+        }
+    }
+
+    fn len(&self) -> usize {
+        self.tw.len()
+    }
+
+    /// `out` = the scaled power in the first bins (a multiple of 8, at most
+    /// len) of the 2 len there are, of `x`; `z` holds len + 1.
+    fn power(&self, x: &[f32], scale: f32, z: &mut [C32], scratch: &mut Vec<C32>, out: &mut [f32]) {
+        let n = self.len();
+        assert!(x.len() == n && z.len() == n + 1);
+        assert!(out.len() <= n && out.len().is_multiple_of(8));
+        self.fft.run(pairs(x), &mut z[..n], scratch);
+        z[n] = z[0];
+        // (the 1/2 of the two halves, squared)
+        let scale = scale / 4.0;
+        #[cfg(target_arch = "arm")]
+        // SAFETY: from z and tw the first out.len() (<= n) are read, from z
+        // also z[n - k] for those k, all within its n + 1; out.len() is a
+        // multiple of 4
+        unsafe {
+            if !out.is_empty() {
+                let last = z.as_ptr().add(n - 3);
+                let c = out.len() / 4;
+                neon::real_power(
+                    z.as_ptr(),
+                    last,
+                    self.tw.as_ptr(),
+                    scale,
+                    out.as_mut_ptr(),
+                    c,
+                );
+            }
+        }
+        #[cfg(not(target_arch = "arm"))]
+        for (k, (o, tw)) in out.iter_mut().zip(&self.tw).enumerate() {
+            // ((a + b*) - i tw (a - b*)) / 2
+            let (a, b) = (z[k], z[n - k]);
+            let s = C32::new(a.re + b.re, a.im - b.im);
+            let d = C32::new(a.im + b.im, b.re - a.re);
+            *o = (s + d * tw).norm_sqr() * scale;
+        }
+    }
+}
+
 /// The search's working arrays, kept from slot to slot.
 #[derive(Default)]
 pub(crate) struct Search {
-    tsum: Vec<f32>,
+    /// Per step, a block's sums over the tones, then over the tones of an
+    /// array that starts there (see `ArraySums`).
+    sums: Vec<f32>,
+}
+
+/// Every step's power in all tones of the `S` symbols from it on: what an
+/// array's sync tones are compared with, the same for each of the arrays
+/// and lags that has a symbol 0 there. Filled as the lags get to it, so
+/// that what is in use stays in the cache.
+struct ArraySums<'a, const S: usize, const T: usize> {
+    g: &'a Spectrogram,
+    /// The block's first bin, and its bins.
+    c0: usize,
+    w: usize,
+    /// Rows of BLOCK, the first for an array of which one symbol is in the
+    /// slot: `[..next]` are array sums, `[next..next + BEFORE]` tone sums.
+    rows: &'a mut [[f32; BLOCK]],
+    next: usize,
+}
+
+impl<'a, const S: usize, const T: usize> ArraySums<'a, S, T> {
+    /// Steps from an array's first symbol to its last.
+    const BEFORE: usize = 4 * (S - 1);
+
+    fn new(g: &'a Spectrogram, c0: usize, w: usize, buf: &'a mut Vec<f32>) -> Self {
+        buf.resize((g.steps + 2 * Self::BEFORE) * BLOCK, 0.0);
+        let rows = buf.as_chunks_mut::<BLOCK>().0;
+        rows[..Self::BEFORE].fill([0.0; BLOCK]);
+        ArraySums {
+            g,
+            c0,
+            w,
+            rows,
+            next: 0,
+        }
+    }
+
+    /// Make the sums of the arrays whose first symbol is at step `j` or
+    /// before.
+    fn fill(&mut self, j: i32) {
+        let end = self.g.steps + Self::BEFORE;
+        let upto = ((j + 1 + Self::BEFORE as i32).max(0) as usize).min(end);
+        while self.next < upto {
+            let k = self.next;
+            let last = &mut self.rows[k + Self::BEFORE];
+            if k < self.g.steps {
+                tone_sum::<T>(&self.g.row(k)[self.c0..], &mut last[..self.w]);
+            } else {
+                last.fill(0.0);
+            }
+            let mut sum = [0f32; BLOCK];
+            let symbols: [&[f32]; S] = std::array::from_fn(|s| &self.rows[k + 4 * s][..]);
+            add_rows(&symbols, &mut sum[..self.w]);
+            self.rows[k] = sum;
+            self.next += 1;
+        }
+    }
+
+    /// The sums of an array whose first symbol is at step `j`, filled
+    /// before; `None` for one wholly outside the slot.
+    fn at(&self, j: i32) -> Option<&[f32]> {
+        let i = usize::try_from(j + Self::BEFORE as i32).ok()?;
+        self.rows[..self.next].get(i).map(|r| &r[..])
+    }
 }
 
 impl Search {
-    /// Bins `from..to`: where the sync tones' power over that of the
-    /// other tones is largest, of `T` tones in all. The spectrogram needs
-    /// the tones' bins, and 7 to spare.
+    /// Per span of lags (first, last), for bins `from..to`: where in it the
+    /// sync tones' power over that of the other tones is largest, of `T`
+    /// tones in all. The spectrogram needs the tones' bins, and 7 to spare.
     pub fn peaks<const A: usize, const S: usize, const T: usize>(
         &mut self,
         g: &Spectrogram,
         sync: &Sync<A, S>,
+        spans: &[(i32, i32)],
         from: usize,
         to: usize,
-    ) -> Vec<Peak> {
+    ) -> Vec<Vec<Peak>> {
         let others = (T - 1) as f32;
-        let mut out = Vec::with_capacity(to - from);
-        self.tsum.resize(g.steps * BLOCK, 0.0);
+        let mut out = vec![Vec::with_capacity(to - from); spans.len()];
+        let first = spans.iter().map(|s| s.0).min().unwrap_or(0);
+        let last = spans.iter().map(|s| s.1).max().unwrap_or(-1);
         let zero = [0f32; BLOCK];
+        let mut best: Vec<Best> = vec![];
         for c0 in (from..to).step_by(BLOCK) {
             let n = BLOCK.min(to - c0);
             let w = n.next_multiple_of(8);
-            for (j, t) in self.tsum.as_chunks_mut::<BLOCK>().0.iter_mut().enumerate() {
-                tone_sum::<T>(&g.row(j)[c0..], &mut t[..w]);
-            }
-            let mut best = Best::new();
-            let mut near = Best::new();
-            let (mut num, mut den) = ([[0f32; BLOCK]; A], [[0f32; BLOCK]; A]);
-            for lag in -sync.max_lag..=sync.max_lag {
+            let mut sums = ArraySums::<S, T>::new(g, c0, w, &mut self.sums);
+            best.clear();
+            best.resize_with(spans.len(), Best::new);
+            let mut num = [[0f32; BLOCK]; A];
+            let (mut nsum, mut dsum) = ([0f32; BLOCK], [0f32; BLOCK]);
+            for lag in first..=last {
+                sums.fill(sync.start + lag + 4 * sync.at[A - 1] as i32);
+                let mut den: [&[f32]; A] = [&zero; A];
                 for a in 0..A {
+                    let start = sync.start + lag + 4 * sync.at[a] as i32;
                     let mut rows: [&[f32]; S] = [&zero; S];
-                    let mut sums: [&[f32]; S] = [&zero; S];
-                    for k in 0..S {
-                        let j = sync.start + lag + 4 * (sync.at[a] + k) as i32;
+                    for (k, row) in rows.iter_mut().enumerate() {
+                        let j = start + 4 * k as i32;
                         if j >= 0 && (j as usize) < g.steps {
-                            let j = j as usize;
-                            rows[k] = &g.row(j)[c0 + 2 * sync.tones[a][k] as usize..];
-                            sums[k] = &self.tsum[j * BLOCK..];
+                            *row = &g.row(j as usize)[c0 + 2 * sync.tones[a][k] as usize..];
                         }
                     }
                     add_rows(&rows, &mut num[a][..w]);
-                    add_rows(&sums, &mut den[a][..w]);
+                    den[a] = sums.at(start).unwrap_or(&zero);
                 }
                 for &(a, b) in sync.runs {
-                    let (mut n, mut d) = (num[a], den[a]);
-                    for i in a + 1..b {
-                        add(&num[i][..w], &mut n[..w]);
-                        add(&den[i][..w], &mut d[..w]);
+                    let (n, d) = (&mut nsum, &mut dsum);
+                    if b - a == 4 {
+                        add_rows::<4>(&std::array::from_fn(|i| &num[a + i][..]), &mut n[..w]);
+                        add_rows::<4>(&std::array::from_fn(|i| den[a + i]), &mut d[..w]);
+                    } else {
+                        n[..w].copy_from_slice(&num[a][..w]);
+                        d[..w].copy_from_slice(&den[a][..w]);
+                        for i in a + 1..b {
+                            add(&num[i][..w], &mut n[..w]);
+                            add(&den[i][..w], &mut d[..w]);
+                        }
                     }
-                    best.update(&n[..w], &d[..w], lag);
-                    if lag.abs() <= NEAR {
-                        near.update(&n[..w], &d[..w], lag);
+                    for (best, span) in best.iter_mut().zip(spans) {
+                        if (span.0..=span.1).contains(&lag) {
+                            best.update(&n[..w], &d[..w], lag);
+                        }
                     }
                 }
             }
-            for k in 0..n {
-                let (sync, lag) = best.get(k, others);
-                let (sync_near, lag_near) = near.get(k, others);
-                out.push(Peak {
-                    sync,
-                    lag,
-                    sync_near,
-                    lag_near,
-                });
+            for (out, best) in out.iter_mut().zip(&best) {
+                out.extend((0..n).map(|k| {
+                    let (sync, lag) = best.get(k, others);
+                    Peak { sync, lag }
+                }));
             }
         }
         out
@@ -299,6 +453,61 @@ mod neon {
                 out("d4") _, out("d5") _, out("d6") _, out("d7") _,
                 out("d8") _, out("d9") _, out("d10") _, out("d11") _,
                 out("d14") _, out("d15") _,
+            );
+        }
+    }
+
+    /// Of a real signal's DFT, from the DFT z of its samples in pairs:
+    /// |(z[k] + z[n - k]*) - i w^k (z[k] - z[n - k]*)|^2 s, k < 4 c.
+    ///
+    /// # Safety
+    /// z and tw hold 4 c elements, `last` points at z[n - 3] and the
+    /// elements from z[n - 4 c + 1] to z[n] can be read; o holds 4 c; c > 0.
+    pub unsafe fn real_power(
+        z: *const C32,
+        last: *const C32,
+        tw: *const C32,
+        scale: f32,
+        o: *mut f32,
+        c: usize,
+    ) {
+        unsafe {
+            asm!(
+                ".fpu neon",
+                "2:",
+                "vld2.32 {{d0-d3}}, [{z}]!",
+                "vld2.32 {{d4-d7}}, [{b}], {back}",
+                "vrev64.32 q2, q2",
+                "vrev64.32 q3, q3",
+                "vswp d4, d5",
+                "vswp d6, d7",
+                "vadd.f32 q4, q0, q2",
+                "vsub.f32 q5, q1, q3",
+                "vadd.f32 q6, q1, q3",
+                "vsub.f32 q7, q2, q0",
+                "vld2.32 {{d0-d3}}, [{w}]!",
+                "vdup.32 q3, {s}",
+                "vmla.f32 q4, q6, q0",
+                "vmla.f32 q5, q6, q1",
+                "vmls.f32 q4, q7, q1",
+                "vmla.f32 q5, q7, q0",
+                "vmul.f32 q2, q4, q4",
+                "vmla.f32 q2, q5, q5",
+                "vmul.f32 q2, q2, q3",
+                "vst1.32 {{d4-d5}}, [{o}]!",
+                "subs {c}, {c}, #1",
+                "bne 2b",
+                back = in(reg) -32,
+                s = in(reg) scale.to_bits(),
+                z = inout(reg) z => _,
+                b = inout(reg) last => _,
+                w = inout(reg) tw => _,
+                o = inout(reg) o => _,
+                c = inout(reg) c => _,
+                out("d0") _, out("d1") _, out("d2") _, out("d3") _,
+                out("d4") _, out("d5") _, out("d6") _, out("d7") _,
+                out("d8") _, out("d9") _, out("d10") _, out("d11") _,
+                out("d12") _, out("d13") _, out("d14") _, out("d15") _,
             );
         }
     }
@@ -476,7 +685,10 @@ mod tests {
     /// edges of the slot too.
     #[test]
     fn finds_the_largest_ratio() {
-        fn check<const A: usize, const S: usize, const T: usize>(sync: &Sync<A, S>) {
+        fn check<const A: usize, const S: usize, const T: usize>(
+            sync: &Sync<A, S>,
+            spans: &[(i32, i32)],
+        ) {
             let (steps, bins) = (150, 232);
             let mut r = 1u32;
             let mut g = Spectrogram {
@@ -491,9 +703,15 @@ mod tests {
                 })
                 .collect();
             let (from, to) = (9, 9 + 201);
-            let got = Search::default().peaks::<A, S, T>(&g, sync, from, to);
-            assert_eq!(got.len(), to - from);
-            for (k, p) in got.iter().enumerate() {
+            // (twice: the second on what the first left in the arrays)
+            let mut search = Search::default();
+            search.peaks::<A, S, T>(&g, sync, &[(0, 3)], from, to);
+            let got = search.peaks::<A, S, T>(&g, sync, spans, from, to);
+            assert_eq!(got.len(), spans.len());
+            for (k, (span, p)) in spans.iter().zip(&got).flat_map(|(s, g)| {
+                assert_eq!(g.len(), to - from);
+                g.iter().enumerate().map(move |(k, p)| (k, (s, p)))
+            }) {
                 let score = |lag: i32| {
                     let mut best = 0f64;
                     for &(a, b) in sync.runs {
@@ -514,30 +732,60 @@ mod tests {
                     }
                     best
                 };
-                let want = (-sync.max_lag..=sync.max_lag)
-                    .map(score)
-                    .fold(0.0, f64::max);
-                let near = (-NEAR..=NEAR).map(score).fold(0.0, f64::max);
-                for (got, lag, want) in [(p.sync, p.lag, want), (p.sync_near, p.lag_near, near)] {
-                    assert!((got as f64 - want).abs() < 1e-5 * want, "{k}: {got} {want}");
-                    assert!((score(lag) - want).abs() < 1e-5 * want, "{k}: lag {lag}");
-                }
+                let want = (span.0..=span.1).map(score).fold(0.0, f64::max);
+                let got = p.sync as f64;
+                assert!((got - want).abs() < 1e-5 * want, "{k}: {got} {want}");
+                assert!((score(p.lag) - want).abs() < 1e-5 * want, "{k}: {p:?}");
             }
         }
-        check::<3, 7, 7>(&Sync {
+        let sync = Sync {
             at: [0, 12, 24],
             tones: [[3, 1, 4, 0, 6, 5, 2]; 3],
             runs: &[(0, 3), (1, 3)],
             start: 12,
-            max_lag: 40,
-        });
-        check::<4, 4, 4>(&Sync {
+        };
+        check::<3, 7, 7>(&sync, &[(-40, 40), (-10, 10)]);
+        let sync = Sync {
             at: [0, 9, 18, 27],
             tones: [[0, 1, 3, 2], [1, 0, 2, 3], [2, 3, 1, 0], [3, 2, 0, 1]],
             runs: &[(0, 4), (0, 3), (1, 4)],
             start: 14,
-            max_lag: 25,
-        });
+        };
+        check::<4, 4, 4>(&sync, &[(-25, 25), (-10, 10)]);
+        // one after the other, past both ends
+        check::<4, 4, 4>(&sync, &[(-150, -20), (-25, 30), (25, 150)]);
+    }
+
+    #[test]
+    fn real_frames_have_their_spectrum() {
+        let x: Vec<f32> = (0..700).map(|k| ((k * k) % 97) as f32 - 40.0).collect();
+        let (len, step, bins) = (48, 12, 40);
+        let mut g = Spectrogram::default();
+        g.take_real(&x, &RealFrames::new(len), step, bins);
+        assert_eq!(g.steps, (700 - 48) / 12 + 1);
+        let mut scale = None;
+        for j in [0, 1, 17, g.steps - 1] {
+            for (k, &p) in g.row(j).iter().enumerate() {
+                let sum: num_complex::Complex64 = x[j * step..][..len]
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &v)| {
+                        let a = -std::f64::consts::PI * (i * k) as f64 / len as f64;
+                        v as f64 * num_complex::Complex64::new(a.cos(), a.sin())
+                    })
+                    .sum();
+                let want = sum.norm_sqr();
+                let s = *scale.get_or_insert(2f64.powi((p as f64 / want).log2().round() as i32));
+                let all = 1e4 * len as f64;
+                assert!(
+                    (p as f64 / s - want).abs() < 1e-5 * all,
+                    "{j} {k}: {p} {want}"
+                );
+            }
+        }
+        // too short for one
+        g.take_real(&x[..47], &RealFrames::new(len), step, bins);
+        assert_eq!((g.steps, g.s.len()), (0, 0));
     }
 
     #[test]
