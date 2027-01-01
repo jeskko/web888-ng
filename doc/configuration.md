@@ -167,14 +167,14 @@ after it). They can also be entered on the admin page's **Configuration**.
   CPU a band and gave almost nothing that December. Add them for a contest.
 * **FT2** (new in 2026; dials 1843, 3578, 5360, 7052, 10144, 14084, 18108,
   21144, 24923, 28184) isn't in the set: few stations use it so far, most of
-  them on 14084, and a band costs 5-6 % of a core, quiet or busy.
+  them on 14084. A band costs about 3 % of a core.
 * **JS8** (JS8Call at its Normal speed; dials 1842, 3578, 7078, 10130, 14078,
   18104, 21078, 24922, 28078) isn't in the set either: a band is cheap
   (0.2 s of the A9 per 15 s period, 0.4 s on a busy 40 m), but few stations use it. A spot is a whole message, so it comes
   when the message ends. The other speeds are decoded in the browser only.
 * **LQ8** (experimental; dials 7084, 10146, 14084, 18106, 21084, 24925, 28084):
-  a new mode with FT8's waveform and its own messages. Very few use it so
-  far.
+  a new mode with FT8's waveform and its own messages. Few use it so far. About
+  1 % of a core a band.
 * **VARA** (`vara`; dials 3595, 7105, 10133, 14105): who beacons and calls on a
   chat channel (VarAC), with locators; never what stations send each other.
   About 4 % of a core a channel. Not sent to PSK Reporter yet.
@@ -184,11 +184,11 @@ after it). They can also be entered on the admin page's **Configuration**.
 * **PACTOR** (`pactor`; the mailboxes' own frequencies, from 0.4 to 2.6 kHz above
   the dial): who calls whom, and never what they send. A call names the
   station called; the caller is known, and the spot is its, once somebody has
-  answered. Not sent anywhere yet.
-* **Give these extras a `metric`** (20, say), so that they go before WSPR and
-  the quiet FT8 bands when the CPU runs short. FT2, JS8 and VARA on four bands
-  each, packet on three and LQ8 on one, besides the set and the six FT4 bands,
-  took a Web-888 to its limit.
+  answered. About 1 % of a core a channel. Not sent anywhere yet.
+* **[`skimmers-extra.toml`](skimmers-extra.toml)** has a set of these newer modes
+  to append. They have `metric = 20`, so that they go before WSPR and the quiet
+  FT8 bands when the CPU runs short. Eight such channels besides the set and the
+  six FT4 bands, with listeners, kept a Web-888 at 1.2-1.7 of its two cores.
 * **Receivers:** one each, 18 of the channelizer's 64. With a bitstream of
   fewer, keep the bands you care about, or share receivers by the hour:
 
@@ -209,14 +209,14 @@ close earlier. The receiver's own numbers are better than any table: the
 spots and CPU time of each band are in `/metrics` ([metrics.md](metrics.md)).
 
 The dials are the usual ones; the 60 m band differs between countries.
-Uploading is set apart, below: FT8, FT4, FT2 and JS8 go to PSK Reporter, WSPR to
+Uploading is set apart, below: FT8, FT4, FT2, JS8 and LQ8 go to PSK Reporter, WSPR to
 WSPRnet.
 
 ## Reports, syslog, MQTT
 
 ```toml
 [report]
-pskreporter = true      # FT8/FT4/FT2/JS8, 5-minute batches
+pskreporter = true      # FT8/FT4/FT2/JS8/LQ8, 5-minute batches
 wsprnet = true          # WSPR
 
 [syslog]

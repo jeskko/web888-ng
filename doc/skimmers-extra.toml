@@ -1,0 +1,76 @@
+# The newer modes, to try next to doc/skimmers.toml's set: what
+# doc/configuration.md ("A suggested set") says about each. Append what you
+# like to web888d.toml and restart web888d, or enter it on the admin page's
+# Configuration. web888d v0.29.0 or later.
+#
+# metric 20: these give way before everything else when the CPU runs short.
+
+[[skimmer]]            # 20 m: most of the FT2 there is
+mode = "ft2"
+dial = 14084000.0
+metric = 20
+
+[[skimmer]]            # 40 m
+mode = "ft2"
+dial = 7052000.0
+metric = 20
+
+[[skimmer]]            # 80 m
+mode = "js8"
+dial = 3578000.0
+metric = 20
+
+[[skimmer]]            # 40 m
+mode = "js8"
+dial = 7078000.0
+metric = 20
+
+[[skimmer]]            # 20 m
+mode = "js8"
+dial = 14078000.0
+metric = 20
+
+[[skimmer]]            # 20 m, experimental
+mode = "lq8"
+dial = 14084000.0
+metric = 20
+
+[[skimmer]]            # 80 m, the night
+mode = "vara"
+dial = 3595000.0
+metric = 20
+
+[[skimmer]]            # 40 m
+mode = "vara"
+dial = 7105000.0
+metric = 20
+
+[[skimmer]]            # 20 m, the day
+mode = "vara"
+dial = 14105000.0
+metric = 20
+
+# PACTOR has no common frequency: look up your region's mailboxes, and put the
+# dial 1.5 kHz below theirs. Two that had calls in Europe:
+#
+# [[skimmer]]
+# mode = "pactor"
+# dial = 7045600.0
+# metric = 20
+#
+# [[skimmer]]
+# mode = "pactor"
+# dial = 14094000.0
+# metric = 20
+#
+# Packet radio on HF, 300 Bd (APRS on the first):
+#
+# [[skimmer]]
+# mode = "packet"
+# dial = 10147600.0
+# metric = 20
+#
+# [[skimmer]]
+# mode = "packet"
+# dial = 14101600.0
+# metric = 20

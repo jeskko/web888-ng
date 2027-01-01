@@ -1648,6 +1648,20 @@ mod tests {
         }
     }
 
+    /// And those of the newer modes (`doc/skimmers-extra.toml`), which give
+    /// way before them.
+    #[test]
+    fn the_extra_skimmers_are_read() {
+        let c = Config::parse(include_str!("../../../doc/skimmers-extra.toml")).unwrap();
+        let count = |m| c.skimmer.iter().filter(|s| s.mode == m).count();
+        assert_eq!(count(SkimMode::Ft2), 2);
+        assert_eq!(count(SkimMode::Js8), 3);
+        assert_eq!(count(SkimMode::Lq8), 1);
+        assert_eq!(count(SkimMode::Vara), 3);
+        assert_eq!(c.skimmer.len(), 9);
+        assert!(c.skimmer.iter().all(|s| s.enabled && s.metric > 10));
+    }
+
     #[test]
     fn sessions_are_logged_only_when_asked() {
         let mut c = Config::default();
