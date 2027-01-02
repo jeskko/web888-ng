@@ -714,6 +714,9 @@ pre.log { flex: 1; margin: 0; min-height: 200px; overflow: auto; white-space: pr
 .m-app .prop-now .prop-cell { min-width: 0; }
 .afspec .afspec-canvas { display: block; width: 100%; height: 260px; cursor: crosshair; }
 .afspec p.dim { margin: 4px 8px; font-size: 0.8571rem; }
+/* all the height there is: the more of the past */
+.doppler .afspec-canvas { flex: 1 1 0; height: auto; min-height: 120px; }
+.doppler .dop-now { margin: 6px 8px 0; }
 .ovl-events td:last-child { white-space: normal; }
 .ovl-events td { padding-right: 10px; vertical-align: top; font-size: 0.9286rem; }
 /* the listener's Config box (ctl/config.tsx); also inline in the phone's More sheet */

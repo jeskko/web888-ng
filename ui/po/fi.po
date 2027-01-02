@@ -22,7 +22,7 @@ msgstr "Kello"
 msgid "Sessions"
 msgstr "Istunnot"
 
-#: src/admin/admin.tsx:26 src/ctl/config.tsx:181 src/ctl/config.tsx:186 src/ctl/mobile.tsx:414 src/ctl/mobile.tsx:452
+#: src/admin/admin.tsx:26 src/ctl/config.tsx:181 src/ctl/config.tsx:186 src/ctl/mobile.tsx:415 src/ctl/mobile.tsx:453
 msgid "Configuration"
 msgstr "Asetukset"
 
@@ -66,7 +66,7 @@ msgstr "tai kirjoita salasana (yksi rivi, vähintään 8 merkkiä) SD-kortille t
 msgid "Admin password"
 msgstr "Ylläpidon salasana"
 
-#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:128
+#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:129
 msgid "Log in"
 msgstr "Kirjaudu"
 
@@ -2190,7 +2190,7 @@ msgstr "Kuuluvuus täällä: {word} ({why})"
 msgid "Audio spectrum"
 msgstr "Äänispektri"
 
-#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/doppler.tsx:307 src/ctl/doppler.tsx:307 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
 msgid "Close"
 msgstr "Sulje"
 
@@ -3425,21 +3425,34 @@ msgstr "äänen spektri ja vesiputous"
 msgid "Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"
 msgstr "Äänispektri: äänen spektri ja vesiputous paneelissa (IQ-tilassa viritystaajuuden molemmat puolet)"
 
-#: src/ctl/decoders.tsx:112
+#. the Doppler panel: one carrier's spectrum within some tens of hertz, against time
+#: src/ctl/decoders.tsx:70 src/ctl/doppler.tsx:278 src/ctl/mobile.tsx:405
+msgid "Doppler"
+msgstr "Doppler"
+
+#: src/ctl/decoders.tsx:71
+msgid "a carrier, closely"
+msgstr "kantoaalto läheltä"
+
+#: src/ctl/decoders.tsx:72
+msgid "A carrier's spectrum within some tens of hertz against time: moving layers of the ionosphere, aircraft, aurora (~1 Mbit/s while on)"
+msgstr "Kantoaallon spektri muutaman kymmenen hertsin alueella ajan mukaan: ionosfäärin liikkuvat kerrokset, lentokoneet, revontulet (~1 Mbit/s päällä ollessaan)"
+
+#: src/ctl/decoders.tsx:122
 msgid "Open beside the waterfall: {list}"
 msgstr "Auki vesiputouksen vieressä: {list}"
 
-#: src/ctl/decoders.tsx:112
+#: src/ctl/decoders.tsx:122
 msgid "The spots, the map, the audio spectrum and the decoders that run in this browser, beside the waterfall"
 msgstr "Spotit, kartta, äänispektri ja tässä selaimessa toimivat dekooderit vesiputouksen vieressä"
 
 #. button opening the list of panels beside the waterfall (spots, map, audio spectrum, decoders)
-#: src/ctl/decoders.tsx:116 src/ctl/decoders.tsx:119
+#: src/ctl/decoders.tsx:126 src/ctl/decoders.tsx:129
 msgid "Panels"
 msgstr "Paneelit"
 
 #. heading in the panel list: the decoders that run in this browser
-#: src/ctl/decoders.tsx:122
+#: src/ctl/decoders.tsx:132
 msgid "Decoders in this browser"
 msgstr "Dekooderit tässä selaimessa"
 
@@ -3660,6 +3673,87 @@ msgstr "Ryömintä"
 #: src/ctl/digi.tsx:114 src/ctl/jtty.tsx:50 src/ctl/spots.tsx:88
 msgid "Message"
 msgstr "Viesti"
+
+#: src/ctl/doppler.tsx:31
+msgid "nothing beside it"
+msgstr "sen vieressä ei ole mitään"
+
+#. levels of the two sides of the carrier (5-40 Hz above and below it), dB over the noise
+#: src/ctl/doppler.tsx:34
+msgid "above {up} dB, below {down} dB"
+msgstr "yläpuolella {up} dB, alapuolella {down} dB"
+
+#. the two sides mirror each other: the programme's sound, not a Doppler shift
+#: src/ctl/doppler.tsx:37
+msgid "sound (both sides alike)"
+msgstr "ääntä (puolet samanlaiset)"
+
+#. the two sides differ: reflections off something that moves, or another signal
+#: src/ctl/doppler.tsx:39
+msgid "not sound: scatter, or another signal"
+msgstr "ei ääntä: sirontaa tai toinen signaali"
+
+#: src/ctl/doppler.tsx:40
+msgid "sound and something else"
+msgstr "ääntä ja jotain muuta"
+
+#. under the pointer in the Doppler panel: hertz from the carrier, how long ago
+#: src/ctl/doppler.tsx:263
+msgid "{hz} Hz, {ago} ago"
+msgstr "{hz} Hz, {ago} sitten"
+
+#: src/ctl/doppler.tsx:285
+msgid "How far to each side of the carrier"
+msgstr "Kuinka kauas kantoaallosta kumpaankin suuntaan"
+
+#: src/ctl/doppler.tsx:297
+msgid "Time a line; the last hour is kept"
+msgstr "Aika riviä kohti; viimeisin tunti säilyy"
+
+#: src/ctl/doppler.tsx:300
+msgid "{n} s a line"
+msgstr "{n} s/rivi"
+
+#: src/ctl/doppler.tsx:303
+msgid "Look for the carrier again (clears the picture)"
+msgstr "Etsi kantoaalto uudelleen (tyhjentää kuvan)"
+
+#: src/ctl/doppler.tsx:304
+msgid "Find"
+msgstr "Etsi"
+
+#: src/ctl/doppler.tsx:313
+msgid "The carrier's fine spectrum against time"
+msgstr "Kantoaallon tarkka spektri ajan mukaan"
+
+#. off = how far the carrier has moved since it was found
+#: src/ctl/doppler.tsx:317
+msgid "{khz} kHz, moved {off} Hz"
+msgstr "{khz} kHz, siirtynyt {off} Hz"
+
+#: src/ctl/doppler.tsx:319
+msgid "Waiting for the wide IQ… All the receiver's streams may be in use, or another page of yours has one."
+msgstr "Odotetaan laajaa IQ-dataa… Vastaanottimen kaikki virrat voivat olla käytössä, tai toisella sivullasi on jo yksi."
+
+#: src/ctl/doppler.tsx:321
+msgid "Looking for a carrier…"
+msgstr "Etsitään kantoaaltoa…"
+
+#: src/ctl/doppler.tsx:323
+msgid "No carrier in the passband yet. Tune to a broadcaster (AM) or a time station."
+msgstr "Päästökaistalla ei ole vielä kantoaaltoa. Viritä yleisradioasemalle (AM) tai aika-asemalle."
+
+#: src/ctl/doppler.tsx:324
+msgid "Carrier found, measuring…"
+msgstr "Kantoaalto löytyi, mitataan…"
+
+#: src/ctl/doppler.tsx:329
+msgid "This receiver has no wide IQ, which this needs."
+msgstr "Tällä vastaanottimella ei ole laajaa IQ-dataa, jota tämä tarvitsee."
+
+#: src/ctl/doppler.tsx:332
+msgid "The strongest carrier in the passband, closely. Moving layers shift it by a fraction of a hertz, aircraft leave slanting lines, and an aurora spreads it over tens of hertz."
+msgstr "Päästökaistan voimakkain kantoaalto läheltä. Liikkuvat kerrokset siirtävät sitä hertsin murto-osan, lentokoneista jää vinoja viivoja, ja revontulet levittävät sen kymmenien hertsien alueelle."
 
 #: src/ctl/drm.tsx:45 src/ctl/drm.tsx:46
 msgid "On the air now"
@@ -4475,7 +4569,7 @@ msgstr "Vastaanotin siirretty {lib}-koodista (BSD-2-Clause, © 2024-2026 David R
 msgid "Written from the standard (ETSI ES 201 980); the sound's decoder is {lib} (Apache-2.0, Ittiam Systems and The Android Open Source Project), where the receiver has it."
 msgstr "Kirjoitettu standardin (ETSI ES 201 980) pohjalta; äänen purkaja on {lib} (Apache-2.0, Ittiam Systems ja The Android Open Source Project), jos vastaanottimessa on se."
 
-#: src/ctl/licences.tsx:83 src/ctl/mobile.tsx:411
+#: src/ctl/licences.tsx:83 src/ctl/mobile.tsx:412
 msgid "Propagation"
 msgstr "Kelit"
 
@@ -4791,11 +4885,11 @@ msgstr "Kaistat"
 msgid "Unmute"
 msgstr "Poista mykistys"
 
-#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:162
+#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:163
 msgid "Start audio"
 msgstr "Käynnistä ääni"
 
-#: src/ctl/mobile.tsx:217 src/ctl/mobile.tsx:446
+#: src/ctl/mobile.tsx:217 src/ctl/mobile.tsx:447
 msgid "Decoders"
 msgstr "Dekooderit"
 
@@ -4825,11 +4919,11 @@ msgstr "Muistipaikat"
 msgid "Users"
 msgstr "Käyttäjät"
 
-#: src/ctl/mpanels.tsx:124
+#: src/ctl/mpanels.tsx:126
 msgid "Make the panel taller"
 msgstr "Suurenna paneelia"
 
-#: src/ctl/mpanels.tsx:124
+#: src/ctl/mpanels.tsx:126
 msgid "Make the panel lower"
 msgstr "Pienennä paneelia"
 
@@ -5559,44 +5653,44 @@ msgstr "GLONASS-teksti"
 msgid "auto"
 msgstr "autom."
 
-#: src/main.tsx:117
+#: src/main.tsx:118
 msgid "Log in with the receiver's password for any of its receivers."
 msgstr "Kirjaudu vastaanottimen salasanalla käyttääksesi mitä tahansa sen vastaanottimista."
 
-#: src/main.tsx:117
+#: src/main.tsx:118
 msgid "This receiver is private."
 msgstr "Tämä vastaanotin on yksityinen."
 
-#: src/main.tsx:120 src/main.tsx:121
+#: src/main.tsx:121 src/main.tsx:122
 msgid "Password"
 msgstr "Salasana"
 
-#: src/main.tsx:128 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
+#: src/main.tsx:129 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
 msgid "Listen"
 msgstr "Kuuntele"
 
-#: src/main.tsx:132
+#: src/main.tsx:133
 msgid "Stay a visitor"
 msgstr "Jatka vierailijana"
 
-#: src/main.tsx:145
+#: src/main.tsx:146
 msgid "Session ended: {reason}."
 msgstr "Istunto päättyi: {reason}."
 
-#: src/main.tsx:146
+#: src/main.tsx:147
 msgid "Reconnect"
 msgstr "Yhdistä uudelleen"
 
-#: src/main.tsx:153
+#: src/main.tsx:154
 msgid "The receiver is in use."
 msgstr "Vastaanotin on käytössä."
 
-#: src/main.tsx:154
+#: src/main.tsx:155
 msgid "Try again"
 msgstr "Yritä uudelleen"
 
 #. a heading only screen readers hear: the page's title
-#: src/main.tsx:184
+#: src/main.tsx:185
 msgid "Web-888 receiver"
 msgstr "Web-888-vastaanotin"
 
@@ -6563,43 +6657,43 @@ msgstr "salasana vaaditaan"
 msgid "login failed ({status})"
 msgstr "kirjautuminen epäonnistui ({status})"
 
-#: src/state.ts:560
+#: src/state.ts:561
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Dekooderi pysähtyi ({why}). Sammuta se ja käynnistä uudelleen."
 
-#: src/state.ts:814 src/state.ts:3504
+#: src/state.ts:840 src/state.ts:3530
 msgid "nothing was received"
 msgstr "mitään ei vastaanotettu"
 
-#: src/state.ts:826
+#: src/state.ts:852
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s menetetty (nollia)"
 
-#: src/state.ts:827
+#: src/state.ts:853
 msgid ", times from {source}"
 msgstr ", ajat: {source}"
 
-#: src/state.ts:828
+#: src/state.ts:854
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1361
+#: src/state.ts:1387
 msgid "named by the clock"
 msgstr "nimetty kellon mukaan"
 
-#: src/state.ts:3504
+#: src/state.ts:3530
 msgid "only silence was heard"
 msgstr "kuului vain hiljaisuutta"
 
-#: src/state.ts:3514
+#: src/state.ts:3540
 msgid ", {s} s of silence left out"
 msgstr ", {s} s hiljaisuutta jätetty pois"
 
-#: src/state.ts:3515
+#: src/state.ts:3541
 msgid "; ended when the audio format changed"
 msgstr "; päättyi äänimuodon vaihtuessa"
 
-#: src/state.ts:3516
+#: src/state.ts:3542
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 

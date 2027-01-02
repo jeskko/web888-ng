@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { usePopFocus } from "../a11y.ts";
 import type { Signal } from "@preact/signals";
 import { N_, t } from "../i18n.ts";
-import { aleOn, setAle, varaOn, setVara, packetOn, setPacket, pactorOn, setPactor, afOn, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, showMap, showSpots, spotsAvail, spotsOpen, cwOn, dgpsOn, digiOn, drmOn, freedvOn, hfdlOn, imgOn, js8On, jttyOn, pskOn, rttyOn, setCw, setDgps, setDigi, setDrm, setFreedv, setHfdl, setImg, setJs8, setJtty, setPsk, setRtty, setSig, setTc, sigOn, tcOn } from "../state.ts";
+import { aleOn, setAle, varaOn, setVara, packetOn, setPacket, pactorOn, setPactor, afOn, dopOn, setDop, setSigLabels, sigLabelsOn, wideAvail, dxAvail, mapOpen, setAf, showMap, showSpots, spotsAvail, spotsOpen, cwOn, dgpsOn, digiOn, drmOn, freedvOn, hfdlOn, imgOn, js8On, jttyOn, pskOn, rttyOn, setCw, setDgps, setDigi, setDrm, setFreedv, setHfdl, setImg, setJs8, setJtty, setPsk, setRtty, setSig, setTc, sigOn, tcOn } from "../state.ts";
 
 export interface Decoder {
   label: string;
@@ -64,6 +64,16 @@ export function views(): Decoder[] {
     });
   }
   v.push({ label: "AF", hint: N_("audio spectrum and waterfall"), more: N_("Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"), on: afOn, set: setAf });
+  if (wideAvail.value) {
+    v.push({
+      // i18n: the Doppler panel: one carrier's spectrum within some tens of hertz, against time
+      label: N_("Doppler"),
+      hint: N_("a carrier, closely"),
+      more: N_("A carrier's spectrum within some tens of hertz against time: moving layers of the ionosphere, aircraft, aurora (~1 Mbit/s while on)"),
+      on: dopOn,
+      set: setDop,
+    });
+  }
   return v;
 }
 

@@ -402,6 +402,7 @@ function More({ open, close }: { open: (s: SheetName) => void; close: () => void
         {panel("Spots", N_("Spots"))}
         {panel("Map", N_("Map"))}
         {panel("AF", N_("Audio spectrum"))}
+        {panel("Doppler", N_("Doppler"))}
         <button
           onClick={() => {
             close();

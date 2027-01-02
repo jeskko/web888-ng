@@ -20,7 +20,7 @@ msgstr ""
 msgid "Sessions"
 msgstr ""
 
-#: src/admin/admin.tsx:26 src/ctl/config.tsx:181 src/ctl/config.tsx:186 src/ctl/mobile.tsx:414 src/ctl/mobile.tsx:452
+#: src/admin/admin.tsx:26 src/ctl/config.tsx:181 src/ctl/config.tsx:186 src/ctl/mobile.tsx:415 src/ctl/mobile.tsx:453
 msgid "Configuration"
 msgstr ""
 
@@ -65,7 +65,7 @@ msgstr ""
 msgid "Admin password"
 msgstr ""
 
-#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:128
+#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:129
 msgid "Log in"
 msgstr ""
 
@@ -2307,7 +2307,7 @@ msgstr ""
 msgid "Audio spectrum"
 msgstr ""
 
-#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/doppler.tsx:307 src/ctl/doppler.tsx:307 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
 msgid "Close"
 msgstr ""
 
@@ -3579,22 +3579,35 @@ msgstr ""
 msgid "Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"
 msgstr ""
 
-#: src/ctl/decoders.tsx:112
+#. the Doppler panel: one carrier's spectrum within some tens of hertz, against time
+#: src/ctl/decoders.tsx:70 src/ctl/doppler.tsx:278 src/ctl/mobile.tsx:405
+msgid "Doppler"
+msgstr ""
+
+#: src/ctl/decoders.tsx:71
+msgid "a carrier, closely"
+msgstr ""
+
+#: src/ctl/decoders.tsx:72
+msgid "A carrier's spectrum within some tens of hertz against time: moving layers of the ionosphere, aircraft, aurora (~1 Mbit/s while on)"
+msgstr ""
+
+#: src/ctl/decoders.tsx:122
 #, placeholders
 msgid "Open beside the waterfall: {list}"
 msgstr ""
 
-#: src/ctl/decoders.tsx:112
+#: src/ctl/decoders.tsx:122
 msgid "The spots, the map, the audio spectrum and the decoders that run in this browser, beside the waterfall"
 msgstr ""
 
 #. button opening the list of panels beside the waterfall (spots, map, audio spectrum, decoders)
-#: src/ctl/decoders.tsx:116 src/ctl/decoders.tsx:119
+#: src/ctl/decoders.tsx:126 src/ctl/decoders.tsx:129
 msgid "Panels"
 msgstr ""
 
 #. heading in the panel list: the decoders that run in this browser
-#: src/ctl/decoders.tsx:122
+#: src/ctl/decoders.tsx:132
 msgid "Decoders in this browser"
 msgstr ""
 
@@ -3827,6 +3840,91 @@ msgstr ""
 
 #: src/ctl/digi.tsx:114 src/ctl/jtty.tsx:50 src/ctl/spots.tsx:88
 msgid "Message"
+msgstr ""
+
+#: src/ctl/doppler.tsx:31
+msgid "nothing beside it"
+msgstr ""
+
+#. levels of the two sides of the carrier (5-40 Hz above and below it), dB over the noise
+#: src/ctl/doppler.tsx:34
+#, placeholders
+msgid "above {up} dB, below {down} dB"
+msgstr ""
+
+#. the two sides mirror each other: the programme's sound, not a Doppler shift
+#: src/ctl/doppler.tsx:37
+msgid "sound (both sides alike)"
+msgstr ""
+
+#. the two sides differ: reflections off something that moves, or another signal
+#: src/ctl/doppler.tsx:39
+msgid "not sound: scatter, or another signal"
+msgstr ""
+
+#: src/ctl/doppler.tsx:40
+msgid "sound and something else"
+msgstr ""
+
+#. under the pointer in the Doppler panel: hertz from the carrier, how long ago
+#: src/ctl/doppler.tsx:263
+#, placeholders
+msgid "{hz} Hz, {ago} ago"
+msgstr ""
+
+#: src/ctl/doppler.tsx:285
+msgid "How far to each side of the carrier"
+msgstr ""
+
+#: src/ctl/doppler.tsx:297
+msgid "Time a line; the last hour is kept"
+msgstr ""
+
+#: src/ctl/doppler.tsx:300
+#, placeholders
+msgid "{n} s a line"
+msgstr ""
+
+#: src/ctl/doppler.tsx:303
+msgid "Look for the carrier again (clears the picture)"
+msgstr ""
+
+#: src/ctl/doppler.tsx:304
+msgid "Find"
+msgstr ""
+
+#: src/ctl/doppler.tsx:313
+msgid "The carrier's fine spectrum against time"
+msgstr ""
+
+#. off = how far the carrier has moved since it was found
+#: src/ctl/doppler.tsx:317
+#, placeholders
+msgid "{khz} kHz, moved {off} Hz"
+msgstr ""
+
+#: src/ctl/doppler.tsx:319
+msgid "Waiting for the wide IQ… All the receiver's streams may be in use, or another page of yours has one."
+msgstr ""
+
+#: src/ctl/doppler.tsx:321
+msgid "Looking for a carrier…"
+msgstr ""
+
+#: src/ctl/doppler.tsx:323
+msgid "No carrier in the passband yet. Tune to a broadcaster (AM) or a time station."
+msgstr ""
+
+#: src/ctl/doppler.tsx:324
+msgid "Carrier found, measuring…"
+msgstr ""
+
+#: src/ctl/doppler.tsx:329
+msgid "This receiver has no wide IQ, which this needs."
+msgstr ""
+
+#: src/ctl/doppler.tsx:332
+msgid "The strongest carrier in the passband, closely. Moving layers shift it by a fraction of a hertz, aircraft leave slanting lines, and an aurora spreads it over tens of hertz."
 msgstr ""
 
 #: src/ctl/drm.tsx:45 src/ctl/drm.tsx:46
@@ -4678,7 +4776,7 @@ msgstr ""
 msgid "Written from the standard (ETSI ES 201 980); the sound's decoder is {lib} (Apache-2.0, Ittiam Systems and The Android Open Source Project), where the receiver has it."
 msgstr ""
 
-#: src/ctl/licences.tsx:83 src/ctl/mobile.tsx:411
+#: src/ctl/licences.tsx:83 src/ctl/mobile.tsx:412
 msgid "Propagation"
 msgstr ""
 
@@ -5013,11 +5111,11 @@ msgstr ""
 msgid "Unmute"
 msgstr ""
 
-#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:162
+#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:163
 msgid "Start audio"
 msgstr ""
 
-#: src/ctl/mobile.tsx:217 src/ctl/mobile.tsx:446
+#: src/ctl/mobile.tsx:217 src/ctl/mobile.tsx:447
 msgid "Decoders"
 msgstr ""
 
@@ -5047,11 +5145,11 @@ msgstr ""
 msgid "Users"
 msgstr ""
 
-#: src/ctl/mpanels.tsx:124
+#: src/ctl/mpanels.tsx:126
 msgid "Make the panel taller"
 msgstr ""
 
-#: src/ctl/mpanels.tsx:124
+#: src/ctl/mpanels.tsx:126
 msgid "Make the panel lower"
 msgstr ""
 
@@ -5813,45 +5911,45 @@ msgstr ""
 msgid "auto"
 msgstr ""
 
-#: src/main.tsx:117
+#: src/main.tsx:118
 msgid "Log in with the receiver's password for any of its receivers."
 msgstr ""
 
-#: src/main.tsx:117
+#: src/main.tsx:118
 msgid "This receiver is private."
 msgstr ""
 
-#: src/main.tsx:120 src/main.tsx:121
+#: src/main.tsx:121 src/main.tsx:122
 msgid "Password"
 msgstr ""
 
-#: src/main.tsx:128 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
+#: src/main.tsx:129 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
 msgid "Listen"
 msgstr ""
 
-#: src/main.tsx:132
+#: src/main.tsx:133
 msgid "Stay a visitor"
 msgstr ""
 
-#: src/main.tsx:145
+#: src/main.tsx:146
 #, placeholders
 msgid "Session ended: {reason}."
 msgstr ""
 
-#: src/main.tsx:146
+#: src/main.tsx:147
 msgid "Reconnect"
 msgstr ""
 
-#: src/main.tsx:153
+#: src/main.tsx:154
 msgid "The receiver is in use."
 msgstr ""
 
-#: src/main.tsx:154
+#: src/main.tsx:155
 msgid "Try again"
 msgstr ""
 
 #. a heading only screen readers hear: the page's title
-#: src/main.tsx:184
+#: src/main.tsx:185
 msgid "Web-888 receiver"
 msgstr ""
 
@@ -6907,48 +7005,48 @@ msgstr ""
 msgid "login failed ({status})"
 msgstr ""
 
-#: src/state.ts:560
+#: src/state.ts:561
 #, placeholders
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr ""
 
-#: src/state.ts:814 src/state.ts:3504
+#: src/state.ts:840 src/state.ts:3530
 msgid "nothing was received"
 msgstr ""
 
-#: src/state.ts:826
+#: src/state.ts:852
 #, placeholders
 msgid ", {s} s lost (zeros)"
 msgstr ""
 
-#: src/state.ts:827
+#: src/state.ts:853
 #, placeholders
 msgid ", times from {source}"
 msgstr ""
 
-#: src/state.ts:828
+#: src/state.ts:854
 #, placeholders
 msgid "{name} ({s} s{lost}{when})"
 msgstr ""
 
-#: src/state.ts:1361
+#: src/state.ts:1387
 msgid "named by the clock"
 msgstr ""
 
-#: src/state.ts:3504
+#: src/state.ts:3530
 msgid "only silence was heard"
 msgstr ""
 
-#: src/state.ts:3514
+#: src/state.ts:3540
 #, placeholders
 msgid ", {s} s of silence left out"
 msgstr ""
 
-#: src/state.ts:3515
+#: src/state.ts:3541
 msgid "; ended when the audio format changed"
 msgstr ""
 
-#: src/state.ts:3516
+#: src/state.ts:3542
 #, placeholders
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr ""

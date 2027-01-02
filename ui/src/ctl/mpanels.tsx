@@ -16,6 +16,7 @@ import { CwPanel } from "./cw.tsx";
 import { DECODERS, views, type Decoder } from "./decoders.tsx";
 import { DgpsPanel } from "./dgps.tsx";
 import { DigiPanel } from "./digi.tsx";
+import { DopplerPanel } from "./doppler.tsx";
 import { DrmPanel } from "./drm.tsx";
 import { FreedvPanel } from "./freedv.tsx";
 import { AlePanel } from "./ale.tsx";
@@ -55,6 +56,7 @@ const PANELS: Record<string, ComponentType> = {
   Spots: SpotPanel,
   Map: MapPanel,
   AF: AfPanel,
+  Doppler: DopplerPanel,
 };
 /** These want room: their height is kept apart from the decoders'. */
 const LARGE = ["Spots", "Map", "FAX/SSTV"];

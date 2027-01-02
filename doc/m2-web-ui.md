@@ -408,6 +408,22 @@ at 144 MHz, 144300 typed tunes 28.3 MHz) and the phone layout
   queued and drawn once an animation frame from a ring of pixel rows
   (drawing each line at once cost the page's thread so much that a fetch
   took 15 s in headless Chromium).
+* **Doppler** (`ui/src/doppler.ts`, `ui/src/ctl/doppler.tsx`, in the
+  Panels list where the receiver has wide IQ): one carrier's spectrum
+  within ±50, ±20 or ±5 Hz against time, for what moves: the ionosphere's
+  layers (fractions of a hertz), aircraft (slanting lines up to some tens
+  of hertz away), an aurora's scatter (a cloud tens of hertz wide). The
+  strongest steady line of the passband (4 x 32768 points averaged, 15 dB
+  over the range's median) is mixed to 0 Hz out of the shared wide IQ and
+  brought to ~117 S/s by two FIR stages (-70 dB outside), an hour of which
+  is kept: span and time a line (1, 5, 15 s) change after the fact. Lines
+  are averaged Blackman-Harris spectra of 256, 512 or 2048 samples. Below:
+  the carrier to ~0.01 Hz (17 s), and the levels 5-40 Hz above and below it
+  over the last minute with how far they mirror each other: AM's sound is
+  alike on both sides (coherence near 1), scatter isn't. On a recording of
+  the 19 m band (2026-11-15) that told a scatter cloud on 15310 kHz from
+  sound on 15105 kHz. A wide stream is one an address, and costs ~1 Mbit/s;
+  listening goes on in any mode.
 * **ADC dither and PGA** (admin Status card, beside the attenuator;
   `[radio] adc_dither`, `adc_pga`, applied at once through the hw
   thread's `HwCmd::Adc`; the GPIO word's bits 6 and 7, driven by every

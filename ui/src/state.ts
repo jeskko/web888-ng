@@ -359,6 +359,7 @@ export function connect(): void {
       if (wideCentre.value !== f.centre) wideCentre.value = f.centre;
       skimIq(f); // first: the others may take the samples' buffer
       recIq(f);
+      for (const g of iqTaps) g(f);
       // each worker takes its samples' buffer: copies for all but the last
       const takers = [cwWideNow() && cwIq, rttyWideNow() && rttyIq, dgpsWideNow() && dgpsIq].filter((x) => x !== false);
       takers.forEach((g, i) => g(f, i < takers.length - 1 ? f.iq.slice() : f.iq));
@@ -731,6 +732,24 @@ function dgpsWideNow(): boolean {
   return wideAvail.value && dgpsOn.value && dgpsWide.value;
 }
 
+function dopWideNow(): boolean {
+  return wideAvail.value && dopOn.value;
+}
+
+/** The Doppler panel is open (remembered). */
+export const dopOn = signal(load("doppler") === "1");
+export function setDop(on: boolean): void {
+  dopOn.value = on;
+  save("doppler", on ? "1" : "0");
+}
+const iqTaps = new Set<(f: IqFrame) => void>();
+/** The wide IQ as it comes (not to be kept: others take the buffer);
+ * the function returned ends it. */
+export function tapIq(f: (f: IqFrame) => void): () => void {
+  iqTaps.add(f);
+  return () => iqTaps.delete(f);
+}
+
 /** The sample width last asked for. */
 let wideBits: 8 | 16 = 8;
 
@@ -739,7 +758,7 @@ let wideBits: 8 | 16 = 8;
  * recording keeps its bin), stop when none does. 16-bit while recording,
  * and with the samples' times where the server gives them. */
 function wideSync(): void {
-  const others = cwWideNow() || rttyWideNow() || dgpsWideNow() || recorder !== null;
+  const others = cwWideNow() || rttyWideNow() || dgpsWideNow() || dopWideNow() || recorder !== null;
   const want = others || skimWant();
   const hz = st.value?.hz;
   if (!want) {
@@ -777,6 +796,13 @@ function wideSync(): void {
     const timed = recorder !== null && serverFeatures.value.includes("timestamps");
     link?.send({ type: "wide", on: true, hz: at, bits, ...(timed ? { timestamps: true } : {}) });
   }
+}
+
+/** Ask again: the server refuses a stream while all are in use. */
+export function wideAgain(): void {
+  if (recorder) return;
+  wideAsked = null;
+  wideSync();
 }
 
 // ------------------------------------------------- IQ recording
@@ -1056,7 +1082,7 @@ function skimStart(): Worker {
  * view one bin wide stays: its next look in 2 s). */
 function skimDone(): void {
   skimBusy = false;
-  if (cwWideNow() || rttyWideNow() || dgpsWideNow() || recorder !== null) return;
+  if (cwWideNow() || rttyWideNow() || dgpsWideNow() || dopWideNow() || recorder !== null) return;
   const v = skimView();
   const s = st.value;
   if (!v || !s) return;

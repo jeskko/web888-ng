@@ -49,6 +49,7 @@ import { helpOpen, KeyHelp } from "./ctl/keys.tsx";
 import { InfoPanel } from "./ctl/info.tsx";
 import { PropCtl, PropPanel } from "./ctl/prop.tsx";
 import { AfPanel } from "./ctl/afspec.tsx";
+import { DopplerPanel } from "./ctl/doppler.tsx";
 import { isMobile } from "./mobile.ts";
 import { stepTo } from "./fmt.ts";
 import type { Mode } from "./proto.ts";
@@ -225,6 +226,7 @@ function App() {
         <DigiPanel />
         <SigPanel />
         <AfPanel />
+        <DopplerPanel />
         <MapPanel />
       </main>
       <footer>

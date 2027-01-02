@@ -22,7 +22,7 @@ msgstr "Klocka"
 msgid "Sessions"
 msgstr "Sessioner"
 
-#: src/admin/admin.tsx:26 src/ctl/config.tsx:181 src/ctl/config.tsx:186 src/ctl/mobile.tsx:414 src/ctl/mobile.tsx:452
+#: src/admin/admin.tsx:26 src/ctl/config.tsx:181 src/ctl/config.tsx:186 src/ctl/mobile.tsx:415 src/ctl/mobile.tsx:453
 msgid "Configuration"
 msgstr "Konfiguration"
 
@@ -66,7 +66,7 @@ msgstr "eller lägg lösenordet (en rad, minst 8 tecken) i {file} på SD-kortet 
 msgid "Admin password"
 msgstr "Administratörslösenord"
 
-#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:128
+#: src/admin/admin.tsx:104 src/ctl/controls.tsx:897 src/main.tsx:129
 msgid "Log in"
 msgstr "Logga in"
 
@@ -2190,7 +2190,7 @@ msgstr "Chans till mottagning här: {word} ({why})"
 msgid "Audio spectrum"
 msgstr "Ljudspektrum"
 
-#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
+#: src/ctl/afspec.tsx:159 src/ctl/afspec.tsx:159 src/ctl/doppler.tsx:307 src/ctl/doppler.tsx:307 src/ctl/map.tsx:622 src/ctl/map.tsx:622 src/ctl/mobile.tsx:236 src/ctl/sigid.tsx:67 src/ctl/sigid.tsx:67 src/ctl/spots.tsx:73 src/ctl/spots.tsx:73
 msgid "Close"
 msgstr "Stäng"
 
@@ -3425,21 +3425,34 @@ msgstr "ljudets spektrum och vattenfall"
 msgid "Audio spectrum: the audio's spectrum and waterfall in a panel (in IQ, both sides of the dial)"
 msgstr "Ljudspektrum: ljudets spektrum och vattenfall i en panel (i IQ båda sidor om den inställda frekvensen)"
 
-#: src/ctl/decoders.tsx:112
+#. the Doppler panel: one carrier's spectrum within some tens of hertz, against time
+#: src/ctl/decoders.tsx:70 src/ctl/doppler.tsx:278 src/ctl/mobile.tsx:405
+msgid "Doppler"
+msgstr "Doppler"
+
+#: src/ctl/decoders.tsx:71
+msgid "a carrier, closely"
+msgstr "en bärvåg på nära håll"
+
+#: src/ctl/decoders.tsx:72
+msgid "A carrier's spectrum within some tens of hertz against time: moving layers of the ionosphere, aircraft, aurora (~1 Mbit/s while on)"
+msgstr "En bärvågs spektrum inom några tiotal hertz mot tiden: jonosfärens rörliga skikt, flygplan, norrsken (~1 Mbit/s när det är på)"
+
+#: src/ctl/decoders.tsx:122
 msgid "Open beside the waterfall: {list}"
 msgstr "Öppet bredvid vattenfallet: {list}"
 
-#: src/ctl/decoders.tsx:112
+#: src/ctl/decoders.tsx:122
 msgid "The spots, the map, the audio spectrum and the decoders that run in this browser, beside the waterfall"
 msgstr "Spottar, kartan, ljudspektrumet och avkodarna som körs i den här webbläsaren, bredvid vattenfallet"
 
 #. button opening the list of panels beside the waterfall (spots, map, audio spectrum, decoders)
-#: src/ctl/decoders.tsx:116 src/ctl/decoders.tsx:119
+#: src/ctl/decoders.tsx:126 src/ctl/decoders.tsx:129
 msgid "Panels"
 msgstr "Paneler"
 
 #. heading in the panel list: the decoders that run in this browser
-#: src/ctl/decoders.tsx:122
+#: src/ctl/decoders.tsx:132
 msgid "Decoders in this browser"
 msgstr "Avkodare i den här webbläsaren"
 
@@ -3660,6 +3673,87 @@ msgstr "Drift"
 #: src/ctl/digi.tsx:114 src/ctl/jtty.tsx:50 src/ctl/spots.tsx:88
 msgid "Message"
 msgstr "Meddelande"
+
+#: src/ctl/doppler.tsx:31
+msgid "nothing beside it"
+msgstr "inget bredvid den"
+
+#. levels of the two sides of the carrier (5-40 Hz above and below it), dB over the noise
+#: src/ctl/doppler.tsx:34
+msgid "above {up} dB, below {down} dB"
+msgstr "ovanför {up} dB, nedanför {down} dB"
+
+#. the two sides mirror each other: the programme's sound, not a Doppler shift
+#: src/ctl/doppler.tsx:37
+msgid "sound (both sides alike)"
+msgstr "ljud (båda sidorna lika)"
+
+#. the two sides differ: reflections off something that moves, or another signal
+#: src/ctl/doppler.tsx:39
+msgid "not sound: scatter, or another signal"
+msgstr "inte ljud: spridning eller en annan signal"
+
+#: src/ctl/doppler.tsx:40
+msgid "sound and something else"
+msgstr "ljud och något annat"
+
+#. under the pointer in the Doppler panel: hertz from the carrier, how long ago
+#: src/ctl/doppler.tsx:263
+msgid "{hz} Hz, {ago} ago"
+msgstr "{hz} Hz, för {ago} sedan"
+
+#: src/ctl/doppler.tsx:285
+msgid "How far to each side of the carrier"
+msgstr "Hur långt åt vardera sidan om bärvågen"
+
+#: src/ctl/doppler.tsx:297
+msgid "Time a line; the last hour is kept"
+msgstr "Tid per rad; den senaste timmen sparas"
+
+#: src/ctl/doppler.tsx:300
+msgid "{n} s a line"
+msgstr "{n} s per rad"
+
+#: src/ctl/doppler.tsx:303
+msgid "Look for the carrier again (clears the picture)"
+msgstr "Sök bärvågen igen (rensar bilden)"
+
+#: src/ctl/doppler.tsx:304
+msgid "Find"
+msgstr "Sök"
+
+#: src/ctl/doppler.tsx:313
+msgid "The carrier's fine spectrum against time"
+msgstr "Bärvågens finspektrum mot tiden"
+
+#. off = how far the carrier has moved since it was found
+#: src/ctl/doppler.tsx:317
+msgid "{khz} kHz, moved {off} Hz"
+msgstr "{khz} kHz, flyttat {off} Hz"
+
+#: src/ctl/doppler.tsx:319
+msgid "Waiting for the wide IQ… All the receiver's streams may be in use, or another page of yours has one."
+msgstr "Väntar på bred IQ… Mottagarens alla strömmar kan vara upptagna, eller så har en annan av dina sidor en."
+
+#: src/ctl/doppler.tsx:321
+msgid "Looking for a carrier…"
+msgstr "Söker en bärvåg…"
+
+#: src/ctl/doppler.tsx:323
+msgid "No carrier in the passband yet. Tune to a broadcaster (AM) or a time station."
+msgstr "Ingen bärvåg i passbandet ännu. Ställ in en rundradiostation (AM) eller en tidsstation."
+
+#: src/ctl/doppler.tsx:324
+msgid "Carrier found, measuring…"
+msgstr "Bärvåg hittad, mäter…"
+
+#: src/ctl/doppler.tsx:329
+msgid "This receiver has no wide IQ, which this needs."
+msgstr "Den här mottagaren har ingen bred IQ, som detta kräver."
+
+#: src/ctl/doppler.tsx:332
+msgid "The strongest carrier in the passband, closely. Moving layers shift it by a fraction of a hertz, aircraft leave slanting lines, and an aurora spreads it over tens of hertz."
+msgstr "Passbandets starkaste bärvåg på nära håll. Rörliga skikt flyttar den en bråkdel av en hertz, flygplan lämnar sneda linjer och norrsken sprider den över tiotals hertz."
 
 #: src/ctl/drm.tsx:45 src/ctl/drm.tsx:46
 msgid "On the air now"
@@ -4475,7 +4569,7 @@ msgstr "Mottagaren porterad från {lib} (BSD-2-Clause, © 2024-2026 David Rowe, 
 msgid "Written from the standard (ETSI ES 201 980); the sound's decoder is {lib} (Apache-2.0, Ittiam Systems and The Android Open Source Project), where the receiver has it."
 msgstr "Skriven efter standarden (ETSI ES 201 980); ljudets avkodare är {lib} (Apache-2.0, Ittiam Systems och The Android Open Source Project), där mottagaren har den."
 
-#: src/ctl/licences.tsx:83 src/ctl/mobile.tsx:411
+#: src/ctl/licences.tsx:83 src/ctl/mobile.tsx:412
 msgid "Propagation"
 msgstr "Vågutbredning"
 
@@ -4791,11 +4885,11 @@ msgstr "Band"
 msgid "Unmute"
 msgstr "Slå på ljudet"
 
-#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:162
+#: src/ctl/mobile.tsx:213 src/ctl/mobile.tsx:213 src/main.tsx:163
 msgid "Start audio"
 msgstr "Starta ljudet"
 
-#: src/ctl/mobile.tsx:217 src/ctl/mobile.tsx:446
+#: src/ctl/mobile.tsx:217 src/ctl/mobile.tsx:447
 msgid "Decoders"
 msgstr "Avkodare"
 
@@ -4825,11 +4919,11 @@ msgstr "Minnen"
 msgid "Users"
 msgstr "Användare"
 
-#: src/ctl/mpanels.tsx:124
+#: src/ctl/mpanels.tsx:126
 msgid "Make the panel taller"
 msgstr "Gör panelen högre"
 
-#: src/ctl/mpanels.tsx:124
+#: src/ctl/mpanels.tsx:126
 msgid "Make the panel lower"
 msgstr "Gör panelen lägre"
 
@@ -5559,44 +5653,44 @@ msgstr "GLONASS-text"
 msgid "auto"
 msgstr "auto"
 
-#: src/main.tsx:117
+#: src/main.tsx:118
 msgid "Log in with the receiver's password for any of its receivers."
 msgstr "Logga in med mottagarens lösenord för att använda vilken som helst av dess mottagare."
 
-#: src/main.tsx:117
+#: src/main.tsx:118
 msgid "This receiver is private."
 msgstr "Den här mottagaren är privat."
 
-#: src/main.tsx:120 src/main.tsx:121
+#: src/main.tsx:121 src/main.tsx:122
 msgid "Password"
 msgstr "Lösenord"
 
-#: src/main.tsx:128 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
+#: src/main.tsx:129 src/tdoa/main.tsx:407 src/tdoa/main.tsx:428
 msgid "Listen"
 msgstr "Lyssna"
 
-#: src/main.tsx:132
+#: src/main.tsx:133
 msgid "Stay a visitor"
 msgstr "Fortsätt som besökare"
 
-#: src/main.tsx:145
+#: src/main.tsx:146
 msgid "Session ended: {reason}."
 msgstr "Sessionen avslutad: {reason}."
 
-#: src/main.tsx:146
+#: src/main.tsx:147
 msgid "Reconnect"
 msgstr "Återanslut"
 
-#: src/main.tsx:153
+#: src/main.tsx:154
 msgid "The receiver is in use."
 msgstr "Mottagaren är upptagen."
 
-#: src/main.tsx:154
+#: src/main.tsx:155
 msgid "Try again"
 msgstr "Försök igen"
 
 #. a heading only screen readers hear: the page's title
-#: src/main.tsx:184
+#: src/main.tsx:185
 msgid "Web-888 receiver"
 msgstr "Web-888-mottagare"
 
@@ -6563,43 +6657,43 @@ msgstr "lösenord krävs"
 msgid "login failed ({status})"
 msgstr "inloggningen misslyckades ({status})"
 
-#: src/state.ts:560
+#: src/state.ts:561
 msgid "The decoder stopped ({why}). Turn it off and on again."
 msgstr "Avkodaren stannade ({why}). Stäng av den och slå på den igen."
 
-#: src/state.ts:814 src/state.ts:3504
+#: src/state.ts:840 src/state.ts:3530
 msgid "nothing was received"
 msgstr "inget togs emot"
 
-#: src/state.ts:826
+#: src/state.ts:852
 msgid ", {s} s lost (zeros)"
 msgstr ", {s} s förlorade (nollor)"
 
-#: src/state.ts:827
+#: src/state.ts:853
 msgid ", times from {source}"
 msgstr ", tider från {source}"
 
-#: src/state.ts:828
+#: src/state.ts:854
 msgid "{name} ({s} s{lost}{when})"
 msgstr "{name} ({s} s{lost}{when})"
 
-#: src/state.ts:1361
+#: src/state.ts:1387
 msgid "named by the clock"
 msgstr "namngiven efter klockan"
 
-#: src/state.ts:3504
+#: src/state.ts:3530
 msgid "only silence was heard"
 msgstr "bara tystnad hördes"
 
-#: src/state.ts:3514
+#: src/state.ts:3540
 msgid ", {s} s of silence left out"
 msgstr ", {s} s tystnad utelämnad"
 
-#: src/state.ts:3515
+#: src/state.ts:3541
 msgid "; ended when the audio format changed"
 msgstr "; avslutad när ljudformatet ändrades"
 
-#: src/state.ts:3516
+#: src/state.ts:3542
 msgid "{name} ({s} s{skipped}{ended})"
 msgstr "{name} ({s} s{skipped}{ended})"
 
